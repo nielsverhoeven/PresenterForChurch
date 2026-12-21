@@ -128,6 +128,10 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(AddToServiceCommand), nameof(ShowNowCommand), nameof(PreviousPassageCommand), nameof(NextPassageCommand))]
     private bool _hasPassage;
 
+    private readonly object _refreshGate = new();
+    private int _refreshTicket;
+    private int _shownTicket;
+
     /// <summary>Creates the view model. Call <see cref="RefreshTranslationsAsync"/> to fill it.</summary>
     public BibleViewModel(LibraryDatabase db, ServiceWorkspace workspace, ShowController show, ThemeCache themes, UiPreferences prefs,
         IUiDispatcher ui, Action<Exception> onError)
@@ -240,6 +244,9 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     {
         try
         {
+            // Two reads can overlap (the library reports a change while the operator's own refresh runs). The one that started
+            // later has the newer list, so a read that finishes after a later one was shown is dropped.
+            int ticket = Interlocked.Increment(ref _refreshTicket);
             IReadOnlyList<Bible> list = await _db.Bibles.ListAsync().ConfigureAwait(false);
             string? remembered = null;
             if (!_settingLoaded)
@@ -249,6 +256,16 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
 
             _ui.Post(() =>
             {
+                lock (_refreshGate)
+                {
+                    if (ticket < _shownTicket)
+                    {
+                        return;
+                    }
+
+                    _shownTicket = ticket;
+                }
+
                 if (!_settingLoaded)
                 {
                     _settingLoaded = true;
