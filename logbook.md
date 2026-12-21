@@ -92,3 +92,17 @@
   `run-spike.ps1`, a frame counter that ran out of its box, and one late frame after a restart shifting all later
   timecodes by one frame. Still open: stream PC check (V-NDI-2), NIC visibility from a second machine, soak.
 
+
+## 2026-12-21 (session 9: repository gates, CI and releases)
+
+- Request from Niels: set up the repository with pull request gates, rulesets, automatic checks, free CodeQL,
+  automatic builds, nightly releases after merges to `main` and automatic versioning.
+- Workflows: `ci` (REUSE, actionlint, gitleaks, forbidden-terms check from a repository secret, and the reusable
+  `build`: Rust, .NET, NativeAOT gateway, end-to-end smoke test, MAUI Android build and iOS compile check once the
+  app exists), `pr-title` (Conventional Commits), `codeql` (actions, Rust, C#), `dependency-review`, `release`
+  (nightly pre-release per merge to `main`, stable release by hand). Dependabot for actions, Cargo and NuGet.
+- Every workflow checks out with plain git, because `actions/checkout` cannot fetch SHA-256 repositories.
+- Versioning: `tools/ci/version.sh` computes the next version from Conventional Commits since the last stable
+  tag; the first release line is 0.1. Rules are in `CONTRIBUTING.md`.
+- Rulesets on `main` and on release tags are set through the GitHub API; settings that need the web interface
+  are listed in the pull request.
