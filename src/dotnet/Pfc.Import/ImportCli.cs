@@ -8,15 +8,19 @@ namespace Pfc.Import;
 public static class ImportCli
 {
     private const string Usage = """
-        pfc-import --legacy-data <folder> --library <file.db> [--report <file.md>] [--export-openlyrics <dir>] [--dry-run]
+        pfc-import --legacy-data <folder> --library <file.db> [--schedules <folder|file>] [--media-dir <dir>]
+                   [--report <file.md>] [--export-openlyrics <dir>] [--dry-run]
 
-          --legacy-data <folder>       folder with Songs.db and SongWords.db of the legacy system (opened read-only)
+          --legacy-data <folder>       the legacy data: the folder with Songs.db and SongWords.db, or any folder above the
+                                       legacy profile folders (the newest data folder outside backups is used); read-only
           --library <file.db>          the PfC library to write the songs into (created when missing)
           --report <file.md>           write a Markdown report (titles and reasons only, never lyrics)
+          --schedules <folder|file>    also import legacy schedules (.ewsx) as services: one file, or every schedule below a folder
+          --media-dir <dir>            where images of imported schedules are copied (default: "media" next to the library)
           --export-openlyrics <dir>    also write one OpenLyrics 0.9 XML file per song
           --dry-run                    read and report only; the library is not written (--library is then optional)
 
-        Re-running is safe: songs are matched by their legacy row and updated in place.
+        Re-running is safe: songs are matched by their legacy row and updated in place, services by name and date.
         """;
 
     /// <summary>Runs the tool. Exit codes: 0 done, 1 failed, 2 wrong usage.</summary>
@@ -29,6 +33,8 @@ public static class ImportCli
         string? library = null;
         string? report = null;
         string? export = null;
+        string? schedules = null;
+        string? media = null;
         bool dry = false;
         for (int i = 0; i < args.Length; i++)
         {
@@ -61,6 +67,12 @@ public static class ImportCli
                 case "--report":
                     if ((report = Value()) is null) { return 2; }
                     break;
+                case "--schedules":
+                    if ((schedules = Value()) is null) { return 2; }
+                    break;
+                case "--media-dir":
+                    if ((media = Value()) is null) { return 2; }
+                    break;
                 case "--export-openlyrics":
                     if ((export = Value()) is null) { return 2; }
                     break;
@@ -80,11 +92,18 @@ public static class ImportCli
 
         try
         {
-            ImportResult r = await ImportService.RunAsync(new ImportOptions(legacy, library, report, export, dry), time, cancellationToken).ConfigureAwait(false);
+            ImportResult r = await ImportService.RunAsync(new ImportOptions(legacy, library, report, export, dry, schedules, media), time, cancellationToken).ConfigureAwait(false);
             string n(int v) => v.ToString(CultureInfo.InvariantCulture);
             output.WriteLine(dry
                 ? $"Dry run: {n(r.Total)} songs read, {n(r.Songs.Count)} would be imported, {n(r.NotImported.Count)} not importable, {n(r.Warnings.Count)} with warnings."
                 : $"Imported {n(r.Created)} new and updated {n(r.Updated)} songs of {n(r.Total)}; {n(r.NotImported.Count)} not imported, {n(r.Warnings.Count)} with warnings.");
+            if (r.Schedules is { } sr)
+            {
+                output.WriteLine(dry
+                    ? $"Dry run: {n(sr.Files)} schedules read, {n(sr.Services.Count)} services would be imported, {n(sr.ItemsSkipped)} items not importable, {n(sr.Issues.Count)} item notes."
+                    : $"Imported {n(sr.Services.Count(x => x.Created))} new and replaced {n(sr.Services.Count(x => !x.Created))} services of {n(sr.Files)} schedules; {n(sr.ItemsSkipped)} items not imported, {n(sr.Issues.Count)} item notes.");
+            }
+
             if (report is not null)
             {
                 output.WriteLine("Report: " + report);

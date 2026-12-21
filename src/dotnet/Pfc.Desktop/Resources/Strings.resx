@@ -182,8 +182,10 @@
   <data name="Settings.ImportDone" xml:space="preserve"><value>{0} songs read: {1} new, {2} updated, {3} not imported. Report: {4}</value></data>
   <data name="Settings.ImportFailed" xml:space="preserve"><value>Failed: {0}</value></data>
   <data name="Settings.ImportRunning" xml:space="preserve"><value>Importing…</value></data>
+  <data name="Settings.ImportServices" xml:space="preserve"><value>Also import the services (schedules) in this folder and its subfolders. Files that are stored only online are downloaded first.</value></data>
+  <data name="Settings.ImportServicesDone" xml:space="preserve"><value>{0} schedules read: {1} new services, {2} replaced, {3} items not imported (see the report).</value></data>
   <data name="Settings.ImportSongs" xml:space="preserve"><value>IMPORT SONGS FROM THE LEGACY SYSTEM</value></data>
-  <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Choose the folder with the legacy data. The files are only read. A report is saved next to the library.</value></data>
+  <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Choose the folder with the legacy data, or a folder above it: the newest data folder is found automatically. The files are only read. A report is saved next to the library.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings.LegacyFolder" xml:space="preserve"><value>Folder with the legacy data</value></data>
   <data name="Settings.Licence" xml:space="preserve"><value>LICENCE</value></data>

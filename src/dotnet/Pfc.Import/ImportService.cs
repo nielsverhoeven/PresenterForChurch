@@ -12,7 +12,10 @@ namespace Pfc.Import;
 /// <param name="ReportPath">Markdown report file.</param>
 /// <param name="OpenLyricsDirectory">Directory for OpenLyrics export.</param>
 /// <param name="DryRun">Read and report, but do not write the library.</param>
-public sealed record ImportOptions(string LegacyFolder, string? LibraryPath, string? ReportPath = null, string? OpenLyricsDirectory = null, bool DryRun = false);
+/// <param name="Schedules">A schedule file, or a folder searched recursively for schedules; null = songs only.</param>
+/// <param name="MediaDirectory">Where images of imported schedules are copied; default: a <c>media</c> folder next to the library.</param>
+public sealed record ImportOptions(string LegacyFolder, string? LibraryPath, string? ReportPath = null, string? OpenLyricsDirectory = null, bool DryRun = false,
+    string? Schedules = null, string? MediaDirectory = null);
 
 /// <summary>A note about one song. Never contains lyric text.</summary>
 public sealed record SongIssue(long RowId, string Title, string Message);
@@ -67,6 +70,12 @@ public sealed record ImportResult
 
     /// <summary>Number of songs exported as OpenLyrics.</summary>
     public int Exported { get; init; }
+
+    /// <summary>The folder the legacy databases were read from.</summary>
+    public string DataFolder { get; init; } = string.Empty;
+
+    /// <summary>The schedule part; null when no schedules were asked for.</summary>
+    public ScheduleImportResult? Schedules { get; init; }
 }
 
 /// <summary>Imports the legacy song library.</summary>
@@ -157,7 +166,9 @@ public static class ImportService
             }
 
             string? vendor = NullIfEmpty(ls.VendorId);
-            if (vendor is not null && vendor != "0" && vendor != ccli)
+            // Small vendor_id values are vendor codes of the legacy system, not song numbers; only a number that looks like a
+            // song number (four digits or more) is worth a warning when it is not the CCLI number.
+            if (vendor is not null && vendor.Length >= 4 && vendor.All(char.IsAsciiDigit) && vendor != ccli)
             {
                 issues.Add(ccli is null
                     ? $"vendor_id {vendor} is set but reference_number (CCLI) is empty; vendor_id was not used."
@@ -210,12 +221,22 @@ public static class ImportService
 
         int created = 0;
         int updated = 0;
+        ScheduleImportResult? schedules = null;
         if (!options.DryRun)
         {
             using LibraryDatabase db = await LibraryDatabase.OpenAsync(options.LibraryPath!, time, cancellationToken).ConfigureAwait(false);
             SongSaveResult[] results = await db.Songs.SaveManyAsync(songs, cancellationToken).ConfigureAwait(false);
             created = results.Count(r => r.Created);
             updated = results.Length - created;
+            if (!string.IsNullOrWhiteSpace(options.Schedules))
+            {
+                string media = options.MediaDirectory ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.LibraryPath!)) ?? ".", ScheduleImport.DefaultMediaFolder);
+                schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, db, media, dryRun: false, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(options.Schedules))
+        {
+            schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, null, null, dryRun: true, cancellationToken).ConfigureAwait(false);
         }
 
         int exported = 0;
@@ -242,6 +263,8 @@ public static class ImportService
             AdministratorNotImported = admin,
             DryRun = options.DryRun,
             Exported = exported,
+            DataFolder = legacy.DataFolder,
+            Schedules = schedules,
         };
 
         if (!string.IsNullOrWhiteSpace(options.ReportPath))
@@ -340,7 +363,65 @@ public static class ImportReport
         AppendIssues(sb, r.NotImported);
         sb.AppendLine().AppendLine($"## Songs imported with a warning ({N(r.Warnings.Count)})").AppendLine();
         AppendIssues(sb, r.Warnings);
+        if (r.Schedules is { } s)
+        {
+            AppendSchedules(sb, s, r.DryRun);
+        }
+
         return sb.ToString();
+    }
+
+    private static void AppendSchedules(StringBuilder sb, ScheduleImportResult s, bool dryRun)
+    {
+        static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
+        sb.AppendLine().AppendLine("## Services").AppendLine();
+        if (dryRun)
+        {
+            sb.AppendLine("A dry run does not open the PfC library: songs found in the legacy library count as linked, and every reading is counted as text slides because no Bible is known yet.").AppendLine();
+        }
+
+        sb.AppendLine("| | Count |").AppendLine("|---|---|");
+        sb.AppendLine($"| Schedule files found | {N(s.Files)} |");
+        sb.AppendLine(dryRun
+            ? $"| Services that would be imported | {N(s.Services.Count)} |"
+            : $"| Services imported (new) | {N(s.Services.Count(x => x.Created))} |");
+        if (!dryRun)
+        {
+            sb.AppendLine($"| Services replaced (imported before) | {N(s.Services.Count(x => !x.Created))} |");
+        }
+
+        sb.AppendLine($"| Schedule files that could not be read | {N(s.Unreadable.Count)} |");
+        sb.AppendLine($"| Schedules in the old format (not supported) | {N(s.OldFormat)} |");
+        foreach ((string kind, string label) in new[] { ("song", "Song items"), ("reading", "Bible readings"), ("text", "Text slide items"), ("image", "Image items") })
+        {
+            sb.AppendLine($"| {label} | {N(s.ItemCounts.GetValueOrDefault(kind))} |");
+        }
+
+        sb.AppendLine($"| Items not imported | {N(s.ItemsSkipped)} |");
+        if (!dryRun)
+        {
+            sb.AppendLine($"| Images copied | {N(s.ImagesCopied)} |");
+        }
+
+        if (s.Unreadable.Count > 0)
+        {
+            sb.AppendLine().AppendLine("### Schedule files that could not be read").AppendLine();
+            foreach ((string file, string reason) in s.Unreadable)
+            {
+                sb.AppendLine($"- {file}: {reason}");
+            }
+        }
+
+        sb.AppendLine().AppendLine($"### Service items with a note ({N(s.Issues.Count)})").AppendLine();
+        if (s.Issues.Count == 0)
+        {
+            sb.AppendLine("None.");
+        }
+
+        foreach (ScheduleIssue i in s.Issues)
+        {
+            sb.AppendLine($"- {i.Service.Replace('\n', ' ')} — {i.Item.Replace('\n', ' ')}: {i.Message}");
+        }
     }
 
     private static void AppendIssues(StringBuilder sb, IReadOnlyList<SongIssue> issues)

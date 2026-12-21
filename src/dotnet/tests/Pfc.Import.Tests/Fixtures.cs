@@ -59,6 +59,9 @@ internal static class Rtf
 
 internal static class LegacyFixture
 {
+    /// <summary>The item uid the fixture gives a song row (links schedule items to songs).</summary>
+    public static string ItemUid(long rowId) => "{ITEM-" + rowId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+
     /// <summary>Creates Songs.db and SongWords.db with the custom collation, like the legacy system does.</summary>
     public static string Create(string root, IEnumerable<FixtureSong> songs, bool withAdministratorColumn = true, bool withVendorColumn = true)
     {
@@ -69,13 +72,14 @@ internal static class LegacyFixture
         {
             Exec(c, "CREATE TABLE song(title TEXT COLLATE UTF8_U_CI, author TEXT COLLATE UTF8_U_CI, copyright TEXT COLLATE UTF8_U_CI" +
                     (withAdministratorColumn ? ", administrator TEXT" : string.Empty) +
-                    ", description TEXT, tags TEXT, reference_number TEXT" + (withVendorColumn ? ", vendor_id INTEGER" : string.Empty) + ")");
+                    ", description TEXT, tags TEXT, reference_number TEXT" + (withVendorColumn ? ", vendor_id INTEGER" : string.Empty) + ", song_item_uid TEXT UNIQUE)");
             Exec(c, "CREATE INDEX ix_song_title ON song(title COLLATE UTF8_U_CI)");
             foreach (FixtureSong s in songs)
             {
                 using SqliteCommand cmd = c.CreateCommand();
                 cmd.CommandText = "INSERT INTO song(rowid, title, author, copyright, " + (withAdministratorColumn ? "administrator, " : string.Empty) + "description, tags, reference_number" +
-                                  (withVendorColumn ? ", vendor_id" : string.Empty) + ") VALUES($r, $t, $a, $c, " + (withAdministratorColumn ? "$adm, " : string.Empty) + "'desc', 'tag', $ref" + (withVendorColumn ? ", $v" : string.Empty) + ")";
+                                  (withVendorColumn ? ", vendor_id" : string.Empty) + ", song_item_uid) VALUES($r, $t, $a, $c, " + (withAdministratorColumn ? "$adm, " : string.Empty) + "'desc', 'tag', $ref" + (withVendorColumn ? ", $v" : string.Empty) + ", $uid)";
+                cmd.Parameters.AddWithValue("$uid", ItemUid(s.RowId));
                 cmd.Parameters.AddWithValue("$r", s.RowId);
                 cmd.Parameters.AddWithValue("$t", (object?)s.Title ?? DBNull.Value);
                 cmd.Parameters.AddWithValue("$a", (object?)s.Author ?? DBNull.Value);

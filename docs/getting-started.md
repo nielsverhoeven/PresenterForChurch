@@ -32,8 +32,16 @@ Use `--library` to choose another one. Back it up by copying it while the app is
     pfc-import --legacy-data <folder with Songs.db and SongWords.db> --library <library.db> --report report.md
     pfc-import --legacy-data <folder> --dry-run          # read and report only
 
+The data folder may also be any folder above it: the newest data folder outside backup folders is found by itself.
+Add `--schedules <folder or file>` to import the legacy schedules as services as well: songs link to the imported songs,
+readings become Bible passages when you have loaded that translation (otherwise text slides), and pictures are copied
+into a `media` folder next to the library (`--media-dir` to choose another). Videos and slide-show documents are not
+imported; the report lists them. Running the import again replaces what an earlier import made and leaves services
+you made yourself alone.
+
 Close the app first, or import into a copy. The report lists titles and reasons, never lyrics. The same import is
-available in the app under *Settings → Import songs from the legacy system*.
+available in the app under *Settings → Import songs from the legacy system*, with a check box for the services.
+Schedules in a cloud-synced folder are downloaded when they are read, so choose a subfolder if there are many.
 
 **Load a Bible.** *Settings → Import a Bible*: choose a Zefania XML file, enter a translation id (for example `NBV`),
 optionally name and language. You need a licence for the translation; none is included.
