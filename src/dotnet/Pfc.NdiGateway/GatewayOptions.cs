@@ -13,6 +13,7 @@ internal sealed record GatewayOptions
     public int StatsSeconds { get; init; } = 5;
     public int Seconds { get; init; }
     public bool DryRun { get; init; }
+    public bool ExitOnStdinEof { get; init; }
 
     public const string Usage = """
         Usage: Pfc.NdiGateway --ring <path> [options]
@@ -26,6 +27,11 @@ internal sealed record GatewayOptions
           --stats <seconds>     Seconds between statistics lines (default 5).
           --seconds <n>         Stop after n seconds (default: run until Ctrl+C).
           --dry-run             Do not load NDI; read the ring and discard the frames.
+          --exit-on-stdin-eof   Stop when standard input reaches end-of-file (the launcher died).
+
+        The launcher reads standard output: lines "PFC-STATUS <state> [message]" with state one of
+        starting, runtime-missing, running, stopped. Exit codes: 0 done, 2 bad command line,
+        3 NDI runtime missing, 4 ring is not an NDI ring.
         """;
 
     public static GatewayOptions Parse(IReadOnlyList<string> args)
@@ -33,7 +39,7 @@ internal sealed record GatewayOptions
         string? ring = null, name = null, groups = null, discovery = null, configDir = null;
         var adapters = new List<string>();
         int stats = 5, seconds = 0;
-        bool dry = false;
+        bool dry = false, exitOnEof = false;
         for (int i = 0; i < args.Count; i++)
         {
             string Next() => i + 1 < args.Count ? args[++i] : throw new ArgumentException($"{args[i]} needs a value.");
@@ -53,6 +59,7 @@ internal sealed record GatewayOptions
                 case "--stats": stats = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--seconds": seconds = int.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "--dry-run": dry = true; break;
+                case "--exit-on-stdin-eof": exitOnEof = true; break;
                 default: throw new ArgumentException($"Unknown option '{args[i]}'.");
             }
         }
@@ -71,6 +78,7 @@ internal sealed record GatewayOptions
             StatsSeconds = Math.Max(1, stats),
             Seconds = Math.Max(0, seconds),
             DryRun = dry,
+            ExitOnStdinEof = exitOnEof,
         };
     }
 }

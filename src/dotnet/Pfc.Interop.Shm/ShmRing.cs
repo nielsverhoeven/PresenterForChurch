@@ -11,7 +11,11 @@ public readonly record struct RingLayout(
 {
     public const uint FourCCUyvy = 0x5956_5955; // 'U','Y','V','Y'
     public const uint FourCCUyva = 0x4156_5955; // 'U','Y','V','A'
+    public const uint FourCCBgra = 0x4152_4742; // 'B','G','R','A' (operator preview ring only)
     public bool HasAlpha => FourCC == FourCCUyva;
+
+    /// <summary>True for the preview ring format (BGRA8, straight alpha); <c>Pfc.NdiGateway</c> never opens such a ring.</summary>
+    public bool IsBgra => FourCC == FourCCBgra;
 }
 
 /// <summary>Descriptor of a published frame.</summary>
@@ -118,13 +122,14 @@ public sealed unsafe class ShmRing : IDisposable
             (int)LoadU32(Off.LineStride), LoadU32(Off.AlphaMode) == 1);
         if (l.Width <= 0 || l.Height <= 0 || l.Width % 2 != 0 || l.Width > 8192 || l.Height > 8192)
             throw new InvalidDataException("Ring has an invalid resolution.");
-        if (l.FourCC is not (RingLayout.FourCCUyvy or RingLayout.FourCCUyva))
+        if (l.FourCC is not (RingLayout.FourCCUyvy or RingLayout.FourCCUyva or RingLayout.FourCCBgra))
             throw new InvalidDataException("Ring has an unknown pixel format.");
         if (l.FpsNum <= 0 || l.FpsDen <= 0 || l.SlotCount is < 3 or > 8)
             throw new InvalidDataException("Ring has an invalid frame rate or slot count.");
         long px = (long)l.Width * l.Height;
-        long expected = l.HasAlpha ? px * 3 : px * 2;
-        if (l.FrameBytes != expected || l.LineStride != l.Width * 2 || l.SlotStride < l.FrameBytes
+        long expected = l.IsBgra ? px * 4 : l.HasAlpha ? px * 3 : px * 2;
+        int expectedStride = l.IsBgra ? l.Width * 4 : l.Width * 2;
+        if (l.FrameBytes != expected || l.LineStride != expectedStride || l.SlotStride < l.FrameBytes
             || l.SlotStride % 4096 != 0 || HeaderSize + l.SlotStride * l.SlotCount > _length)
             throw new InvalidDataException("Ring header sizes do not match its geometry.");
         return l;
@@ -198,6 +203,17 @@ public sealed unsafe class ShmRing : IDisposable
         StoreU64(Off.GatewayHeartbeat, (ulong)now);
     }
 
+    /// <summary>
+    /// For a reader that copies a frame out (the preview): everything claimed or in flight is released at once, and
+    /// the reader heartbeat is stamped (the engine resizes a ring only when this heartbeat is stale).
+    /// </summary>
+    public void Consumed(long now)
+    {
+        _inflight = NoSlot;
+        StoreU64(Off.ReaderSlots, ReaderWord(NoSlot, NoSlot));
+        StoreU64(Off.GatewayHeartbeat, (ulong)now);
+    }
+
     /// <summary>Releases everything: call only after the NDI runtime has finished with the last buffer.</summary>
     public void ReleaseAll()
     {
@@ -208,6 +224,12 @@ public sealed unsafe class ShmRing : IDisposable
     public void SetReceivers(int count) => StoreU32(Off.Receivers, (uint)Math.Max(0, count));
     public ulong RingFullSkips => LoadU64(Off.RingFullSkips);
     public long EngineHeartbeat => (long)LoadU64(Off.EngineHeartbeat);
+
+    /// <summary>Reader heartbeat (reader clock, 100 ns units) of the last frame the reader finished with; 0 = none yet.</summary>
+    public long ReaderHeartbeat => (long)LoadU64(Off.GatewayHeartbeat);
+
+    /// <summary>Number of NDI receivers the gateway reported.</summary>
+    public int Receivers => (int)LoadU32(Off.Receivers);
     public int InflightSlot => _inflight == NoSlot ? -1 : (int)_inflight;
 
     public nint SlotPointer(int slot)

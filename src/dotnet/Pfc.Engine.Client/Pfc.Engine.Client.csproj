@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Client of pfc-engine (engine/v1 over stdio), the engine supervisor, scene mapping and the NDI gateway host</Description>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.31.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.72.0" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract lives in schema/; the generated code is not analysed (see below). -->
+    <Protobuf Include="..\..\..\schema\engine\v1\engine.proto" Link="Protos\engine.proto" GrpcServices="None" ProtoRoot="..\..\..\schema\engine\v1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Interop.Shm\Pfc.Interop.Shm.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.Engine.Client.Tests" />
+  </ItemGroup>
+</Project>
