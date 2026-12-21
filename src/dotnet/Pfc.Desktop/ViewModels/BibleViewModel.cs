@@ -231,6 +231,8 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         }
     }
 
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
+
     /// <summary>Reads the installed translations; keeps the chosen one, or chooses the one used last.</summary>
     /// <param name="contentChanged">
     /// True when a translation may have been imported or replaced (also under the same id and name): the books of the chosen
@@ -238,6 +240,10 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     /// </param>
     public async Task RefreshTranslationsAsync(bool contentChanged = false)
     {
+        // Refreshes can overlap (the library's change event and a direct call both ask for one). They take turns, each reading
+        // the list when its turn comes, so an older answer that arrives late cannot put back a list without a translation that
+        // was just installed.
+        await _refreshGate.WaitAsync().ConfigureAwait(false);
         try
         {
             IReadOnlyList<Bible> list = await _db.Bibles.ListAsync().ConfigureAwait(false);
@@ -254,6 +260,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                     _settingLoaded = true;
                     _wantedTranslationId ??= remembered;
                 }
+
 
                 string? keep = SelectedTranslation?.TranslationId ?? _wantedTranslationId;
                 if (!Translations.SequenceEqual(list))
@@ -297,6 +304,10 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             _onError(ex);
+        }
+        finally
+        {
+            _refreshGate.Release();
         }
     }
 
