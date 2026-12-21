@@ -113,6 +113,32 @@
             <TextBlock Text="{Binding ReportStatus}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
+
+        <Border Classes="card" DataContext="{Binding Central}" IsVisible="{Binding IsAvailable}" x:DataType="vm:CentralSyncViewModel">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="header" Text="{res:T Central.Header}" />
+            <StackPanel Spacing="4" IsVisible="{Binding !IsConnected}">
+              <TextBlock Text="{res:T Central.Help}" Classes="muted" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,8,160,8,Auto">
+                <TextBox Text="{Binding ServerAddress}" PlaceholderText="{res:T Central.ServerAddress}" />
+                <TextBox Grid.Column="2" Text="{Binding EnrolmentCode}" PlaceholderText="{res:T Central.Code}" />
+                <Button Grid.Column="4" Classes="primary" Content="{res:T Central.Connect}" Command="{Binding ConnectCommand}" IsEnabled="{Binding !IsBusy}" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding IsConnected}">
+              <TextBlock Text="{Binding ConnectedText}" TextWrapping="Wrap" />
+              <CheckBox Content="{res:T Central.SyncOnStart}" IsChecked="{Binding SyncOnStart}" />
+              <CheckBox Content="{res:T Central.PushChanges}" IsChecked="{Binding PushChanges}" IsEnabled="{Binding CanWrite}" />
+              <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ConflictText}" Foreground="{StaticResource WarnBrush}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Content="{res:T Central.SyncNow}" Command="{Binding SyncNowCommand}" IsEnabled="{Binding !IsBusy}" />
+                <Button Content="{res:T Central.Disconnect}" Command="{Binding DisconnectCommand}" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
     <Button Grid.Row="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />

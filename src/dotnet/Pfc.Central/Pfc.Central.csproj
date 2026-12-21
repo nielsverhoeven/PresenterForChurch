@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <Description>PfC Central: the shared library of a church (web UI and sync API, design/08-central-server.md)</Description>
+    <AssemblyName>pfc-central</AssemblyName>
+    <RootNamespace>Pfc.Central</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Same native SQLite as Pfc.Storage. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Central.Contracts\Pfc.Central.Contracts.csproj" />
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+  </ItemGroup>
+</Project>

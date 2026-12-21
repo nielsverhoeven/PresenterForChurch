@@ -14,7 +14,7 @@ themes, outputs, remote devices, settings. Specs: `design/02-operator-ui.md`, `d
 - Language is chosen in Settings and applied on restart. Placeholder content only; no real lyrics or Bible text.
 
 ## Integration
-Implement `IAppHost` (Show, Library, Preview, Outputs, Remote) and set `App.HostFactory`
+Implement `IAppHost` (Show, Library, Preview, Outputs, Remote, Sync) and set `App.HostFactory`
 (`AppHostFactory(DesktopOptions, CancellationToken)`). Reuse `DesktopBootstrap.OpenLibraryAsync` and `LibraryUsageSink`.
 Stand-alone factory: `DesktopBootstrap.StandaloneFactory` (Null preview/output/remote).
 

@@ -81,6 +81,25 @@ public static class Migrations
               tokenize = 'unicode61 remove_diacritics 2',
               prefix = '2 3 4');
             """, BackfillSongSearch),
+        new(4, """
+            CREATE TABLE sync_link(
+              kind TEXT NOT NULL,
+              local_key TEXT NOT NULL,
+              central_id TEXT NOT NULL,
+              revision INTEGER NOT NULL,
+              content_hash TEXT NOT NULL,
+              blob_hash TEXT,
+              PRIMARY KEY(kind, local_key));
+            CREATE UNIQUE INDEX ux_sync_link_central ON sync_link(central_id);
+            CREATE TABLE sync_pending(
+              central_id TEXT PRIMARY KEY,
+              item_json TEXT NOT NULL) WITHOUT ROWID;
+            CREATE TABLE sync_local_only(
+              kind TEXT NOT NULL,
+              local_key TEXT NOT NULL,
+              content_hash TEXT NOT NULL,
+              PRIMARY KEY(kind, local_key)) WITHOUT ROWID;
+            """),
     ];
 
     /// <summary>The newest schema version this build knows.</summary>

@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Client of the sync protocol: pulls the shared library of PfC Central into the local library and sends changes back</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Central.Contracts\Pfc.Central.Contracts.csproj" />
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+  </ItemGroup>
+</Project>

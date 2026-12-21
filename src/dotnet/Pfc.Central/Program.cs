@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Pfc.Central;
+using Pfc.Central.Api;
+using Pfc.Central.Auth;
+using Pfc.Central.Components;
+using Pfc.Central.Contracts;
+using Pfc.Central.Persistence;
+using Pfc.Central.Services;
+using Pfc.Central.Web;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
+builder.Services.AddCentralServices(builder.Configuration);
+builder.Services.AddCentralAuth();
+builder.Services.AddAntiforgery();
+
+// Secure over HTTPS. "Always" would make every page fail on the plain-HTTP requests that are allowed (from the machine itself).
+builder.Services.Configure<AntiforgeryOptions>(antiforgery => antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.OnRejected = async (rejected, cancellationToken) =>
+    {
+        HttpContext context = rejected.HttpContext;
+        const string Message = "Too many attempts. Wait a minute and try again.";
+        if (context.Request.Path.StartsWithSegments(SyncProtocol.BasePath))
+        {
+            await ApiResults.Error(ErrorCodes.RateLimited, Message).ExecuteAsync(context);
+        }
+        else
+        {
+            await context.Response.WriteAsync(Message, cancellationToken);
+        }
+    };
+    PerAddress(limiter, SyncApi.EnrolRateLimit);
+    PerAddress(limiter, AccountEndpoints.SignInRateLimit);
+});
+
+WebApplication app = builder.Build();
+CentralOptions options = app.Services.GetRequiredService<IOptions<CentralOptions>>().Value;
+
+if (options.TrustForwardedHeaders)
+{
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+    };
+
+    // The proxy in front of a container or of Azure has no fixed address.
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
+
+app.UseSecurityHeaders();
+if (!app.Environment.IsDevelopment() && !options.AllowInsecureHttp)
+{
+    app.UseHttpsOnlyApi();
+    app.UseHsts();
+
+    // Health checks come over plain HTTP from the machine or the platform.
+    app.UseWhen(
+        context => !context.Request.Path.StartsWithSegments("/healthz") && !SecurityMiddleware.IsLoopback(context),
+        branch => branch.UseHttpsRedirection());
+}
+
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapGet("/healthz", async (IDbContextFactory<CentralDbContext> contexts, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
+        await db.State.AsNoTracking().AnyAsync(cancellationToken);
+        return Results.Json(new { status = "ok" });
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        return Results.Json(new { status = "database unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
+app.MapSyncApi();
+app.MapAccountEndpoints();
+app.MapStaticAssets();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+
+app.Run();
+
+static void PerAddress(RateLimiterOptions limiter, string policy) => limiter.AddPolicy(policy, context =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        string.Create(CultureInfo.InvariantCulture, $"{policy}:{context.Connection.RemoteIpAddress}"),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+/// <summary>The entry point, public for the tests.</summary>
+public partial class Program;

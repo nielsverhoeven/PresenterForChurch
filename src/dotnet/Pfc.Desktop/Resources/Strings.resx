@@ -311,4 +311,22 @@ Second line of the sample slide</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>Could not open the folder. It is {0}</value></data>
   <data name="Settings.CsvSemicolon" xml:space="preserve"><value>The file uses semicolons between the columns and UTF-8 with a byte order mark, as spreadsheets in your language expect.</value></data>
   <data name="Settings.CsvComma" xml:space="preserve"><value>The file uses commas between the columns (UTF-8).</value></data>
+  <data name="Central.Header" xml:space="preserve"><value>CENTRAL LIBRARY</value></data>
+  <data name="Central.Help" xml:space="preserve"><value>Connect to the church’s PfC Central server with a code from its administrator.</value></data>
+  <data name="Central.ServerAddress" xml:space="preserve"><value>Server address (https://…)</value></data>
+  <data name="Central.Code" xml:space="preserve"><value>Enrolment code</value></data>
+  <data name="Central.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Central.ConnectedTo" xml:space="preserve"><value>Connected to {0}.</value></data>
+  <data name="Central.SyncNow" xml:space="preserve"><value>Sync now</value></data>
+  <data name="Central.SyncOnStart" xml:space="preserve"><value>Sync when the application starts</value></data>
+  <data name="Central.PushChanges" xml:space="preserve"><value>Send my changes to the server</value></data>
+  <data name="Central.Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Central.Syncing" xml:space="preserve"><value>Synchronising…</value></data>
+  <data name="Central.NeverSynced" xml:space="preserve"><value>Not synchronised yet.</value></data>
+  <data name="Central.LastResult" xml:space="preserve"><value>Last sync {0}: {1} received, {2} removed, {3} sent.</value></data>
+  <data name="Central.LastFailed" xml:space="preserve"><value>Last sync {0} had a problem: {1}</value></data>
+  <data name="Central.Skipped" xml:space="preserve"><value>{0} skipped.</value></data>
+  <data name="Central.Conflicts" xml:space="preserve"><value>{0} conflicts: your versions were kept as “(local copy)”.</value></data>
+  <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Enter the server address and the enrolment code.</value></data>
+  <data name="Central.Failed" xml:space="preserve"><value>That did not work: {0}</value></data>
 </root>

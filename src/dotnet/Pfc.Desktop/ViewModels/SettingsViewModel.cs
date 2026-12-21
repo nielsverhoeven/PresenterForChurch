@@ -81,6 +81,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     /// <summary>The preferences (changes are saved immediately).</summary>
     public UiPreferences Prefs { get; }
 
+    /// <summary>The "Central library" group.</summary>
+    public CentralSyncViewModel Central => _main.CentralSync;
+
     /// <summary>Languages.</summary>
     public IReadOnlyList<Choice<string>> LanguageOptions { get; } = Options.Languages();
 

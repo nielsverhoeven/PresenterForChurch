@@ -1,0 +1,35 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@using Microsoft.Extensions.Options
+@inherits LayoutComponentBase
+@inject IOptions<CentralOptions> Options
+
+<div class="shell">
+    <nav class="nav" aria-label="Main">
+        <a class="brand" href="/">@Options.Value.ServerName</a>
+        <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+        <NavLink href="/services">Services</NavLink>
+        <NavLink href="/songs">Songs</NavLink>
+        <NavLink href="/bibles">Bibles</NavLink>
+        <NavLink href="/themes">Themes</NavLink>
+        <NavLink href="/media">Media</NavLink>
+        <AuthorizeView Policy="@Policies.Admin">
+            <NavLink href="/devices">Devices</NavLink>
+            <NavLink href="/users">Users</NavLink>
+            <NavLink href="/activity">Activity</NavLink>
+        </AuthorizeView>
+        <AuthorizeView>
+            <form class="signout" method="post" action="/logout">
+                <AntiforgeryToken />
+                <span class="who">@context.User.Identity?.Name</span>
+                <button type="submit">Sign out</button>
+            </form>
+        </AuthorizeView>
+    </nav>
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    Something went wrong. <a href="" class="reload">Reload</a>
+</div>

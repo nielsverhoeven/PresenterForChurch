@@ -6,6 +6,7 @@ using Pfc.Domain;
 using Pfc.Server;
 using Pfc.Show;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.Hosting;
 
@@ -22,6 +23,7 @@ public sealed class IntegratedAppHost : IAppHost, IThemeAwareHost
     private readonly AppPreviewSource _preview;
     private readonly AppOutputHost _outputs;
     private readonly AppRemoteHost _remote;
+    private readonly AppSyncHost _sync;
 
     private IntegratedAppHost(PfcApplication app, AppRemoteHost remote)
     {
@@ -29,6 +31,7 @@ public sealed class IntegratedAppHost : IAppHost, IThemeAwareHost
         _preview = new AppPreviewSource(app);
         _outputs = new AppOutputHost(app);
         _remote = remote;
+        _sync = new AppSyncHost(app);
     }
 
     /// <summary>The composition root.</summary>
@@ -48,6 +51,9 @@ public sealed class IntegratedAppHost : IAppHost, IThemeAwareHost
 
     /// <inheritdoc />
     public IRemoteHost Remote => _remote;
+
+    /// <inheritdoc />
+    public ISyncHost Sync => _sync;
 
     /// <summary>Supplies the monitors (from the main window's screens); set once the window exists.</summary>
     public Func<IReadOnlyList<MonitorInfo>>? MonitorProvider
@@ -195,6 +201,48 @@ internal sealed class AppOutputHost : IOutputHost
         AppOutputState.Error => OutputState.Error,
         _ => OutputState.Off,
     };
+}
+
+internal sealed class AppSyncHost : ISyncHost
+{
+    private readonly PfcApplication _app;
+
+    public AppSyncHost(PfcApplication app)
+    {
+        _app = app;
+        app.Sync.Changed += () => Changed?.Invoke();
+        app.Sync.LibraryChanged += _ => LibraryChanged?.Invoke();
+    }
+
+    public event Action? Changed;
+
+    public event Action? LibraryChanged;
+
+    public bool IsAvailable => _app.Sync.Enabled;
+
+    public SyncStatus Status
+    {
+        get
+        {
+            CentralSyncState s = _app.Sync.State;
+            return new SyncStatus(s.Phase != CentralSyncPhase.NotConnected, s.Phase == CentralSyncPhase.Syncing, s.ServerName, s.CanWrite,
+                s.SyncOnStart, s.PushChanges, s.LastReport is { } r ? Summary(r) : null);
+        }
+    }
+
+    public Task ConnectAsync(string serverAddress, string enrolmentCode, CancellationToken cancellationToken = default) =>
+        _app.Sync.ConnectAsync(serverAddress, enrolmentCode, null, cancellationToken);
+
+    public Task DisconnectAsync(CancellationToken cancellationToken = default) => _app.Sync.DisconnectAsync(cancellationToken);
+
+    public Task SyncNowAsync(CancellationToken cancellationToken = default) => _app.Sync.SyncNowAsync(cancellationToken);
+
+    public Task SetSyncOnStartAsync(bool value, CancellationToken cancellationToken = default) => _app.Sync.SetSyncOnStartAsync(value, cancellationToken);
+
+    public Task SetPushChangesAsync(bool value, CancellationToken cancellationToken = default) => _app.Sync.SetPushAsync(value, cancellationToken);
+
+    private static SyncSummary Summary(SyncReport r) =>
+        new(r.FinishedAt, r.Pulled + r.Updated, r.Deleted, r.Pushed, r.Conflicts.Count, r.Skipped.Count, r.Errors.Count > 0 ? r.Errors[0] : null);
 }
 
 internal sealed class AppRemoteHost : IRemoteHost, IDisposable
