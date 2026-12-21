@@ -136,9 +136,9 @@ public class ReviewFixTests(ITestOutputHelper output)
         Directory.CreateDirectory(parent);
         try
         {
-            static string Make(string parent, int pid)
+            static string Make(string parent, string name)
             {
-                string dir = Path.Combine(parent, $"pfc-{pid}-{Guid.NewGuid():N}");
+                string dir = Path.Combine(parent, name);
                 Directory.CreateDirectory(dir);
                 File.WriteAllBytes(Path.Combine(dir, "x.ring"), new byte[4096]);
                 return dir;
@@ -146,50 +146,52 @@ public class ReviewFixTests(ITestOutputHelper output)
 
             // A pid that does not exist: start a short process and wait for it to end.
             using Process quick = Process.Start(new ProcessStartInfo(OperatingSystem.IsWindows() ? "cmd" : "true", OperatingSystem.IsWindows() ? "/c exit" : string.Empty) { UseShellExecute = false })!;
+            string quickName = RingDirectory.FolderNameFor(quick.Id);
             quick.WaitForExit();
-            string dead = Make(parent, quick.Id);
-            string mine = Make(parent, Environment.ProcessId);
+            string dead = Make(parent, quickName);
+            string deadEarlierForm = Make(parent, $"pfc-{quick.Id}-{Guid.NewGuid():N}");
+            string mine = Make(parent, RingDirectory.FolderNameFor(Environment.ProcessId));
             string foreign = Path.Combine(parent, "pfc-notes");
             Directory.CreateDirectory(foreign);
             string notGuid = Path.Combine(parent, "pfc-12-abc");
             Directory.CreateDirectory(notGuid);
 
-            // A live process that is not PfC (pid reuse after a reboot).
-            Process? other = null;
-            string reused = string.Empty;
-            if (!OperatingSystem.IsWindows())
-            {
-                other = Process.Start(new ProcessStartInfo("sleep", "30") { UseShellExecute = false });
-                reused = Make(parent, other!.Id);
-            }
-
+            // Another live process whose name says nothing (a test runner, a second instance): its folder stays. The
+            // same pid with another start moment is a reused pid: that folder goes.
+            using Process other = Process.Start(OperatingSystem.IsWindows()
+                ? new ProcessStartInfo("ping", "-n 60 127.0.0.1") { UseShellExecute = false, RedirectStandardOutput = true }
+                : new ProcessStartInfo("sleep", "60") { UseShellExecute = false })!;
             try
             {
+                string liveName = RingDirectory.FolderNameFor(other.Id);
+                string[] parts = liveName.Split('-');
+                Assert.NotEqual("0", parts[2]); // the start moment of another process can be read
+                string live = Make(parent, liveName);
+                string liveEarlierForm = Make(parent, $"pfc-{other.Id}-{Guid.NewGuid():N}");
+                long otherStart = long.Parse(parts[2], System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture);
+                string reused = Make(parent, $"pfc-{other.Id}-{otherStart - 12345:x}-{Guid.NewGuid():N}");
+
                 int removed = RingDirectory.CleanStale(parent);
                 Assert.False(Directory.Exists(dead), "dead process: removed");
+                Assert.False(Directory.Exists(deadEarlierForm), "dead process, earlier name form: removed");
                 Assert.True(Directory.Exists(mine), "this process: kept");
+                Assert.True(Directory.Exists(live), "another live process, whatever its name: kept");
+                Assert.True(Directory.Exists(liveEarlierForm), "a live pid without a start moment: kept");
+                Assert.False(Directory.Exists(reused), "the pid now belongs to a process that started at another moment: removed");
                 Assert.True(Directory.Exists(foreign) && Directory.Exists(notGuid), "not ring folders: kept");
-                if (other is not null)
-                {
-                    Assert.False(Directory.Exists(reused), "pid of a non-PfC program: removed");
-                    Assert.Equal(2, removed);
-                }
-                else
-                {
-                    Assert.Equal(1, removed);
-                }
+                Assert.Equal(3, removed);
             }
             finally
             {
-                if (other is not null)
-                {
-                    other.Kill();
-                    other.Dispose();
-                }
+                other.Kill();
+                other.WaitForExit();
             }
 
+            // Once that process is gone its folders go too.
+            Assert.Equal(2, RingDirectory.CleanStale(parent));
+
             // Create() cleans up as well.
-            string dead2 = Make(parent, quick.Id);
+            string dead2 = Make(parent, quickName);
             using RingDirectory fresh = RingDirectory.Create(parent);
             Assert.False(Directory.Exists(dead2));
             Assert.True(Directory.Exists(fresh.Path));

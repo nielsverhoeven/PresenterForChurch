@@ -253,16 +253,25 @@ public sealed class RingDirectory : IDisposable
     {
         parent ??= OperatingSystem.IsLinux() && Directory.Exists("/dev/shm") ? "/dev/shm" : System.IO.Path.GetTempPath();
         CleanStale(parent);
-        string path = System.IO.Path.Combine(parent, $"pfc-{Environment.ProcessId}-{Guid.NewGuid():N}");
+        string path = System.IO.Path.Combine(parent, FolderNameFor(Environment.ProcessId));
         Directory.CreateDirectory(path);
         return new RingDirectory(path);
     }
 
+    /// <summary>A new folder name for a running process: <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c> (start 0 when it cannot be read).</summary>
+    internal static string FolderNameFor(int pid)
+    {
+        string start = ProcessStart(pid) is { Known: true } owner ? owner.Token.ToString("x", System.Globalization.CultureInfo.InvariantCulture) : "0";
+        return $"pfc-{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}-{start}-{Guid.NewGuid():N}";
+    }
+
     /// <summary>
-    /// Deletes ring folders (<c>pfc-&lt;pid&gt;-&lt;guid&gt;</c>, 31–35 MB each) that a crashed run left behind: the folder's
-    /// process no longer exists, or the pid now belongs to a program that is not PfC (pid reuse). A pid that belongs to a
-    /// running PfC process, to <c>dotnet</c> (PfC started with <c>dotnet run</c>) or to this process is left alone. Errors
-    /// are ignored (on Windows a file that is still mapped cannot be deleted).
+    /// Deletes ring folders (31–35 MB each) that a crashed run left behind. A folder is named
+    /// <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c>, where <c>start</c> is the moment its process started as the operating
+    /// system records it. It is stale when no process with that pid exists, or when the process with that pid started at
+    /// another moment (the pid was reused). The name of the process plays no part: the owner may be the app, the headless
+    /// host or a test runner, and several of them may run side by side. A process that may not be inspected keeps its
+    /// folder. Errors are ignored (on Windows a file that is still mapped cannot be deleted).
     /// </summary>
     /// <returns>The number of folders removed.</returns>
     public static int CleanStale(string parent)
@@ -272,15 +281,7 @@ public sealed class RingDirectory : IDisposable
         {
             foreach (string dir in Directory.EnumerateDirectories(parent, "pfc-*"))
             {
-                string name = System.IO.Path.GetFileName(dir);
-                string[] parts = name.Split('-');
-                if (parts.Length != 3 || !int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int pid)
-                    || parts[2].Length != 32 || !parts[2].All(Uri.IsHexDigit))
-                {
-                    continue;
-                }
-
-                if (pid == Environment.ProcessId || IsPfcProcess(pid))
+                if (!TryParseName(System.IO.Path.GetFileName(dir), out int pid, out long? start) || pid == Environment.ProcessId || OwnerIsAlive(pid, start))
                 {
                     continue;
                 }
@@ -304,26 +305,88 @@ public sealed class RingDirectory : IDisposable
         return removed;
     }
 
-    /// <summary>True when <paramref name="pid"/> is a running process that may be PfC (so its folder must stay).</summary>
-    private static bool IsPfcProcess(int pid)
+    /// <summary>
+    /// Reads <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c>; also the earlier form without the start moment, which gives a null
+    /// <paramref name="start"/>. Anything else is not a ring folder.
+    /// </summary>
+    private static bool TryParseName(string name, out int pid, out long? start)
     {
-        try
+        pid = 0;
+        start = null;
+        string[] parts = name.Split('-');
+        if (parts.Length is not (3 or 4) || parts[0] != "pfc"
+            || !int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out pid)
+            || parts[^1].Length != 32 || !parts[^1].All(Uri.IsHexDigit))
         {
-            using System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById(pid);
-            if (p.HasExited)
+            return false;
+        }
+
+        if (parts.Length == 4)
+        {
+            if (!long.TryParse(parts[2], System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out long token))
             {
                 return false;
             }
 
-            string name = p.ProcessName;
-            return name.Contains("pfc", StringComparison.OrdinalIgnoreCase)
-                || name.Contains("presenter", StringComparison.OrdinalIgnoreCase)
-                || name.Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+            start = token;
         }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+
+        return true;
+    }
+
+    /// <summary>True when the process that made the folder still runs (or cannot be inspected), so the folder must stay.</summary>
+    private static bool OwnerIsAlive(int pid, long? start)
+    {
+        (bool Exists, bool Known, long Token) now = ProcessStart(pid);
+        if (!now.Exists)
         {
-            // No such process; or one we may not inspect (then keep the folder: it may be a PfC run of another user).
-            return e is System.ComponentModel.Win32Exception;
+            return false;
+        }
+
+        // Without a start moment on either side there is nothing to compare: a live process keeps the folder.
+        return !now.Known || start is null or 0 || now.Token == start;
+    }
+
+    /// <summary>
+    /// The moment a process started, as a number that every process on this machine reads the same: on Linux the start
+    /// time in clock ticks since boot from <c>/proc</c> (exact, and not shifted when the wall clock is corrected),
+    /// elsewhere the start time the operating system recorded.
+    /// </summary>
+    private static (bool Exists, bool Known, long Token) ProcessStart(int pid)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            try
+            {
+                // "pid (name) state ppid ... starttime ...": the name may contain spaces and brackets, so count from the last ')'.
+                string stat = File.ReadAllText($"/proc/{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}/stat");
+                string[] fields = stat[(stat.LastIndexOf(')') + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return fields.Length > 19 && long.TryParse(fields[19], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long ticks)
+                    ? (true, true, ticks)
+                    : (true, false, 0);
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return (false, false, 0);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return (true, false, 0);
+            }
+        }
+
+        try
+        {
+            using System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById(pid);
+            return p.HasExited ? (false, false, 0) : (true, true, p.StartTime.ToUniversalTime().Ticks);
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+        {
+            return (false, false, 0); // no such process (any more)
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return (true, false, 0); // one we may not inspect, for example of another user
         }
     }
 
