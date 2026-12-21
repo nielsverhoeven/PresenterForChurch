@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[workspace]
+resolver = "2"
+members = ["crates/pfc-core", "crates/pfc-shm", "bins/pfc-engine"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+pfc-core = { path = "crates/pfc-core" }
+pfc-shm = { path = "crates/pfc-shm" }
+memmap2 = "0.9"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+debug = 1

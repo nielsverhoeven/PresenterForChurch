@@ -1,1 +1,7 @@
 CLAUDE.local.md
+# Build output
+src/native/target/
+**/bin/
+**/obj/
+*.ring
+TestResults/

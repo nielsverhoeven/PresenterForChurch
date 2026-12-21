@@ -1,0 +1,14 @@
+Additional permission under GNU GPL version 3 section 7 (NDI)
+
+If you modify this Program, or any covered work, by linking or combining it
+with the NDI SDK or the NDI runtime libraries of Vizrt NDI AB (or a modified
+version of those libraries), containing parts covered by the terms of the NDI
+SDK licence agreement, the licensors of this Program grant you additional
+permission to convey the resulting work. Corresponding Source for a
+non-source form of such a combination shall not include the source code for
+the parts of the NDI SDK or NDI runtime used as well as that of the covered
+work.
+
+This permission applies only to the files that are marked with
+"GPL-3.0-only WITH LicenseRef-PfC-NDI-exception". PfC does not ship the NDI
+runtime; it loads the runtime that the user installed.

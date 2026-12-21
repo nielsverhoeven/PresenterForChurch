@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-PfC-NDI-exception -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>NDI SDK binding: runtime loaded dynamically, function pointers, no SDK headers shipped</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.NdiGateway.Tests" />
+  </ItemGroup>
+</Project>

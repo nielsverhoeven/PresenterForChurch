@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "pfc-engine"
+description = "PfC render engine; spike S1: test pattern to the shared-memory ring"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pfc-core.workspace = true
+pfc-shm.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true

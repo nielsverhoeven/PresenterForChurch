@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# src/dotnet — .NET solution `Pfc.sln`
+
+Purpose: application, UI, server and the NDI gateway (design `05-system.md`). Today: the S1 projects.
+
+| Project | Purpose | Licence |
+|---|---|---|
+| `Pfc.Interop.Shm` | Reader of the ring `schema/shm/v1.md` (claim protocol, header validation) | GPL-3.0-only |
+| `Pfc.Interop.Ndi` | NDI binding: runtime loaded dynamically, function pointers, `ndi-config.v1.json` per gateway | GPL-3.0-only WITH NDI exception |
+| `Pfc.NdiGateway` | NativeAOT exe: one process per NIC, one send loop per source, repeat on stall | GPL-3.0-only WITH NDI exception |
+| `tests/Pfc.NdiGateway.Tests` | Unit and contract tests, fakes for NDI and the clock | GPL-3.0-only |
+
+Rules
+- The NDI runtime is loaded only by `Pfc.NdiGateway` (and later `Pfc.Probe`), never shipped (G-4, B05).
+- Everything on the send path must stay NativeAOT-compatible: no reflection, JSON only via
+  `Utf8JsonWriter` or source generators. `dotnet publish Pfc.NdiGateway -r <rid>` must give 0 warnings.
+- `clock_video = false`: the engine paces; the gateway only repeats on stall, half a period behind the grid.
+- Struct layouts in `NdiNative.cs` are checked by `ContractTests`; change both together.
+- No church-specific names or addresses: examples use `192.0.2.x` and `discovery.example`.
+
+Test: `dotnet test Pfc.sln`. Set `PFC_ENGINE_BIN` to a built `pfc-engine` to run the cross-language test.
