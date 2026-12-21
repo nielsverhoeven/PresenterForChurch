@@ -23,12 +23,21 @@ public sealed class AvaloniaUiDispatcher : IUiDispatcher
     public void Post(Action action) => Dispatcher.UIThread.Post(action, DispatcherPriority.Normal);
 }
 
-/// <summary>Runs everything inline (tests).</summary>
+/// <summary>Runs everything inline (tests), one action at a time, as the single UI thread would.</summary>
 public sealed class ImmediateUiDispatcher : IUiDispatcher
 {
+    private readonly Lock _gate = new();
+
     /// <inheritdoc />
     public bool CheckAccess() => true;
 
     /// <inheritdoc />
-    public void Post(Action action) => action();
+    public void Post(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        lock (_gate)
+        {
+            action();
+        }
+    }
 }

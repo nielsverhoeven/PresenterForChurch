@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Catalogue of freely usable Bible translations, download, and conversion (OSIS, USFX, Zefania) into the PfC library (library and console tool pfc-bibles)</Description>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pfc-bibles</AssemblyName>
+    <RootNamespace>Pfc.Bibles</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="catalog.json" LogicalName="Pfc.Bibles.catalog.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.Bibles.Tests" />
+  </ItemGroup>
+</Project>
