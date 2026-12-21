@@ -323,7 +323,7 @@ public class SongSelectTests
         }
         finally
         {
-            Directory.Delete(dir, true);
+            await DeleteFolderAsync(dir);
         }
     }
 
@@ -353,7 +353,7 @@ public class SongSelectTests
         }
         finally
         {
-            Directory.Delete(dir, true);
+            await DeleteFolderAsync(dir);
         }
     }
 
@@ -368,5 +368,22 @@ public class SongSelectTests
         // Disposing twice (here and at the end of the test) is harmless, and so is looking again afterwards.
         watcher.Dispose();
         Assert.False(await watcher.ScanAsync());
+    }
+
+    /// <summary>Deletes a watched folder. The watcher may still be reading a file when it is disposed, which locks the file on Windows.</summary>
+    private static async Task DeleteFolderAsync(string dir)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(dir, true);
+                return;
+            }
+            catch (Exception ex) when (attempt < 50 && (ex is IOException or UnauthorizedAccessException))
+            {
+                await Task.Delay(100);
+            }
+        }
     }
 }
