@@ -31,7 +31,7 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           git log -1 --format='%H %s'
       - name: REUSE licence compliance
-        uses: fsfe/reuse-action@v6
+        uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
       - name: Lint the workflows (actionlint)
         shell: bash
         run: |

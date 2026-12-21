@@ -14,9 +14,9 @@ jobs:
   dependency-review:
     name: dependency-review
     runs-on: ubuntu-latest
-    # Needs the dependency graph (Settings > Code security). Advisory until it is confirmed to work
-    # on this SHA-256 repository; it is not a required check.
-    continue-on-error: true
+    # Needs the dependency graph, which answered 403 on this SHA-256 repository. Switched on by the
+    # repository variable DEPENDENCY_REVIEW=on once the dependency graph works; not a required check.
+    if: vars.DEPENDENCY_REVIEW == 'on'
     steps:
       - uses: actions/dependency-review-action@v5.0.1
         with:

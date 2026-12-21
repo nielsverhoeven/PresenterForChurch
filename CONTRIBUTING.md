@@ -4,7 +4,9 @@
 
 - `main` is protected. Every change goes through a pull request, which is squash-merged.
 - Required checks: **`ci-gate`** (all lint, test and build jobs) and **`pr-title`**.
-  CodeQL and dependency review run on every pull request as well.
+  CodeQL runs on every pull request as well. Dependency review runs once the repository variable
+  `DEPENDENCY_REVIEW` is `on` (the dependency graph answered 403 on this SHA-256 repository).
+- Third-party actions are pinned to a commit SHA; Dependabot keeps them up to date.
 - Open review conversations must be resolved before merging.
 
 ## Commit convention

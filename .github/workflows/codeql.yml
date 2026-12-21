@@ -25,10 +25,8 @@ jobs:
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
     steps:
-      - &checkout
-        # actions/checkout cannot fetch repositories with SHA-256 object IDs (it initialises a
-        # SHA-1 repository), so check out with plain git. The repository is public.
-        name: Checkout (SHA-256 repository)
+      # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
+      - name: Checkout (SHA-256 repository)
         shell: bash
         run: |
           git init -q --object-format=sha256 .
@@ -58,7 +56,15 @@ jobs:
       matrix:
         language: ${{ fromJSON(needs.languages.outputs.matrix) }}
     steps:
-      - *checkout
+      # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
