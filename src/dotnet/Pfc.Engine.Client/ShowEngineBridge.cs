@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Domain;
 using Pfc.Show;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client;
 
@@ -41,7 +41,7 @@ public sealed class ShowEngineBridge : IDisposable
     private readonly SemaphoreSlim _prewarmSignal = new(0);
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _prewarmTask;
-    private Pb.Scene? _last;
+    private EngineV1.Scene? _last;
     private ShowState? _prewarmState;
     private long _lastSeq = long.MinValue;
     private long _sent;
@@ -115,7 +115,7 @@ public sealed class ShowEngineBridge : IDisposable
                 return;
             }
 
-            Pb.Scene scene = SceneMapper.Map(SceneBuilder.Build(state, _themes, _sceneOptions));
+            EngineV1.Scene scene = SceneMapper.Map(SceneBuilder.Build(state, _themes, _sceneOptions));
             if (!force && _last is not null && _last.Equals(scene))
             {
                 _lastSeq = state.Seq;
@@ -123,7 +123,7 @@ public sealed class ShowEngineBridge : IDisposable
                 return;
             }
 
-            Pb.Transition transition = force ? new Pb.Transition { Kind = Pb.Transition.Types.Kind.Cut } : ChooseTransition(_last, scene);
+            EngineV1.Transition transition = force ? new EngineV1.Transition { Kind = EngineV1.Transition.Types.Kind.Cut } : ChooseTransition(_last, scene);
             _last = scene;
             _lastSeq = state.Seq;
             _sink.SetScene(scene, transition);
@@ -137,9 +137,9 @@ public sealed class ShowEngineBridge : IDisposable
         }
     }
 
-    private Pb.Transition ChooseTransition(Pb.Scene? previous, Pb.Scene next)
+    private EngineV1.Transition ChooseTransition(EngineV1.Scene? previous, EngineV1.Scene next)
     {
-        var cut = new Pb.Transition { Kind = Pb.Transition.Types.Kind.Cut };
+        var cut = new EngineV1.Transition { Kind = EngineV1.Transition.Types.Kind.Cut };
         if (!_options.FadeSlideChanges || _options.FadeMilliseconds == 0 || previous is null || next.Blank)
         {
             return cut;
@@ -147,7 +147,7 @@ public sealed class ShowEngineBridge : IDisposable
 
         bool slideChanged = !Equals(previous.Slide, next.Slide) || !Equals(previous.Background, next.Background) || previous.Blank != next.Blank;
         return slideChanged
-            ? new Pb.Transition { Kind = Pb.Transition.Types.Kind.Fade, DurationMs = _options.FadeMilliseconds }
+            ? new EngineV1.Transition { Kind = EngineV1.Transition.Types.Kind.Fade, DurationMs = _options.FadeMilliseconds }
             : cut;
     }
 
@@ -169,7 +169,7 @@ public sealed class ShowEngineBridge : IDisposable
                     continue;
                 }
 
-                List<Pb.Scene> scenes = BuildPrewarmScenes(state);
+                List<EngineV1.Scene> scenes = BuildPrewarmScenes(state);
                 if (scenes.Count > 0 && !_cts.IsCancellationRequested)
                 {
                     _sink.Prewarm(scenes);
@@ -182,7 +182,7 @@ public sealed class ShowEngineBridge : IDisposable
         }
     }
 
-    private List<Pb.Scene> BuildPrewarmScenes(ShowState state)
+    private List<EngineV1.Scene> BuildPrewarmScenes(ShowState state)
     {
         CompiledService? service = _show.Service;
         if (service is null)
@@ -225,7 +225,7 @@ public sealed class ShowEngineBridge : IDisposable
             targets.Add(live - i);
         }
 
-        var scenes = new List<Pb.Scene>(targets.Count);
+        var scenes = new List<EngineV1.Scene>(targets.Count);
         foreach (int t in targets)
         {
             SlideRef liveRef = Ref(flat[t]);

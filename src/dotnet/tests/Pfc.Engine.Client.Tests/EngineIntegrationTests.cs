@@ -4,7 +4,7 @@ using Pfc.Domain;
 using Pfc.Interop.Shm;
 using Pfc.Show;
 using Xunit.Abstractions;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client.Tests;
 
@@ -48,19 +48,19 @@ public class EngineIntegrationTests(ITestOutputHelper output)
         using var rings = RingDirectory.Create();
         OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { Ndi = false });
         await using EngineClient client = await EngineClient.StartAsync(ClientOptions);
-        var statuses = new System.Collections.Concurrent.ConcurrentDictionary<string, Pb.OutputState>();
+        var statuses = new System.Collections.Concurrent.ConcurrentDictionary<string, EngineV1.OutputState>();
         client.OutputStatusChanged += s => statuses[s.OutputId] = s.State;
         var applied = new System.Collections.Concurrent.ConcurrentBag<ulong>();
         client.SceneApplied += a => applied.Add(a.SceneId);
         await client.ConfigureAsync(plan.Outputs);
-        await Wait.UntilAsync(() => statuses.Count == 3 && statuses.Values.All(s => s == Pb.OutputState.Running), "three running preview outputs");
+        await Wait.UntilAsync(() => statuses.Count == 3 && statuses.Values.All(s => s == EngineV1.OutputState.Running), "three running preview outputs");
 
         // A burst of scenes: only the newest must end up on screen, and some may be skipped.
         ulong last = 0;
         for (int i = 0; i < 100; i++)
         {
-            var scene = new Pb.Scene { Background = new Pb.Background { Color = SceneMapper.ParseColor(i == 99 ? "#2040C0" : $"#{i:X2}0000", 0, 0, 0) } };
-            last = client.SetScene(scene, new Pb.Transition { Kind = Pb.Transition.Types.Kind.Cut });
+            var scene = new EngineV1.Scene { Background = new EngineV1.Background { Color = SceneMapper.ParseColor(i == 99 ? "#2040C0" : $"#{i:X2}0000", 0, 0, 0) } };
+            last = client.SetScene(scene, new EngineV1.Transition { Kind = EngineV1.Transition.Types.Kind.Cut });
         }
 
         using PreviewFeed feed = new(((PreviewTarget)PreviewOf(plan, OutputPlan.Ids.PreviewAudience).Target).RingPath);
@@ -137,7 +137,7 @@ public class EngineIntegrationTests(ITestOutputHelper output)
         await Wait.UntilAsync(() => stream.TryRead() && !HasLightPixels(stream), "blank clears the stream text");
 
         // The bridge hinted the neighbours; the engine has no error to report.
-        Assert.DoesNotContain(sup.Outputs, o => o.State == Pb.OutputState.Failed);
+        Assert.DoesNotContain(sup.Outputs, o => o.State == EngineV1.OutputState.Failed);
     }
 
     [EngineFact]
@@ -154,7 +154,7 @@ public class EngineIntegrationTests(ITestOutputHelper output)
         bridge.Start();
         using var audience = new PreviewFeed(((PreviewTarget)plan.Find(OutputPlan.Ids.PreviewAudience)!.Target).RingPath);
         await Wait.UntilAsync(() => audience.TryRead() && Wait.Pixel(audience, 3, 3) == BlueBgra, "scene before the crash");
-        await Wait.UntilAsync(() => sup.Outputs.Count(o => o.State == Pb.OutputState.Running) == 6, "all six outputs running");
+        await Wait.UntilAsync(() => sup.Outputs.Count(o => o.State == EngineV1.OutputState.Running) == 6, "all six outputs running");
 
         var restarted = new TaskCompletionSource<RestartInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
         sup.Restarted += r => restarted.TrySetResult(r);
@@ -180,7 +180,7 @@ public class EngineIntegrationTests(ITestOutputHelper output)
         Assert.True(killToPicture < TimeSpan.FromSeconds(5), $"took {killToPicture.TotalMilliseconds:0} ms (norm L15: 2 s on the reference PC)");
 
         // The NDI rings keep their geometry and are served again by the new engine.
-        await Wait.UntilAsync(() => sup.Outputs.Count(o => o.State == Pb.OutputState.Running) == 6, "all six outputs running again");
+        await Wait.UntilAsync(() => sup.Outputs.Count(o => o.State == EngineV1.OutputState.Running) == 6, "all six outputs running again");
         using ShmRing ndi = ShmRing.Open(((NdiTarget)plan.Find(OutputPlan.Ids.NdiStream)!.Target).RingPath);
         Assert.True(ndi.Layout.HasAlpha);
         Assert.Equal((1920, 1080, 60, 1), (ndi.Layout.Width, ndi.Layout.Height, ndi.Layout.FpsNum, ndi.Layout.FpsDen));
@@ -249,7 +249,7 @@ public class EngineIntegrationTests(ITestOutputHelper output)
             for (int i = 0; !stop.IsCancellationRequested; i++)
             {
                 string c = i % 2 == 0 ? "#FF0000" : "#0000FF";
-                sup.SetScene(new Pb.Scene { Background = new Pb.Background { Color = SceneMapper.ParseColor(c, 0, 0, 0) } }, new Pb.Transition());
+                sup.SetScene(new EngineV1.Scene { Background = new EngineV1.Background { Color = SceneMapper.ParseColor(c, 0, 0, 0) } }, new EngineV1.Transition());
                 await Task.Delay(30);
             }
         });
