@@ -47,7 +47,7 @@ start-up crash was fixed there), not yet on a real phone. Next: Niels tests v0.1
 (audience screen on a second monitor, pairing, legacy import on the real library; NDI with a real receiver on the
 same PC is verified, see the logbook), then the items left out
 of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. A central library server (`Pfc.Central`, design `08-central-server.md`) with a sync to the application was
-added in session 13; it is built and tested but not yet used with the real library. Niels
+added in session 17; it is built and tested but not yet used with the real library. Niels
 supplies: an encrypted copy of the legacy system's data folder (outside every repo), the choice of the
 production PC (GPU, Windows build), the inventory of current usage with the team and the licence applications
 (Bible translations, CCLI). Whether development happens on a home server is still open in

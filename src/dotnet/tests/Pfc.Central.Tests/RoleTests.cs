@@ -64,7 +64,10 @@ public sealed class RoleTests
         await using var server = new CentralFactory();
         HttpClient browser = await SignedInAsync(server, roles);
         string home = await browser.GetStringAsync("/");
-        Assert.Contains("Recent activity", home, StringComparison.Ordinal);
+        Assert.Contains("Overview", home, StringComparison.Ordinal);
+
+        // The audit trail names people: only who may read it sees it on the overview.
+        Assert.Equal(admin, home.Contains("Recent activity", StringComparison.Ordinal));
         Assert.Contains("href=\"/account\"", home, StringComparison.Ordinal);
         Assert.Contains("href=\"songs\"", home.Replace("href=\"/songs\"", "href=\"songs\"", StringComparison.Ordinal), StringComparison.Ordinal);
         foreach (string page in new[] { "/users", "/devices", "/activity" })

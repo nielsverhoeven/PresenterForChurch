@@ -55,6 +55,16 @@ public class ScreenshotTests
         return frame;
     }
 
+    [AvaloniaFact]
+    public void Every_window_shows_the_app_icon()
+    {
+        var window = new StartupWindow();
+        window.Show();
+        Settle();
+        Assert.NotNull(window.Icon);
+        window.Close();
+    }
+
     private static async Task<(TestEnv Env, MainWindow Window, WindowScreenService Screens)> OpenAsync(string language, double width = 1600, double height = 900)
     {
         Loc.SetLanguage(language);
@@ -192,6 +202,16 @@ public class ScreenshotTests
             env.Main.OpenSettingsCommand.Execute(null);
             Settle();
             Shot(screens.Last!, "settings-" + language);
+            screens.Last!.Close();
+
+            await env.Main.OpenSongSelectCommand.ExecuteAsync(null);
+            Settle();
+            var songSelect = (SongSelectViewModel)screens.Last!.ScreenViewModel;
+            Assert.True(Pfc.Import.SongSelectFile.TryParse(SongSelectViewModelTests.Download, null, out Pfc.Import.SongSelectSong? parsed));
+            await songSelect.OfferAsync(parsed!, "placeholder-lyrics.txt");
+            Settle();
+            Assert.False(songSelect.BrowserAvailable);
+            Shot(screens.Last!, "songselect-" + language);
             screens.Last!.Close();
 
             window.Close();

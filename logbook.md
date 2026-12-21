@@ -228,7 +228,47 @@
 - Open for Niels: run the import in the app on the real library and compare a few services side by side; most
   schedules live in a cloud-synced folder and are downloaded when read (about 7 GB), so pick a subfolder first.
 
-## 2026-12-21 (session 13: central server and library sync)
+## 2026-12-21 (session 13: plan for a better operator interface)
+
+- Niels asked for a plan to improve the operator interface, inspired by a commercial reference he likes, and to have
+  it built in separate threads afterwards. The reference was only looked at on screen; nothing was changed in it or
+  copied from it. The findings are kept privately.
+- Result: `design/07-ui-refresh.md` with a sketch of the main window, the palette (contrast calculated), the menu
+  structure and nine work packages. UX0 cuts the shared files and goes first; UX1 to UX7 can then run in parallel; UX8
+  brings it together.
+- The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
+
+## 2026-12-21 (session 14: donation button)
+
+- Niels asked for the PayPal donation button and pointed to his other public repository for the link (D13).
+- The README has the button under the title and in a new section *Support the project*; `.github/FUNDING.yml` makes
+  GitHub show a Sponsor button on the repository.
+
+## 2026-12-21 (session 15: logo)
+
+- Niels chose the logo from seven concepts: a window of slides whose light panes form a cross (D14).
+- The masters are in `design/brand/`, with a simplified drawing for 32 px and below. The Windows app (executable and
+  every window), the installer, and the remote app (icon and splash) use it; the README shows it.
+- Open: look at the icon on a real iPhone and Android phone. A trademark search was limited to a quick web search.
+
+## 2026-12-21 (session 16: songs from CCLI SongSelect)
+
+- Niels asked whether PfC can be linked to CCLI, and otherwise for a browser in the app with an Import button.
+- Research (`analysis/ccli-integration.md`): the SongSelect partner API is closed to new partners, so there is no API
+  route. The SongSelect terms give a subscriber online access and downloads, with a weekly limit, and the site guards
+  against automated clients. Reading the pages from the app was therefore not built.
+- Built: the screen *Import from SongSelect* (menu). It shows SongSelect in the platform web view; the user signs in
+  and uses the site's own download button; PfC watches the download folder, shows the song it found and stores it on
+  **Import**, optionally straight into the open service. A file picker and "paste copied lyrics" do the same. Lyrics
+  text, `.usr` and ChordPro are read; title, authors, copyright, CCLI song number and sections are stored. A song with
+  the same CCLI number is replaced and keeps its id, songbook and fitting arrangements.
+- Tests use invented text only. Not yet tried with a real SongSelect account (sign-in in the web view, today's exact
+  download layout): that is for Niels on the Windows PC. If the web view is refused by the site, *Open in my own
+  browser* gives the same result.
+- For the interface renewal (UX packages): the entry point is one menu item bound to `OpenSongSelectCommand`; the screen
+  is self-contained (`SongSelectViewModel`, `SongSelectView`).
+
+## 2026-12-21 (session 17: central server and library sync)
 
 - Ask from Niels: a web server on .NET 10 with a Blazor front end, hosted in Docker or as an Azure Web App, where
   songs, Bibles, themes, media and so on are managed for the whole church, with a sync to the application. Added
@@ -258,4 +298,3 @@
 - Seen and not changed (outside this work): the song search of the application folds accents with
   `String.Normalize`, which does nothing under the repository's invariant-globalisation setting, so the search
   probably does not ignore accents. To be checked in the application itself.
-

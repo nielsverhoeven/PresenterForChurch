@@ -49,6 +49,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
+SetupIconFile=..\..\src\dotnet\Pfc.Desktop\Assets\pfc.ico
 UninstallDisplayIcon={app}\{#AppExe}
 ; Close a running app before files are replaced (upgrades).
 CloseApplications=yes

@@ -118,6 +118,23 @@ public sealed partial class SongRepository
             return v is null ? (long?)null : Convert.ToInt64(v, CultureInfo.InvariantCulture);
         }, cancellationToken);
 
+    /// <summary>Ids of the songs with the given CCLI song number, oldest first.</summary>
+    public Task<IReadOnlyList<long>> FindIdsByCcliNumberAsync(string ccliNumber, CancellationToken cancellationToken = default) =>
+        _db.RunAsync<IReadOnlyList<long>>(c =>
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT id FROM song WHERE ccli_number = $n ORDER BY id";
+            cmd.Parameters.AddWithValue("$n", ccliNumber.Trim());
+            var ids = new List<long>();
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                ids.Add(r.GetInt64(0));
+            }
+
+            return ids;
+        }, cancellationToken);
+
     /// <summary>
     /// Searches title, first line, text and songbook number. Prefix matching, diacritics ignored.
     /// A query like <c>Ps 42</c> or <c>Song 123</c> (songbook abbreviation + number) puts the exact songbook hit first.
