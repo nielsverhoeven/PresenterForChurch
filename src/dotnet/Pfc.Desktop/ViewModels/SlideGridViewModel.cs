@@ -58,8 +58,20 @@ public sealed partial class SlideTileViewModel : ObservableObject
     /// <summary>Slide text.</summary>
     public string Text => Slide.Text;
 
+    /// <summary>The number of the slide within the item, counted from 1.</summary>
+    public string Number => (Index + 1).ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>The full name of the section ("Verse 1", "Chorus"); for other items the label of the slide, or nothing when that is only its number.</summary>
+    public string SectionName => SectionNames.Of(Slide, Index);
+
+    /// <summary>The short label (V1, V1b, R) of a song slide; empty when the section name already says it.</summary>
+    public string ShortLabel => Slide.Section is null or SectionKind.Other ? string.Empty : Slide.Label;
+
+    /// <summary>The colour group of the footer bar.</summary>
+    public SectionColorKind ColorKind => Slide.Section is { } kind ? SectionColors.KindOf(kind) : SectionColorKind.Other;
+
     /// <summary>Accessible description.</summary>
-    public string Description => Slide.Label + ": " + Slide.Text.Replace('\n', ' ');
+    public string Description => (Number + ". " + SectionName).TrimEnd() + ": " + Slide.Text.Replace('\n', ' ');
 
     /// <summary>Puts the slide live (or in the preview, in preview mode).</summary>
     [RelayCommand]
@@ -79,6 +91,7 @@ public sealed partial class SlideGridViewModel : ObservableObject
     private CompiledServiceItem? _built;
     private string? _arrangementItemId;
     private SongItem? _arrangementSource;
+    private string? _songbook;
 
     [ObservableProperty]
     private string _itemTitle = string.Empty;
@@ -94,6 +107,16 @@ public sealed partial class SlideGridViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _canEditSong;
+
+    /// <summary>The tile of the live slide when it is in the item that is shown; the view scrolls it into sight.</summary>
+    [ObservableProperty]
+    private SlideTileViewModel? _liveTile;
+
+    /// <summary>Height of the footer bar below the picture of a tile.</summary>
+    public const double TileBarHeight = 22;
+
+    /// <summary>One step of "larger slides" and "smaller slides".</summary>
+    public const int TileWidthStep = 30;
 
     /// <summary>Creates the grid.</summary>
     public SlideGridViewModel(ShowController show, ThemeCache themes, UiPreferences prefs, ServiceWorkspace workspace, LibraryDatabase db, IUiDispatcher ui, Action<Exception> onError)
@@ -111,11 +134,22 @@ public sealed partial class SlideGridViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(TileWidth));
                 OnPropertyChanged(nameof(TileHeight));
+                OnPropertyChanged(nameof(TileWidthValue));
+                LargerSlidesCommand.NotifyCanExecuteChanged();
+                SmallerSlidesCommand.NotifyCanExecuteChanged();
                 foreach (SlideTileViewModel t in Tiles)
                 {
                     t.Width = TileWidth;
                     t.Height = TileHeight;
                 }
+            }
+            else if (e.PropertyName == nameof(UiPreferences.SlideView))
+            {
+                OnPropertyChanged(nameof(SlideView));
+            }
+            else if (e.PropertyName == nameof(UiPreferences.PreviewMode))
+            {
+                OnPropertyChanged(nameof(CanPreview));
             }
         };
     }
@@ -126,8 +160,59 @@ public sealed partial class SlideGridViewModel : ObservableObject
     /// <summary>Tile width from the preferences.</summary>
     public double TileWidth => _prefs.TileWidth;
 
-    /// <summary>Tile height (16:9).</summary>
-    public double TileHeight => TileWidth * 9 / 16;
+    /// <summary>Tile height: a 16:9 picture and the footer bar below it.</summary>
+    public double TileHeight => Math.Round(TileWidth * 9 / 16.0) + TileBarHeight;
+
+    /// <summary>The tile width for the slider (a slider works with fractions; the preference is whole pixels).</summary>
+    public double TileWidthValue
+    {
+        get => _prefs.TileWidth;
+        set => _prefs.TileWidth = (int)Math.Clamp(Math.Round(value), UiPreferences.MinTileWidth, UiPreferences.MaxTileWidth);
+    }
+
+    /// <summary>How the slides are shown: one of <see cref="SlideViews"/>.</summary>
+    public string SlideView => SlideViews.Normalize(_prefs.SlideView);
+
+    /// <summary>True in preview mode: a slide can be put in the preview.</summary>
+    public bool CanPreview => _prefs.PreviewMode;
+
+    /// <summary>
+    /// The label of the section the operator asked to edit from the slide menu. The song editor opens through the existing
+    /// command; an editor that can open one section reads this. It is cleared when another item is shown.
+    /// </summary>
+    public string? SectionToEdit { get; set; }
+
+    /// <summary>Shows the slides as a grid, as text or as a list (title strip and View menu share this command).</summary>
+    [RelayCommand]
+    private void SetSlideView(string? view) => _prefs.SlideView = SlideViews.Normalize(view);
+
+    /// <summary>Larger slides.</summary>
+    [RelayCommand(CanExecute = nameof(CanLarger))]
+    private void LargerSlides() => TileWidthValue = _prefs.TileWidth + TileWidthStep;
+
+    /// <summary>Smaller slides.</summary>
+    [RelayCommand(CanExecute = nameof(CanSmaller))]
+    private void SmallerSlides() => TileWidthValue = _prefs.TileWidth - TileWidthStep;
+
+    private bool CanLarger() => _prefs.TileWidth < UiPreferences.MaxTileWidth;
+
+    private bool CanSmaller() => _prefs.TileWidth > UiPreferences.MinTileWidth;
+
+    /// <summary>Shows or hides the arrangement bar.</summary>
+    [RelayCommand]
+    private void ToggleArrangementBar() => _prefs.ArrangementBarVisible = !_prefs.ArrangementBarVisible;
+
+    /// <summary>Puts a slide live, also in preview mode (slide menu).</summary>
+    public void PutLive(SlideTileViewModel tile) => _show.Execute(new SlideGoto(tile.ItemId, tile.Index), CommandOrigin.Operator);
+
+    /// <summary>Puts a slide in the preview (slide menu, preview mode only).</summary>
+    public void Preview(SlideTileViewModel tile)
+    {
+        if (CanPreview)
+        {
+            _show.Execute(new PreviewSelect(tile.ItemId, tile.Index), CommandOrigin.Operator);
+        }
+    }
 
     /// <summary>The id of the item that is shown, or null.</summary>
     public string? ItemId => _built?.ItemId;
@@ -145,12 +230,19 @@ public sealed partial class SlideGridViewModel : ObservableObject
         int live = state.Live is { } l && l.ItemId == itemId ? l.Index : -1;
         int next = state.Next is { } n && n.ItemId == itemId ? n.Index : -1;
         int prev = state.Preview is { } p && p.ItemId == itemId ? p.Index : -1;
+        SlideTileViewModel? liveTile = null;
         foreach (SlideTileViewModel t in Tiles)
         {
             t.IsLive = t.Index == live;
             t.IsNext = t.Index == next && t.Index != live;
-            t.IsPreview = t.Index == prev;
+            t.IsPreview = t.Index == prev && t.Index != live;
+            if (t.IsLive)
+            {
+                liveTile = t;
+            }
         }
+
+        LiveTile = liveTile;
     }
 
     /// <summary>Rebuilds the tiles (after a theme change).</summary>
@@ -158,11 +250,17 @@ public sealed partial class SlideGridViewModel : ObservableObject
 
     private void Rebuild(CompiledServiceItem? item)
     {
+        if (item?.ItemId != _built?.ItemId)
+        {
+            SectionToEdit = null;
+        }
+
         _built = item;
         Tiles.Clear();
         Problem = Options.ProblemText(item?.Problem);
         ItemTitle = item?.Title ?? string.Empty;
-        ItemSubtitle = item is null ? string.Empty : Loc.Format("Service.SlideCount", item.Slides.Count);
+        _songbook = null;
+        ItemSubtitle = Subtitle(item);
         CanEditSong = item?.Kind == ServiceItemKind.Song;
         if (item is not null)
         {
@@ -174,6 +272,17 @@ public sealed partial class SlideGridViewModel : ObservableObject
         }
 
         _ = LoadArrangementAsync(item);
+    }
+
+    private string Subtitle(CompiledServiceItem? item)
+    {
+        if (item is null)
+        {
+            return string.Empty;
+        }
+
+        string count = Loc.Format("Service.SlideCount", item.Slides.Count);
+        return _songbook is null ? count : _songbook + "  ·  " + count;
     }
 
     private void Activate(SlideTileViewModel tile)
@@ -196,9 +305,21 @@ public sealed partial class SlideGridViewModel : ObservableObject
                     return;
                 }
 
+                // The service is compiled again after every edit of it; an order that was not saved yet survives that.
+                ArrangementEditorViewModel? previous = _arrangementItemId is not null && _arrangementItemId == si?.Id ? Arrangement : null;
                 _arrangementItemId = si?.Id;
                 _arrangementSource = si;
-                Arrangement = song is null || si is null ? null : new ArrangementEditorViewModel(song, si, ApplyArrangementAsync, SaveArrangementAsync);
+                _songbook = song is { Songbook.Length: > 0 }
+                    ? (song.Songbook + " " + song.SongbookNumber?.ToString(System.Globalization.CultureInfo.CurrentCulture)).TrimEnd()
+                    : null;
+                ItemSubtitle = Subtitle(item);
+                ArrangementEditorViewModel? editor = song is null || si is null ? null : new ArrangementEditorViewModel(song, si, ApplyArrangementAsync, SaveArrangementAsync);
+                if (previous is not null)
+                {
+                    editor?.TakeOver(previous);
+                }
+
+                Arrangement = editor;
             });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -217,11 +338,13 @@ public sealed partial class SlideGridViewModel : ObservableObject
 
     private async Task<Song> SaveArrangementAsync(Song song, string name, IReadOnlyList<string> labels)
     {
+        // The item is read before the save: the operator may select another song while the save runs.
+        string? itemId = _arrangementItemId;
         var list = song.Arrangements.Where(a => !string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
         list.Add(new Arrangement(name, labels));
         Song updated = song with { Arrangements = list };
         await _db.Songs.SaveAsync(updated).ConfigureAwait(false);
-        if (_arrangementItemId is { } id)
+        if (itemId is { } id)
         {
             await _workspace.SetArrangementAsync(id, name).ConfigureAwait(false);
         }
@@ -233,7 +356,63 @@ public sealed partial class SlideGridViewModel : ObservableObject
     internal SongItem? ArrangementSource => _arrangementSource;
 }
 
-/// <summary>Editor of the order of sections of a song item: pick a named arrangement, or build a new sequence and save it.</summary>
+/// <summary>The full names of song sections, in the language of the interface.</summary>
+public static class SectionNames
+{
+    /// <summary>"Verse 1", "Chorus", "Chorus 2"; a section of kind Other keeps its own name.</summary>
+    public static string Of(SectionKind kind, int number, string label)
+    {
+        if (kind == SectionKind.Other)
+        {
+            return label;
+        }
+
+        string name = Loc.Get("Section." + kind);
+        return kind == SectionKind.Verse || number > 1
+            ? name + " " + Math.Max(1, number).ToString(System.Globalization.CultureInfo.CurrentCulture)
+            : name;
+    }
+
+    /// <summary>The name for the footer bar of a slide: the section of a song, otherwise the label unless that is only the slide number.</summary>
+    public static string Of(Slide slide, int index)
+    {
+        if (slide.Section is { } kind)
+        {
+            return Of(kind, slide.SectionNumber, slide.Label);
+        }
+
+        return slide.Label == (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) ? string.Empty : slide.Label;
+    }
+}
+
+/// <summary>One section in the arrangement bar: a coloured chip with the short label.</summary>
+public sealed class ArrangementChipViewModel
+{
+    /// <summary>Creates a chip for a section.</summary>
+    public ArrangementChipViewModel(SongSection section)
+    {
+        Label = section.Label;
+        Name = SectionNames.Of(section.Kind, section.Number, section.Label);
+        ColorKind = SectionColors.KindOf(section.Kind);
+    }
+
+    /// <summary>Short label (V1, R).</summary>
+    public string Label { get; }
+
+    /// <summary>Full name ("Verse 1").</summary>
+    public string Name { get; }
+
+    /// <summary>The full name: what a screen reader says for the chip.</summary>
+    public override string ToString() => Name;
+
+    /// <summary>Colour group.</summary>
+    public SectionColorKind ColorKind { get; }
+}
+
+/// <summary>
+/// The arrangement bar of a song item: pick a named arrangement, or build a new order of sections (add, move, remove) and
+/// save it under a name. The slides, and whatever is live, only follow when an arrangement is picked or saved.
+/// </summary>
 public sealed partial class ArrangementEditorViewModel : ObservableObject
 {
     private readonly Func<string?, Task> _apply;
@@ -248,7 +427,12 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
     private string _newName = string.Empty;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveEntryCommand), nameof(MoveLeftCommand), nameof(MoveRightCommand))]
     private int _selectedIndex = -1;
+
+    /// <summary>True when the order in the bar differs from the arrangement that is in use (not saved yet).</summary>
+    [ObservableProperty]
+    private bool _isModified;
 
     /// <summary>Creates the editor for a song item.</summary>
     public ArrangementEditorViewModel(Song song, SongItem item, Func<string?, Task> apply, Func<Song, string, IReadOnlyList<string>, Task<Song>> save)
@@ -270,7 +454,7 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
         _loading = false;
         foreach (SongSection s in song.Sections)
         {
-            AvailableSections.Add(s.Label);
+            AvailableSections.Add(new ArrangementChipViewModel(s));
         }
 
         LoadSequence();
@@ -282,14 +466,14 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
     /// <summary>The arrangement names (first the natural order).</summary>
     public ObservableCollection<string> Names { get; } = [];
 
-    /// <summary>The section labels one can add.</summary>
-    public ObservableCollection<string> AvailableSections { get; } = [];
+    /// <summary>The sections one can add.</summary>
+    public ObservableCollection<ArrangementChipViewModel> AvailableSections { get; } = [];
 
-    /// <summary>The working sequence of labels.</summary>
-    public ObservableCollection<string> Sequence { get; } = [];
+    /// <summary>The working sequence.</summary>
+    public ObservableCollection<ArrangementChipViewModel> Sequence { get; } = [];
 
     /// <summary>The sequence as one line ("V1 R V2 R").</summary>
-    public string SequenceText => string.Join(' ', Sequence);
+    public string SequenceText => string.Join(' ', Sequence.Select(c => c.Label));
 
     partial void OnSelectedArrangementChanged(string value)
     {
@@ -302,79 +486,147 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
         _ = _apply(value == NaturalOrder ? string.Empty : value);
     }
 
+    private IEnumerable<SongSection> Stored() => _song.ResolveSections(SelectedArrangement == NaturalOrder ? string.Empty : SelectedArrangement);
+
     private void LoadSequence()
     {
         Sequence.Clear();
-        string? name = SelectedArrangement == NaturalOrder ? null : SelectedArrangement;
-        foreach (SongSection s in _song.ResolveSections(name ?? string.Empty))
+        foreach (SongSection s in Stored())
         {
-            Sequence.Add(s.Label);
+            Sequence.Add(new ArrangementChipViewModel(s));
         }
 
-        NewName = name ?? string.Empty;
-        OnPropertyChanged(nameof(SequenceText));
+        NewName = SelectedArrangement == NaturalOrder ? string.Empty : SelectedArrangement;
+        SelectedIndex = -1;
+        Changed();
     }
+
+    private void Changed()
+    {
+        IsModified = !Stored().Select(s => s.Label).SequenceEqual(Sequence.Select(c => c.Label), StringComparer.Ordinal);
+        OnPropertyChanged(nameof(SequenceText));
+        RemoveEntryCommand.NotifyCanExecuteChanged();
+        MoveLeftCommand.NotifyCanExecuteChanged();
+        MoveRightCommand.NotifyCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Takes the order that was not saved yet over from the editor this one replaces (the same song item, compiled again),
+    /// as far as the song and the arrangement in use are still the same.
+    /// </summary>
+    internal void TakeOver(ArrangementEditorViewModel previous)
+    {
+        if (!previous.IsModified || previous._song.Id != _song.Id || !string.Equals(previous.SelectedArrangement, SelectedArrangement, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        Sequence.Clear();
+        foreach (SongSection section in previous.Sequence
+                     .Select(chip => _song.Sections.FirstOrDefault(s => string.Equals(s.Label, chip.Label, StringComparison.OrdinalIgnoreCase)))
+                     .OfType<SongSection>())
+        {
+            Sequence.Add(new ArrangementChipViewModel(section));
+        }
+
+        NewName = previous.NewName;
+        SelectedIndex = Math.Min(previous.SelectedIndex, Sequence.Count - 1);
+        Changed();
+    }
+
+    /// <summary>Uses a named arrangement (or the natural order) for this item.</summary>
+    [RelayCommand]
+    private void SelectArrangement(string? name)
+    {
+        if (name is not null && Names.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } found)
+        {
+            SelectedArrangement = found;
+        }
+    }
+
+    /// <summary>Throws the changes away: back to the arrangement that is in use.</summary>
+    [RelayCommand]
+    private void Revert() => LoadSequence();
 
     /// <summary>Appends a section to the working sequence.</summary>
     [RelayCommand]
     private void AddSection(string? label)
     {
-        if (!string.IsNullOrEmpty(label))
+        if (_song.Sections.FirstOrDefault(s => string.Equals(s.Label, label, StringComparison.OrdinalIgnoreCase)) is { } section)
         {
-            Sequence.Add(label);
-            OnPropertyChanged(nameof(SequenceText));
+            Sequence.Add(new ArrangementChipViewModel(section));
+            SelectedIndex = Sequence.Count - 1;
+            Changed();
         }
     }
 
+    /// <summary>Moves an entry to another place (drag and drop). Returns false when nothing moved.</summary>
+    public bool Move(int from, int to)
+    {
+        if (from < 0 || from >= Sequence.Count)
+        {
+            return false;
+        }
+
+        to = Math.Clamp(to, 0, Sequence.Count - 1);
+        if (to == from)
+        {
+            return false;
+        }
+
+        // Clear the selection first: the list box that shows the sequence would otherwise follow the move with a stale index.
+        SelectedIndex = -1;
+        Sequence.Move(from, to);
+        SelectedIndex = to;
+        Changed();
+        return true;
+    }
+
     /// <summary>Removes the selected entry of the working sequence.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RemoveEntry()
     {
-        if (SelectedIndex >= 0 && SelectedIndex < Sequence.Count)
+        int i = SelectedIndex;
+        if (i >= 0 && i < Sequence.Count)
         {
-            Sequence.RemoveAt(SelectedIndex);
-            SelectedIndex = Math.Min(SelectedIndex, Sequence.Count - 1);
-            OnPropertyChanged(nameof(SequenceText));
+            SelectedIndex = -1;
+            Sequence.RemoveAt(i);
+            SelectedIndex = Math.Min(i, Sequence.Count - 1);
+            Changed();
         }
     }
 
     /// <summary>Moves the selected entry one place left.</summary>
-    [RelayCommand]
-    private void MoveLeft()
-    {
-        int i = SelectedIndex;
-        if (i > 0 && i < Sequence.Count)
-        {
-            Sequence.Move(i, i - 1);
-            SelectedIndex = i - 1;
-            OnPropertyChanged(nameof(SequenceText));
-        }
-    }
+    [RelayCommand(CanExecute = nameof(CanMoveLeft))]
+    private void MoveLeft() => Move(SelectedIndex, SelectedIndex - 1);
 
     /// <summary>Moves the selected entry one place right.</summary>
-    [RelayCommand]
-    private void MoveRight()
-    {
-        int i = SelectedIndex;
-        if (i >= 0 && i < Sequence.Count - 1)
-        {
-            Sequence.Move(i, i + 1);
-            SelectedIndex = i + 1;
-            OnPropertyChanged(nameof(SequenceText));
-        }
-    }
+    [RelayCommand(CanExecute = nameof(CanMoveRight))]
+    private void MoveRight() => Move(SelectedIndex, SelectedIndex + 1);
+
+    private bool HasSelection() => SelectedIndex >= 0 && SelectedIndex < Sequence.Count;
+
+    private bool CanMoveLeft() => SelectedIndex > 0 && SelectedIndex < Sequence.Count;
+
+    private bool CanMoveRight() => SelectedIndex >= 0 && SelectedIndex < Sequence.Count - 1;
+
+    private bool CanSave() => Sequence.Count > 0;
 
     /// <summary>Saves the working sequence under <see cref="NewName"/> on the song and uses it for this item.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        string name = string.IsNullOrWhiteSpace(NewName) ? Loc.Get("Arrangement.DefaultName") : NewName.Trim();
+        // The entry for the natural order is not a name an arrangement can have.
+        string name = string.IsNullOrWhiteSpace(NewName) || string.Equals(NewName.Trim(), NaturalOrder, StringComparison.OrdinalIgnoreCase)
+            ? Loc.Get("Arrangement.DefaultName")
+            : NewName.Trim();
         if (Sequence.Count == 0)
         {
             return;
         }
 
-        _song = await _save(_song, name, Sequence.ToArray());
+        _song = await _save(_song, name, Sequence.Select(c => c.Label).ToArray());
         _loading = true;
         if (!Names.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
@@ -383,5 +635,7 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
 
         SelectedArrangement = Names.First(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
         _loading = false;
+        NewName = SelectedArrangement;
+        Changed();
     }
 }

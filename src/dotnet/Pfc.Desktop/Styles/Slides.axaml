@@ -2,5 +2,119 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Styles of the Slides area. Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <Styles.Resources>
+    <!-- Line icons of this area, drawn for this project on the 24 x 24 grid of Icons.axaml. -->
+    <StreamGeometry x:Key="IconViewGrid">M4.5 5h6.25v5.5H4.5z M13.25 5h6.25v5.5h-6.25z M4.5 13.5h6.25V19H4.5z M13.25 13.5h6.25V19h-6.25z</StreamGeometry>
+    <StreamGeometry x:Key="IconViewList">M4.5 5.5h5.5v4.5H4.5z M13 7.75h6.5 M4.5 14h5.5v4.5H4.5z M13 16.25h6.5</StreamGeometry>
+    <StreamGeometry x:Key="IconArrangement">M3.5 8.5h4.5v7H3.5z M9.75 8.5h4.5v7h-4.5z M16 8.5h4.5v7H16z</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- Title strip: small tools without a frame; the one that is on is blue. -->
+  <Style Selector="ToggleButton.tool">
+    <Setter Property="MinWidth" Value="{DynamicResource RowHeight}" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="5" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.tool:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Border.toolsep">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Margin" Value="6,5" />
+    <Setter Property="Background" Value="{DynamicResource LineSoftBrush}" />
+  </Style>
+
+  <!-- Arrangement bar: one row of coloured chips. The chip carries the colour; the selected one gets a light edge. -->
+  <Style Selector="ListBox.chips ListBoxItem">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,4,0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ListBox.chips ListBoxItem:selected:focus:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="Border.chip">
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Padding" Value="7,1" />
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="MinHeight" Value="24" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Border.chip">
+    <Setter Property="BorderBrush" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.dropmark">
+    <Setter Property="Width" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.notsaved">
+    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="Border.swatch">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="CornerRadius" Value="2" />
+  </Style>
+
+  <!-- Text view and list view: the state of a row in a word. Live is a white plate with dark red letters, as on the tiles. -->
+  <Style Selector="Border.state">
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="6,1" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="Border.state > TextBlock">
+    <Setter Property="FontSize" Value="{DynamicResource FontHeader}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Border.state.live">
+    <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
+  </Style>
+  <Style Selector="Border.state.live > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource LiveFillBrush}" />
+  </Style>
+  <Style Selector="Border.state.next > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="Border.state.preview">
+    <Setter Property="Background" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <Style Selector="Border.state.preview > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+  </Style>
+  <Style Selector="TextBlock.slidetext">
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
 </Styles>

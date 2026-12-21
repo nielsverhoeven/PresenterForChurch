@@ -7,79 +7,191 @@
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Slides.SlidesView"
              x:DataType="vm:MainViewModel">
-  <!-- The Show workspace: a title strip, the arrangement of a song, and the slides on the darkest surface. -->
+  <!--
+    The Show workspace: a title strip, the arrangement of a song as one row of chips, and the slides on the darkest surface.
+    The slides can be shown as a grid of tiles, as text only or as a list; the code-behind picks the panel and the template.
+  -->
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="WrapItems"><WrapPanel /></ItemsPanelTemplate>
+    <ItemsPanelTemplate x:Key="StackItems"><StackPanel /></ItemsPanelTemplate>
+
+    <!-- Grid: a tile with the picture and a footer bar in the colour of the section. -->
+    <DataTemplate x:Key="GridTile" x:DataType="vm:SlideTileViewModel">
+      <Button Classes="flat" Margin="0,0,12,12" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False">
+        <c:SlideThumbnail Width="{Binding Width}" Height="{Binding Height}" Text="{Binding Text}" Label="{Binding ShortLabel}" Footer="{Binding Slide.Footer}"
+                          SlideTheme="{Binding Theme}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}"
+                          ShowBar="True" Number="{Binding Number}" SectionName="{Binding SectionName}" Section="{Binding ColorKind}"
+                          ColorOverrides="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides}"
+                          LiveText="{res:T Slides.Live}" NextText="{res:T Slides.Next}" PreviewText="{res:T Slides.Preview}" />
+      </Button>
+    </DataTemplate>
+
+    <!-- Text only: the section in its colour, the full text beside it. -->
+    <DataTemplate x:Key="TextRow" x:DataType="vm:SlideTileViewModel">
+      <Button Classes="flat" Margin="0,0,12,6" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Panel>
+          <Grid ColumnDefinitions="150,*,Auto" Background="{StaticResource Bg1Brush}">
+            <Border Padding="8,6">
+              <Border.Background>
+                <MultiBinding Converter="{x:Static c:SectionBrushes.FillConverter}">
+                  <Binding Path="ColorKind" />
+                  <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides" />
+                </MultiBinding>
+              </Border.Background>
+              <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Top">
+                <TextBlock.Foreground>
+                  <MultiBinding Converter="{x:Static c:SectionBrushes.TextConverter}">
+                    <Binding Path="ColorKind" />
+                    <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides" />
+                  </MultiBinding>
+                </TextBlock.Foreground>
+                <Run Text="{Binding Number}" />
+                <Run Text="{Binding SectionName}" FontWeight="SemiBold" />
+              </TextBlock>
+            </Border>
+            <TextBlock Grid.Column="1" Classes="slidetext" Text="{Binding Text}" Margin="12,6" />
+            <StackPanel Grid.Column="2" Margin="0,7,9,6">
+              <Border Classes="state live" IsVisible="{Binding IsLive}"><TextBlock Text="{res:T Slides.Live}" /></Border>
+              <Border Classes="state next" IsVisible="{Binding IsNext}"><TextBlock Text="{res:T Slides.Next}" /></Border>
+              <Border Classes="state preview" IsVisible="{Binding IsPreview}"><TextBlock Text="{res:T Slides.Preview}" /></Border>
+            </StackPanel>
+          </Grid>
+          <c:SlideStateRing IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}" />
+        </Panel>
+      </Button>
+    </DataTemplate>
+
+    <!-- List: a small slide with the full text beside it. The row carries the state, as in the text view. -->
+    <DataTemplate x:Key="ListRow" x:DataType="vm:SlideTileViewModel">
+      <Button Classes="flat" Margin="0,0,12,6" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Panel>
+          <Grid ColumnDefinitions="Auto,*,Auto" Background="{StaticResource Bg1Brush}">
+            <c:SlideThumbnail Width="160" Height="112" Text="{Binding Text}" Label="{Binding ShortLabel}" SlideTheme="{Binding Theme}"
+                              ShowBar="True" Number="{Binding Number}" SectionName="{Binding SectionName}" Section="{Binding ColorKind}"
+                              ColorOverrides="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides}" />
+            <TextBlock Grid.Column="1" Classes="slidetext" Text="{Binding Text}" Margin="14,8" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Margin="0,7,9,6">
+              <Border Classes="state live" IsVisible="{Binding IsLive}"><TextBlock Text="{res:T Slides.Live}" /></Border>
+              <Border Classes="state next" IsVisible="{Binding IsNext}"><TextBlock Text="{res:T Slides.Next}" /></Border>
+              <Border Classes="state preview" IsVisible="{Binding IsPreview}"><TextBlock Text="{res:T Slides.Preview}" /></Border>
+            </StackPanel>
+          </Grid>
+          <c:SlideStateRing IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}" />
+        </Panel>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <Grid RowDefinitions="Auto,Auto,*" Background="{StaticResource Bg0Brush}">
 
-    <!-- Title strip -->
-    <Border Classes="strip" Padding="12,4,8,4" MinHeight="36">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+    <!-- Title strip: item title, songbook number and slide count; arrangement bar and edit; the three views and the tile size. -->
+    <Border Classes="strip" Padding="12,3,8,3" MinHeight="36">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
         <!-- One block of text, so that a long title is cut off instead of pushing the buttons out of the strip. -->
         <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Grid.ItemTitle}">
           <Run Text="{Binding Grid.ItemTitle}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
           <Run Text="  " />
           <Run Text="{Binding Grid.ItemSubtitle}" Foreground="{StaticResource TextMutedBrush}" />
         </TextBlock>
-        <Button Grid.Column="1" Content="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
-          <TextBlock Text="{res:T Grid.Size}" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="{StaticResource FontSecondary}" />
-          <ToggleButton x:Name="SizeS" Classes="seg" Content="S" AutomationProperties.Name="{res:T Grid.SizeS}" />
-          <ToggleButton x:Name="SizeM" Classes="seg" Content="M" AutomationProperties.Name="{res:T Grid.SizeM}" />
-          <ToggleButton x:Name="SizeL" Classes="seg" Content="L" AutomationProperties.Name="{res:T Grid.SizeL}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+          <ToggleButton x:Name="ArrangementToggle" Classes="tool" IsVisible="{Binding Grid.CanEditSong}" IsChecked="{Binding Prefs.ArrangementBarVisible}"
+                        ToolTip.Tip="{res:T Slides.ArrangementBar}" AutomationProperties.Name="{res:T Slides.ArrangementBar}">
+            <c:Icon Data="{StaticResource IconArrangement}" />
+          </ToggleButton>
+          <Button x:Name="EditButton" Classes="icon" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}"
+                  ToolTip.Tip="{res:T Slides.EditSong}" AutomationProperties.Name="{res:T Slides.EditSong}">
+            <c:Icon Data="{StaticResource IconEdit}" />
+          </Button>
+          <Border Classes="toolsep" IsVisible="{Binding Grid.CanEditSong}" />
+          <ToggleButton x:Name="ViewGrid" Classes="tool" ToolTip.Tip="{res:T Slides.View.Grid}" AutomationProperties.Name="{res:T Slides.View.Grid}"><c:Icon Data="{StaticResource IconViewGrid}" /></ToggleButton>
+          <ToggleButton x:Name="ViewText" Classes="tool" ToolTip.Tip="{res:T Slides.View.Text}" AutomationProperties.Name="{res:T Slides.View.Text}"><c:Icon Data="{StaticResource IconText}" /></ToggleButton>
+          <ToggleButton x:Name="ViewList" Classes="tool" ToolTip.Tip="{res:T Slides.View.List}" AutomationProperties.Name="{res:T Slides.View.List}"><c:Icon Data="{StaticResource IconViewList}" /></ToggleButton>
+          <!-- Not focusable: a slider that keeps the focus would take the arrow keys away from paging. The keyboard uses the View menu. -->
+          <Slider x:Name="TileSize" Width="84" Margin="8,-8,4,-8" Focusable="False" Value="{Binding Grid.TileWidthValue}"
+                  ToolTip.Tip="{res:T Slides.TileSize}" AutomationProperties.Name="{res:T Slides.TileSize}" />
         </StackPanel>
       </Grid>
     </Border>
 
-    <!-- Arrangement (songs) -->
+    <!-- Arrangement (songs): which arrangement, its sections as chips, add, save. One row at every width: the chips give way. -->
     <Panel Grid.Row="1" IsVisible="{Binding ShowArrangementBar}">
-      <Border Classes="strip" IsVisible="{Binding Grid.Arrangement, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="12,5,8,5">
-        <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
-          <TextBlock Text="{res:T Arrangement.Title}" Classes="header" VerticalAlignment="Center" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding Grid.Arrangement.Names}" SelectedItem="{Binding Grid.Arrangement.SelectedArrangement}" MinWidth="170" />
-          <ListBox x:Name="SequenceList" Grid.Column="2" ItemsSource="{Binding Grid.Arrangement.Sequence}" SelectedIndex="{Binding Grid.Arrangement.SelectedIndex}" AutomationProperties.Name="{res:T Arrangement.Title}">
-            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+      <Border x:Name="ArrangementBar" Classes="strip" IsVisible="{Binding Grid.Arrangement, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="8,4">
+        <Grid x:DataType="vm:ArrangementEditorViewModel" DataContext="{Binding Grid.Arrangement}" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+          <Button x:Name="ArrangementPicker" ToolTip.Tip="{res:T Slides.Arrangement.Choose}" AutomationProperties.Name="{res:T Slides.Arrangement.Choose}" MaxWidth="170" Padding="8,3,4,3">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+              <TextBlock Text="{Binding SelectedArrangement}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <c:Icon Grid.Column="1" Data="{StaticResource IconDown}" Width="14" Height="14" />
+            </Grid>
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft" />
+            </Button.Flyout>
+          </Button>
+
+          <ListBox x:Name="SequenceList" Grid.Column="1" Classes="chips" ItemsSource="{Binding Sequence}" SelectedIndex="{Binding SelectedIndex}"
+                   AutomationProperties.Name="{res:T Slides.Arrangement.Sequence}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontWeight="SemiBold" /></DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="0">
-            <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveLeftCommand}" ToolTip.Tip="{res:T Arrangement.MoveLeft}" AutomationProperties.Name="{res:T Arrangement.MoveLeft}"><c:Icon Data="{StaticResource IconLeft}" /></Button>
-            <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveRightCommand}" ToolTip.Tip="{res:T Arrangement.MoveRight}" AutomationProperties.Name="{res:T Arrangement.MoveRight}"><c:Icon Data="{StaticResource IconRight}" /></Button>
-            <Button Classes="icon" Command="{Binding Grid.Arrangement.RemoveEntryCommand}" ToolTip.Tip="{res:T Arrangement.Remove}" AutomationProperties.Name="{res:T Arrangement.Remove}"><c:Icon Data="{StaticResource IconClose}" /></Button>
-          </StackPanel>
-          <TextBlock Grid.Row="1" Text="{res:T Arrangement.Add}" Classes="muted" VerticalAlignment="Center" FontSize="{StaticResource FontSecondary}" />
-          <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Grid.Arrangement.AvailableSections}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <Button Content="{Binding}" MinHeight="24" Padding="10,1" Margin="0,0,4,0"
-                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Grid.Arrangement.AddSectionCommand}" CommandParameter="{Binding}" />
+              <DataTemplate x:DataType="vm:ArrangementChipViewModel">
+                <Border Classes="chip" ToolTip.Tip="{Binding Name}">
+                  <Border.Background>
+                    <MultiBinding Converter="{x:Static c:SectionBrushes.FillConverter}">
+                      <Binding Path="ColorKind" />
+                      <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides" />
+                    </MultiBinding>
+                  </Border.Background>
+                  <TextBlock Text="{Binding Label}">
+                    <TextBlock.Foreground>
+                      <MultiBinding Converter="{x:Static c:SectionBrushes.TextConverter}">
+                        <Binding Path="ColorKind" />
+                        <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides" />
+                      </MultiBinding>
+                    </TextBlock.Foreground>
+                  </TextBlock>
+                </Border>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" Spacing="6">
-            <TextBox Text="{Binding Grid.Arrangement.NewName}" Width="130" PlaceholderText="{res:T Arrangement.NameHint}" />
-            <Button Classes="primary" Content="{res:T Arrangement.Save}" Command="{Binding Grid.Arrangement.SaveCommand}" />
-          </StackPanel>
+            </ListBox.ItemTemplate>
+            <!-- A flyout, not a context menu: the click that closes it is not passed on to what lies under it. -->
+            <ListBox.ContextFlyout>
+              <MenuFlyout>
+                <MenuItem Header="{res:T Slides.Arrangement.MoveEarlier}" Command="{Binding MoveLeftCommand}" InputGesture="Alt+Left" />
+                <MenuItem Header="{res:T Slides.Arrangement.MoveLater}" Command="{Binding MoveRightCommand}" InputGesture="Alt+Right" />
+                <Separator />
+                <MenuItem Header="{res:T Slides.Arrangement.Remove}" Command="{Binding RemoveEntryCommand}" InputGesture="Delete" />
+              </MenuFlyout>
+            </ListBox.ContextFlyout>
+          </ListBox>
+          <Canvas Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
+            <Border x:Name="DropMark" Classes="dropmark" IsVisible="False" />
+          </Canvas>
+
+          <TextBlock Grid.Column="2" Classes="notsaved" Text="{res:T Slides.Arrangement.NotSaved}" IsVisible="{Binding IsModified}" VerticalAlignment="Center" />
+          <Button x:Name="AddButton" Grid.Column="3" Classes="icon" ToolTip.Tip="{res:T Slides.Arrangement.Add}" AutomationProperties.Name="{res:T Slides.Arrangement.Add}">
+            <c:Icon Data="{StaticResource IconPlus}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight" />
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="SaveButton" Grid.Column="4" Classes.primary="{Binding IsModified}" Content="{res:T Slides.Arrangement.Save}" ToolTip.Tip="{res:T Slides.Arrangement.SaveHint}">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel x:Name="SavePanel" Orientation="Horizontal" Spacing="6">
+                  <TextBox x:Name="SaveName" Width="190" Text="{Binding NewName}" PlaceholderText="{res:T Slides.Arrangement.Name}" AutomationProperties.Name="{res:T Slides.Arrangement.Name}" />
+                  <Button x:Name="SaveConfirm" Classes="primary" Content="{res:T Slides.Arrangement.Save}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
         </Grid>
       </Border>
     </Panel>
 
     <!-- Slides -->
     <Panel Grid.Row="2">
-      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{Binding Grid.Tiles}" Margin="14,14,2,2">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:SlideTileViewModel">
-              <Button Classes="flat" Margin="0,0,12,12" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False">
-                <c:SlideThumbnail Width="{Binding Width}" Height="{Binding Height}" Text="{Binding Text}" Label="{Binding Label}" Footer="{Binding Slide.Footer}"
-                                  SlideTheme="{Binding Theme}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}" />
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+      <ScrollViewer x:Name="SlideScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="SlideItems" ItemsSource="{Binding Grid.Tiles}" Margin="14,14,2,2" />
       </ScrollViewer>
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding Grid.Tiles.Count, Converter={x:Static c:Converters.IsZero}}">
         <TextBlock Text="{res:T Grid.Empty}" Classes="muted" FontSize="{StaticResource FontItemTitle}" HorizontalAlignment="Center" />

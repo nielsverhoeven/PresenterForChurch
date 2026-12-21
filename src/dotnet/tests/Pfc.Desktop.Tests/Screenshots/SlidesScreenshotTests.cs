@@ -39,4 +39,26 @@ public class SlidesScreenshotTests
             window.Close();
         }
     }
+
+    /// <summary>The three views of the slides at the operator's screen and at the preparer's laptop.</summary>
+    [AvaloniaTheory]
+    [InlineData("grid", 1600, 900)]
+    [InlineData("text", 1600, 900)]
+    [InlineData("list", 1600, 900)]
+    [InlineData("grid", 1000, 700)]
+    [InlineData("text", 1000, 700)]
+    [InlineData("list", 1000, 700)]
+    public async Task Slides_in_every_view_and_size(string view, int width, int height)
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("nl", width, height);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            env.Prefs.SlideView = view;
+            Shots.Shot(window, $"slides-{view}-{width}-nl");
+            Assert.Equal(6, env.Main.Grid.Tiles.Count);
+            Assert.True(window.Slides.Bounds.Width >= 320);
+            window.Close();
+        }
+    }
 }

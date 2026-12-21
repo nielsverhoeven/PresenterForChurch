@@ -99,7 +99,8 @@ public class PreferencesTests
         Assert.All(env.Main.Grid.Tiles, t => Assert.Equal(UiPreferences.TileWidthLarge, t.Width));
         env.Prefs.TileWidth = 240;
         Assert.All(env.Main.Grid.Tiles, t => Assert.Equal(240, t.Width));
-        Assert.All(env.Main.Grid.Tiles, t => Assert.Equal(135, t.Height));
+        // A tile is a 16:9 picture with the footer bar of its section below it.
+        Assert.All(env.Main.Grid.Tiles, t => Assert.Equal(135 + Pfc.Desktop.ViewModels.SlideGridViewModel.TileBarHeight, t.Height));
         Assert.Equal("M", env.Prefs.GridSize);
     }
 
