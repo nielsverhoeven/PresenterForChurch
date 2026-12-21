@@ -3,8 +3,14 @@ namespace Pfc.Bibles.Tests;
 
 public class CatalogTests
 {
-    private static BibleCatalog Parse(string translations) => BibleCatalog.Parse(new MemoryStream(Fixtures.Bytes(
-        """{"version":1,"source":{"name":"n","url":"https://example.org","revision":"r","licencesCheckedOn":"2026-01-01"},"translations":[""" + translations + "]}")));
+    private static BibleCatalog Parse(string translations) => ParseDocument(
+        """{"version":1,"source":{"name":"n","url":"https://example.org","revision":"r","licencesCheckedOn":"2026-01-01"},"translations":[""" + translations + "]}");
+
+    private static BibleCatalog ParseDocument(string json)
+    {
+        using var stream = new MemoryStream(Fixtures.Bytes(json));
+        return BibleCatalog.Parse(stream);
+    }
 
     private static string Entry(string id = "TST", string licence = "Public domain", string url = "https://raw.githubusercontent.com/example/x/0/t.xml",
         string extra = "", string sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") =>
@@ -67,7 +73,7 @@ public class CatalogTests
         Assert.Throws<FormatException>(() => Parse(Entry(id: "bad id")));
         Assert.Throws<FormatException>(() => Parse(Entry() + "," + Entry()));
         Assert.Throws<FormatException>(() => Parse(Entry(licence: "CC BY 4.0")));
-        Assert.Throws<FormatException>(() => BibleCatalog.Parse(new MemoryStream(Fixtures.Bytes("{not json"))));
-        Assert.Throws<FormatException>(() => BibleCatalog.Parse(new MemoryStream(Fixtures.Bytes("""{"version":2,"translations":[]}"""))));
+        Assert.Throws<FormatException>(() => ParseDocument("{not json"));
+        Assert.Throws<FormatException>(() => ParseDocument("""{"version":2,"translations":[]}"""));
     }
 }

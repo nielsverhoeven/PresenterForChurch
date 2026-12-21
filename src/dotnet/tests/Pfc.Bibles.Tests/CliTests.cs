@@ -7,8 +7,9 @@ public class CliTests
     {
         string items = string.Join(",", entries.Select(e =>
             $$"""{"id":"{{e.Id}}","name":"{{e.Name}}","language":"{{e.Language}}","languageName":"Test","scope":"Bible","licence":"Public domain","format":"{{e.Format.ToString().ToLowerInvariant()}}","url":"{{e.Url}}","bytes":{{e.Bytes}},"sha256":"{{e.Sha256}}"}"""));
-        return BibleCatalog.Parse(new MemoryStream(Fixtures.Bytes(
-            """{"version":1,"source":{"name":"Synthetic collection","url":"https://example.org","revision":"0000","licencesCheckedOn":"2026-01-01"},"translations":[""" + items + "]}")));
+        using var stream = new MemoryStream(Fixtures.Bytes(
+            """{"version":1,"source":{"name":"Synthetic collection","url":"https://example.org","revision":"0000","licencesCheckedOn":"2026-01-01"},"translations":[""" + items + "]}"));
+        return BibleCatalog.Parse(stream);
     }
 
     [Fact]
