@@ -41,6 +41,12 @@ public sealed class TestEnv : IAsyncDisposable
     /// <summary>The controller.</summary>
     public ShowController Show => Host.Show;
 
+    /// <summary>
+    /// The dispatcher of <see cref="Main"/>. A choice that a background refresh also reads goes through it, as in the application,
+    /// where both run on the UI thread.
+    /// </summary>
+    public required IUiDispatcher Ui { get; init; }
+
     /// <summary>Screens that were asked to open.</summary>
     public NoScreenService Screens { get; }
 
@@ -65,10 +71,11 @@ public sealed class TestEnv : IAsyncDisposable
         var prefs = new UiPreferences(db);
         var screens = new NoScreenService();
         var picker = new FakeFilePicker();
+        var ui = new ImmediateUiDispatcher();
         MainViewModel main = factory is null
-            ? new MainViewModel(host, prefs, new ImmediateUiDispatcher(), screens, picker)
+            ? new MainViewModel(host, prefs, ui, screens, picker)
             : factory(host, prefs, screens, picker);
-        var env = new TestEnv(dir, host, prefs, main, screens, picker);
+        var env = new TestEnv(dir, host, prefs, main, screens, picker) { Ui = ui };
         if (language != "en")
         {
             await prefs.LoadAsync();
@@ -157,6 +164,14 @@ public sealed class TestEnv : IAsyncDisposable
             await Task.Delay(10);
         }
     }
+
+    /// <summary>As <see cref="WaitForAsync"/>, but never sees a background update that is half done.</summary>
+    public Task WaitForUiAsync(Func<bool> condition) => WaitForAsync(() =>
+    {
+        bool met = false;
+        Ui.Post(() => met = condition());
+        return met;
+    });
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

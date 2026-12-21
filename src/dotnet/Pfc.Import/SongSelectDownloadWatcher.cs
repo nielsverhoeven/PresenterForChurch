@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace Pfc.Import;
 
@@ -15,6 +16,7 @@ public sealed record SongSelectDownload(string Path, SongSelectSong Song);
 public sealed class SongSelectDownloadWatcher : IDisposable
 {
     private readonly ConcurrentDictionary<string, string> _seen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _reported = new(StringComparer.OrdinalIgnoreCase); // path -> content hash, under _reportLock
     private readonly CancellationTokenSource _cts = new();
     private FileSystemWatcher? _watcher;
     private readonly object _reportLock = new();
@@ -105,6 +107,15 @@ public sealed class SongSelectDownloadWatcher : IDisposable
 
     private static string Stamp(FileInfo info) => $"{info.Length}:{info.LastWriteTimeUtc.Ticks}";
 
+    private static async Task<string> HashAsync(string path, CancellationToken ct)
+    {
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        await using (stream.ConfigureAwait(false))
+        {
+            return Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false));
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -161,6 +172,8 @@ public sealed class SongSelectDownloadWatcher : IDisposable
 
                 try
                 {
+                    // Hashed before the song is read: when the browser writes in between, the next event sees other content and reports again.
+                    string hash = info.Length > 0 ? await HashAsync(path, ct).ConfigureAwait(false) : string.Empty;
                     SongSelectSong? song = info.Length > 0 ? await SongSelectFile.ReadAsync(path, ct).ConfigureAwait(false) : null;
                     if (song is { HasCcliNumber: true })
                     {
@@ -172,6 +185,13 @@ public sealed class SongSelectDownloadWatcher : IDisposable
                             }
 
                             _seen[path] = stamp;
+                            if (_reported.TryGetValue(path, out string? reported) && reported == hash)
+                            {
+                                // Only the time stamp changed: a browser sets the server's date or marks the file after the download.
+                                return;
+                            }
+
+                            _reported[path] = hash;
                         }
 
                         Found?.Invoke(new SongSelectDownload(path, song));
