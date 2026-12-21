@@ -31,7 +31,7 @@
   <data name="Bible.Added" xml:space="preserve"><value>{0} was added to the service.</value></data>
   <data name="Bible.BookMissing" xml:space="preserve"><value>{0} is not in this translation.</value></data>
   <data name="Bible.Books" xml:space="preserve"><value>BOOKS</value></data>
-  <data name="Bible.ChapterMissing" xml:space="preserve"><value>That chapter does not exist: {0} has {1} chapters in this translation.</value></data>
+  <data name="Bible.ChapterMissing" xml:space="preserve"><value>That chapter does not exist: the last chapter of {0} in this translation is {1}.</value></data>
   <data name="Bible.Chapters" xml:space="preserve"><value>CHAPTERS</value></data>
   <data name="Bible.Counts" xml:space="preserve"><value>verses: {0}, slides: {1}</value></data>
   <data name="Bible.Download.Back" xml:space="preserve"><value>Back to the Bible</value></data>
@@ -59,10 +59,10 @@
   <data name="Bible.Hint" xml:space="preserve"><value>Type a reference and press Enter, or choose a book.</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Public domain</value></data>
   <data name="Bible.LicenceLabel" xml:space="preserve"><value>Licence of this translation:</value></data>
-  <data name="Bible.Lookup" xml:space="preserve"><value>Show passage</value></data>
   <data name="Bible.Next" xml:space="preserve"><value>Next passage</value></data>
   <data name="Bible.NoNext" xml:space="preserve"><value>This is the last passage of this translation.</value></data>
   <data name="Bible.NoPrevious" xml:space="preserve"><value>This is the first passage of this translation.</value></data>
+  <data name="Bible.NoText" xml:space="preserve"><value>This translation has no text for {0}.</value></data>
   <data name="Bible.NoTranslation" xml:space="preserve"><value>Choose a translation first.</value></data>
   <data name="Bible.OpenDownloads" xml:space="preserve"><value>Download free Bibles…</value></data>
   <data name="Bible.OpenImport" xml:space="preserve"><value>Import a Bible file…</value></data>
@@ -78,7 +78,7 @@
   <data name="Bible.ShowNowTip" xml:space="preserve"><value>Adds the passage after the live item and shows its first slide at once.</value></data>
   <data name="Bible.TooLong" xml:space="preserve"><value>This passage has {0} verses. Choose at most {1} verses at a time.</value></data>
   <data name="Bible.Translation" xml:space="preserve"><value>Translation</value></data>
-  <data name="Bible.VerseMissing" xml:space="preserve"><value>That verse does not exist: {0} {1} has {2} verses in this translation.</value></data>
+  <data name="Bible.VerseMissing" xml:space="preserve"><value>That verse does not exist: the last verse of {0} {1} in this translation is {2}.</value></data>
   <data name="Bible.Verses" xml:space="preserve"><value>VERSES</value></data>
   <data name="Bible.VersesHint" xml:space="preserve"><value>Click a verse. Shift+click selects up to that verse.</value></data>
 </root>

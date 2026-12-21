@@ -130,7 +130,8 @@ public sealed class BibleRepository
             {
                 int book = r.GetInt32(0);
                 int chapter = r.GetInt32(1);
-                if (chapter < 1 || chapter > 200)
+                // Only the 66 books PfC has names for; a file may number other books above them.
+                if (book < 1 || book > BibleBooks.Count || chapter < 1 || chapter > 200)
                 {
                     continue;
                 }

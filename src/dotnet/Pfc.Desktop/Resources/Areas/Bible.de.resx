@@ -31,7 +31,7 @@
   <data name="Bible.Added" xml:space="preserve"><value>{0} wurde zum Gottesdienst hinzugefügt.</value></data>
   <data name="Bible.BookMissing" xml:space="preserve"><value>{0} ist in dieser Übersetzung nicht enthalten.</value></data>
   <data name="Bible.Books" xml:space="preserve"><value>BÜCHER</value></data>
-  <data name="Bible.ChapterMissing" xml:space="preserve"><value>Dieses Kapitel gibt es nicht: {0} hat in dieser Übersetzung {1} Kapitel.</value></data>
+  <data name="Bible.ChapterMissing" xml:space="preserve"><value>Dieses Kapitel gibt es nicht: Das letzte Kapitel von {0} in dieser Übersetzung ist {1}.</value></data>
   <data name="Bible.Chapters" xml:space="preserve"><value>KAPITEL</value></data>
   <data name="Bible.Counts" xml:space="preserve"><value>Verse: {0}, Folien: {1}</value></data>
   <data name="Bible.Download.Back" xml:space="preserve"><value>Zurück zur Bibel</value></data>
@@ -59,10 +59,10 @@
   <data name="Bible.Hint" xml:space="preserve"><value>Geben Sie eine Bibelstelle ein und drücken Sie die Eingabetaste, oder wählen Sie ein Buch.</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Gemeinfrei</value></data>
   <data name="Bible.LicenceLabel" xml:space="preserve"><value>Lizenz dieser Übersetzung:</value></data>
-  <data name="Bible.Lookup" xml:space="preserve"><value>Abschnitt anzeigen</value></data>
   <data name="Bible.Next" xml:space="preserve"><value>Nächster Abschnitt</value></data>
   <data name="Bible.NoNext" xml:space="preserve"><value>Das ist der letzte Abschnitt dieser Übersetzung.</value></data>
   <data name="Bible.NoPrevious" xml:space="preserve"><value>Das ist der erste Abschnitt dieser Übersetzung.</value></data>
+  <data name="Bible.NoText" xml:space="preserve"><value>Diese Übersetzung hat keinen Text für {0}.</value></data>
   <data name="Bible.NoTranslation" xml:space="preserve"><value>Wählen Sie zuerst eine Übersetzung.</value></data>
   <data name="Bible.OpenDownloads" xml:space="preserve"><value>Freie Bibeln herunterladen…</value></data>
   <data name="Bible.OpenImport" xml:space="preserve"><value>Bibeldatei importieren…</value></data>
@@ -78,7 +78,7 @@
   <data name="Bible.ShowNowTip" xml:space="preserve"><value>Fügt den Abschnitt nach dem Element ein, das live ist, und zeigt sofort die erste Folie.</value></data>
   <data name="Bible.TooLong" xml:space="preserve"><value>Dieser Abschnitt hat {0} Verse. Wählen Sie höchstens {1} Verse auf einmal.</value></data>
   <data name="Bible.Translation" xml:space="preserve"><value>Übersetzung</value></data>
-  <data name="Bible.VerseMissing" xml:space="preserve"><value>Diesen Vers gibt es nicht: {0} {1} hat in dieser Übersetzung {2} Verse.</value></data>
+  <data name="Bible.VerseMissing" xml:space="preserve"><value>Diesen Vers gibt es nicht: Der letzte Vers von {0} {1} in dieser Übersetzung ist {2}.</value></data>
   <data name="Bible.Verses" xml:space="preserve"><value>VERSE</value></data>
   <data name="Bible.VersesHint" xml:space="preserve"><value>Klicken Sie auf einen Vers. Umschalt+Klick wählt bis zu diesem Vers aus.</value></data>
 </root>

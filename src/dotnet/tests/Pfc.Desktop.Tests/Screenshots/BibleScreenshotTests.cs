@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Pfc.Bibles;
 using Pfc.Desktop.ViewModels;
@@ -178,4 +180,64 @@ public class BibleScreenshotTests
             window.Close();
         }
     }
+
+    /// <summary>The real window: Ctrl+3, type a reference, Enter; then a click and a Shift+click on verses.</summary>
+    [AvaloniaFact]
+    public async Task Typing_a_reference_with_Enter_and_shift_clicking_verses_in_the_window()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await BibleTestData.InstallDemoAsync(env.Db);
+            BibleViewModel bible = env.Main.Bible;
+            await bible.RefreshTranslationsAsync();
+            Shots.Settle();
+            bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO");
+            await WaitAsync(() => bible.Books.Count == 4);
+
+            window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.Control);
+            window.KeyReleaseQwerty(PhysicalKey.Digit3, RawInputModifiers.Control);
+            await WaitAsync(() => env.Main.IsBibleWorkspace);
+            TextBox reference = window.BibleWorkspace.FindControl<TextBox>("ReferenceBox")!;
+            await WaitAsync(() => reference.IsFocused);
+
+            // Typing in the field does not page the live slide, and Enter shows the passage.
+            long seq = env.Show.State.Seq;
+            window.KeyTextInput("John 3:5");
+            Shots.Settle();
+            Assert.Equal("John 3:5", bible.ReferenceText);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            await WaitAsync(() => bible.PassageTitle == "John 3:5");
+            Assert.Equal(seq, env.Show.State.Seq);
+
+            // A click on verse 2, then Shift+click on verse 4.
+            ItemsControl verses = window.BibleWorkspace.FindControl<ItemsControl>("VerseList")!;
+            Point Centre(int verse)
+            {
+                Control row = verses.ContainerFromIndex(verse - 1)!;
+                return row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
+            }
+
+            window.MouseDown(Centre(2), MouseButton.Left);
+            window.MouseUp(Centre(2), MouseButton.Left);
+            await WaitAsync(() => bible.PassageTitle == "John 3:2");
+            window.MouseDown(Centre(4), MouseButton.Left, RawInputModifiers.Shift);
+            window.MouseUp(Centre(4), MouseButton.Left, RawInputModifiers.Shift);
+            await WaitAsync(() => bible.PassageTitle == "John 3:2–4");
+            Assert.Equal([2, 3, 4], bible.Verses.Where(v => v.IsSelected).Select(v => v.Number));
+
+            // Without Shift the next click starts again.
+            window.MouseDown(Centre(6), MouseButton.Left);
+            window.MouseUp(Centre(6), MouseButton.Left);
+            await WaitAsync(() => bible.PassageTitle == "John 3:6");
+            window.Close();
+        }
+    }
+
+    private static Task WaitAsync(Func<bool> condition) => TestEnv.WaitForAsync(() =>
+    {
+        Shots.Settle();
+        return condition();
+    });
 }

@@ -78,13 +78,15 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     private readonly UiPreferences _prefs;
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
-    private (string TranslationId, BibleOutline Outline)? _outline;
+    private volatile OutlineCache? _outline;
+    private BibleVerseRow[] _shownRows = [];
     private BibleReference? _current;
     private string? _currentTranslationId;
     private string? _wantedTranslationId;
     private int _anchorVerse;
     private int _generation;
     private int _refreshPending;
+    private int _reloadPending;
     private bool _applying;
     private bool _settingLoaded;
 
@@ -211,20 +213,30 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     /// Asks for <see cref="RefreshTranslationsAsync"/> once, however often it is called before that read starts (the library's own
     /// list changes entry by entry).
     /// </summary>
-    public void ScheduleRefresh()
+    /// <param name="contentChanged">True when a translation may have been imported or replaced: its books are read again.</param>
+    public void ScheduleRefresh(bool contentChanged = false)
     {
+        if (contentChanged)
+        {
+            Interlocked.Exchange(ref _reloadPending, 1);
+        }
+
         if (Interlocked.Exchange(ref _refreshPending, 1) == 0)
         {
             _ = Task.Run(async () =>
             {
                 Interlocked.Exchange(ref _refreshPending, 0);
-                await RefreshTranslationsAsync().ConfigureAwait(false);
+                await RefreshTranslationsAsync(Interlocked.Exchange(ref _reloadPending, 0) == 1).ConfigureAwait(false);
             });
         }
     }
 
     /// <summary>Reads the installed translations; keeps the chosen one, or chooses the one used last.</summary>
-    public async Task RefreshTranslationsAsync()
+    /// <param name="contentChanged">
+    /// True when a translation may have been imported or replaced (also under the same id and name): the books of the chosen
+    /// translation are read again.
+    /// </param>
+    public async Task RefreshTranslationsAsync(bool contentChanged = false)
     {
         try
         {
@@ -260,6 +272,11 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                         _applying = false;
                     }
 
+                    contentChanged = true;
+                }
+
+                if (contentChanged)
+                {
                     // A translation that was installed again keeps its id but may have other verses.
                     _outline = null;
                 }
@@ -271,7 +288,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                 {
                     SelectedTranslation = select;
                 }
-                else if (select is not null && Books.Count == 0)
+                else if (select is not null && (contentChanged || Books.Count == 0))
                 {
                     _ = LoadTranslationAsync(select);
                 }
@@ -327,13 +344,21 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     {
         try
         {
+            // A lookup that the operator starts while the books are being read wins from showing the old passage again.
+            int generation = _generation;
             BibleOutline outline = await OutlineAsync(bible).ConfigureAwait(false);
             string language = NameLanguage(bible);
             BibleBookRow[] books = [.. outline.Books.Where(b => b >= 1 && b <= BibleBooks.Count).Select(b => new BibleBookRow(b, BibleBooks.Name(b, language)))];
-            BibleReference? reference = _current;
             _ui.Post(() =>
             {
                 if (!Equals(SelectedTranslation, bible))
+                {
+                    return;
+                }
+
+                BibleReference? reference = _current;
+                bool overtaken = generation != _generation;
+                if (Books.SequenceEqual(books) && overtaken)
                 {
                     return;
                 }
@@ -350,15 +375,22 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                     SelectedBook = null;
                     Chapters.Clear();
                     Verses.Clear();
+                    _shownRows = [];
                 }
                 finally
                 {
                     _applying = false;
                 }
 
+                if (overtaken)
+                {
+                    return;
+                }
+
                 if (reference is not null)
                 {
-                    _ = ShowPassageAsync(reference);
+                    // The same passage in this translation. When it does not have it, nothing of the other translation stays on screen.
+                    _ = ShowPassageAsync(reference, _anchorVerse, exact: true, updateText: false, clearWhenRefused: true);
                 }
                 else
                 {
@@ -380,9 +412,12 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         }
 
         BibleOutline outline = await _db.Bibles.GetOutlineAsync(bible.TranslationId).ConfigureAwait(false);
-        _outline = (bible.TranslationId, outline);
+        _outline = new OutlineCache(bible.TranslationId, outline);
         return outline;
     }
+
+    /// <summary>The outline of one translation; replaced as a whole, so that a reader never sees half of it.</summary>
+    private sealed record OutlineCache(string TranslationId, BibleOutline Outline);
 
     /// <summary>Book names follow the translation when PfC knows that language, otherwise the language of the interface.</summary>
     private static string NameLanguage(Bible bible) =>
@@ -412,7 +447,18 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     {
         if (!_applying && value is not null)
         {
-            _ = ShowPassageAsync(new BibleReference(value.Number, 1, 1, 1, BibleReference.EndOfChapter));
+            // The first chapter the translation has of this book (a partial translation may start later).
+            int chapter = 1;
+            if (_outline is { } cached && cached.TranslationId == SelectedTranslation?.TranslationId)
+            {
+                int count = cached.Outline.ChapterCount(value.Number);
+                while (chapter < count && cached.Outline.LastVerse(value.Number, chapter) == 0)
+                {
+                    chapter++;
+                }
+            }
+
+            _ = ShowPassageAsync(new BibleReference(value.Number, chapter, 1, chapter, BibleReference.EndOfChapter));
         }
     }
 
@@ -462,7 +508,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             return Task.CompletedTask;
         }
 
-        return ShowPassageAsync(target, exact: true);
+        return ShowPassageAsync(target, exact: true, step: step);
     }
 
     /// <summary>
@@ -472,10 +518,11 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     internal static BibleReference? Neighbour(BibleOutline outline, BibleReference current, int step)
     {
         int book = current.Book;
-        bool verses = !current.IsWholeChapters && current.StartChapter == current.EndChapter;
+        int last = outline.LastVerse(book, current.StartChapter);
+        // Verses 1 to the last of one chapter (how a single-chapter book is always written) step like the chapter they are.
+        bool verses = !current.IsWholeChapters && current.StartChapter == current.EndChapter && !(current.StartVerse == 1 && current.EndVerse >= last);
         if (verses)
         {
-            int last = outline.LastVerse(book, current.StartChapter);
             int end = Math.Min(current.EndVerse, last);
             int count = Math.Max(1, end - current.StartVerse + 1);
             if (step > 0 && end < last)
@@ -589,14 +636,23 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        resolved = reference.StartVerse == 1 && endVerse >= endLast
+        // A single-chapter book is always written with its verses: "Jude 1" reads back as verse 1, not as the chapter.
+        resolved = reference.StartVerse == 1 && endVerse >= endLast && !BibleBooks.IsSingleChapter(book)
             ? new BibleReference(book, reference.StartChapter, 1, endChapter, BibleReference.EndOfChapter)
             : new BibleReference(book, reference.StartChapter, reference.StartVerse, endChapter, endVerse);
         return true;
     }
 
     /// <summary>Looks up a passage and shows it. <paramref name="exact"/> keeps a verse range that happens to cover the whole chapter as a range of verses.</summary>
-    private async Task ShowPassageAsync(BibleReference requested, int? anchor = null, bool exact = false)
+    /// <param name="requested">The reference to show.</param>
+    /// <param name="anchor">The verse a Shift+click extends from; the first verse by default.</param>
+    /// <param name="exact">Keep a range of verses as verses, also when it covers the chapter.</param>
+    /// <param name="updateText">Write the reference as shown into the reference field (not while the operator may be typing there).</param>
+    /// <param name="clearWhenRefused">Remove the passage on screen when this one cannot be shown (after a change of translation).</param>
+    /// <param name="step">1 or -1 when stepping: a gap in the translation is stepped over.</param>
+    /// <param name="depth">Number of gaps stepped over so far.</param>
+    private async Task ShowPassageAsync(BibleReference requested, int? anchor = null, bool exact = false, bool updateText = true,
+        bool clearWhenRefused = false, int step = 0, int depth = 0)
     {
         Bible? bible = SelectedTranslation;
         if (bible is null)
@@ -616,7 +672,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                 {
                     if (generation == _generation)
                     {
-                        SetFeedback(error, true);
+                        Refuse(error, clearWhenRefused);
                     }
                 });
                 return;
@@ -636,6 +692,48 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             }
 
             BibleVerse[] inPassage = [.. read.Verses.Where(v => resolved.Contains(v.Chapter, v.Verse))];
+            if (inPassage.Length == 0)
+            {
+                // The translation has no text here (verses joined into one, or left out). Stepping goes on to the nearest verse
+                // in the direction of the step; anything else is refused and what was shown stays.
+                BibleReference? onward = null;
+                if (step != 0 && depth < 8 && generation == _generation)
+                {
+                    BibleVerse? near = step > 0
+                        ? read.Verses.FirstOrDefault(v => v.Chapter == resolved.StartChapter && v.Verse > resolved.StartVerse)
+                        : read.Verses.LastOrDefault(v => v.Chapter == resolved.StartChapter && v.Verse < resolved.StartVerse);
+                    onward = near is not null
+                        ? new BibleReference(resolved.Book, near.Chapter, near.Verse, near.Chapter, near.Verse)
+                        : Neighbour(outline, new BibleReference(resolved.Book, resolved.StartChapter, 1, resolved.StartChapter, BibleReference.EndOfChapter), step);
+                }
+
+                if (onward is not null)
+                {
+                    await ShowPassageAsync(onward, exact: true, updateText: updateText, step: step, depth: depth + 1).ConfigureAwait(false);
+                    return;
+                }
+
+                string none = Loc.Format("Bible.NoText", resolved.Format(language));
+                _ui.Post(() =>
+                {
+                    if (generation != _generation)
+                    {
+                        return;
+                    }
+
+                    if (step != 0)
+                    {
+                        // Nothing further in this direction: the passage that is shown is the first or the last one.
+                        SetFeedback(Loc.Get(step > 0 ? "Bible.NoNext" : "Bible.NoPrevious"), false);
+                    }
+                    else
+                    {
+                        Refuse(none, clearWhenRefused);
+                    }
+                });
+                return;
+            }
+
             var passage = new BiblePassage(bible, resolved, inPassage);
             Theme theme = _themes.Default;
             IReadOnlyList<Slide> slides = SlideGenerator.ForPassage(passage, theme);
@@ -646,7 +744,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             {
                 if (generation == _generation && Equals(SelectedTranslation, bible))
                 {
-                    Apply(bible, resolved, anchor ?? resolved.StartVerse, rows, slides, theme, chapterCount, language, inPassage.Length);
+                    Apply(bible, resolved, anchor ?? resolved.StartVerse, rows, slides, theme, chapterCount, language, inPassage.Length, updateText);
                 }
             });
         }
@@ -657,7 +755,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     }
 
     private void Apply(Bible bible, BibleReference reference, int anchor, BibleVerseRow[] rows, IReadOnlyList<Slide> slides, Theme theme,
-        int chapterCount, string language, int verseCount)
+        int chapterCount, string language, int verseCount, bool updateText)
     {
         _applying = true;
         try
@@ -680,10 +778,23 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                 c.IsSelected = c.Number == reference.StartChapter;
             }
 
-            Verses.Clear();
-            foreach (BibleVerseRow row in rows)
+            // The same chapter with the same text: the rows stay (and with them the keyboard focus), only the marks change.
+            if (_shownRows.Length == rows.Length && Verses.Count == rows.Length
+                && _shownRows.Zip(rows).All(p => p.First.Number == p.Second.Number && p.First.Text == p.Second.Text))
             {
-                Verses.Add(row);
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    _shownRows[i].IsSelected = rows[i].IsSelected;
+                }
+            }
+            else
+            {
+                _shownRows = rows;
+                Verses.Clear();
+                foreach (BibleVerseRow row in rows)
+                {
+                    Verses.Add(row);
+                }
             }
 
             Slides.Clear();
@@ -693,7 +804,11 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             }
 
             string text = reference.Format(language);
-            ReferenceText = text;
+            if (updateText)
+            {
+                ReferenceText = text;
+            }
+
             PassageTitle = text;
             PassageSubtitle = bible.Name + " · " + Loc.Format("Bible.Counts", verseCount, slides.Count);
             HasPassage = slides.Count > 0;
@@ -717,6 +832,16 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CurrentReference));
     }
 
+    private void Refuse(string message, bool clear)
+    {
+        if (clear)
+        {
+            ClearPassage();
+        }
+
+        SetFeedback(message, true);
+    }
+
     private void SetFeedback(string text, bool isError)
     {
         Feedback = text;
@@ -729,7 +854,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         ScheduleRefresh();
         if (_current is { } current && SelectedTranslation is not null)
         {
-            _ = ShowPassageAsync(current, _anchorVerse, exact: true);
+            _ = ShowPassageAsync(current, _anchorVerse, exact: true, updateText: false);
         }
 
         ReferenceFocusRequested?.Invoke();

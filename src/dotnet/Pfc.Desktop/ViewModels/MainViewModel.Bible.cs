@@ -54,7 +54,7 @@ public sealed partial class MainViewModel
     // After "Show now" the operator pages through the passage: the slides of the live item are in the Show workspace.
     private void OnBibleShownLive() => SelectWorkspace(WorkspaceKind.Show);
 
-    private void OnLibraryBiblesChanged(object? sender, NotifyCollectionChangedEventArgs e) => Bible.ScheduleRefresh();
+    private void OnLibraryBiblesChanged(object? sender, NotifyCollectionChangedEventArgs e) => Bible.ScheduleRefresh(contentChanged: true);
 
     private void OnBibleWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
     {
         try
         {
-            await Bible.RefreshTranslationsAsync().ConfigureAwait(false);
+            await Bible.RefreshTranslationsAsync(contentChanged: true).ConfigureAwait(false);
             await Library.RefreshBiblesAsync().ConfigureAwait(false);
             await Workspace.RecompileAsync().ConfigureAwait(false);
         }

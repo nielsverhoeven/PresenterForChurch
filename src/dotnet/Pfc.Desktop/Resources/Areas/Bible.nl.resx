@@ -31,7 +31,7 @@
   <data name="Bible.Added" xml:space="preserve"><value>{0} is aan de dienst toegevoegd.</value></data>
   <data name="Bible.BookMissing" xml:space="preserve"><value>{0} staat niet in deze vertaling.</value></data>
   <data name="Bible.Books" xml:space="preserve"><value>BOEKEN</value></data>
-  <data name="Bible.ChapterMissing" xml:space="preserve"><value>Dat hoofdstuk bestaat niet: {0} heeft in deze vertaling {1} hoofdstukken.</value></data>
+  <data name="Bible.ChapterMissing" xml:space="preserve"><value>Dat hoofdstuk bestaat niet: het laatste hoofdstuk van {0} in deze vertaling is {1}.</value></data>
   <data name="Bible.Chapters" xml:space="preserve"><value>HOOFDSTUKKEN</value></data>
   <data name="Bible.Counts" xml:space="preserve"><value>verzen: {0}, dia's: {1}</value></data>
   <data name="Bible.Download.Back" xml:space="preserve"><value>Terug naar de Bijbel</value></data>
@@ -59,10 +59,10 @@
   <data name="Bible.Hint" xml:space="preserve"><value>Typ een verwijzing en druk op Enter, of kies een boek.</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Publiek domein</value></data>
   <data name="Bible.LicenceLabel" xml:space="preserve"><value>Licentie van deze vertaling:</value></data>
-  <data name="Bible.Lookup" xml:space="preserve"><value>Gedeelte tonen</value></data>
   <data name="Bible.Next" xml:space="preserve"><value>Volgend gedeelte</value></data>
   <data name="Bible.NoNext" xml:space="preserve"><value>Dit is het laatste gedeelte van deze vertaling.</value></data>
   <data name="Bible.NoPrevious" xml:space="preserve"><value>Dit is het eerste gedeelte van deze vertaling.</value></data>
+  <data name="Bible.NoText" xml:space="preserve"><value>Deze vertaling heeft geen tekst voor {0}.</value></data>
   <data name="Bible.NoTranslation" xml:space="preserve"><value>Kies eerst een vertaling.</value></data>
   <data name="Bible.OpenDownloads" xml:space="preserve"><value>Gratis bijbels downloaden…</value></data>
   <data name="Bible.OpenImport" xml:space="preserve"><value>Bijbelbestand importeren…</value></data>
@@ -78,7 +78,7 @@
   <data name="Bible.ShowNowTip" xml:space="preserve"><value>Voegt het gedeelte toe na het onderdeel dat live is en toont meteen de eerste dia.</value></data>
   <data name="Bible.TooLong" xml:space="preserve"><value>Dit gedeelte heeft {0} verzen. Kies hooguit {1} verzen tegelijk.</value></data>
   <data name="Bible.Translation" xml:space="preserve"><value>Vertaling</value></data>
-  <data name="Bible.VerseMissing" xml:space="preserve"><value>Dat vers bestaat niet: {0} {1} heeft in deze vertaling {2} verzen.</value></data>
+  <data name="Bible.VerseMissing" xml:space="preserve"><value>Dat vers bestaat niet: het laatste vers van {0} {1} in deze vertaling is {2}.</value></data>
   <data name="Bible.Verses" xml:space="preserve"><value>VERZEN</value></data>
   <data name="Bible.VersesHint" xml:space="preserve"><value>Klik op een vers. Shift+klik selecteert tot en met dat vers.</value></data>
 </root>
