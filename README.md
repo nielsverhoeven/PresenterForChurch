@@ -80,13 +80,15 @@ Every change on `main` is published as a nightly pre-release on the
 
 | File | For |
 |---|---|
-| `pfc-<version>-windows-x64.zip` | The application for Windows: unpack it and start `pfc-desktop.exe` |
+| `pfc-<version>-windows-x64-setup.exe` | The installer for Windows: Start menu entry, upgrade in place, optional firewall rules for the remote app and NDI |
+| `pfc-<version>-windows-x64.zip` | The application for Windows without installing: unpack it and start `pfc-desktop.exe` |
 | `pfc-<version>-linux-x64.zip` | The application for Linux: unpack it and start `pfc-desktop` |
 | `pfc-remote-<version>.apk` | The remote app for Android, to install by hand |
 | `SHA256SUMS.txt` | Checksums of the files above |
 
-The packages are self-contained (no .NET installation needed). There is no installer yet and no build in the app
-stores; the iOS app is built from source with Xcode.
+The packages are self-contained (no .NET installation needed). The Windows installer is not code-signed yet, so
+Windows shows a warning before it runs. There is no build in the app stores; the iOS app is built from source with
+Xcode.
 
 For NDI output, install the free [NDI Tools](https://ndi.video/tools/): the NDI runtime is not part of Presenter for
 Church and is not shipped with it. Without the runtime everything else works, and the status bar says that it is
@@ -112,7 +114,7 @@ Not in version 0.1, and next on the list:
 
 - video and audio playback (still images work as a background);
 - compositing on the GPU (0.1 renders on the CPU, which is enough for text slides);
-- an installer and signed builds;
+- signed builds, and an installer for Linux;
 - a choice of network card per NDI source;
 - a hardware check tool for the production PC.
 
