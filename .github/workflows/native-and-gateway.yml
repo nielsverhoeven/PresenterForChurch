@@ -18,7 +18,16 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch repositories with SHA-256 object IDs (it initialises a
+      # SHA-1 repository), so check out with plain git. The repository is public.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -63,5 +72,14 @@ jobs:
   reuse:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch repositories with SHA-256 object IDs (it initialises a
+      # SHA-1 repository), so check out with plain git. The repository is public.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
       - uses: fsfe/reuse-action@v5
