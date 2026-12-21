@@ -232,6 +232,103 @@ public partial class SettingsTests
         Assert.Equal(Loc.Get("Outputs.NoLogo"), vm.LogoHelp);
     }
 
+    /// <summary>Review finding: a waiting "off" plus the engine closing the audience window must not let a new fade duration open it again.</summary>
+    [Fact]
+    public async Task A_waiting_edit_and_a_window_closed_on_the_engine_side_never_reopen_the_audience_screen()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        SettingsViewModel vm = env.Main.Settings;
+        OutputsViewModel outputs = vm.Outputs;
+        outputs.SelectedMonitor = outputs.Monitors[1];
+        outputs.AudienceEnabled = true;
+        await outputs.ApplyCommand.ExecuteAsync(null);
+        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+
+        outputs.AudienceEnabled = false;
+        Assert.True(outputs.HasPendingChanges);
+        env.Host.OutputHost.RaiseAudienceScreenClosed();
+        Assert.False(outputs.HasPendingChanges);
+
+        vm.TransitionMs = 650;
+        await vm.SlideSettingsAppliedAsync();
+        Assert.Equal(650, env.Host.OutputHost.Applied!.TransitionMilliseconds);
+        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+    }
+
+    /// <summary>Review finding: Apply and a setting that applies at once, asked right after each other, end with what Apply asked for.</summary>
+    [Fact]
+    public async Task Apply_followed_at_once_by_a_new_transition_keeps_what_was_applied()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        SettingsViewModel vm = env.Main.Settings;
+        OutputsViewModel outputs = vm.Outputs;
+        outputs.SelectedMonitor = outputs.Monitors[1];
+        outputs.AudienceEnabled = true;
+        await outputs.ApplyCommand.ExecuteAsync(null);
+
+        outputs.AudienceEnabled = false;
+        Task apply = outputs.ApplyCommand.ExecuteAsync(null);
+        Assert.False(outputs.HasPendingChanges);
+        vm.TransitionMs = 700;
+        // An edit after the click is not part of that Apply and waits.
+        outputs.StageNdiName = "Invented stage";
+        await apply;
+        await vm.SlideSettingsAppliedAsync();
+        Hosting.OutputSettings last = env.Host.OutputHost.Applied!;
+        Assert.False(last.AudienceScreenEnabled);
+        Assert.Equal(700, last.TransitionMilliseconds);
+        Assert.Equal("PfC Stage", last.StageNdiName);
+        Assert.True(outputs.HasPendingChanges);
+    }
+
+    /// <summary>Review finding: the engine reporting its monitors again must not be taken for the operator choosing "no monitor".</summary>
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task A_new_monitor_list_keeps_the_chosen_monitor_also_with_the_window_open()
+    {
+        (TestEnv env, Views.MainWindow window, Views.WindowScreenService screens) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await env.Main.OpenSettings(SettingsPage.Outputs);
+            Shots.Settle();
+            OutputsViewModel outputs = env.Main.Settings.Outputs;
+            outputs.SelectedMonitor = outputs.Monitors[1];
+            outputs.AudienceEnabled = true;
+            await outputs.ApplyCommand.ExecuteAsync(null);
+            Shots.Settle();
+
+            env.Host.OutputHost.Monitors = [.. env.Host.OutputHost.Monitors, new Hosting.MonitorInfo("m3", "Third", 1280, 720, false, 3840, 0)];
+            env.Host.OutputHost.Raise();
+            Shots.Settle();
+            Assert.Equal(3, outputs.Monitors.Count);
+            Assert.Equal("m2", outputs.SelectedMonitor?.Id);
+            Assert.Equal("m2", env.Prefs.AudienceMonitorId);
+            Assert.True(env.Prefs.AudienceScreenEnabled);
+            Assert.False(outputs.HasPendingChanges);
+            screens.Last!.Close();
+            window.Close();
+        }
+    }
+
+    /// <summary>Review finding: the window shows what the preferences are now, not what they were when it was first opened.</summary>
+    [Fact]
+    public async Task Opening_the_window_again_reads_the_preferences_again_without_applying_anything()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        SettingsViewModel vm = env.Main.Settings;
+        await env.Main.OpenSettings(SettingsPage.Slides);
+        Assert.Equal("M", vm.GridSize.Value);
+        Hosting.OutputSettings? before = env.Host.OutputHost.Applied;
+
+        env.Prefs.GridSize = "L";
+        env.Prefs.SectionColorOverrides = SectionColors.WithOverride(string.Empty, SectionColorKind.Bridge, "#205080");
+        await env.Main.OpenSettings(SettingsPage.Slides);
+        await vm.SlideSettingsAppliedAsync();
+        Assert.Equal("L", vm.GridSize.Value);
+        Assert.Equal("#205080", vm.SectionColorRows.Single(r => r.Kind == SectionColorKind.Bridge).Text);
+        Assert.Same(before, env.Host.OutputHost.Applied);
+        Assert.False(vm.NeedsRestart);
+    }
+
     // ------------------------------------------------------------------ section colours
 
     [Fact]
@@ -246,6 +343,7 @@ public partial class SettingsTests
 
         chorus.Text = "#12";
         Assert.True(chorus.HasProblem);
+        Assert.True(chorus.CanReset);
         Assert.Equal(string.Empty, env.Prefs.SectionColorOverrides);
 
         chorus.Text = "#205080";

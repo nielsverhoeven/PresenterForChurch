@@ -36,16 +36,16 @@
   <data name="Settings.Page.Import" xml:space="preserve"><value>Importieren</value></data>
   <data name="Settings.Page.Ccli" xml:space="preserve"><value>CCLI</value></data>
   <data name="Settings.Page.Logs" xml:space="preserve"><value>Protokolle</value></data>
-  <data name="Settings.Keywords.General" xml:space="preserve"><value>Sprache, Übersetzung, Vorschau, nächstes Element</value></data>
+  <data name="Settings.Keywords.General" xml:space="preserve"><value>Sprache, Übersetzung, Vorschau, nächster Eintrag</value></data>
   <data name="Settings.Keywords.Slides" xml:space="preserve"><value>überblenden, Kachel, Raster, Farbe, Strophe, Refrain, Logo</value></data>
   <data name="Settings.Keywords.Outputs" xml:space="preserve"><value>NDI, Bildschirm, Monitor, Beamer, Projektor, Stream, Bühne, Engine</value></data>
-  <data name="Settings.Keywords.Phones" xml:space="preserve"><value>Telefon, Tablet, Fernbedienung, koppeln, QR-Code, widerrufen</value></data>
+  <data name="Settings.Keywords.Phones" xml:space="preserve"><value>Telefon, Tablet, Fernbedienung, koppeln, QR-Code, sperren</value></data>
   <data name="Settings.Keywords.Import" xml:space="preserve"><value>importieren, Lieder, Gottesdienste, Ablaufpläne, Altsystem, Bibel, Zefania, SongSelect</value></data>
   <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, Lizenz, Urheberrecht, Nutzungsbericht, CSV</value></data>
   <data name="Settings.Keywords.Logs" xml:space="preserve"><value>Log, Diagnose, Fehler, Problem</value></data>
   <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>Die Sprache dieser App. Sie ändert sich beim nächsten Start der App.</value></data>
-  <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Am Ende eines Elements anhalten</value></data>
-  <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Weiter geht nicht von selbst zum nächsten Element des Gottesdienstes.</value></data>
+  <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Am Ende eines Eintrags anhalten</value></data>
+  <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Weiter geht nicht von selbst zum nächsten Eintrag des Gottesdienstes.</value></data>
   <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Wie eine Folie auf die vorige folgt: sofort oder mit einer Überblendung.</value></data>
   <data name="Settings.Row.TransitionMs" xml:space="preserve"><value>Dauer der Überblendung</value></data>
   <data name="Settings.Row.TransitionMsHelp" xml:space="preserve"><value>In Millisekunden, von 50 bis 5000.</value></data>
@@ -85,7 +85,7 @@
   <data name="Settings.Row.Open" xml:space="preserve"><value>Öffnen…</value></data>
   <data name="Settings.Group.ImportBible" xml:space="preserve"><value>BIBEL</value></data>
   <data name="Settings.Row.BibleDetails" xml:space="preserve"><value>Übersetzung</value></data>
-  <data name="Settings.Row.BibleDetailsHelp" xml:space="preserve"><value>Eine kurze Kennung (zum Beispiel die Abkürzung), ein Name und der Sprachcode.</value></data>
+  <data name="Settings.Row.BibleDetailsHelp" xml:space="preserve"><value>Ein Kürzel (zum Beispiel die Abkürzung), ein Name und der Sprachcode.</value></data>
   <data name="Settings.Row.ImportBible" xml:space="preserve"><value>Diese Bibel importieren</value></data>
   <data name="Settings.Group.UsageReport" xml:space="preserve"><value>NUTZUNGSBERICHT</value></data>
   <data name="Settings.Row.ReportPeriod" xml:space="preserve"><value>Zeitraum</value></data>
@@ -93,5 +93,7 @@
   <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Nutzungsbericht exportieren</value></data>
   <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>Eine CSV-Datei mit den Liedern, die im Zeitraum gezeigt wurden.</value></data>
   <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Protokollordner</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: Standardfarbe</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR-Code zum Koppeln</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Anzeigen</value></data>
 </root>

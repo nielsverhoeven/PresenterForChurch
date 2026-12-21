@@ -20,7 +20,7 @@
       <TextBlock Classes="settingsStatus muted" Text="{Binding ServerLine}" />
       <StackPanel Orientation="Horizontal" Spacing="24" Margin="20,12,20,4" IsVisible="{Binding Pairing}">
         <Border Classes="paper" Padding="6">
-          <Image Source="{Binding Qr}" Width="168" Height="168" />
+          <Image Source="{Binding Qr}" Width="168" Height="168" AutomationProperties.Name="{res:T Settings.Row.QrCode}" />
         </Border>
         <StackPanel Spacing="8" VerticalAlignment="Center">
           <TextBlock Classes="header" Text="{res:T Remote.Code}" />

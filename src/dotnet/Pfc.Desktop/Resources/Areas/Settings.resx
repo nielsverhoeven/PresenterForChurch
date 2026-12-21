@@ -93,5 +93,7 @@
   <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Export the usage report</value></data>
   <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>A CSV file with the songs that were shown in the period.</value></data>
   <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Log folder</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: default colour</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR code for pairing</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Show</value></data>
 </root>

@@ -207,10 +207,20 @@ public sealed partial class SectionColorRowViewModel : ObservableObject
         }
     }
 
+    /// <summary>True when "Default" has something to undo: a colour of the operator's own, or a text that is not a colour.</summary>
+    public bool CanReset => IsCustom || HasProblem;
+
+    /// <summary>Name for screen readers of the button ("Chorus: default colour").</summary>
+    public string ResetName => Loc.Format("Settings.Row.ColorResetOf", Name);
+
     /// <summary>True when there is something to say about the typed colour.</summary>
     public bool HasProblem => Problem.Length > 0;
 
-    partial void OnProblemChanged(string value) => OnPropertyChanged(nameof(HasProblem));
+    partial void OnProblemChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasProblem));
+        OnPropertyChanged(nameof(CanReset));
+    }
 
     partial void OnTextChanged(string value)
     {
@@ -274,6 +284,7 @@ public sealed partial class SectionColorRowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Override));
         OnPropertyChanged(nameof(IsCustom));
+        OnPropertyChanged(nameof(CanReset));
         OnPropertyChanged(nameof(Effective));
     }
 
@@ -327,7 +338,7 @@ public sealed partial class SettingsViewModel
     /// <summary>The Outputs page.</summary>
     public OutputsViewModel Outputs => _outputs ??= new OutputsViewModel(_main.Host.Outputs, Prefs, _picker, _main.Ui, _main.ReportError);
 
-    /// <summary>The Phones page. The list of devices is read when the page is first shown.</summary>
+    /// <summary>The Phones page. The list of devices is read when the window first asks for it.</summary>
     public RemoteViewModel Phones
     {
         get
@@ -353,6 +364,12 @@ public sealed partial class SettingsViewModel
     /// <summary>Opens a page; a search that was left in the field is cleared, so that the page is in the list.</summary>
     public void Open(SettingsPage page)
     {
+        if (!IsOpen)
+        {
+            ReadPreferences();
+            ReportTo = DateTime.Today;
+        }
+
         SearchText = string.Empty;
         CurrentPage = page;
     }

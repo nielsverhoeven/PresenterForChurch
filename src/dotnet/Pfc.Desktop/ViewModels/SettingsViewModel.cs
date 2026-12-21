@@ -90,8 +90,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         CreatePages();
     }
 
-    /// <inheritdoc />
-    public event Action? CloseRequested;
+    /// <summary>
+    /// Never raised: the window closes with Esc or its own button. Nothing is kept of a subscription, so that a window that
+    /// was closed is not held by this view model, which lives on.
+    /// </summary>
+    public event Action? CloseRequested
+    {
+        add { }
+        remove { }
+    }
 
     /// <summary>
     /// True while the settings window shows this view model (set by the view). An import that ends while it is false
@@ -116,26 +123,39 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
 
     partial void OnLanguageChanged(Choice<string> value)
     {
+        if (_reading)
+        {
+            return;
+        }
+
         Prefs.Language = value.Value;
         OnPropertyChanged(nameof(NeedsRestart));
     }
 
     partial void OnTransitionChanged(Choice<string> value)
     {
+        if (_reading)
+        {
+            return;
+        }
+
         Prefs.DefaultTransition = value.Value;
         ApplySlideSettings();
     }
 
     partial void OnTransitionMsChanged(decimal value)
     {
+        if (_reading)
+        {
+            return;
+        }
+
         Prefs.TransitionMilliseconds = (int)Math.Clamp(value, 50, 5000);
         ApplySlideSettings();
     }
 
-    private Task _slideSettingsApplied = Task.CompletedTask;
-
     /// <summary>Waits until the settings that apply at once (transition, logo) reached the host.</summary>
-    public Task SlideSettingsAppliedAsync() => _slideSettingsApplied;
+    public Task SlideSettingsAppliedAsync() => Outputs.HostWorkDoneAsync();
 
     /// <summary>
     /// Hands the transition and the logo to the host at once. Output edits that still wait for Apply on the Outputs page
@@ -143,22 +163,35 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     /// </summary>
     private void ApplySlideSettings()
     {
-        Hosting.OutputSettings settings = Outputs.SettingsWithoutPendingEdits();
-        Task previous = _slideSettingsApplied;
-        _slideSettingsApplied = ApplyAsync();
-
-        async Task ApplyAsync()
+        if (!_reading)
         {
-            await previous.ConfigureAwait(false);
-            try
+            _ = Outputs.ApplyAtOnceAsync();
+        }
+    }
+
+    // True while the fields are filled from the preferences: that is not the operator changing a setting.
+    private bool _reading;
+
+    /// <summary>Fills the choices from the preferences again: they can have changed in the main window since the window was last open.</summary>
+    private void ReadPreferences()
+    {
+        _reading = true;
+        try
+        {
+            Language = LanguageOptions.First(o => o.Value == Prefs.Language);
+            Transition = TransitionOptions.First(o => o.Value == Prefs.DefaultTransition);
+            GridSize = GridSizeOptions.First(o => o.Value == Prefs.GridSize);
+            TransitionMs = Prefs.TransitionMilliseconds;
+            OnPropertyChanged(nameof(HasLogo));
+            OnPropertyChanged(nameof(LogoHelp));
+            foreach (SectionColorRowViewModel row in SectionColorRows)
             {
-                await Prefs.FlushAsync().ConfigureAwait(false);
-                await _main.Host.Outputs.ApplyAsync(settings).ConfigureAwait(false);
+                row.Refresh();
             }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException)
-            {
-                _main.ReportError(ex);
-            }
+        }
+        finally
+        {
+            _reading = false;
         }
     }
 
@@ -180,7 +213,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     [RelayCommand]
     private void RemoveLogo() => SetLogo(string.Empty);
 
-    partial void OnGridSizeChanged(Choice<string> value) => Prefs.GridSize = value.Value;
+    partial void OnGridSizeChanged(Choice<string> value)
+    {
+        if (!_reading)
+        {
+            Prefs.GridSize = value.Value;
+        }
+    }
 
     /// <summary>Picks the logo image.</summary>
     [RelayCommand]
@@ -252,10 +291,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     /// <summary>The result of work that ended while the window was closed goes to the main window, with a way back to the page.</summary>
     private void ReportWhenClosed(SettingsPage page, string result)
     {
-        if (!IsOpen && result.Length > 0)
+        // Asked on the UI thread, where the window opens and closes.
+        _main.Ui.Post(() =>
         {
-            _main.ShowSettingsNotice(page, result);
-        }
+            if (!IsOpen && result.Length > 0)
+            {
+                _main.ShowSettingsNotice(page, result);
+            }
+        });
     }
 
     /// <summary>Picks a Zefania XML file.</summary>
@@ -371,7 +414,4 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         LogStatus = AppLog.OpenFolder() ? string.Empty : Loc.Format("Settings.LogFolderFailed", LogFolder);
     }
 
-    /// <summary>Closes the screen.</summary>
-    [RelayCommand]
-    private void Close() => CloseRequested?.Invoke();
 }

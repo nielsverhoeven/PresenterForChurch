@@ -22,24 +22,24 @@
       <StackPanel Margin="0,0,0,20">
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.OutputState}" />
         <StackPanel Margin="20,0">
-          <Grid ColumnDefinitions="22,*,80,90,130,100,*" Margin="0,2">
+          <Grid ColumnDefinitions="22,140,90,60,70,125,*" Margin="0,2">
             <TextBlock Grid.Column="1" Classes="header" Text="{res:T Outputs.Name}" />
-            <TextBlock Grid.Column="2" Classes="header" Text="{res:T Outputs.Kind}" />
-            <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.Profile}" />
-            <TextBlock Grid.Column="4" Classes="header" Text="{res:T Outputs.Format}" />
-            <TextBlock Grid.Column="5" Classes="header" Text="{res:T Outputs.State}" />
+            <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.Kind}" />
+            <TextBlock Grid.Column="4" Classes="header" Text="{res:T Outputs.Profile}" />
+            <TextBlock Grid.Column="5" Classes="header" Text="{res:T Outputs.Format}" />
+            <TextBlock Grid.Column="2" Classes="header" Text="{res:T Outputs.State}" />
             <TextBlock Grid.Column="6" Classes="header" Text="{res:T Outputs.Message}" />
           </Grid>
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutputRowViewModel">
-                <Grid ColumnDefinitions="22,*,80,90,130,100,*" Margin="0,5">
+                <Grid ColumnDefinitions="22,140,90,60,70,125,*" Margin="0,5">
                   <Ellipse Width="10" Height="10" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" HorizontalAlignment="Left" />
                   <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="2" Text="{Binding KindText}" />
-                  <TextBlock Grid.Column="3" Text="{Binding ProfileText}" />
-                  <TextBlock Grid.Column="4" Text="{Binding Format}" />
-                  <TextBlock Grid.Column="5" Text="{Binding StateText}" />
+                  <TextBlock Grid.Column="3" Text="{Binding KindText}" />
+                  <TextBlock Grid.Column="4" Text="{Binding ProfileText}" />
+                  <TextBlock Grid.Column="5" Text="{Binding Format}" />
+                  <TextBlock Grid.Column="2" Text="{Binding StateText}" />
                   <TextBlock Grid.Column="6" Text="{Binding Message}" Classes="muted" TextTrimming="CharacterEllipsis" />
                 </Grid>
               </DataTemplate>
@@ -49,8 +49,8 @@
         </StackPanel>
 
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Audience}" />
-        <s:SettingRow Title="{res:T Outputs.Monitor}" Help="{res:T Outputs.MonitorHint}">
-          <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" Width="300" AutomationProperties.Name="{res:T Outputs.Monitor}">
+        <s:SettingRow Classes="stacked" Title="{res:T Outputs.Monitor}" Help="{res:T Outputs.MonitorHint}">
+          <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" Width="300" HorizontalAlignment="Left" AutomationProperties.Name="{res:T Outputs.Monitor}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="hosting:MonitorInfo">
                 <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding Width}" /><Run Text="×" /><Run Text="{Binding Height}" /></TextBlock>

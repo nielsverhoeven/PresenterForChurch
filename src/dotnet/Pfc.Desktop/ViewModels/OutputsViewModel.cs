@@ -47,6 +47,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
     private readonly Action _changed;
+    private readonly Action _audienceClosed;
 
     [ObservableProperty]
     private bool _ndiMissing;
@@ -74,6 +75,16 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         _transition = TransitionOptions.First(o => o.Value == prefs.DefaultTransition);
         _changed = () => _ui.Post(Refresh);
         host.Changed += _changed;
+        _audienceClosed = () => _ui.Post(() =>
+        {
+            // The engine closed the audience window: it is off, whatever an edit that still waits here was based on.
+            if (_beforeEdits is { } before)
+            {
+                _beforeEdits = before with { AudienceScreenEnabled = false };
+                OnPropertyChanged(nameof(HasPendingChanges));
+            }
+        });
+        host.AudienceScreenClosed += _audienceClosed;
         _prefsChanged = (_, e) => OnPrefsChanged(e.PropertyName);
         prefs.PropertyChanged += _prefsChanged;
         ReloadMonitors();
@@ -242,10 +253,20 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     private void ReloadMonitors()
     {
         IReadOnlyList<MonitorInfo> now = _host.GetMonitors();
-        Monitors.Clear();
-        foreach (MonitorInfo m in now)
+        // The list is rebuilt with the stored choice kept: a list box that loses its item while the list is empty must not
+        // be taken for the operator choosing "no monitor".
+        _reloading = true;
+        try
         {
-            Monitors.Add(m);
+            Monitors.Clear();
+            foreach (MonitorInfo m in now)
+            {
+                Monitors.Add(m);
+            }
+        }
+        finally
+        {
+            _reloading = false;
         }
 
         // No fallback to the primary monitor: without a stored choice nothing is selected.
@@ -338,31 +359,84 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
 
     /// <summary>Applies the output settings to the host.</summary>
     [RelayCommand]
-    private async Task ApplyAsync()
+    private Task ApplyAsync()
+    {
+        // Everything is read here, at the click and on the UI thread: an edit made while the host is busy is not sent along.
+        bool refused = Prefs.AudienceScreenEnabled && SelectedMonitor is null;
+        if (refused)
+        {
+            // Never guess a monitor: a window that opens on the operator's own screen cannot be closed during a service.
+            Prefs.AudienceScreenEnabled = false;
+        }
+
+        OutputSettings settings = Prefs.ToOutputSettings();
+        OutputSettings? before = _beforeEdits;
+        // From this click on nothing waits: a setting that applies at once now sends the same outputs as this Apply, whichever arrives first.
+        _beforeEdits = null;
+        OnPropertyChanged(nameof(HasPendingChanges));
+        return Enqueue(async () =>
+        {
+            try
+            {
+                await Prefs.FlushAsync().ConfigureAwait(false);
+                await _host.ApplyAsync(settings).ConfigureAwait(false);
+                _ui.Post(() => ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : "Outputs.Applied"));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                // Not applied after all: the edits wait again.
+                _ui.Post(() =>
+                {
+                    _beforeEdits ??= before;
+                    OnPropertyChanged(nameof(HasPendingChanges));
+                });
+                _onError(ex);
+            }
+        });
+    }
+
+    private readonly object _queueGate = new();
+    private Task _queue = Task.CompletedTask;
+
+    /// <summary>
+    /// Hands the settings that apply at once (transition, fade duration, logo) to the host, after everything that was asked
+    /// before. The output part is the one of <see cref="SettingsWithoutPendingEdits"/>, read as late as possible.
+    /// </summary>
+    public Task ApplyAtOnceAsync() => Enqueue(async () =>
     {
         try
         {
-            bool refused = Prefs.AudienceScreenEnabled && SelectedMonitor is null;
-            if (refused)
-            {
-                // Never guess a monitor: a window that opens on the operator's own screen cannot be closed during a service.
-                Prefs.AudienceScreenEnabled = false;
-            }
-
             await Prefs.FlushAsync().ConfigureAwait(false);
-            OutputSettings applied = Prefs.ToOutputSettings();
-            await _host.ApplyAsync(applied).ConfigureAwait(false);
-            _ui.Post(() =>
-            {
-                // Edits made while the host was busy still wait.
-                _beforeEdits = OutputPart(applied) == OutputPart(Prefs.ToOutputSettings()) ? null : applied;
-                OnPropertyChanged(nameof(HasPendingChanges));
-                ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : "Outputs.Applied");
-            });
+            await _host.ApplyAsync(SettingsWithoutPendingEdits()).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
             _onError(ex);
+        }
+    });
+
+    /// <summary>Waits until everything that was handed to the host so far is done.</summary>
+    public Task HostWorkDoneAsync()
+    {
+        lock (_queueGate)
+        {
+            return _queue;
+        }
+    }
+
+    // One call to the host at a time, in the order of the clicks. A call that fails never stops the ones after it.
+    private Task Enqueue(Func<Task> work)
+    {
+        lock (_queueGate)
+        {
+            Task previous = _queue;
+            return _queue = RunAsync();
+
+            async Task RunAsync()
+            {
+                await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await work().ConfigureAwait(false);
+            }
         }
     }
 
@@ -385,6 +459,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     public void Dispose()
     {
         _host.Changed -= _changed;
+        _host.AudienceScreenClosed -= _audienceClosed;
         Prefs.PropertyChanged -= _prefsChanged;
     }
 }

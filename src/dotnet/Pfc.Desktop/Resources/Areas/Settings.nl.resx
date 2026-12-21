@@ -61,7 +61,7 @@
   <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>Witte tekst is slecht leesbaar op deze kleur.</value></data>
   <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATUS PER UITVOER</value></data>
   <data name="Settings.Group.Audience" xml:space="preserve"><value>ZAALSCHERM</value></data>
-  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opent schermvullend op de gekozen monitor zodra u op Toepassen drukt.</value></data>
+  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opent schermvullend op de gekozen monitor zodra je op Toepassen drukt.</value></data>
   <data name="Settings.Group.Ndi" xml:space="preserve"><value>NAMEN VAN DE NDI-BRONNEN</value></data>
   <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI-naam van de zaaluitvoer</value></data>
   <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>De naam waaronder ontvangers in het netwerk hetzelfde beeld als het zaalscherm vinden.</value></data>
@@ -78,10 +78,10 @@
   <data name="Settings.Row.ImportServices" xml:space="preserve"><value>Ook diensten importeren</value></data>
   <data name="Settings.Row.ImportServicesHelp" xml:space="preserve"><value>Leest ook de liturgieën in deze map en de mappen daaronder. Bestanden die alleen online staan, worden eerst gedownload.</value></data>
   <data name="Settings.Row.ImportLegacy" xml:space="preserve"><value>Importeren starten</value></data>
-  <data name="Settings.Row.ImportLegacyHelp" xml:space="preserve"><value>U kunt dit venster ondertussen sluiten. Het resultaat verschijnt in het hoofdvenster.</value></data>
+  <data name="Settings.Row.ImportLegacyHelp" xml:space="preserve"><value>Je kunt dit venster ondertussen sluiten. Het resultaat verschijnt in het hoofdvenster.</value></data>
   <data name="Settings.Group.SongSelect" xml:space="preserve"><value>SONGSELECT</value></data>
   <data name="Settings.Row.SongSelect" xml:space="preserve"><value>Liederen uit SongSelect</value></data>
-  <data name="Settings.Row.SongSelectHelp" xml:space="preserve"><value>Opent SongSelect naast de liederen die u daar hebt gedownload.</value></data>
+  <data name="Settings.Row.SongSelectHelp" xml:space="preserve"><value>Opent SongSelect naast de liederen die je daar hebt gedownload.</value></data>
   <data name="Settings.Row.Open" xml:space="preserve"><value>Openen…</value></data>
   <data name="Settings.Group.ImportBible" xml:space="preserve"><value>BIJBEL</value></data>
   <data name="Settings.Row.BibleDetails" xml:space="preserve"><value>Vertaling</value></data>
@@ -93,5 +93,7 @@
   <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Gebruiksrapport exporteren</value></data>
   <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>Een CSV-bestand met de liederen die in de periode zijn getoond.</value></data>
   <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Logmap</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: standaardkleur</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR-code om te koppelen</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Tonen</value></data>
 </root>

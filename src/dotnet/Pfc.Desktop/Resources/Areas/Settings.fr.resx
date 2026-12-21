@@ -93,5 +93,7 @@
   <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Exporter le rapport d’utilisation</value></data>
   <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>Un fichier CSV avec les chants affichés pendant la période.</value></data>
   <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Dossier des journaux</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0} : couleur par défaut</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>Code QR pour l’association</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Afficher</value></data>
 </root>

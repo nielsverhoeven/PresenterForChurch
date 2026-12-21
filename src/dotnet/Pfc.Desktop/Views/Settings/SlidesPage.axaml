@@ -35,7 +35,7 @@
                 <Border Classes="swatch" HorizontalAlignment="Left" Background="{Binding Effective, Converter={x:Static c:Converters.ColorBrush}}" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
                 <TextBox Grid.Column="2" Text="{Binding Text}" MaxLength="7" AutomationProperties.Name="{Binding InputName}" />
-                <Button Grid.Column="4" Content="{res:T Settings.Row.ColorReset}" Command="{Binding ResetCommand}" IsEnabled="{Binding IsCustom}" />
+                <Button Grid.Column="4" Content="{res:T Settings.Row.ColorReset}" Command="{Binding ResetCommand}" IsEnabled="{Binding CanReset}" AutomationProperties.Name="{Binding ResetName}" />
                 <TextBlock Grid.Column="6" Classes="warn" Text="{Binding Problem}" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" />
               </Grid>
             </DataTemplate>
