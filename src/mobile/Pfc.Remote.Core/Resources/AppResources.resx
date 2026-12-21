@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" default="preserve" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App_Title" xml:space="preserve"><value>PfC Remote</value></data>
+  <data name="Pairing_Title" xml:space="preserve"><value>Connect to PfC</value></data>
+  <data name="Pairing_Found" xml:space="preserve"><value>Found on this network</value></data>
+  <data name="Pairing_NoneFound" xml:space="preserve"><value>No PfC found yet. You can also enter the address below.</value></data>
+  <data name="Pairing_Address" xml:space="preserve"><value>Address, for example 192.168.1.20</value></data>
+  <data name="Pairing_Code" xml:space="preserve"><value>6-digit code from the PfC screen</value></data>
+  <data name="Pairing_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Pairing_ScanQr" xml:space="preserve"><value>Scan QR code</value></data>
+  <data name="Pairing_Busy" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>On the PfC computer open Remote devices to see the code and the QR code.</value></data>
+  <data name="Pairing_Success" xml:space="preserve"><value>Connected to {0}</value></data>
+  <data name="Err_InvalidQr" xml:space="preserve"><value>This is not a PfC pairing code.</value></data>
+  <data name="Err_InvalidAddress" xml:space="preserve"><value>The address is not valid.</value></data>
+  <data name="Err_InvalidCode" xml:space="preserve"><value>The code must be six digits.</value></data>
+  <data name="Err_Unreachable" xml:space="preserve"><value>PfC cannot be reached. Check the address and that this device is on the same network.</value></data>
+  <data name="Err_ProofInvalid" xml:space="preserve"><value>The code does not match this PfC. Check the code and the address. Nothing was stored.</value></data>
+  <data name="Err_PinMismatch" xml:space="preserve"><value>The security certificate does not match. Pair again with the QR code.</value></data>
+  <data name="Err_WrongCode" xml:space="preserve"><value>Wrong or expired code.</value></data>
+  <data name="Err_RateLimited" xml:space="preserve"><value>Too many attempts. Try again in {0} seconds.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>Pairing is not open. Open Remote devices in PfC first.</value></data>
+  <data name="Err_Refused" xml:space="preserve"><value>The operator refused this device.</value></data>
+  <data name="Err_Timeout" xml:space="preserve"><value>PfC did not answer in time.</value></data>
+  <data name="Err_Unexpected" xml:space="preserve"><value>Pairing failed unexpectedly.</value></data>
+  <data name="Status_NotPaired" xml:space="preserve"><value>Not paired</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Not connected</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Status_Reconnecting" xml:space="preserve"><value>Connection lost, reconnecting…</value></data>
+  <data name="Status_UnsupportedUnknown" xml:space="preserve"><value>This app and PfC use different versions. Update both to the latest version.</value></data>
+  <data name="Status_UnsupportedServerOlder" xml:space="preserve"><value>PfC is older than this app. Update PfC.</value></data>
+  <data name="Status_UnsupportedServerNewer" xml:space="preserve"><value>PfC is newer than this app. Update the app.</value></data>
+  <data name="Status_Revoked" xml:space="preserve"><value>This device was removed in PfC. Pair again.</value></data>
+  <data name="Status_CertificateRejected" xml:space="preserve"><value>The security certificate of PfC changed. Pair again.</value></data>
+  <data name="Status_ReadOnly" xml:space="preserve"><value>View only: this device may not control PfC.</value></data>
+  <data name="Status_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Status_PairAgain" xml:space="preserve"><value>Pair again</value></data>
+  <data name="Control_Title" xml:space="preserve"><value>Control</value></data>
+  <data name="Control_Previous" xml:space="preserve"><value>PREVIOUS</value></data>
+  <data name="Control_Next" xml:space="preserve"><value>NEXT</value></data>
+  <data name="Control_Blank" xml:space="preserve"><value>Blank</value></data>
+  <data name="Control_Logo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Control_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Control_Slides" xml:space="preserve"><value>Slides</value></data>
+  <data name="Control_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Control_NextPrefix" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="Control_NothingLive" xml:space="preserve"><value>Nothing is live</value></data>
+  <data name="Control_EndOfService" xml:space="preserve"><value>End of the service</value></data>
+  <data name="Control_Live" xml:space="preserve"><value>LIVE</value></data>
+  <data name="Control_Latency" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="Control_OthersNone" xml:space="preserve"><value>No other devices</value></data>
+  <data name="Control_OthersOne" xml:space="preserve"><value>1 other device connected</value></data>
+  <data name="Control_OthersMany" xml:space="preserve"><value>{0} other devices connected</value></data>
+  <data name="Control_BlankOn" xml:space="preserve"><value>Output is blank</value></data>
+  <data name="Control_LogoOn" xml:space="preserve"><value>Logo is shown</value></data>
+  <data name="Feedback_Conflict" xml:space="preserve"><value>The screen changed. Check it and tap again.</value></data>
+  <data name="Feedback_Rejected" xml:space="preserve"><value>PfC could not do that.</value></data>
+  <data name="Feedback_ConnectionLost" xml:space="preserve"><value>Connection lost. The tap was not sent again. Check the screen.</value></data>
+  <data name="Feedback_TimedOut" xml:space="preserve"><value>No answer from PfC. The tap was not sent again. Check the screen.</value></data>
+  <data name="Feedback_NotConnected" xml:space="preserve"><value>Not connected. Nothing was sent.</value></data>
+  <data name="Feedback_Forbidden" xml:space="preserve"><value>This device may not do that.</value></data>
+  <data name="Service_Title" xml:space="preserve"><value>Service</value></data>
+  <data name="Service_Empty" xml:space="preserve"><value>The service is empty.</value></data>
+  <data name="Service_Slides" xml:space="preserve"><value>{0} slides</value></data>
+  <data name="Service_OneSlide" xml:space="preserve"><value>1 slide</value></data>
+  <data name="Slides_Title" xml:space="preserve"><value>Slides</value></data>
+  <data name="Slides_Empty" xml:space="preserve"><value>Nothing is live. Pick an item in the service.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_VolumeKeys" xml:space="preserve"><value>Volume keys: previous and next</value></data>
+  <data name="Settings_VolumeKeysHint" xml:space="preserve"><value>Volume down = next, volume up = previous, while the app is open on the control screen.</value></data>
+  <data name="Settings_KeepAwake" xml:space="preserve"><value>Keep the screen on while connected</value></data>
+  <data name="Settings_Server" xml:space="preserve"><value>Paired with</value></data>
+  <data name="Settings_Forget" xml:space="preserve"><value>Forget this PfC</value></data>
+  <data name="Settings_ForgetConfirm" xml:space="preserve"><value>Forget this PfC and pair again?</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
+  <data name="Scan_Title" xml:space="preserve"><value>Scan QR code</value></data>
+  <data name="Scan_PermissionDenied" xml:space="preserve"><value>Camera access was refused. Allow the camera in the system settings, or enter the code by hand.</value></data>
+  <data name="Scan_Unavailable" xml:space="preserve"><value>Scanning is not available on this device. Enter the address and code by hand.</value></data>
+</root>

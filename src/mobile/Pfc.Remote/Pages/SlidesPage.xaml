@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:core="clr-namespace:Pfc.Remote.Core;assembly=Pfc.Remote.Core"
+             x:Class="Pfc.Remote.Pages.SlidesPage"
+             Shell.NavBarIsVisible="True"
+             x:DataType="core:SlidesViewModel"
+             Title="{app:Translate Slides_Title}">
+    <Grid RowDefinitions="Auto,*" Padding="12,8,12,12" RowSpacing="8">
+        <Label Text="{Binding ItemTitle}" FontSize="20" FontAttributes="Bold" />
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Slides}" SelectionMode="Single" SelectionChanged="OnSelectionChanged">
+            <CollectionView.EmptyView>
+                <Label Text="{app:Translate Slides_Empty}" Margin="0,24" HorizontalOptions="Center" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="core:SlideRow">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,12">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsLive}" Value="True">
+                                <Setter Property="Stroke" Value="{StaticResource Live}" />
+                                <Setter Property="StrokeThickness" Value="2" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="10">
+                            <Label Text="{Binding Label}" Style="{StaticResource Caption}" FontAttributes="Bold" VerticalOptions="Start" />
+                            <Label Grid.Column="1" Text="{Binding Text}" FontSize="18" />
+                            <Label Grid.Column="2" Text="●" TextColor="{StaticResource Live}" IsVisible="{Binding IsLive}" VerticalOptions="Start" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

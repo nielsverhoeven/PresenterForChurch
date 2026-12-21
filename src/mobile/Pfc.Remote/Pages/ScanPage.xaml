@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
+             x:Class="Pfc.Remote.Pages.ScanPage"
+             Shell.NavBarIsVisible="True"
+             Title="{app:Translate Scan_Title}">
+    <Grid RowDefinitions="*,Auto" Padding="0,0,0,16">
+        <zxing:CameraBarcodeReaderView x:Name="Reader" Grid.Row="0" IsDetecting="True" BarcodesDetected="OnBarcodesDetected" />
+        <Button Grid.Row="1" Margin="20,12,20,0" Text="{app:Translate Common_Cancel}" Clicked="OnCancelClicked" />
+    </Grid>
+</ContentPage>

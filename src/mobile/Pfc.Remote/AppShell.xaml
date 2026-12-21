@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:pages="clr-namespace:Pfc.Remote.Pages"
+       x:Class="Pfc.Remote.AppShell"
+       FlyoutBehavior="Disabled"
+       Shell.NavBarIsVisible="False"
+       Shell.TabBarIsVisible="False"
+       BackgroundColor="{StaticResource Background}"
+       Shell.BackgroundColor="{StaticResource Surface}"
+       Shell.ForegroundColor="{StaticResource TextPrimary}"
+       Shell.TitleColor="{StaticResource TextPrimary}">
+    <ShellContent Route="startup" ContentTemplate="{DataTemplate pages:StartupPage}" />
+    <ShellContent Route="pairing" ContentTemplate="{DataTemplate pages:PairingPage}" />
+    <ShellContent Route="control" ContentTemplate="{DataTemplate pages:ControlPage}" />
+</Shell>

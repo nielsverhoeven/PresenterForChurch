@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             x:Class="Pfc.Remote.Pages.StartupPage">
+    <Grid>
+        <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+            <Label Text="{app:Translate App_Title}" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+            <ActivityIndicator IsRunning="True" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

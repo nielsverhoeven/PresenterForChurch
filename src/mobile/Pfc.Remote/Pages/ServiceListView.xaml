@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:core="clr-namespace:Pfc.Remote.Core;assembly=Pfc.Remote.Core"
+             x:Class="Pfc.Remote.Pages.ServiceListView"
+             x:DataType="core:ServiceViewModel">
+    <!-- The service list (items with the live marker): the body of the Service page and the side pane on wide screens. -->
+    <CollectionView ItemsSource="{Binding Items}" SelectionMode="Single" SelectionChanged="OnSelectionChanged">
+        <CollectionView.EmptyView>
+            <Label Text="{app:Translate Service_Empty}" Margin="0,24" HorizontalOptions="Center" />
+        </CollectionView.EmptyView>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="core:ServiceItemRow">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,12">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsLive}" Value="True">
+                            <Setter Property="Stroke" Value="{StaticResource Live}" />
+                            <Setter Property="StrokeThickness" Value="2" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="10">
+                        <Label Text="{Binding Number}" Style="{StaticResource Caption}" FontSize="16" VerticalOptions="Center" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" LineBreakMode="TailTruncation" MaxLines="1" />
+                            <Label Text="{Binding SlideCountText}" Style="{StaticResource Caption}" FontSize="13" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="●" FontSize="18" TextColor="{StaticResource Live}" IsVisible="{Binding IsLive}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentView>

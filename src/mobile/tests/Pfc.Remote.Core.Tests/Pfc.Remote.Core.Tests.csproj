@@ -6,6 +6,8 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- Test method names use underscores. -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- The Dutch strings are checked by name ("nl"); without ICU data the culture would otherwise be refused. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -17,5 +19,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Pfc.Remote.Core\Pfc.Remote.Core.csproj" />
+    <!-- The tests run against the real server, in-process. These references belong to the test project only. -->
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Server\Pfc.Server.csproj" />
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Domain\Pfc.Domain.csproj" />
   </ItemGroup>
 </Project>
