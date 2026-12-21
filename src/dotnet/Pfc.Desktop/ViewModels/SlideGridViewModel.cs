@@ -523,12 +523,11 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
         }
 
         Sequence.Clear();
-        foreach (ArrangementChipViewModel chip in previous.Sequence)
+        foreach (SongSection section in previous.Sequence
+                     .Select(chip => _song.Sections.FirstOrDefault(s => string.Equals(s.Label, chip.Label, StringComparison.OrdinalIgnoreCase)))
+                     .OfType<SongSection>())
         {
-            if (_song.Sections.FirstOrDefault(s => string.Equals(s.Label, chip.Label, StringComparison.OrdinalIgnoreCase)) is { } section)
-            {
-                Sequence.Add(new ArrangementChipViewModel(section));
-            }
+            Sequence.Add(new ArrangementChipViewModel(section));
         }
 
         NewName = previous.NewName;
