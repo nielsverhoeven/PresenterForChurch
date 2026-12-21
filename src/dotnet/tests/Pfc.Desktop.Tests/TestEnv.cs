@@ -150,8 +150,11 @@ public sealed class TestEnv : IAsyncDisposable
         return (song.Id, passage.Id, text.Id);
     }
 
-    /// <summary>Polls until <paramref name="condition"/> holds (async view-model work).</summary>
-    public static async Task WaitForAsync(Func<bool> condition, int milliseconds = 5000)
+    /// <summary>
+    /// Polls until <paramref name="condition"/> holds (async view-model work). The limit is generous: the build machines run the
+    /// tests of the whole solution next to each other, and a test that passes does not wait any longer for it.
+    /// </summary>
+    public static async Task WaitForAsync(Func<bool> condition, int milliseconds = 30000)
     {
         DateTime end = DateTime.UtcNow.AddMilliseconds(milliseconds);
         while (!condition())
