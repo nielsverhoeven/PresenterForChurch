@@ -8,18 +8,59 @@
              xmlns:live="using:Pfc.Desktop.Views.Live"
              x:Class="Pfc.Desktop.Views.Live.LiveStripView"
              x:DataType="vm:MainViewModel">
-  <!-- Narrow window: the Live column collapses into a strip above the slides. -->
+  <!--
+    Narrow window: the Live column collapses into a strip above the slides. It keeps the picture of the chosen output, the
+    live and next text, the layer rail and the output buttons; the quick inputs open below it (their tabs, then the fields).
+  -->
   <Border Classes="strip" Background="{StaticResource Bg2Brush}" Padding="8,6">
-    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
-      <StackPanel Grid.Column="0" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[0].Title}" /><c:OutputView Source="{Binding Live.Views[0]}" Width="128" Height="72" /></StackPanel>
-      <StackPanel x:Name="StreamPicture" Grid.Column="1" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[1].Title}" /><c:OutputView Source="{Binding Live.Views[1]}" Width="128" Height="72" /></StackPanel>
-      <StackPanel x:Name="StagePicture" Grid.Column="2" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[2].Title}" /><c:OutputView Source="{Binding Live.Views[2]}" Width="128" Height="72" /></StackPanel>
-      <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
-        <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSecondary}" />
-      </StackPanel>
-      <TextBlock Grid.Column="4" Classes="clock" Text="{Binding Live.Clock}" VerticalAlignment="Center" />
-      <live:OutputButtonsView Grid.Column="5" Width="230" VerticalAlignment="Center" />
+    <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <Button x:Name="NextOutput" Classes="flat" Padding="0" Command="{Binding Live.SelectNextCommand}" ToolTip.Tip="{res:T Live.View.Next}">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <TextBlock Classes="header" Text="{Binding Live.Selected.Title}" VerticalAlignment="Center" />
+              <c:Icon Classes="muted" Data="{StaticResource IconRight}" Width="12" Height="12" />
+            </StackPanel>
+          </Button>
+          <c:OutputView x:Name="Picture" Source="{Binding Live.Selected}" Width="128" Height="72" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSecondary}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Classes="clock" Text="{Binding Live.Clock}" VerticalAlignment="Center" />
+        <live:LayerRailView x:Name="Rail" Grid.Column="3" Across="True" VerticalAlignment="Center" />
+        <live:OutputButtonsView Grid.Column="4" Width="230" VerticalAlignment="Center" />
+        <Button x:Name="InputsToggle" Grid.Column="5" Classes="livetab" Classes.active="{Binding StripInputsOpen}" Padding="6,2" Margin="0" VerticalAlignment="Center" MinHeight="34"
+                Command="{Binding ToggleStripInputsCommand}" ToolTip.Tip="{res:T Live.Strip.Inputs}" AutomationProperties.Name="{res:T Live.Strip.Inputs}">
+          <c:Icon Data="{StaticResource IconEdit}" Width="16" Height="16" />
+        </Button>
+      </Grid>
+
+      <Grid x:Name="InputRow" Grid.Row="1" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnDefinitions="2*,*,Auto,Auto" ColumnSpacing="6" IsVisible="{Binding StripInputsOpen}">
+        <ItemsControl Grid.ColumnSpan="4" ItemsSource="{Binding Inputs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PromptViewModel">
+              <Button Classes="livetab" Classes.active="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}" Margin="0,0,2,0"
+                      Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SelectInputCommand}" CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
+                  <Ellipse Classes="on" IsVisible="{Binding IsOn}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox x:Name="PromptText" Grid.Row="1" Text="{Binding SelectedInput.Text}" PlaceholderText="{Binding SelectedInput.TextLabel}"
+                 AutomationProperties.Name="{Binding SelectedInput.TextLabel}" />
+        <TextBox x:Name="PromptRole" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedInput.Subtitle}" PlaceholderText="{res:T Prompt.Role}"
+                 AutomationProperties.Name="{res:T Prompt.Role}" IsVisible="{Binding SelectedInput.HasSubtitle}" />
+        <Button Grid.Row="1" Grid.Column="2" Classes="primary" Content="{res:T Prompt.Show}" Command="{Binding SelectedInput.SubmitCommand}" />
+        <Button Grid.Row="1" Grid.Column="3" Content="{res:T Prompt.Clear}" Command="{Binding SelectedInput.ClearOutputCommand}" />
+      </Grid>
     </Grid>
   </Border>
 </UserControl>

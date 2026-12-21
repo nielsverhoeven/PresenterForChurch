@@ -3,6 +3,18 @@
 <!-- Styles of the Live area (live column, banners). Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Line icons of the Live area, drawn for this project on the 24 x 24 grid of Icons.axaml (show them with the Icon control). -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <StreamGeometry x:Key="IconLayerSlide">M5.5 6h13 M12 6v12.5 M9.5 18.5h5</StreamGeometry>
+      <StreamGeometry x:Key="IconLayerLowerThird">M14.5 7a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z M7.5 15c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5 M4.5 19.5h15</StreamGeometry>
+      <StreamGeometry x:Key="IconLayerAnnouncement">M4.5 4.5h15v10.5h-15z M8 8.5h8 M8 11.5h5 M12 15v5</StreamGeometry>
+      <StreamGeometry x:Key="IconLayerMessage">M4.5 5h15v10.5h-8.5l-3.5 3.5v-3.5h-3z</StreamGeometry>
+      <StreamGeometry x:Key="IconLayerAll">M4.5 7h15 M4.5 12h15 M4.5 17h15 M7 4.5l10 15</StreamGeometry>
+      <StreamGeometry x:Key="IconAllOutputs">M5 3.5h14v4.5H5z M5 9.75h14v4.5H5z M5 16h14v4.5H5z</StreamGeometry>
+    </ResourceDictionary>
+  </Styles.Resources>
+
   <!-- Output buttons (Blank, Logo, Clear): the state is shown by the fill AND a dot, never by colour alone. -->
   <Style Selector="Button.output">
     <Setter Property="MinHeight" Value="40" />
@@ -24,6 +36,74 @@
     <Setter Property="FontSize" Value="10" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Opacity" Value="0.85" />
+  </Style>
+
+  <!-- Tabs of the Live column (which output, which quick input): flat, the open one in the one blue. -->
+  <Style Selector="Button.livetab">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="Margin" Value="0,0,2,2" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="Button.livetab.active">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.livetab.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <!-- The dot of a tab whose layer is on screen: red, with a white ring on the blue of the open tab. -->
+  <Style Selector="Button.livetab Ellipse.on">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Fill" Value="{DynamicResource LiveRedBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="StrokeThickness" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.livetab.active Ellipse.on">
+    <Setter Property="StrokeThickness" Value="1.5" />
+  </Style>
+
+  <!-- Layer rail: a button is filled and carries a dot while its layer is on screen. -->
+  <Style Selector="Button.layer">
+    <Setter Property="Width" Value="34" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.layer.across">
+    <Setter Property="Margin" Value="0,0,2,2" />
+    <Setter Property="Width" Value="30" />
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+  <Style Selector="Button.layer.active">
+    <Setter Property="Background" Value="{DynamicResource LiveFillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.layer.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LiveFillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.layer Ellipse">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="Fill" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,3,3,0" />
   </Style>
 
   <!-- Banners: flat strips over the full width, never modal. -->

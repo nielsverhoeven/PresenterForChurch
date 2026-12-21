@@ -9,7 +9,7 @@ namespace Pfc.Desktop.Tests;
 public class LiveScreenshotTests
 {
     [AvaloniaFact]
-    public async Task Main_window_in_preview_mode_and_with_a_prompt()
+    public async Task Main_window_in_preview_mode_and_with_a_stage_message()
     {
         (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
         await using (env)
@@ -21,6 +21,54 @@ public class LiveScreenshotTests
             env.Main.Handle(new Pfc.Desktop.Services.KeyAction(Pfc.Desktop.Services.KeyCommand.StageMessageInput));
             env.Main.Prompt!.Text = "Five minutes left";
             Shots.Shot(window, "main-preview-prompt-en");
+            Assert.Equal(0, window.Banners.Bounds.Height);
+            window.Close();
+        }
+    }
+
+    /// <summary>The Live column with layers on screen, in every language and at both window sizes.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public async Task Live_column_with_layers_on_screen(string language)
+    {
+        foreach ((int width, int height) in new[] { Shots.Wide, Shots.Narrow })
+        {
+            (TestEnv env, MainWindow window, _) = await Shots.OpenAsync(language, width, height);
+            await using (env)
+            {
+                await Shots.BuildDemoServiceAsync(env);
+                env.Show.Execute(new LowerThirdShow("A. Speaker", "Guest"), CommandOrigin.Operator);
+                env.Show.Execute(new MessageShow("Doors open"), CommandOrigin.Operator);
+                env.Show.Execute(new OutputLogo(true), CommandOrigin.Operator);
+                env.Main.Handle(new Pfc.Desktop.Services.KeyAction(Pfc.Desktop.Services.KeyCommand.LowerThirdInput));
+                Shots.Shot(window, $"live-layers-{language}-{width}");
+                Assert.Equal(width < 1180, window.LiveStrip.IsVisible);
+                Assert.Equal(3, env.Main.Layers.Count(l => l.IsOn) - 1);
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Live_column_with_all_three_outputs_and_at_its_smallest_width()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("de");
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            env.Main.Live.ToggleAllCommand.Execute(null);
+            env.Host.PreviewSource.NewFrame();
+            Shots.Settle();
+            env.Main.Live.Tick();
+            Shots.Shot(window, "live-all-outputs-de");
+            Assert.All(env.Main.Live.Views, v => Assert.True(v.HasSignal));
+
+            env.Main.Live.ToggleAllCommand.Execute(null);
+            env.Prefs.LiveColumnWidth = Pfc.Desktop.Services.UiPreferences.MinPanelWidth;
+            Shots.Shot(window, "live-column-smallest-de");
             window.Close();
         }
     }
