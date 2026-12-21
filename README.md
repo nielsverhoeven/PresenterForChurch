@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml)
 [![Licence: GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-blue.svg)](LICENSE)
+[![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/nielsverhoeven93)
 
 Open-source presentation software for church services. Presenter for Church (PfC) puts songs, Bible passages and
 text slides on the screen in the room, sends the same show over the network as **NDI sources** for the live stream,
@@ -165,6 +166,15 @@ are kept as they were written, as a record.
 - No passwords, licence keys, CCLI numbers, song lyrics, licensed Bible text or personal data in this repository.
 - Working model: Niels decides what needs to happen, Claude builds it with agents, Niels reviews the result.
   Plans describe *what* and *in which order*, not hours, money or calendar.
+
+## Support the project
+
+Presenter for Church is free and stays free. If it is useful to you and you want to help with the costs of building
+it, you can make a donation:
+
+[![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/nielsverhoeven93)
+
+A donation is a gift: it does not buy support, features or a different licence.
 
 ## Licence
 
