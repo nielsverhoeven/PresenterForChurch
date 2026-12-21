@@ -20,9 +20,11 @@ fn dir() -> PathBuf {
 }
 
 fn render(path: &Path, profile: Profile) -> image::RgbaImage {
+    // Forward slashes also on Windows: a backslash would be an escape inside the JSON string.
+    let golden_dir = dir().to_str().unwrap().replace('\\', "/");
     let json = std::fs::read_to_string(path)
         .unwrap()
-        .replace("@GOLDEN@", dir().to_str().unwrap());
+        .replace("@GOLDEN@", &golden_dir);
     let scene = load_scene_json(&json).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let mut c = CpuCompositor::new(Resources::new(false), profile, W, H);
     let ctx = RenderCtx {
