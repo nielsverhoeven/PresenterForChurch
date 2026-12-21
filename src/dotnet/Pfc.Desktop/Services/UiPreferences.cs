@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pfc.Desktop.Hosting;
+using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Desktop.Services;
@@ -87,7 +88,7 @@ public sealed partial class UiPreferences : ObservableObject
         _loading = true;
         try
         {
-            Language = Get(SettingNames.Language, "en") == "nl" ? "nl" : "en";
+            Language = UiLanguages.Normalize(Get(SettingNames.Language, UiLanguages.Default));
             PreviewMode = Get(SettingNames.PreviewMode, "0") == "1";
             StopAtEndOfItem = Get(SettingNames.StopAtEnd, "0") == "1";
             GridSize = Get(SettingNames.GridSize, "M") is var g && g is "S" or "M" or "L" ? g : "M";

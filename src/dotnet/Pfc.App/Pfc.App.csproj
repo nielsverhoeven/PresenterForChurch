@@ -12,6 +12,8 @@
     <ProjectReference Include="..\Pfc.Server\Pfc.Server.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Every language is embedded in the assembly itself (Messages, Messages.nl, ...): no satellite assemblies. -->
+    <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.App.Resources.%(Filename)" />
     <InternalsVisibleTo Include="Pfc.App.Tests" />
   </ItemGroup>
 </Project>

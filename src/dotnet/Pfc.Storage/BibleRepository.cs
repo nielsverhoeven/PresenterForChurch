@@ -267,8 +267,8 @@ public sealed class BibleRepository
             "" => "en",
             "dut" or "nld" or "nl-nl" or "nl-be" or "dutch" or "nederlands" => "nl",
             "eng" or "english" => "en",
-            "ger" or "deu" or "german" => "de",
-            "fre" or "fra" or "french" => "fr",
+            "ger" or "deu" or "german" or "deutsch" => "de",
+            "fre" or "fra" or "french" or "français" or "francais" => "fr",
             "spa" or "spanish" => "es",
             _ => l.Length > 2 && l[2] is '-' or '_' ? l[..2] : l,
         };

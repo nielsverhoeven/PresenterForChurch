@@ -7,7 +7,7 @@ technology was chosen, this folder says *what* the app does, *how* the operator 
 come in which order, each with testable acceptance criteria. Agents build against a spec in `specs/`; Niels reviews
 against the same criteria.
 
-The application UI itself ships in Dutch and English; this design documentation is written in English.
+The application UI itself ships in English, Dutch, German and French; this design documentation is written in English.
 
 The design lives in this public repository (`PresenterForChurch`), next to the code (D10).
 

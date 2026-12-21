@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
+using Pfc.Domain;
 using Pfc.Import;
 using Pfc.Storage;
 
@@ -215,10 +216,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     }
 
     /// <summary>
-    /// The CSV separator: Dutch (the app's own language choice, which does not depend on the OS culture data) and every OS UI
-    /// culture with a decimal comma use <c>;</c>.
+    /// The CSV separator: Dutch, German and French (the app's own language choice, which does not depend on the OS culture
+    /// data; English is the only UI language with a decimal point) and every OS UI culture with a decimal comma use <c>;</c>.
     /// </summary>
-    internal static char CsvSeparator => Loc.Language == "nl" ? ';' : UsageRepository.SeparatorFor(CultureInfo.CurrentUICulture);
+    internal static char CsvSeparator => Loc.Language != UiLanguages.Default ? ';' : UsageRepository.SeparatorFor(CultureInfo.CurrentUICulture);
 
     /// <summary>Tells which separator the export will use (it follows the UI culture), shown under the export button.</summary>
 #pragma warning disable CA1822 // bound from XAML: must be instance members

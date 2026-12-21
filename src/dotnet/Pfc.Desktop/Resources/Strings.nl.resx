@@ -311,4 +311,6 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>De map kon niet worden geopend. Hij staat hier: {0}</value></data>
   <data name="Settings.CsvSemicolon" xml:space="preserve"><value>Het bestand gebruikt puntkomma’s tussen de kolommen en UTF-8 met BOM, zoals spreadsheets in jouw taal verwachten.</value></data>
   <data name="Settings.CsvComma" xml:space="preserve"><value>Het bestand gebruikt komma’s tussen de kolommen (UTF-8).</value></data>
+  <data name="Problem.SongNotFound" xml:space="preserve"><value>Lied niet gevonden in de bibliotheek</value></data>
+  <data name="Problem.PassageNotAvailable" xml:space="preserve"><value>Bijbelgedeelte niet beschikbaar: importeer de vertaling bij Instellingen</value></data>
 </root>

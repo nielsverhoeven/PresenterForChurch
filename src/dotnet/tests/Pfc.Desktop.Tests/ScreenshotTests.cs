@@ -92,6 +92,8 @@ public class ScreenshotTests
     [AvaloniaTheory]
     [InlineData("en")]
     [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
     public async Task Main_window_renders(string language)
     {
         (TestEnv env, MainWindow window, _) = await OpenAsync(language);
@@ -153,6 +155,8 @@ public class ScreenshotTests
     [AvaloniaTheory]
     [InlineData("en")]
     [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
     public async Task Other_screens_render(string language)
     {
         (TestEnv env, MainWindow window, WindowScreenService screens) = await OpenAsync(language);

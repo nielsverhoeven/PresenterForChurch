@@ -22,7 +22,7 @@ previous slide, sees the service and can pick an item (D7).
   - Android: custom validation in `AndroidMessageHandler`; foreground service of type `connectedDevice`
     (Android 14+) with notification buttons; `POST_NOTIFICATIONS` (Android 13+).
   - Input and comfort: volume keys (Android, configurable; only while the app is in the foreground in the MVP);
-    Bluetooth clicker and keyboard (both); screen on; haptics; NL and EN.
+    Bluetooth clicker and keyboard (both); screen on; haptics; EN, NL, DE and FR.
   - CI builds: Android APK and iOS via the existing TestFlight pipeline (`Pfc.Mobile.sln`, see B01).
 - Out (all post-MVP): thumbnails, stage message, timers, lower thirds, Live Activity (needs a native Swift
   ActivityKit extension).

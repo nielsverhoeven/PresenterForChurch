@@ -160,7 +160,12 @@ public sealed partial class SlideGridViewModel : ObservableObject
     {
         _built = item;
         Tiles.Clear();
-        Problem = item?.Problem;
+        Problem = item?.Problem switch
+        {
+            ServiceProblems.SongNotFound => Loc.Get("Problem.SongNotFound"),
+            ServiceProblems.PassageNotAvailable => Loc.Get("Problem.PassageNotAvailable"),
+            var other => other,
+        };
         ItemTitle = item?.Title ?? string.Empty;
         ItemSubtitle = item is null ? string.Empty : Loc.Format("Service.SlideCount", item.Slides.Count);
         CanEditSong = item?.Kind == ServiceItemKind.Song;

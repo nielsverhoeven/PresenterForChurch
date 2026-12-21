@@ -121,11 +121,13 @@ public sealed partial record BibleReference(int Book, int StartChapter, int Star
     /// <summary>Canonical English text, e.g. "John 3:16-21". Parses back to the same reference.</summary>
     public override string ToString() => Format("en", false);
 
-    /// <summary>Formats the reference with the book name in <paramref name="language"/> ("nl" or English).</summary>
+    /// <summary>Formats the reference with the book name in <paramref name="language"/> ("nl", "de", "fr"; otherwise English).
+    /// German puts a comma between chapter and verse, the other languages a colon.</summary>
     /// <param name="language">Language code.</param>
     /// <param name="typographicDash">Use an en dash for ranges (display) instead of a hyphen (canonical).</param>
     public string Format(string? language = "en", bool typographicDash = true)
     {
+        char sep = string.Equals(language, "de", StringComparison.OrdinalIgnoreCase) ? ',' : ':';
         string dash = typographicDash ? "–" : "-";
         string name = BibleBooks.Name(Book, language);
         string inv(int n) => n.ToString(CultureInfo.InvariantCulture);
@@ -138,11 +140,11 @@ public sealed partial record BibleReference(int Book, int StartChapter, int Star
         if (StartChapter == EndChapter)
         {
             return StartVerse == EndVerse
-                ? $"{name} {inv(StartChapter)}:{inv(StartVerse)}"
-                : $"{name} {inv(StartChapter)}:{inv(StartVerse)}{dash}{endVerse}";
+                ? $"{name} {inv(StartChapter)}{sep}{inv(StartVerse)}"
+                : $"{name} {inv(StartChapter)}{sep}{inv(StartVerse)}{dash}{endVerse}";
         }
 
-        return $"{name} {inv(StartChapter)}:{inv(StartVerse)}{dash}{inv(EndChapter)}:{endVerse}";
+        return $"{name} {inv(StartChapter)}{sep}{inv(StartVerse)}{dash}{inv(EndChapter)}{sep}{endVerse}";
     }
 
     /// <summary>True when the verse lies inside the reference.</summary>
@@ -167,7 +169,7 @@ public sealed partial record BibleReference(int Book, int StartChapter, int Star
     [GeneratedRegex(@"\G\p{L}[\p{L}\. ]*?(?=\s*\d|\s*$)", RegexOptions.CultureInvariant)]
     private static partial Regex NameRegex();
 
-    [GeneratedRegex(@"^(?<c1>\d+)\s*(?:[:,]\s*(?<v1>\d+))?\s*(?:-\s*(?<a>\d+)\s*(?:[:,]\s*(?<b>\d+))?)?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<c1>\d+)\s*(?:[:,.]\s*(?<v1>\d+))?\s*(?:-\s*(?<a>\d+)\s*(?:[:,.]\s*(?<b>\d+))?)?$", RegexOptions.CultureInvariant)]
     private static partial Regex RefRegex();
 }
 

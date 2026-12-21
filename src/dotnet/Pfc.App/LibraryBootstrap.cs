@@ -9,7 +9,7 @@ namespace Pfc.App;
 public static class LibraryBootstrap
 {
     /// <summary>Name of the seeded first service per language.</summary>
-    public static string DefaultServiceName(string language) => language == "nl" ? "Zondagse dienst" : "Sunday service";
+    public static string DefaultServiceName(string language) => AppText.Get("DefaultServiceName", language);
 
     /// <summary>The library path: the explicit one, or <c>PresenterForChurch/library.db</c> in the per-user application data folder.</summary>
     public static string ResolveLibraryPath(string? explicitPath)

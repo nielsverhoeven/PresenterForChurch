@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Text.RegularExpressions;
 using Pfc.Desktop.Resources;
+using Pfc.Domain;
 
 namespace Pfc.Desktop.Tests;
 
@@ -17,33 +18,46 @@ public partial class ResourceTests
         return Path.Combine(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
     }
 
-    [Fact]
-    public void Dutch_and_English_have_the_same_keys()
+    /// <summary>Every UI language except English.</summary>
+    public static TheoryData<string> Translations => new(UiLanguages.All.Select(l => l.Code).Where(c => c != UiLanguages.Default));
+
+    [Theory]
+    [MemberData(nameof(Translations))]
+    public void Every_language_has_the_keys_of_English(string language)
     {
-        var en = Loc.Keys("en").ToHashSet();
-        var nl = Loc.Keys("nl").ToHashSet();
+        var en = Loc.Table("en").Keys.ToHashSet();
+        var other = Loc.Table(language).Keys.ToHashSet();
         Assert.NotEmpty(en);
-        Assert.True(!en.Except(nl).Any(), "Missing in nl: " + string.Join(", ", en.Except(nl)));
-        Assert.True(!nl.Except(en).Any(), "Missing in en: " + string.Join(", ", nl.Except(en)));
+        Assert.True(!en.Except(other).Any(), $"Missing in {language}: " + string.Join(", ", en.Except(other)));
+        Assert.True(!other.Except(en).Any(), "Missing in en: " + string.Join(", ", other.Except(en)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Translations))]
+    public void No_value_is_empty_and_placeholders_match(string language)
+    {
+        foreach ((string key, string en) in Loc.Table("en"))
+        {
+            string other = Loc.Get(key, language);
+            Assert.False(string.IsNullOrWhiteSpace(en), key);
+            Assert.False(string.IsNullOrWhiteSpace(other), key);
+            Assert.True(Placeholders(en) == Placeholders(other), $"{language} {key}: {other}");
+        }
     }
 
     [Fact]
-    public void No_value_is_empty_and_placeholders_match()
+    public void The_language_choice_lists_every_language_and_unknown_codes_become_English()
     {
-        foreach (string key in Loc.Keys("en"))
-        {
-            string en = Loc.Get(key, "en");
-            string nl = Loc.Get(key, "nl");
-            Assert.False(string.IsNullOrWhiteSpace(en), key);
-            Assert.False(string.IsNullOrWhiteSpace(nl), key);
-            Assert.Equal(Placeholders(en), Placeholders(nl));
-        }
+        Assert.Equal(["English", "Nederlands", "Deutsch", "Français"], Pfc.Desktop.ViewModels.Options.Languages().Select(o => o.Name));
+        Assert.Equal("en", UiLanguages.Normalize("xx"));
+        Assert.Equal("en", UiLanguages.Normalize(null));
+        Assert.Equal("fr", UiLanguages.Normalize("fr"));
     }
 
     [Fact]
     public void Every_key_used_in_xaml_and_code_exists()
     {
-        var keys = Loc.Keys("en").ToHashSet();
+        var keys = Loc.Table("en").Keys.ToHashSet();
         var used = new HashSet<string>();
         foreach (string file in Directory.EnumerateFiles(DesktopDir(), "*.axaml", SearchOption.AllDirectories))
         {
@@ -101,6 +115,10 @@ public partial class ResourceTests
         Assert.Equal("Bijbel", Loc.Get("Library.Bible", "nl"));
         Assert.Equal("Thema's", Loc.Get("Screen.Themes", "nl"));
         Assert.Equal("Uitvoer", Loc.Get("Screen.Outputs", "nl"));
+        Assert.Equal("Gottesdienst", Loc.Get("Top.Service", "de"));
+        Assert.Equal("Strophe", Loc.Get("Section.Verse", "de"));
+        Assert.Equal("Culte", Loc.Get("Top.Service", "fr"));
+        Assert.Equal("Couplet", Loc.Get("Section.Verse", "fr"));
         Assert.Equal("Blank", Loc.Get("Top.Blank", "en"));
         Assert.Equal("Clear", Loc.Get("Prompt.Clear", "en"));
     }

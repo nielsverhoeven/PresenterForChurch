@@ -57,7 +57,7 @@ public static class Options
     ];
 
     /// <summary>Languages (names are always written in their own language).</summary>
-    public static IReadOnlyList<Choice<string>> Languages() => [new("en", "English"), new("nl", "Nederlands")];
+    public static IReadOnlyList<Choice<string>> Languages() => [.. UiLanguages.All.Select(l => new Choice<string>(l.Code, l.NativeName))];
 
     /// <summary>Grid sizes.</summary>
     public static IReadOnlyList<Choice<string>> GridSizes() => [new("S", "S"), new("M", "M"), new("L", "L")];

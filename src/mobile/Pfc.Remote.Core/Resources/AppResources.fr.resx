@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="xml:space" default="preserve" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App_Title" xml:space="preserve"><value>PfC Remote</value></data>
+  <data name="Pairing_Title" xml:space="preserve"><value>Se connecter à PfC</value></data>
+  <data name="Pairing_Found" xml:space="preserve"><value>Trouvés sur ce réseau</value></data>
+  <data name="Pairing_NoneFound" xml:space="preserve"><value>Aucun PfC trouvé pour l’instant. Vous pouvez aussi saisir l’adresse ci-dessous.</value></data>
+  <data name="Pairing_Address" xml:space="preserve"><value>Adresse, par exemple 192.168.1.20</value></data>
+  <data name="Pairing_Code" xml:space="preserve"><value>Code à 6 chiffres affiché par PfC</value></data>
+  <data name="Pairing_Connect" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Pairing_ScanQr" xml:space="preserve"><value>Scanner le code QR</value></data>
+  <data name="Pairing_Busy" xml:space="preserve"><value>Connexion…</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>Sur l’ordinateur PfC, ouvrez « Appareils distants » pour voir le code et le code QR.</value></data>
+  <data name="Pairing_Success" xml:space="preserve"><value>Connecté à {0}</value></data>
+  <data name="Err_InvalidQr" xml:space="preserve"><value>Ce n’est pas un code d’association PfC.</value></data>
+  <data name="Err_InvalidAddress" xml:space="preserve"><value>L’adresse n’est pas valide.</value></data>
+  <data name="Err_InvalidCode" xml:space="preserve"><value>Le code doit comporter six chiffres.</value></data>
+  <data name="Err_Unreachable" xml:space="preserve"><value>PfC est injoignable. Vérifiez l’adresse et que cet appareil est sur le même réseau.</value></data>
+  <data name="Err_ProofInvalid" xml:space="preserve"><value>Le code ne correspond pas à ce PfC. Vérifiez le code et l’adresse. Rien n’a été enregistré.</value></data>
+  <data name="Err_PinMismatch" xml:space="preserve"><value>Le certificat de sécurité ne correspond pas. Associez à nouveau l’appareil avec le code QR.</value></data>
+  <data name="Err_WrongCode" xml:space="preserve"><value>Code erroné ou expiré.</value></data>
+  <data name="Err_RateLimited" xml:space="preserve"><value>Trop de tentatives. Réessayez dans {0} secondes.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>L’association n’est pas ouverte. Ouvrez d’abord « Appareils distants » dans PfC.</value></data>
+  <data name="Err_Refused" xml:space="preserve"><value>L’opérateur a refusé cet appareil.</value></data>
+  <data name="Err_Timeout" xml:space="preserve"><value>PfC n’a pas répondu à temps.</value></data>
+  <data name="Err_Unexpected" xml:space="preserve"><value>L’association a échoué de façon inattendue.</value></data>
+  <data name="Status_NotPaired" xml:space="preserve"><value>Non associé</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Non connecté</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>Connexion…</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Connecté</value></data>
+  <data name="Status_Reconnecting" xml:space="preserve"><value>Connexion perdue, reconnexion…</value></data>
+  <data name="Status_UnsupportedUnknown" xml:space="preserve"><value>Cette application et PfC utilisent des versions différentes. Mettez les deux à jour vers la dernière version.</value></data>
+  <data name="Status_UnsupportedServerOlder" xml:space="preserve"><value>PfC est plus ancien que cette application. Mettez PfC à jour.</value></data>
+  <data name="Status_UnsupportedServerNewer" xml:space="preserve"><value>PfC est plus récent que cette application. Mettez l’application à jour.</value></data>
+  <data name="Status_Revoked" xml:space="preserve"><value>Cet appareil a été supprimé dans PfC. Associez-le à nouveau.</value></data>
+  <data name="Status_CertificateRejected" xml:space="preserve"><value>Le certificat de sécurité de PfC a changé. Associez à nouveau l’appareil.</value></data>
+  <data name="Status_ReadOnly" xml:space="preserve"><value>Lecture seule : cet appareil n’est pas autorisé à contrôler PfC.</value></data>
+  <data name="Status_Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Status_PairAgain" xml:space="preserve"><value>Associer à nouveau</value></data>
+  <data name="Control_Title" xml:space="preserve"><value>Contrôle</value></data>
+  <data name="Control_Previous" xml:space="preserve"><value>PRÉCÉDENT</value></data>
+  <data name="Control_Next" xml:space="preserve"><value>SUIVANT</value></data>
+  <data name="Control_Blank" xml:space="preserve"><value>Vide</value></data>
+  <data name="Control_Logo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Control_Service" xml:space="preserve"><value>Culte</value></data>
+  <data name="Control_Slides" xml:space="preserve"><value>Diapos</value></data>
+  <data name="Control_Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Control_NextPrefix" xml:space="preserve"><value>Suivante : {0}</value></data>
+  <data name="Control_NothingLive" xml:space="preserve"><value>Rien n’est en direct</value></data>
+  <data name="Control_EndOfService" xml:space="preserve"><value>Fin du culte</value></data>
+  <data name="Control_Live" xml:space="preserve"><value>EN DIRECT</value></data>
+  <data name="Control_Latency" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="Control_OthersNone" xml:space="preserve"><value>Aucun autre appareil</value></data>
+  <data name="Control_OthersOne" xml:space="preserve"><value>1 autre appareil connecté</value></data>
+  <data name="Control_OthersMany" xml:space="preserve"><value>{0} autres appareils connectés</value></data>
+  <data name="Control_BlankOn" xml:space="preserve"><value>La sortie est vide</value></data>
+  <data name="Control_LogoOn" xml:space="preserve"><value>Le logo est affiché</value></data>
+  <data name="Feedback_Conflict" xml:space="preserve"><value>L’écran a changé. Vérifiez-le et touchez à nouveau.</value></data>
+  <data name="Feedback_Rejected" xml:space="preserve"><value>PfC n’a pas pu effectuer cette action.</value></data>
+  <data name="Feedback_ConnectionLost" xml:space="preserve"><value>Connexion perdue. La commande n’a pas été renvoyée. Vérifiez l’écran.</value></data>
+  <data name="Feedback_TimedOut" xml:space="preserve"><value>Pas de réponse de PfC. La commande n’a pas été renvoyée. Vérifiez l’écran.</value></data>
+  <data name="Feedback_NotConnected" xml:space="preserve"><value>Non connecté. Rien n’a été envoyé.</value></data>
+  <data name="Feedback_Forbidden" xml:space="preserve"><value>Cet appareil n’est pas autorisé à faire cela.</value></data>
+  <data name="Service_Title" xml:space="preserve"><value>Culte</value></data>
+  <data name="Service_Empty" xml:space="preserve"><value>Le culte est vide.</value></data>
+  <data name="Service_Slides" xml:space="preserve"><value>{0} diapos</value></data>
+  <data name="Service_OneSlide" xml:space="preserve"><value>1 diapo</value></data>
+  <data name="Slides_Title" xml:space="preserve"><value>Diapos</value></data>
+  <data name="Slides_Empty" xml:space="preserve"><value>Rien n’est en direct. Choisissez un élément du culte.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Settings_VolumeKeys" xml:space="preserve"><value>Touches de volume : précédent et suivant</value></data>
+  <data name="Settings_VolumeKeysHint" xml:space="preserve"><value>Volume bas = suivant, volume haut = précédent, tant que l’application est ouverte sur l’écran de contrôle.</value></data>
+  <data name="Settings_KeepAwake" xml:space="preserve"><value>Garder l’écran allumé pendant la connexion</value></data>
+  <data name="Settings_Server" xml:space="preserve"><value>Associé à</value></data>
+  <data name="Settings_Forget" xml:space="preserve"><value>Oublier ce PfC</value></data>
+  <data name="Settings_ForgetConfirm" xml:space="preserve"><value>Oublier ce PfC et associer à nouveau ?</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Common_No" xml:space="preserve"><value>Non</value></data>
+  <data name="Scan_Title" xml:space="preserve"><value>Scanner le code QR</value></data>
+  <data name="Scan_PermissionDenied" xml:space="preserve"><value>L’accès à l’appareil photo a été refusé. Autorisez-le dans les réglages du système ou saisissez le code à la main.</value></data>
+  <data name="Scan_Unavailable" xml:space="preserve"><value>Le scan n’est pas disponible sur cet appareil. Saisissez l’adresse et le code à la main.</value></data>
+  <data name="Err_ApprovalTimeout" xml:space="preserve"><value>Personne n’a répondu sur l’ordinateur PfC. Demandez à l’opérateur d’y cliquer sur « Autoriser », puis réessayez.</value></data>
+  <data name="Pairing_CheckTitle" xml:space="preserve"><value>Vérifiez que PfC affiche ce code, puis cliquez sur « Autoriser » sur l’ordinateur</value></data>
+  <data name="Status_Unauthorized" xml:space="preserve"><value>Cet appareil n’est plus connu de PfC. Associez-le à nouveau.</value></data>
+</root>

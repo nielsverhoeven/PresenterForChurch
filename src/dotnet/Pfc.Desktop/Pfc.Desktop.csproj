@@ -28,8 +28,8 @@
     <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Update="Resources\Strings.resx" ManifestResourceName="Pfc.Desktop.Resources.Strings" />
-    <EmbeddedResource Update="Resources\Strings.nl.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.StringsNl" />
+    <!-- Every language is embedded in the assembly itself (Strings, Strings.nl, ...): no satellite assemblies. -->
+    <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.%(Filename)" />
     <InternalsVisibleTo Include="Pfc.Desktop.Tests" />
   </ItemGroup>
 </Project>
