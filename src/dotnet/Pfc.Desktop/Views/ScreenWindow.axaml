@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Pfc.Desktop.ViewModels"
         xmlns:v="using:Pfc.Desktop.Views"
+        xmlns:shell="using:Pfc.Desktop.Views.Shell"
         x:Class="Pfc.Desktop.Views.ScreenWindow"
         Width="1040" Height="720" MinWidth="720" MinHeight="480"
         WindowStartupLocation="CenterOwner">
@@ -14,6 +15,8 @@
     <DataTemplate DataType="vm:RemoteViewModel"><v:RemoteView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
     <DataTemplate DataType="vm:SongSelectViewModel"><v:SongSelectView /></DataTemplate>
+    <DataTemplate DataType="vm:ShortcutsViewModel"><shell:ShortcutsView /></DataTemplate>
+    <DataTemplate DataType="vm:AboutViewModel"><shell:AboutView /></DataTemplate>
   </Window.DataTemplates>
   <ContentControl x:Name="Host" />
 </Window>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Shell.ShortcutsView"
+             x:DataType="vm:ShortcutsViewModel">
+  <!-- The list of shortcuts (Help menu): the keys on the left, the name of the menu item on the right. -->
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+    <TextBlock Classes="title" Text="{res:T Shell.Shortcuts.Title}" />
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="6" Margin="0,0,10,0">
+        <ItemsControl ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ShortcutGroup">
+              <StackPanel Margin="0,0,0,12">
+                <TextBlock Classes="header" Text="{Binding Title}" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ShortcutRow">
+                      <Grid ColumnDefinitions="220,*" Classes="shortcut">
+                        <TextBlock Classes="strong" Text="{Binding Keys}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Action}" TextTrimming="CharacterEllipsis" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" Text="{Binding Note}" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+    <Button Grid.Row="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />
+  </Grid>
+</UserControl>

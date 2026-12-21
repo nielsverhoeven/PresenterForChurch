@@ -7,51 +7,48 @@
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Shell.StatusBarView"
              x:DataType="vm:MainViewModel">
-  <!-- The status bar: the state of every output, NDI, the phones and the licence. A click opens the details. -->
-  <Border Classes="strip" BorderThickness="0,1,0,0" Padding="4,0">
-    <StackPanel Orientation="Horizontal" Spacing="0">
-        <Button Classes="status" Command="{Binding OpenOutputsCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.Outputs[0].Level, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.Outputs[0].Display}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding OpenOutputsCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.Outputs[1].Level, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.Outputs[1].Display}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding OpenOutputsCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.Outputs[2].Level, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.Outputs[2].Display}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding Status.RestartEngineCommand}" IsVisible="{Binding Status.HasOutputProblem}" AutomationProperties.Name="{res:T Status.RestartEngine}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{StaticResource BadBrush}" VerticalAlignment="Center" />
-            <TextBlock Text="{res:T Status.RestartEngine}" FontWeight="SemiBold" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding OpenOutputsCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.NdiLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.NdiText}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding OpenRemoteCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.RemoteLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.RemoteText}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-        <Button Classes="status" Command="{Binding OpenSettingsCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse Width="8" Height="8" Fill="{Binding Status.CcliLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Status.CcliText}" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-    </StackPanel>
+  <!-- The status bar: one flat line. Left the state of every output, right NDI, the phones and the licence. A click opens the details. -->
+  <Border Classes="strip status" BorderThickness="0,1,0,0">
+    <DockPanel LastChildFill="False">
+      <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Status.Outputs}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:StatusItemViewModel">
+            <Button Classes="status" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenOutputsCommand}" AutomationProperties.Name="{Binding Display}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button DockPanel.Dock="Left" Classes="status" Command="{Binding Menu.RestartEngine}" IsVisible="{Binding Status.HasOutputProblem}" AutomationProperties.Name="{res:T Status.RestartEngine}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{StaticResource BadBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="{res:T Status.RestartEngine}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button DockPanel.Dock="Right" Classes="status" Command="{Binding OpenUsageReportCommand}" AutomationProperties.Name="{Binding Status.CcliText}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{Binding Status.CcliLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Status.CcliText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button DockPanel.Dock="Right" Classes="status" Command="{Binding OpenRemoteCommand}" AutomationProperties.Name="{Binding Status.RemoteText}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{Binding Status.RemoteLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Status.RemoteText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button DockPanel.Dock="Right" Classes="status" Command="{Binding OpenOutputsCommand}" AutomationProperties.Name="{Binding Status.NdiText}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{Binding Status.NdiLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Status.NdiText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </DockPanel>
   </Border>
 </UserControl>
