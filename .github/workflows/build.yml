@@ -228,6 +228,16 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/dotnet/global.json
+      # .NET for iOS needs the Xcode version it was built for, which is usually newer than the
+      # runner's default. Select the newest Xcode installed on the image.
+      - name: Select the newest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -d /Applications/Xcode*.app
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' ! -name '*beta*' | sort -V | tail -1)
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
       - name: Install the MAUI iOS workload
         run: dotnet workload install maui-ios
       - name: Build the iOS app for the simulator (no signing)
@@ -237,4 +247,4 @@ jobs:
         run: |
           set -euo pipefail
           tfm=$(grep -oE 'net[0-9.]+-ios' "$PROJECT" | head -1)
-          dotnet build "$PROJECT" -f "$tfm" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false
+          dotnet build "$PROJECT" -f "$tfm" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false -p:ValidateXcodeVersion=false

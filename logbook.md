@@ -106,3 +106,35 @@
   tag; the first release line is 0.1. Rules are in `CONTRIBUTING.md`.
 - Rulesets on `main` and on release tags are set through the GitHub API; settings that need the web interface
   are listed in the pull request.
+
+
+## 2026-12-21 (session 10: version 0.1 of the application)
+
+- Request from Niels: work autonomously until there is a working version 0.1, built from the ground up according
+  to the design. Scope, shared contracts and the deliberate simplifications are in `design/v0.1-scope.md`
+  (deviations D-1 to D-5, for review: CPU compositor in the engine, supervisor in C#, protobuf over stdio, one
+  gateway process per NDI source, thumbnails drawn by the UI).
+- Built in three rounds of parallel agents, on top of the design recommendations and spike S1:
+  - `pfc-engine` (Rust): scene protocol `schema/engine/v1`, CPU compositor with golden frames, output profiles
+    Audience, Stream (alpha) and Stage, cut and fade, screen window, NDI rings and preview rings, prewarm.
+  - `Pfc.Domain`, `Pfc.Storage` (SQLite, FTS5), `Pfc.Import` (legacy song library, report, OpenLyrics export),
+    `Pfc.Show` (one command entry point for operator and remote).
+  - `Pfc.Engine.Client` (engine supervisor with watchdog, show bridge, NDI gateway host), `Pfc.Server` (pairing,
+    WSS state sync, REST subset, simulator), `Pfc.Contracts` with golden JSON.
+  - `Pfc.Desktop` (Avalonia operator app, NL/EN), `Pfc.App` (composition root), `Pfc.Host` (headless host).
+  - `Pfc.Remote` (MAUI, Android and iOS) with its logic in `Pfc.Remote.Core`.
+- Verified in the cloud (Linux, no GPU, no NDI runtime): 757 .NET tests and 97 Rust tests, including end-to-end
+  tests that pair a client over HTTPS, send `slide.next` over WSS and check the pixels of the preview rings, an
+  engine kill with restore, and the desktop app running on a virtual display. Measured there: search over 10,000
+  songs 4 ms on average; engine restart to picture 0.1 s; a prewarmed 1080p slide 3 ms, cold 43 ms; idle engine
+  load 5–6 % of one core with three NDI rings.
+- Two adversarial reviews (opus agents), 29 findings, all fixed. The most important ones: pairing by typed code
+  could be intercepted (now a check code on the phone and in the operator prompt, and approval is mandatory); the
+  audience window could cover the operator's screen (now off until a monitor is chosen, never another monitor);
+  a failed or hung engine was not recovered (watchdog, slow retry, restart button); Clear text changed the
+  background; theme edits changed the live picture (now only at the next slide); Logo is a real logo screen.
+- Not verified yet, needs Niels' Windows PC and phones: the audience window on a second monitor, NDI output with
+  a real receiver through the whole app, pairing and paging from a real Android phone and iPhone, the legacy
+  import on the real library, mDNS discovery on the LAN. The iOS app is compiled in CI only.
+- Not in v0.1 (see the scope file): video and audio (B06), `Pfc.Probe` (B03), installer (B11), per-NIC NDI groups,
+  measured latency norms on the production PC.
