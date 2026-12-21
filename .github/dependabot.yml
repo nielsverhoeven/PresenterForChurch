@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Weekly dependency updates, grouped so that each ecosystem gets at most one pull request a week.
+# Commit messages follow Conventional Commits ("build(deps): ...") so that the PR title check passes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /src/native
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directory: /src/dotnet
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      nuget:
+        patterns: ["*"]
+        update-types: [minor, patch]

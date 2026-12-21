@@ -31,6 +31,7 @@ calendars, P90 estimates, stop rules or capacity questions. Do present technical
 | `plan/` | **`plan-v0.3.md` is current** (build order in phases) |
 | `logbook.md` | What was done per session |
 | `START-HERE.md` | Setting the project up on another device |
+| `CONTRIBUTING.md` | Pull request rules, commit convention, versions and releases, build layout for CI |
 
 Earlier research and analyses are archived privately and are not part of this repository.
 
@@ -75,3 +76,6 @@ happens on a home server is still open in `analysis/development-environment.md`.
   push, logbook), and then ask Niels via `AskUserQuestion` whether you may continue. Ask other open
   questions via `AskUserQuestion` too, so that he can answer from his phone.
 - Commit messages in English, descriptive; small commits per completed step.
+- Pull request titles follow Conventional Commits (`feat(engine): ...`, `docs: ...`; see `CONTRIBUTING.md`).
+  Pull requests are squash-merged, so the title becomes the commit on `main` and sets the version. `main` is
+  protected by a ruleset: no direct pushes, and the checks `ci-gate` and `pr-title` must pass.
