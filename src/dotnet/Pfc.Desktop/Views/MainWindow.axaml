@@ -13,6 +13,7 @@
         xmlns:live="using:Pfc.Desktop.Views.Live"
         xmlns:edit="using:Pfc.Desktop.Views.Edit"
         xmlns:bible="using:Pfc.Desktop.Views.Bible"
+        xmlns:settings="using:Pfc.Desktop.Views.Settings"
         x:Class="Pfc.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Presenter for Church"
@@ -47,6 +48,7 @@
       <live:LiveColumnView x:Name="LiveColumn" Grid.Column="4" IsVisible="{Binding ShowLiveColumn}" />
     </Grid>
 
+    <settings:ImportNoticeView x:Name="SettingsNotice" Grid.Row="4" VerticalAlignment="Bottom" ZIndex="2" />
     <shell:StatusBarView x:Name="StatusBar" Grid.Row="5" />
   </Grid>
 </Window>

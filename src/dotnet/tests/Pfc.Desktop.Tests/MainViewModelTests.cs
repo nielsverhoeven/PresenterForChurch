@@ -606,8 +606,8 @@ public class MainViewModelTests
             env.Screens.Shown,
             s => Assert.IsType<SettingsViewModel>(s),
             s => Assert.IsType<ThemesViewModel>(s),
-            s => Assert.IsType<OutputsViewModel>(s),
-            s => Assert.IsType<RemoteViewModel>(s),
+            s => Assert.Same(env.Main.Settings, s),
+            s => Assert.Same(env.Main.Settings, s),
             s => Assert.Equal("Placeholder Song One", Assert.IsType<SongEditorViewModel>(s).Title),
             s => Assert.True(Assert.IsType<SongEditorViewModel>(s).IsNew));
     }

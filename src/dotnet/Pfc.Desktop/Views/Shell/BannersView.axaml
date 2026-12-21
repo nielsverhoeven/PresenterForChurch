@@ -7,7 +7,7 @@
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Shell.BannersView"
              x:DataType="vm:MainViewModel">
-  <!-- Strips below the tool bar that ask for attention without ever being a dialog: an error, a phone that wants to pair, a quick input. -->
+  <!-- Strips below the tool bar that ask for attention without ever being a dialog: an error and a phone that wants to pair. (The quick inputs are in the Live column.) -->
   <StackPanel>
     <!-- Error banner -->
     <Border Classes="banner error" IsVisible="{Binding ErrorMessage, Converter={x:Static c:Converters.NotEmpty}}">
@@ -33,18 +33,5 @@
       </Grid>
     </Border>
 
-    <!-- Lower third / stage message input (inline, never modal) -->
-    <Border Classes="banner" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,*,*,Auto,Auto,Auto" ColumnSpacing="8">
-        <TextBlock Classes="strong" Text="{Binding Prompt.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <TextBox x:Name="PromptText" Grid.Column="1" Text="{Binding Prompt.Text}" PlaceholderText="{Binding Prompt.TextLabel}" />
-        <TextBox Grid.Column="2" Text="{Binding Prompt.Subtitle}" PlaceholderText="{res:T Prompt.Role}" IsVisible="{Binding Prompt.HasSubtitle}" />
-        <Button Grid.Column="3" Classes="primary" Content="{res:T Prompt.Show}" Command="{Binding Prompt.SubmitCommand}" />
-        <Button Grid.Column="4" Content="{res:T Prompt.Clear}" Command="{Binding Prompt.ClearOutputCommand}" />
-        <Button Grid.Column="5" Classes="icon" Command="{Binding Prompt.CancelCommand}" AutomationProperties.Name="{res:T Common.Close}">
-          <c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" />
-        </Button>
-      </Grid>
-    </Border>
   </StackPanel>
 </UserControl>

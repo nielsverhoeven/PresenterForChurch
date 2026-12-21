@@ -62,8 +62,9 @@ public sealed partial class BibleWorkspaceView : UserControl
             Dispatcher.UIThread.Post(() =>
             {
                 // Only when part of the passage is out of sight: then its first verse goes to the top, with one verse above it.
-                if (_vm?.Bible.Verses.FirstOrDefault(v => v.IsSelected) is { } first && VerseList.ContainerFromItem(first) is { } top
-                    && VerseList.ContainerFromItem(_vm.Bible.Verses.Last(v => v.IsSelected)) is { } bottom)
+                if (_vm?.Bible.Verses is { } verses && verses.FirstOrDefault(v => v.IsSelected) is { } first
+                    && VerseList.ContainerFromItem(first) is { } top
+                    && VerseList.ContainerFromItem(verses.Last(v => v.IsSelected)) is { } bottom)
                 {
                     double view = VerseScroll.Viewport.Height;
                     double offset = VerseScroll.Offset.Y;

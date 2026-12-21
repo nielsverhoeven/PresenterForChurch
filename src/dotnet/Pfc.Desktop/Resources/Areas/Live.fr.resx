@@ -27,4 +27,22 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Live.Key.Take" xml:space="preserve"><value>Ctrl+Entrée</value></data>
+  <data name="Live.Tab.StageMessage" xml:space="preserve"><value>Message de scène</value></data>
+  <data name="Live.Tab.NameRole" xml:space="preserve"><value>Nom et fonction</value></data>
+  <data name="Live.Tab.Notice" xml:space="preserve"><value>Annonce</value></data>
+  <data name="Live.Tab.Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Live.Layer.Text" xml:space="preserve"><value>Texte</value></data>
+  <data name="Live.Layer.All" xml:space="preserve"><value>Tout</value></data>
+  <data name="Live.Layer.Rail" xml:space="preserve"><value>Calques à l’écran</value></data>
+  <data name="Live.Layer.OnTip" xml:space="preserve"><value>{0} : à l’écran. Cliquez pour effacer.</value></data>
+  <data name="Live.Layer.OffTip" xml:space="preserve"><value>{0} : pas à l’écran</value></data>
+  <data name="Live.View.All" xml:space="preserve"><value>Les trois sorties</value></data>
+  <data name="Live.View.AllTip" xml:space="preserve"><value>Afficher les trois sorties (ou double-clic sur l’image)</value></data>
+  <data name="Live.View.Next" xml:space="preserve"><value>Afficher la sortie suivante</value></data>
+  <data name="Live.Input.Notice" xml:space="preserve"><value>Annonce pour la salle</value></data>
+  <data name="Live.Input.Message" xml:space="preserve"><value>Message court par-dessus tout</value></data>
+  <data name="Live.Input.OnScreen" xml:space="preserve"><value>À l’écran : {0}</value></data>
+  <data name="Live.Input.Off" xml:space="preserve"><value>Pas à l’écran</value></data>
+  <data name="Live.Input.Hint" xml:space="preserve"><value>Entrée affiche, Échap revient aux diapos</value></data>
+  <data name="Live.Strip.Inputs" xml:space="preserve"><value>Messages et noms</value></data>
 </root>
