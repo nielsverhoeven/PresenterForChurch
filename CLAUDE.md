@@ -41,7 +41,8 @@ Earlier research and analyses are archived privately and are not part of this re
 Target architecture v1.1, plan v0.3 and design v0.1 are done, and **version 0.1 of the application is built**
 (`design/v0.1-scope.md` says what it contains and where it simplifies the design; `docs/getting-started.md` says
 how to run it). Code: Rust engine in `src/native`, .NET projects in `src/dotnet` (`Pfc.sln`), the MAUI remote app
-in `src/mobile`; every module has an `AGENTS.md`. Next: Niels tests v0.1 on the Windows PC and on his phones
+in `src/mobile`; every module has an `AGENTS.md`. The Android remote app has run on an emulator (pairing, paging; a
+start-up crash was fixed there), not yet on a real phone. Next: Niels tests v0.1 on the Windows PC and on his phones
 (audience screen on a second monitor, pairing, legacy import on the real library; NDI with a real receiver on the
 same PC is verified, see the logbook), then the items left out
 of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. Niels

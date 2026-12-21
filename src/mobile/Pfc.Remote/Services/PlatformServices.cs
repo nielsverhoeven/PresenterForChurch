@@ -98,5 +98,16 @@ internal sealed class MauiHaptics : IHaptics
 
 internal sealed class MauiKeepAwake : IKeepAwake
 {
-    public void SetKeepAwake(bool keepOn) => MainThread.BeginInvokeOnMainThread(() => DeviceDisplay.Current.KeepScreenOn = keepOn);
+    public void SetKeepAwake(bool keepOn) => MainThread.BeginInvokeOnMainThread(() =>
+    {
+#if ANDROID
+        // "Keep the screen on" is a flag on the Activity's window. While the app starts there is no Activity yet and
+        // the platform call throws; the app applies the state again as soon as its window is active.
+        if (Platform.CurrentActivity is null)
+        {
+            return;
+        }
+#endif
+        DeviceDisplay.Current.KeepScreenOn = keepOn;
+    });
 }

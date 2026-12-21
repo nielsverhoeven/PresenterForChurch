@@ -6,11 +6,12 @@ namespace Pfc.Remote;
 public partial class App : Application
 {
     private readonly RemoteSession _session;
+    private readonly KeepAwakeCoordinator _keepAwake; // follows the connection for the whole app lifetime
 
     public App(RemoteSession session, KeepAwakeCoordinator keepAwake)
     {
         InitializeComponent();
-        _ = keepAwake; // created so that it follows the connection for the whole app lifetime
+        _keepAwake = keepAwake;
         _session = session;
         UserAppTheme = AppTheme.Dark; // always dark: a lit phone must not glare in a dark auditorium
         _session.PairingChanged += OnPairingChanged;
@@ -20,6 +21,7 @@ public partial class App : Application
     {
         var window = new Window(new AppShell());
         window.Resumed += (_, _) => _session.OnResume(); // back from the background: new connection, fresh snapshot
+        window.Activated += (_, _) => _keepAwake.Apply(); // "screen on" needs a window: none exists while the app starts
         window.Created += async (_, _) => await UiGuard.RunAsync(StartAsync);
         return window;
     }
