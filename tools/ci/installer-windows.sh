@@ -35,6 +35,8 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$iscc_unix" -Q \
   "$(cygpath -w "$root/installer/windows/pfc.iss")"
 find "$out" -maxdepth 1 -name "*-setup.exe" -exec ls -la {} +
 
+# Setup and the uninstaller only accept "/" options (a "-" option opens the wizard and waits), so MSYS path
+# conversion is switched off for them; "timeout" stops a wizard that waits for input anyway.
 # Smoke test on the runner: silent all-users install with the firewall task, check the files and the firewall rule,
 # then a silent uninstall that must remove both.
 if [ "${PFC_INSTALLER_TEST:-1}" = 1 ]; then
@@ -42,14 +44,14 @@ if [ "${PFC_INSTALLER_TEST:-1}" = 1 ]; then
   dir="${RUNNER_TEMP:-/tmp}/pfc-install-test"
   dir_win=$(cygpath -w "$dir")
   rm -rf "$dir"
-  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$setup" -VERYSILENT -SUPPRESSMSGBOXES -NORESTART -ALLUSERS \
-    "-DIR=$dir_win" "-TASKS=firewall" "-LOG=$dir_win.log"
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' timeout 600 "$setup" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS \
+    "/DIR=$dir_win" "/TASKS=firewall" "/LOG=$dir_win.log"
   for f in pfc-desktop.exe pfc-host.exe pfc-import.exe pfc-engine.exe Pfc.NdiGateway.exe LICENSE VERSION unins000.exe; do
     [ -f "$dir/$f" ] || { echo "installer test: $f missing after install"; cat "$dir.log" || true; exit 1; }
   done
   rules=$(MSYS_NO_PATHCONV=1 netsh advfirewall firewall show rule name="Presenter for Church" | grep -c '^Rule Name' || true)
   [ "$rules" -ge 3 ] || { echo "installer test: expected 3 firewall rules, found $rules"; exit 1; }
-  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$dir/unins000.exe" -VERYSILENT -SUPPRESSMSGBOXES -NORESTART
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' timeout 300 "$dir/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
   for _ in $(seq 1 30); do [ -f "$dir/pfc-desktop.exe" ] || break; sleep 1; done
   [ ! -f "$dir/pfc-desktop.exe" ] || { echo "installer test: files left after uninstall"; exit 1; }
   if MSYS_NO_PATHCONV=1 netsh advfirewall firewall show rule name="Presenter for Church" >/dev/null 2>&1; then
