@@ -28,6 +28,7 @@ internal sealed class QuickInputFocus
         host.DataContextChanged += (_, _) => Bind();
         foreach (TextBox box in new[] { text, role })
         {
+            box.Classes.Add("quickinput");
             box.GotFocus += (_, _) => OnGotFocus();
             box.LostFocus += (_, _) => Dispatcher.UIThread.Post(OnLostFocus, DispatcherPriority.Input);
             box.KeyDown += OnKeyDown;
@@ -77,11 +78,27 @@ internal sealed class QuickInputFocus
 
     private void OnLostFocus()
     {
-        if (_vm is not null && !HasCursor && _host.IsEffectivelyVisible && ReferenceEquals(_vm.Prompt, _vm.SelectedInput))
+        if (_vm is null || HasCursor || AnyInputHasCursor())
         {
-            _vm.Prompt = null;
+            return;
         }
+
+        // The view was hidden with the cursor in it (the window crossed the narrow limit): the other view takes over.
+        if (!_host.IsEffectivelyVisible && _vm.Prompt is not null)
+        {
+            _vm.RequestInputFocus();
+            if (AnyInputHasCursor())
+            {
+                return;
+            }
+        }
+
+        _vm.Prompt = null;
     }
+
+    // The column and the strip each have their own fields; both carry the class "quickinput".
+    private bool AnyInputHasCursor() =>
+        TopLevel.GetTopLevel(_host)?.FocusManager?.GetFocusedElement() is TextBox box && box.Classes.Contains("quickinput");
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -94,9 +111,20 @@ internal sealed class QuickInputFocus
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && _vm?.SelectedInput is { } input && input.SubmitCommand.CanExecute(null))
+        if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _vm?.SelectedInput is not { } input)
+        {
+            return;
+        }
+
+        // Enter shows; on an emptied field it takes off what is on screen (the way to clear a stage message by keyboard).
+        if (input.SubmitCommand.CanExecute(null))
         {
             input.SubmitCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (input.IsOn)
+        {
+            input.ClearOutputCommand.Execute(null);
             e.Handled = true;
         }
     }

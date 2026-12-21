@@ -37,7 +37,7 @@
   <data name="Live.Layer.OnTip" xml:space="preserve"><value>{0} : à l’écran. Cliquez pour effacer.</value></data>
   <data name="Live.Layer.OffTip" xml:space="preserve"><value>{0} : pas à l’écran</value></data>
   <data name="Live.View.All" xml:space="preserve"><value>Les trois sorties</value></data>
-  <data name="Live.View.AllTip" xml:space="preserve"><value>Afficher les trois sorties (ou double-cliquez sur l’image)</value></data>
+  <data name="Live.View.AllTip" xml:space="preserve"><value>Afficher les trois sorties (ou double-clic sur l’image)</value></data>
   <data name="Live.View.Next" xml:space="preserve"><value>Afficher la sortie suivante</value></data>
   <data name="Live.Input.Notice" xml:space="preserve"><value>Annonce pour la salle</value></data>
   <data name="Live.Input.Message" xml:space="preserve"><value>Message court par-dessus tout</value></data>

@@ -32,9 +32,9 @@ public class LiveColumnTests(ITestOutputHelper output)
 
     private static void PutEverythingOnScreen(TestEnv env)
     {
-        env.Show.Execute(new LowerThirdShow("A. Speaker", "Guest"), CommandOrigin.Operator);
-        env.Show.Execute(new AnnouncementShow(null, "Coffee after the service"), CommandOrigin.Operator);
-        env.Show.Execute(new MessageShow("The car park closes at one"), CommandOrigin.Operator);
+        env.Show.Execute(new LowerThirdShow("A. Speaker", "Guest"), CommandOrigin.Remote("phone"));
+        env.Show.Execute(new AnnouncementShow(null, "Coffee after the service"), CommandOrigin.Remote("phone"));
+        env.Show.Execute(new MessageShow("The car park closes at one"), CommandOrigin.Remote("phone"));
     }
 
     /// <summary>UX4 acceptance: every clear layer of the show module has its own button, shows its state and can be cleared on its own.</summary>
@@ -61,7 +61,7 @@ public class LiveColumnTests(ITestOutputHelper output)
         Assert.False(button.IsOn);
         Assert.False(LayerButtonViewModel.IsOnScreen(layer, env.Show.State));
         Assert.All(main.Layers.Where(b => b.Layer != layer), b => Assert.True(b.IsOn));
-        Assert.Equal(env.Show.State.LastOrigin, CommandOrigin.Operator);
+        Assert.Equal(CommandOrigin.Operator, env.Show.State.LastOrigin);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class LiveColumnTests(ITestOutputHelper output)
         notice.ClearOutputCommand.Execute(null);
         Assert.Null(env.Show.State.Announcement);
         Assert.False(notice.IsOn);
-        Assert.Equal("Coffee after the service", notice.Text.Trim());
+        Assert.Equal(string.Empty, notice.Text);
         Assert.True(message.IsOn);
         message.ClearOutputCommand.Execute(null);
         Assert.Null(env.Show.State.Message);
@@ -141,6 +141,110 @@ public class LiveColumnTests(ITestOutputHelper output)
         Assert.Same(name, env.Main.Prompt);
         Assert.Equal("B. Reader", name.Text);
         Assert.Equal("Elder", name.Subtitle);
+    }
+
+    /// <summary>The next name never goes out with the role of the previous one, however the first one left the screen.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_new_name_does_not_inherit_the_previous_role(bool clearedFromTheRail)
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        PromptViewModel name = env.Main.Inputs.Single(i => i.Kind == PromptKind.LowerThird);
+        env.Main.Handle(new KeyAction(KeyCommand.LowerThirdInput));
+        name.Text = "Person A";
+        name.Subtitle = "Elder";
+        name.SubmitCommand.Execute(null);
+        if (clearedFromTheRail)
+        {
+            env.Main.Layers.Single(l => l.Layer == ClearLayer.LowerThird).ClearCommand.Execute(null);
+        }
+        else
+        {
+            name.ClearOutputCommand.Execute(null);
+        }
+
+        env.Main.Handle(new KeyAction(KeyCommand.LowerThirdInput));
+        Assert.Equal(string.Empty, name.Subtitle);
+        name.Text = "Person B";
+        name.SubmitCommand.Execute(null);
+        Assert.Equal(new LowerThirdContent("Person B", null), env.Show.State.LowerThird);
+
+        // What somebody else put on screen replaces an old draft when the shortcut opens the tab.
+        env.Show.Execute(new LowerThirdShow("Phone C", "Guest"), CommandOrigin.Remote("phone"));
+        env.Main.Handle(new KeyAction(KeyCommand.LowerThirdInput));
+        Assert.Equal(("Phone C", "Guest"), (name.Text, name.Subtitle));
+    }
+
+    /// <summary>Typing after a click on a tab, with the column hidden, or while the window changes size never reaches the live shortcuts.</summary>
+    [AvaloniaFact]
+    public async Task The_cursor_is_in_a_field_whenever_the_operator_may_type()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            TextBox text = Named<TextBox>(window.LiveColumn, "PromptText");
+            object? Focused() => window.FocusManager?.GetFocusedElement();
+
+            // A click on a tab.
+            env.Main.SelectInputCommand.Execute(env.Main.Inputs[2]);
+            Shots.Settle();
+            Assert.Same(text, Focused());
+            Assert.Same(env.Main.Inputs[2], env.Main.Prompt);
+            Press(window, Key.Escape);
+
+            // The column is hidden: the shortcut brings it back.
+            env.Prefs.LiveColumnVisible = false;
+            Shots.Settle();
+            Press(window, Key.M, KeyModifiers.Control);
+            Assert.True(env.Prefs.LiveColumnVisible);
+            Assert.Same(text, Focused());
+
+            // The window becomes narrow while typing: the strip takes the cursor over; and back.
+            window.Width = 1000;
+            Shots.Settle();
+            Shots.Settle();
+            Assert.True(env.Main.IsNarrow);
+            Assert.Same(Named<TextBox>(window.LiveStrip, "PromptText"), Focused());
+            Assert.NotNull(env.Main.Prompt);
+            Assert.Equal(1, env.Show.State.Live!.Index);
+
+            // Enter on an emptied field takes the stage message off.
+            env.Show.Execute(new StageMessage("Wait"), CommandOrigin.Operator);
+            Shots.Settle();
+            TextBox strip = Named<TextBox>(window.LiveStrip, "PromptText");
+            strip.Text = string.Empty;
+            strip.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter, Source = strip });
+            Shots.Settle();
+            Assert.Null(env.Show.State.StageMessage);
+            Assert.Null(env.Main.Prompt);
+            window.Close();
+        }
+    }
+
+    /// <summary>The strip of the smallest window in German: the fields and buttons of the inputs do not overlap.</summary>
+    [AvaloniaFact]
+    public async Task The_inputs_of_the_strip_fit_in_the_smallest_window()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("de", 760, 520);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            Press(window, Key.L, KeyModifiers.Control);
+            Shots.Shot(window, "live-strip-smallest-de");
+            Grid row = Named<Grid>(window.LiveStrip, "InputRow");
+            Control[] cells = [.. row.Children.Where(c => Grid.GetRow(c) == 1).OrderBy(c => c.Bounds.X)];
+            Assert.Equal(4, cells.Length);
+            for (int i = 1; i < cells.Length; i++)
+            {
+                Assert.True(cells[i].Bounds.X >= cells[i - 1].Bounds.Right, $"Cell {i} overlaps the one before it");
+            }
+
+            Assert.True(cells[1].Bounds.Width > 100, "Role: " + cells[1].Bounds.Width);
+            Assert.True(row.Bounds.Right <= window.LiveStrip.Bounds.Width);
+            window.Close();
+        }
     }
 
     /// <summary>UX4: Ctrl+M and Ctrl+L open the right tab with the cursor in the field, Enter shows and Escape returns to the slides.</summary>
@@ -194,6 +298,12 @@ public class LiveColumnTests(ITestOutputHelper output)
             Press(window, Key.M, KeyModifiers.Control);
             Press(window, Key.F1);
             Assert.True(env.Show.State.Blank);
+            Press(window, Key.F2);
+            Assert.True(env.Show.State.Logo);
+            Press(window, Key.F3);
+            Assert.Null(env.Show.State.Live);
+            Press(window, Key.F4);
+            Assert.False(env.Show.State.Logo);
             window.Close();
         }
     }
@@ -240,7 +350,7 @@ public class LiveColumnTests(ITestOutputHelper output)
             Assert.Equal([false, false, true], live.Views.Select(v => v.IsWatched));
             Assert.Equal([false, false, true], live.Views.Select(v => v.IsSelected));
 
-            // The stage picture was never copied while it was hidden; one tick after it is chosen it is there.
+            // One tick after the stage picture is chosen it is there.
             env.Host.PreviewSource.NewFrame();
             live.Tick();
             Assert.True(live.Views[2].HasSignal);
@@ -312,8 +422,9 @@ public class LiveColumnTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// UX4 acceptance: the preview costs no more CPU than in 0.1. Version 0.1 copied all three outputs on every tick; the new
-    /// column copies the one that is shown. The numbers are written to the test output for the report.
+    /// UX4 acceptance: the preview costs no more CPU than in 0.1. Version 0.1 copied all three outputs on every tick (here: the
+    /// same view model with nothing hidden); the new column copies the one that is shown. Asserted is the number of copies;
+    /// the time per tick is written to the test output for the report. Drawing is not measured: one picture is drawn instead of three.
     /// </summary>
     [AvaloniaFact]
     public void The_preview_costs_no_more_than_in_version_0_1()

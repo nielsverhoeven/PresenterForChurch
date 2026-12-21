@@ -24,13 +24,14 @@ public enum PromptKind
 
 /// <summary>
 /// One quick input of the Live column: a text (and for name and role a second line) with Show and Clear, and whether its layer is
-/// on screen now. It lives as long as the window, so what was typed stays for the next time. It is not a dialog: the rest of the
+/// on screen now. It lives as long as the window, so a text that was typed but not shown yet stays. It is not a dialog: the rest of the
 /// window keeps working.
 /// </summary>
 public sealed partial class PromptViewModel : ObservableObject
 {
     private readonly ShowController _show;
     private readonly Action _close;
+    private (string Text, string Subtitle)? _shown;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SubmitCommand))]
@@ -42,12 +43,14 @@ public sealed partial class PromptViewModel : ObservableObject
     /// <summary>True while this input's layer is on screen.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
+    [NotifyPropertyChangedFor(nameof(Tip))]
     [NotifyCanExecuteChangedFor(nameof(ClearOutputCommand))]
     private bool _isOn;
 
     /// <summary>What is on screen in this layer now (empty when nothing is).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText))]
+    [NotifyPropertyChangedFor(nameof(Tip))]
     private string _onScreen = string.Empty;
 
     /// <summary>True while this is the tab that is open.</summary>
@@ -91,37 +94,43 @@ public sealed partial class PromptViewModel : ObservableObject
     /// <summary>One line that says whether the layer is on screen, and with what.</summary>
     public string StateText => IsOn ? Loc.Format("Live.Input.OnScreen", OnScreen) : Loc.Get("Live.Input.Off");
 
-    /// <summary>Follows the show state (UI thread).</summary>
+    /// <summary>Name of the tab and its state, for the tooltip (the name can be cut short in a small column).</summary>
+    public string Tip => Title + Environment.NewLine + StateText;
+
+    /// <summary>
+    /// Follows the show state (UI thread). When the layer leaves the screen, a field that still holds what was shown is
+    /// emptied, so that the next name never goes out with the previous role.
+    /// </summary>
     public void Update(ShowState state)
     {
-        string? now = Kind switch
+        (string Text, string Subtitle)? now = Kind switch
         {
-            PromptKind.LowerThird => state.LowerThird is { } l ? (string.IsNullOrEmpty(l.Subtitle) ? l.Title : l.Title + " · " + l.Subtitle) : null,
-            PromptKind.StageMessage => string.IsNullOrEmpty(state.StageMessage) ? null : state.StageMessage,
-            PromptKind.Announcement => state.Announcement is { } a ? a.Text ?? string.Empty : null,
-            _ => state.Message,
+            PromptKind.LowerThird => state.LowerThird is { } l ? (l.Title, l.Subtitle ?? string.Empty) : null,
+            PromptKind.StageMessage => string.IsNullOrEmpty(state.StageMessage) ? null : (state.StageMessage, string.Empty),
+            PromptKind.Announcement => state.Announcement is { } a ? (a.Text ?? string.Empty, string.Empty) : null,
+            _ => state.Message is { } m ? (m, string.Empty) : null,
         };
-        OnScreen = now ?? string.Empty;
+        if (now is null && _shown is { } gone && Text.Trim() == gone.Text && Subtitle.Trim() == gone.Subtitle)
+        {
+            Text = string.Empty;
+            Subtitle = string.Empty;
+        }
+
+        _shown = now;
+        OnScreen = now is { } n ? (n.Subtitle.Length == 0 ? (n.Text.Length == 0 ? Title : n.Text) : n.Text + " · " + n.Subtitle) : string.Empty;
         IsOn = now is not null;
     }
 
-    /// <summary>An empty input takes over what is on screen (somebody else may have put it there), so that it can be changed.</summary>
+    /// <summary>
+    /// The shortcut opened this input: when its layer is on screen the fields show what is there (whoever put it there), name
+    /// and role as a pair, so that it can be changed. Otherwise what was typed stays.
+    /// </summary>
     public void TakeFromScreen()
     {
-        if (!IsOn || Text.Length > 0 || Subtitle.Length > 0)
+        if (_shown is { } shown)
         {
-            return;
-        }
-
-        ShowState state = _show.State;
-        if (Kind == PromptKind.LowerThird)
-        {
-            Text = state.LowerThird?.Title ?? string.Empty;
-            Subtitle = state.LowerThird?.Subtitle ?? string.Empty;
-        }
-        else
-        {
-            Text = OnScreen;
+            Text = shown.Text;
+            Subtitle = shown.Subtitle;
         }
     }
 
@@ -143,7 +152,7 @@ public sealed partial class PromptViewModel : ObservableObject
         _close();
     }
 
-    /// <summary>Takes this input's layer off the screen. What was typed stays, so that it can be shown again.</summary>
+    /// <summary>Takes this input's layer off the screen and empties the fields that held it.</summary>
     [RelayCommand(CanExecute = nameof(IsOn))]
     private void ClearOutput()
     {

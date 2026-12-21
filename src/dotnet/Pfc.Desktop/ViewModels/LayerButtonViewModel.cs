@@ -46,7 +46,7 @@ public sealed partial class LayerButtonViewModel : ObservableObject
     /// <summary>Tooltip and accessible name: the layer, whether it is on screen and what a click does.</summary>
     public string Tip => IsOn ? Loc.Format("Live.Layer.OnTip", Name) : Loc.Format("Live.Layer.OffTip", Name);
 
-    /// <summary>True when the layer is on screen in this state. "All" is on while anything that Clear all removes is there.</summary>
+    /// <summary>True when the layer is on screen in this state. "All" is on while one of the other layers or the logo is there.</summary>
     public static bool IsOnScreen(ClearLayer layer, ShowState s) => layer switch
     {
         ClearLayer.Slide => s.Live is not null,

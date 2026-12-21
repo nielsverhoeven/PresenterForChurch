@@ -94,7 +94,9 @@ public sealed partial class MainViewModel
     {
         if (input is not null && Inputs.Contains(input))
         {
+            // The cursor goes to the field: after a click on a tab the operator types, and typing must never page the slides.
             SelectedInput = input;
+            RequestInputFocus();
         }
     }
 
@@ -209,8 +211,25 @@ public sealed partial class MainViewModel
         input.Update(Show.State);
         input.TakeFromScreen();
         SelectedInput = input;
-        StripInputsOpen = true;
-        Prompt = input;
+        RequestInputFocus();
+    }
+
+    /// <summary>
+    /// Asks the view that is on screen to put the cursor in the field of the open tab. A hidden Live column comes back for it:
+    /// without a field the typing would go to the live shortcuts.
+    /// </summary>
+    public void RequestInputFocus()
+    {
+        if (IsNarrow)
+        {
+            StripInputsOpen = true;
+        }
+        else if (!Prefs.LiveColumnVisible)
+        {
+            Prefs.LiveColumnVisible = true;
+        }
+
+        Prompt = SelectedInput;
         InputFocusRequested?.Invoke();
     }
 }

@@ -19,7 +19,7 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:PromptViewModel">
-          <Button Classes="livetab" Classes.active="{Binding IsSelected}" ToolTip.Tip="{Binding StateText}"
+          <Button Classes="livetab" Classes.active="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
                   Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SelectInputCommand}" CommandParameter="{Binding}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
               <Ellipse Classes="on" IsVisible="{Binding IsOn}" />
