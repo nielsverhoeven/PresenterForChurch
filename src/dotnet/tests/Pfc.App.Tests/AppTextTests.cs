@@ -27,12 +27,12 @@ public partial class AppTextTests
     public void Every_message_the_code_uses_exists()
     {
         string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "Pfc.App", "Pfc.App.csproj")))
+        while (dir is not null && !File.Exists(Path.Join(dir, "Pfc.App", "Pfc.App.csproj")))
         {
             dir = Path.GetDirectoryName(dir);
         }
 
-        string[] used = [.. Directory.EnumerateFiles(Path.Combine(dir!, "Pfc.App"), "*.cs")
+        string[] used = [.. Directory.EnumerateFiles(Path.Join(dir!, "Pfc.App"), "*.cs")
             .SelectMany(f => Key().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value).Distinct()];
         Assert.NotEmpty(used);
         Assert.Empty(used.Except(AppText.Table("en").Keys));
