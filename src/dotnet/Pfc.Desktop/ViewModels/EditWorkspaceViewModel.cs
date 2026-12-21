@@ -32,6 +32,8 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
     private MainViewModel? _main;
     private IUiDispatcher? _ui;
     private long? _pendingSongId;
+    private int _openRequest;
+    private bool _ownThemeChange;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSong), nameof(ShowSong), nameof(ShowEmpty))]
@@ -141,19 +143,34 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
             return;
         }
 
-        if (Song is { } open && ((songId is { } wanted && wanted == open.SongId) || open.IsDirty))
+        // True when the editor that is open answers the request: the same song (show it), or unsaved changes (ask in the bar).
+        bool KeepsOpenEditor()
         {
-            bool same = songId is { } w && w == open.SongId;
-            ui.Post(() =>
+            if (Song is not { } open)
             {
-                if (!same)
-                {
-                    _pendingSongId = songId;
-                    Pending = PendingEdit.OpenSong;
-                }
+                return false;
+            }
 
-                Present(themes: false);
-            });
+            bool same = songId is { } wanted && wanted == open.SongId;
+            if (!same && !open.IsDirty)
+            {
+                return false;
+            }
+
+            if (!same)
+            {
+                _pendingSongId = songId;
+                Pending = PendingEdit.OpenSong;
+            }
+
+            Present(themes: false);
+            return true;
+        }
+
+        int request = Interlocked.Increment(ref _openRequest);
+        if (Song is { } current && ((songId is { } w && w == current.SongId) || current.IsDirty))
+        {
+            ui.Post(() => KeepsOpenEditor());
             return;
         }
 
@@ -165,10 +182,15 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
                 return;
             }
 
-            var editor = new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.Default, () => main.Prefs.SectionColorOverrides);
             ui.Post(() =>
             {
-                SetSong(editor);
+                // The song was read in the background. A newer request wins, and what the operator typed meanwhile is never replaced unasked.
+                if (request != _openRequest || KeepsOpenEditor())
+                {
+                    return;
+                }
+
+                SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.Default, () => main.Prefs.SectionColorOverrides));
                 Present(themes: false);
             });
         }
@@ -235,7 +257,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
     [RelayCommand]
     private async Task SaveSongAsync()
     {
-        if (ShowSong && Song is { } song)
+        if (ShowSong && !HasPending && Song is { } song)
         {
             await song.SaveCommand.ExecuteAsync(null).ConfigureAwait(false);
         }
@@ -310,6 +332,11 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
             vm.CloseRequested += CloseThemes;
             await vm.LoadAsync().ConfigureAwait(false);
         }
+        else if (!IsThemesMode)
+        {
+            // Opened again after it was closed: show the themes as they are stored now.
+            await vm.LoadAsync(vm.SelectedTheme?.Id).ConfigureAwait(false);
+        }
 
         ui.Post(() =>
         {
@@ -331,7 +358,15 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
     {
         if (_main is { } main)
         {
-            await main.NotifyThemesChangedAsync().ConfigureAwait(false);
+            _ownThemeChange = true;
+            try
+            {
+                await main.NotifyThemesChangedAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                _ownThemeChange = false;
+            }
         }
     }
 
@@ -340,6 +375,11 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
     {
         Song?.RefreshSlides();
         Gallery.Refresh();
+        if (!_ownThemeChange && Themes is { } themes)
+        {
+            // Themes changed outside the theme editor (an import): its list follows.
+            _ = themes.LoadAsync(themes.SelectedTheme?.Id);
+        }
     }
 }
 

@@ -106,7 +106,7 @@ public sealed partial class SectionEditorViewModel : ObservableObject
 
     /// <summary>Converts to the domain section.</summary>
     public SongSection ToSection() =>
-        new(Kind.Value, Math.Max(1, Number), Text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(l => l.TrimEnd()).ToArray(),
+        new(Kind.Value, Math.Max(1, Number), Text.Length == 0 ? [] : Text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Select(l => l.TrimEnd()).ToArray(),
             Kind.Value == SectionKind.Other && CustomName.Length > 0 ? CustomName.Trim() : null);
 }
 
@@ -145,6 +145,8 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     private bool _syncing;
     private bool _loading;
     private bool _selectingFromCaret;
+    private int _revision;
+    private Task? _saving;
 
     [ObservableProperty]
     private string _title = string.Empty;
@@ -318,6 +320,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         if (SelectedSection is { } s && Sections.IndexOf(s) is var i && i > 0)
         {
             Sections.Move(i, i - 1);
+            SelectedSection = s;
         }
     }
 
@@ -328,6 +331,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         if (SelectedSection is { } s && Sections.IndexOf(s) is var i && i >= 0 && i < Sections.Count - 1)
         {
             Sections.Move(i, i + 1);
+            SelectedSection = s;
         }
     }
 
@@ -410,14 +414,18 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         };
     }
 
-    /// <summary>Saves the song. The editor stays open.</summary>
+    /// <summary>Saves the song. The editor stays open. A save that is asked for while one is running waits for that one and does not store twice.</summary>
     [RelayCommand]
-    private async Task SaveAsync()
+    private Task SaveAsync() => _saving is { IsCompleted: false } running ? running : _saving = SaveCoreAsync();
+
+    private async Task SaveCoreAsync()
     {
         if (Build() is not { } song)
         {
             return;
         }
+
+        int revision = _revision;
 
         long id;
         try
@@ -434,8 +442,13 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         {
             // The editor stays open: it now edits the stored song.
             _original = song with { Id = id };
-            IsDirty = false;
-            WasSaved = true;
+            if (revision == _revision)
+            {
+                // Only when nothing was typed while the song was being stored: otherwise there are unsaved changes again.
+                IsDirty = false;
+                WasSaved = true;
+            }
+
             ConfirmingDelete = false;
             OnPropertyChanged(nameof(IsNew));
             OnPropertyChanged(nameof(Heading));
@@ -489,22 +502,21 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             return;
         }
 
-        string name = Loc.Get("Arrangement.DefaultName");
-        ArrangementRowViewModel row = Arrangements.FirstOrDefault(a => string.Equals(a.Name.Trim(), name, StringComparison.OrdinalIgnoreCase))
-            ?? AddRow(new ArrangementRowViewModel { Name = name });
-        row.LabelsText = string.Join(' ', order);
+        // Never over an arrangement that is there: a name that is taken gets a number.
+        string basis = Loc.Get("Arrangement.DefaultName");
+        string name = basis;
+        for (int n = 2; Arrangements.Any(a => string.Equals(a.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)); n++)
+        {
+            name = basis + " " + n.ToString(CultureInfo.InvariantCulture);
+        }
+
+        Arrangements.Add(new ArrangementRowViewModel { Name = name, LabelsText = string.Join(' ', order) });
         if (string.IsNullOrWhiteSpace(DefaultArrangement))
         {
             DefaultArrangement = name;
         }
 
         WriteLyrics();
-    }
-
-    private ArrangementRowViewModel AddRow(ArrangementRowViewModel row)
-    {
-        Arrangements.Add(row);
-        return row;
     }
 
     // ------------------------------------------------------------------ text and sections follow each other
@@ -549,7 +561,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             return;
         }
 
-        ReadLyrics(SongLyrics.Parse(value));
+        ReadLyrics(SongLyrics.Parse(value, Sections.Select(s => (s.Kind.Value, s.Number, s.IsOther && s.CustomName.Length > 0 ? s.CustomName : null))));
     }
 
     /// <summary>The text was typed or pasted: bring the sections in line with it, keeping the rows that are there.</summary>
@@ -603,12 +615,12 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         _syncing = true;
         try
         {
-            LyricsText = SongLyrics.Format(Sections.Select(s => (s.Kind.Value, s.Number, (string?)s.CustomName, s.Text)), out IReadOnlyList<int> offsets);
+            LyricsText = SongLyrics.Format(Sections.Select(s => (s.Kind.Value, s.Number, s.IsOther && s.CustomName.Length > 0 ? s.CustomName : null, s.Text)), out IReadOnlyList<int> offsets);
             for (int i = 0; i < Sections.Count; i++)
             {
                 SectionEditorViewModel s = Sections[i];
                 s.Offset = offsets[i];
-                s.TextOffset = offsets[i] + SongLyrics.Heading(s.Kind.Value, s.Number, s.CustomName).Length + 1;
+                s.TextOffset = offsets[i] + SongLyrics.Heading(s.Kind.Value, s.Number, s.IsOther && s.CustomName.Length > 0 ? s.CustomName : null).Length + 1;
             }
 
             RepeatedOrder = null;
@@ -690,6 +702,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     {
         if (!_loading)
         {
+            _revision++;
             IsDirty = true;
             WasSaved = false;
         }

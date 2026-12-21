@@ -8,8 +8,11 @@ namespace Pfc.Desktop.Views.Edit;
 /// <summary>The song editor of the Edit workspace. The section list and the caret of the lyrics text follow each other.</summary>
 public sealed partial class SongEditorView : UserControl
 {
-    /// <summary>Below this width the section list gives its room to the lyrics and the slides.</summary>
-    private const double SectionsMinWidth = 880;
+    /// <summary>
+    /// Below this width the slides beside the lyrics give their room to the text; the sections on the left, which are small
+    /// slides too and hold the buttons to add, move and remove, always stay.
+    /// </summary>
+    private const double SlidesMinWidth = 880;
 
     private SongEditorViewModel? _vm;
 
@@ -55,9 +58,10 @@ public sealed partial class SongEditorView : UserControl
 
     private void ApplyWidth(double width)
     {
-        bool sections = width >= SectionsMinWidth;
-        SectionsPanel.IsVisible = sections;
-        SectionsLine.IsVisible = sections;
-        Root.ColumnDefinitions[0].Width = new GridLength(sections ? 178 : 0);
+        bool slides = width >= SlidesMinWidth;
+        SlidesPanel.IsVisible = slides;
+        SlidesLine.IsVisible = slides;
+        Centre.ColumnDefinitions[2].Width = slides ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Root.ColumnDefinitions[4].Width = new GridLength(slides ? 286 : 250);
     }
 }

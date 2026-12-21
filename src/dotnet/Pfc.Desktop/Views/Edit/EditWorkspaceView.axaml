@@ -16,10 +16,10 @@
     <Border Classes="strip" Padding="10,5">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <ToggleButton x:Name="SongMode" Classes="seg" Content="{res:T Edit.Mode.Song}" IsChecked="{Binding EditWorkspace.IsSongMode, Mode=OneWay}"
-                        Command="{Binding EditWorkspace.ShowSongsCommand}" />
-          <ToggleButton x:Name="ThemesMode" Classes="seg" Content="{res:T Edit.Mode.Themes}" IsChecked="{Binding EditWorkspace.IsThemesMode, Mode=OneWay}"
-                        Command="{Binding OpenThemesCommand}" />
+          <Button x:Name="SongMode" Classes="mode" Classes.active="{Binding EditWorkspace.IsSongMode}" Content="{res:T Edit.Mode.Song}"
+                  Command="{Binding EditWorkspace.ShowSongsCommand}" />
+          <Button x:Name="ThemesMode" Classes="mode" Classes.active="{Binding EditWorkspace.IsThemesMode}" Content="{res:T Edit.Mode.Themes}"
+                  Command="{Binding OpenThemesCommand}" />
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding EditWorkspace.ShowSong}">

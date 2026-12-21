@@ -42,7 +42,7 @@
   <data name="Edit.Header.Slides" xml:space="preserve"><value>FOLIEN</value></data>
   <data name="Edit.Lyrics.Name" xml:space="preserve"><value>Text des ganzen Liedes</value></data>
   <data name="Edit.Lyrics.Placeholder" xml:space="preserve"><value>Geben Sie hier das ganze Lied ein oder fügen Sie es ein</value></data>
-  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>Eine Leerzeile beginnt einen neuen Abschnitt. Eine Zeile wie Strophe 2, Refrain oder [Tag] gibt ihm seinen Namen.</value></data>
+  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>Eine Leerzeile beginnt einen neuen Abschnitt. Eine Zeile wie Strophe 2, Refrain oder [Tag] gibt ihm seinen Namen. Beginnen Sie eine Zeile mit \, wenn sie doch Liedtext ist.</value></data>
   <data name="Edit.Repeats.Text" xml:space="preserve"><value>Der Text wiederholt Abschnitte.</value></data>
   <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Diese Reihenfolge als Liedablauf behalten</value></data>
   <data name="Edit.Tab.Song" xml:space="preserve"><value>Lied</value></data>

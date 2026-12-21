@@ -21,7 +21,11 @@ public sealed partial class EditWorkspaceView : UserControl
         bool ctrl = e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta;
         if (!e.Handled && ctrl && e.Key == Key.S && DataContext is MainViewModel { EditWorkspace: { ShowSong: true } workspace })
         {
-            workspace.SaveSongCommand.Execute(null);
+            if (workspace.SaveSongCommand.CanExecute(null))
+            {
+                workspace.SaveSongCommand.Execute(null);
+            }
+
             e.Handled = true;
         }
     }

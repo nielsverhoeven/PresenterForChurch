@@ -14,7 +14,7 @@
   -->
   <Grid x:Name="Root" ColumnDefinitions="178,Auto,*,Auto,286">
     <!-- Sections -->
-    <Border x:Name="SectionsPanel" Classes="editSide">
+    <Border Classes="editSide">
       <Grid RowDefinitions="Auto,*,Auto">
         <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Header.Sections}" VerticalAlignment="Center" /></Border>
         <ListBox x:Name="SectionList" Grid.Row="1" Classes="sections" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
@@ -44,13 +44,13 @@
         </Border>
       </Grid>
     </Border>
-    <Border x:Name="SectionsLine" Grid.Column="1" Classes="sep" Width="1" />
+    <Border Grid.Column="1" Classes="sep" Width="1" />
 
     <!-- Lyrics as text | resulting slides -->
-    <Grid Grid.Column="2" ColumnDefinitions="*,Auto,*">
+    <Grid x:Name="Centre" Grid.Column="2" ColumnDefinitions="*,Auto,*">
       <Grid RowDefinitions="Auto,*,Auto,Auto">
         <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Header.Lyrics}" VerticalAlignment="Center" /></Border>
-        <TextBox x:Name="LyricsBox" Grid.Row="1" Classes="lyrics" Text="{Binding LyricsText}" AcceptsReturn="True" TextWrapping="Wrap"
+        <TextBox x:Name="LyricsBox" Grid.Row="1" Classes="lyrics" Text="{Binding LyricsText}" AcceptsReturn="True" NewLine="&#10;" TextWrapping="Wrap"
                  PlaceholderText="{res:T Edit.Lyrics.Placeholder}" AutomationProperties.Name="{res:T Edit.Lyrics.Name}" />
         <Border x:Name="RepeatsBar" Grid.Row="2" Classes="editPending" BorderThickness="0,1,0,0" IsVisible="{Binding HasRepeats}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -62,8 +62,8 @@
           <TextBlock Classes="muted" Text="{res:T Edit.Lyrics.Hint}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" />
         </Border>
       </Grid>
-      <Border Grid.Column="1" Classes="sep" Width="1" />
-      <Grid Grid.Column="2" RowDefinitions="Auto,*">
+      <Border x:Name="SlidesLine" Grid.Column="1" Classes="sep" Width="1" />
+      <Grid x:Name="SlidesPanel" Grid.Column="2" RowDefinitions="Auto,*">
         <Border Classes="editHead">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <TextBlock Classes="header" Text="{res:T Edit.Header.Slides}" />

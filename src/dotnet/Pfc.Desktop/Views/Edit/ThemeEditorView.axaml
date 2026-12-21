@@ -9,7 +9,7 @@
              x:DataType="vm:ThemesViewModel">
   <!-- The theme editor: left the themes as pictures, in the middle the preview, right the form. -->
   <Grid x:Name="Root" ColumnDefinitions="178,Auto,*,Auto,300">
-    <Border x:Name="ListPanel" Classes="editSide">
+    <Border Classes="editSide">
       <Grid RowDefinitions="Auto,*,Auto">
         <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" VerticalAlignment="Center" /></Border>
         <ListBox x:Name="ThemeList" Grid.Row="1" Classes="sections" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" AutomationProperties.Name="{res:T Screen.Themes}">
@@ -30,7 +30,7 @@
         </Border>
       </Grid>
     </Border>
-    <Border x:Name="ListLine" Grid.Column="1" Classes="sep" Width="1" />
+    <Border Grid.Column="1" Classes="sep" Width="1" />
 
     <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
       <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Themes.Preview}" VerticalAlignment="Center" /></Border>

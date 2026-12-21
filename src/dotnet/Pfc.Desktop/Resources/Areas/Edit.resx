@@ -42,7 +42,7 @@
   <data name="Edit.Header.Slides" xml:space="preserve"><value>SLIDES</value></data>
   <data name="Edit.Lyrics.Name" xml:space="preserve"><value>Lyrics of the whole song</value></data>
   <data name="Edit.Lyrics.Placeholder" xml:space="preserve"><value>Type or paste the whole song here</value></data>
-  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>A blank line starts a new section. A line such as Verse 2, Chorus or [Tag] gives it its name.</value></data>
+  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>A blank line starts a new section. A line such as Verse 2, Chorus or [Tag] gives it its name. Start a line with \ when it is lyrics after all.</value></data>
   <data name="Edit.Repeats.Text" xml:space="preserve"><value>The text repeats sections.</value></data>
   <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Keep this order as arrangement</value></data>
   <data name="Edit.Tab.Song" xml:space="preserve"><value>Song</value></data>

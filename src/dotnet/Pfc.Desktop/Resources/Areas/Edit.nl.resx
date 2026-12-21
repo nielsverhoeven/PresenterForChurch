@@ -37,23 +37,23 @@
   <data name="Edit.Pending.Close" xml:space="preserve"><value>Dit lied heeft niet-opgeslagen wijzigingen. Opslaan voor het sluiten?</value></data>
   <data name="Edit.Pending.Discard" xml:space="preserve"><value>Wijzigingen weggooien</value></data>
   <data name="Edit.Pending.Keep" xml:space="preserve"><value>Verder bewerken</value></data>
-  <data name="Edit.Header.Sections" xml:space="preserve"><value>ONDERDELEN</value></data>
+  <data name="Edit.Header.Sections" xml:space="preserve"><value>SECTIES</value></data>
   <data name="Edit.Header.Lyrics" xml:space="preserve"><value>LIEDTEKST</value></data>
   <data name="Edit.Header.Slides" xml:space="preserve"><value>DIA'S</value></data>
   <data name="Edit.Lyrics.Name" xml:space="preserve"><value>Tekst van het hele lied</value></data>
   <data name="Edit.Lyrics.Placeholder" xml:space="preserve"><value>Typ of plak hier het hele lied</value></data>
-  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>Een lege regel begint een nieuw onderdeel. Een regel als Couplet 2, Refrein of [Tag] geeft het zijn naam.</value></data>
-  <data name="Edit.Repeats.Text" xml:space="preserve"><value>De tekst herhaalt onderdelen.</value></data>
-  <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Deze volgorde bewaren als arrangement</value></data>
+  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>Een lege regel begint een nieuwe sectie. Een regel als Couplet 2, Refrein of [Tag] geeft haar een naam. Begin een regel met \ als die toch liedtekst is.</value></data>
+  <data name="Edit.Repeats.Text" xml:space="preserve"><value>De tekst herhaalt secties.</value></data>
+  <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Deze volgorde bewaren</value></data>
   <data name="Edit.Tab.Song" xml:space="preserve"><value>Lied</value></data>
-  <data name="Edit.Tab.Section" xml:space="preserve"><value>Onderdeel</value></data>
-  <data name="Edit.Tab.Arrangements" xml:space="preserve"><value>Arrangementen</value></data>
-  <data name="Edit.Section.None" xml:space="preserve"><value>Selecteer een onderdeel in de lijst of zet de cursor in de tekst ervan.</value></data>
-  <data name="Edit.Section.MoveUp" xml:space="preserve"><value>Onderdeel omhoog</value></data>
-  <data name="Edit.Section.MoveDown" xml:space="preserve"><value>Onderdeel omlaag</value></data>
-  <data name="Edit.Section.Remove" xml:space="preserve"><value>Onderdeel verwijderen</value></data>
-  <data name="Edit.Arrangement.Hint" xml:space="preserve"><value>Een arrangement is een naam en de onderdelen op volgorde, bijvoorbeeld V1 R V2 R.</value></data>
-  <data name="Edit.Arrangement.Labels" xml:space="preserve"><value>Onderdelen op volgorde</value></data>
+  <data name="Edit.Tab.Section" xml:space="preserve"><value>Sectie</value></data>
+  <data name="Edit.Tab.Arrangements" xml:space="preserve"><value>Volgordes</value></data>
+  <data name="Edit.Section.None" xml:space="preserve"><value>Selecteer een sectie in de lijst of zet de cursor in de tekst ervan.</value></data>
+  <data name="Edit.Section.MoveUp" xml:space="preserve"><value>Sectie omhoog</value></data>
+  <data name="Edit.Section.MoveDown" xml:space="preserve"><value>Sectie omlaag</value></data>
+  <data name="Edit.Section.Remove" xml:space="preserve"><value>Sectie verwijderen</value></data>
+  <data name="Edit.Arrangement.Hint" xml:space="preserve"><value>Een volgorde is een naam en de secties achter elkaar, bijvoorbeeld V1 R V2 R.</value></data>
+  <data name="Edit.Arrangement.Labels" xml:space="preserve"><value>Secties achter elkaar</value></data>
   <data name="Edit.Gallery.Title" xml:space="preserve"><value>THEMA'S</value></data>
   <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Klik op een thema om het te gebruiken voor: {0}</value></data>
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Selecteer een onderdeel van de dienst om het een thema te geven.</value></data>

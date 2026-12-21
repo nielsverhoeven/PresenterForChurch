@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
@@ -67,7 +68,8 @@ public class EditWorkspaceTests
     [InlineData("vers 2:", SectionKind.Verse, 2, null)]
     [InlineData("4.", SectionKind.Verse, 4, null)]
     [InlineData("V2", SectionKind.Verse, 2, null)]
-    [InlineData("[R]", SectionKind.Chorus, null, null)]
+    [InlineData("[R2]", SectionKind.Chorus, 2, null)]
+    [InlineData("[A section name that is longer than forty characters]", SectionKind.Other, null, "A section name that is longer than forty characters")]
     [InlineData("Refrein 2", SectionKind.Chorus, 2, null)]
     [InlineData("(Kehrvers)", SectionKind.Chorus, null, null)]
     [InlineData("Brücke", SectionKind.Bridge, null, null)]
@@ -87,6 +89,12 @@ public class EditWorkspaceTests
     [InlineData("an invented line of a song")]
     [InlineData("(2x)")]
     [InlineData("R")]
+    [InlineData("[R]")]
+    [InlineData("[2x]")]
+    [InlineData("[x2]")]
+    [InlineData("[G]")]
+    [InlineData("[Am7]")]
+    [InlineData("[D/F#]")]
     [InlineData("Chorus of angels")]
     [InlineData("Verse 1 and more")]
     [InlineData("1234")]
@@ -125,6 +133,113 @@ public class EditWorkspaceTests
                 Loc.SetLanguage("en");
             }
         }
+    }
+
+    /// <summary>Typing anywhere reads the whole text again: what was stored must come back as it was.</summary>
+    [Fact]
+    public async Task Typing_in_one_section_leaves_the_other_sections_of_a_stored_song_alone()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        var song = new Song
+        {
+            Title = "Invented",
+            Sections =
+            [
+                // A second chorus before the first, lyric lines that look like headings, and names that look like another kind.
+                new SongSection(SectionKind.Chorus, 2, ["second chorus"]),
+                new SongSection(SectionKind.Chorus, 1, ["first chorus", "[2x]", "Refrain", "2", "\\o/ hurray", "(Chorus)"]),
+                new SongSection(SectionKind.Verse, 1, ["Fin", "[Tag]", "Ende"]),
+                new SongSection(SectionKind.Bridge, 2, []),
+                new SongSection(SectionKind.Bridge, 1, []),
+                new SongSection(SectionKind.Other, 1, ["a"], "Coda"),
+                new SongSection(SectionKind.Other, 1, ["b"], "Other 2"),
+                new SongSection(SectionKind.Other, 1, ["c"], "V9"),
+                new SongSection(SectionKind.Other, 1, ["d"]),
+                new SongSection(SectionKind.Verse, 2, ["last verse"]),
+            ],
+            Arrangements = [new Arrangement("Short", ["R", "V1", "Coda", "R2"])],
+        };
+        song = song with { Id = await env.Db.Songs.SaveAsync(song) };
+        SongEditorViewModel ed = Editor(env, song);
+        string[] labels = [.. ed.Sections.Select(s => s.Label)];
+        Assert.Equal(["R2", "R", "V1", "B2", "B", "Coda", "Other 2", "V9", "O", "V2"], labels);
+
+        // One character typed at the end, as a text box would do it.
+        ed.LyricsText += "!";
+        Assert.Equal(labels, ed.Sections.Select(s => s.Label));
+        Assert.Equal("last verse\n!", ed.Sections[^1].Text);
+        for (int i = 0; i < song.Sections.Count - 1; i++)
+        {
+            Assert.Equal(song.Sections[i].Lines, ed.Sections[i].ToSection().Lines);
+            Assert.Equal(song.Sections[i].Kind, ed.Sections[i].Kind.Value);
+        }
+
+        Assert.False(ed.HasRepeats);
+        await ed.SaveCommand.ExecuteAsync(null);
+        Assert.True(string.IsNullOrEmpty(ed.Errors), ed.Errors);
+        Song stored = (await env.Db.Songs.GetAsync(song.Id))!;
+        Assert.Equal(["first chorus", "[2x]", "Refrain", "2", "\\o/ hurray", "(Chorus)"], stored.Sections[1].Lines);
+        Assert.Equal("Coda", stored.Sections[5].CustomName);
+    }
+
+    [Fact]
+    public async Task A_song_is_stored_once_and_what_is_typed_during_the_save_stays_unsaved()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        SongEditorViewModel ed = Editor(env, null);
+        ed.Title = "Stored Once";
+        ed.LyricsText = "Verse 1\nline\n";
+
+        // Two saves at once (a held Ctrl+S): one song.
+        Task first = ed.SaveCommand.ExecuteAsync(null);
+        Task second = ed.SaveCommand.ExecuteAsync(null);
+        ed.Title = "Stored Once, typed on";
+        await Task.WhenAll(first, second);
+        Assert.Single(await env.Db.Songs.ListAsync());
+        Assert.False(ed.IsNew);
+        if ((await env.Db.Songs.GetAsync(ed.SongId))!.Title == "Stored Once")
+        {
+            // The title typed while the save ran is not stored, so the editor must not call it saved.
+            Assert.True(ed.IsDirty);
+            Assert.False(ed.WasSaved);
+        }
+
+        await ed.SaveCommand.ExecuteAsync(null);
+        Assert.False(ed.IsDirty);
+        Assert.Equal("Stored Once, typed on", (await env.Db.Songs.ListAsync()).Single().Title);
+    }
+
+    [Fact]
+    public async Task A_section_can_be_moved_more_than_once_and_keeping_the_order_never_overwrites_an_arrangement()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        SongEditorViewModel ed = Editor(env, (await env.Db.Songs.GetAsync(env.Song1))!);
+        ed.SelectedSection = ed.Sections[3];
+        ed.MoveSectionUpCommand.Execute(null);
+        ed.MoveSectionUpCommand.Execute(null);
+        ed.MoveSectionUpCommand.Execute(null);
+        Assert.Equal(["B", "V1", "R", "V2"], ed.Sections.Select(s => s.Label));
+        Assert.Equal("B", ed.SelectedSection!.Label);
+        ed.MoveSectionDownCommand.Execute(null);
+        Assert.Equal(["V1", "B", "R", "V2"], ed.Sections.Select(s => s.Label));
+
+        ed.Arrangements.Add(new ArrangementRowViewModel { Name = Loc.Get("Arrangement.DefaultName"), LabelsText = "V1 R" });
+        ed.LyricsText += "\nChorus\n";
+        Assert.True(ed.HasRepeats);
+        ed.KeepOrderAsArrangementCommand.Execute(null);
+        Assert.Equal(["Standard", "Service order", "Service order 2"], ed.Arrangements.Select(a => a.Name));
+        Assert.Equal("V1 R", ed.Arrangements[1].LabelsText);
+        Assert.Equal("V1 B R V2 R", ed.Arrangements[2].LabelsText);
+    }
+
+    [Fact]
+    public void Offsets_count_the_text_as_it_is_also_with_windows_line_ends()
+    {
+        string text = "Verse 1\r\na\r\n\r\nChorus\r\nb\r\n";
+        ParsedLyrics parsed = SongLyrics.Parse(text);
+        Assert.Equal(["a", "b"], parsed.Sections.Select(s => s.Text));
+        Assert.Equal(text.IndexOf("Chorus", StringComparison.Ordinal), parsed.Sections[1].Offset);
+        Assert.Equal(text.IndexOf('b', StringComparison.Ordinal), parsed.Sections[1].TextOffset);
     }
 
     // ------------------------------------------------------------------ the editor: text and sections follow each other
@@ -422,6 +537,39 @@ public class EditWorkspaceTests
         Assert.Empty(env.Screens.Shown);
     }
 
+    [AvaloniaFact]
+    public async Task The_edit_themes_button_of_the_popover_opens_the_theme_editor_and_the_mode_buttons_follow()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            Button themes = window.Toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ThemesButton");
+            themes.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Shots.Settle();
+            var flyout = (Flyout)Avalonia.Controls.Primitives.FlyoutBase.GetAttachedFlyout(themes)!;
+            Assert.True(flyout.IsOpen);
+            Button edit = ((Control)flyout.Content!).GetLogicalDescendants().OfType<Button>().Single(b => b.Name == "EditThemesButton");
+            Assert.NotNull(edit.Command);
+            // A real click: the button raises Click and then runs its command.
+            ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(edit)).Invoke();
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.EditWorkspace.IsThemesMode && env.Main.IsEditWorkspace;
+            });
+            Assert.False(flyout.IsOpen);
+
+            Button songMode = window.EditWorkspace.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SongMode");
+            Button themesMode = window.EditWorkspace.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ThemesMode");
+            Assert.True(themesMode.Classes.Contains("active") && !songMode.Classes.Contains("active"));
+            songMode.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            songMode.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Shots.Settle();
+            Assert.True(songMode.Classes.Contains("active") && !themesMode.Classes.Contains("active"));
+            window.Close();
+        }
+    }
+
     // ------------------------------------------------------------------ keys
 
     /// <summary>Accept: while typing, letters and arrows never page; F1 to F4 do work.</summary>
@@ -464,6 +612,26 @@ public class EditWorkspaceTests
                     Assert.Equal(song, env.Show.State.SelectedItemId);
                 }
             }
+
+            // An open drop-down of the editor is a popup of its own: its keys do not page either.
+            ComboBox kind = window.EditWorkspace.GetVisualDescendants().OfType<TabControl>().Single(t => t.Name == "Inspector")
+                .GetLogicalDescendants().OfType<ComboBox>().Single(c => c.Name == "KindBox");
+            window.EditWorkspace.GetVisualDescendants().OfType<TabControl>().Single(t => t.Name == "Inspector").SelectedIndex = 1;
+            Shots.Settle();
+            kind.Focus();
+            kind.IsDropDownOpen = true;
+            Shots.Settle();
+            object? inPopup = Avalonia.Controls.TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement();
+            Assert.NotNull(inPopup);
+            foreach (Key key in paging)
+            {
+                Press(key);
+                Assert.Equal(before.Live, env.Show.State.Live);
+                Assert.Equal(song, env.Show.State.SelectedItemId);
+            }
+
+            kind.IsDropDownOpen = false;
+            Shots.Settle();
 
             // F1 to F4 work from the text field.
             Assert.True(places[0].Focus());

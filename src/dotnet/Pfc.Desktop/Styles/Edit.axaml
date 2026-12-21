@@ -36,6 +36,25 @@
     <Setter Property="Padding" Value="12,6" />
   </Style>
 
+  <!-- Song | Themes: which side of the workspace is shown. -->
+  <Style Selector="Button.mode">
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,1" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="Button.mode.active">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.mode.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
   <!-- The lyrics: one large text field that fills its panel, without a frame of its own. -->
   <Style Selector="TextBox.lyrics">
     <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />

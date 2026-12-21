@@ -11,7 +11,7 @@
   <!-- The theme gallery in the popover of the Themes button: a click gives the theme to the selected service item. -->
   <Border Classes="gallery" Width="412" Padding="2">
     <StackPanel Spacing="6">
-      <TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" />
+      <TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" HorizontalAlignment="Left" />
       <TextBlock x:Name="TargetText" Classes="strong" TextWrapping="Wrap" IsVisible="{Binding EditWorkspace.Gallery.HasTarget}"
                  Text="{Binding EditWorkspace.Gallery.TargetText}" />
       <TextBlock x:Name="NoTargetText" Classes="muted" Text="{res:T Edit.Gallery.NoTarget}" TextWrapping="Wrap" IsVisible="{Binding !EditWorkspace.Gallery.HasTarget}" />
@@ -37,7 +37,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </ScrollViewer>
-      <TextBlock Classes="muted" Text="{res:T Edit.Gallery.Note}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
+      <TextBlock Classes="muted" Text="{res:T Edit.Gallery.Note}" HorizontalAlignment="Left" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
       <Button x:Name="EditThemesButton" Content="{res:T Edit.Gallery.EditThemes}" Command="{Binding OpenThemesCommand}" HorizontalAlignment="Left" />
     </StackPanel>
   </Border>

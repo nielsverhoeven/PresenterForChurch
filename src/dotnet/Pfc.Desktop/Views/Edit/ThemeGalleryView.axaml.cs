@@ -16,7 +16,8 @@ public sealed partial class ThemeGalleryView : UserControl
         InitializeComponent();
         DataContextChanged += (_, _) => Refresh();
         // "Edit themes" leaves for the workspace: the popover has done its work.
-        EditThemesButton.Click += (_, _) => this.GetLogicalAncestors().OfType<Popup>().FirstOrDefault()?.Close();
+        // Closed after the click was handled: the button reads its command, through the popover, after raising Click.
+        EditThemesButton.Click += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => this.GetLogicalAncestors().OfType<Popup>().FirstOrDefault()?.Close());
     }
 
     /// <inheritdoc />

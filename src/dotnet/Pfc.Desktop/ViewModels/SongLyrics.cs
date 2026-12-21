@@ -30,7 +30,7 @@ public sealed record ParsedLyrics(IReadOnlyList<LyricsSection> Sections, IReadOn
 /// with an optional heading line ("Verse 1", "Chorus", "[Tag]"). Headings are written in the language of the interface and read
 /// in every language of the interface, so that a song pasted from elsewhere falls into the right sections.
 /// </summary>
-public static class SongLyrics
+public static partial class SongLyrics
 {
     private static readonly string[] Languages = [.. UiLanguages.All.Select(l => l.Code)];
 
@@ -100,6 +100,12 @@ public static class SongLyrics
             text.Append(Heading(kind, number, customName)).Append('\n');
             foreach (string line in Lines(body))
             {
+                // A lyric line that would be read as a heading (or that starts with the escape itself) is written with a backslash.
+                if (line.TrimStart()[0] == Escape || TryHeading(line, out _, out _, out _))
+                {
+                    text.Append(Escape);
+                }
+
                 text.Append(line).Append('\n');
             }
         }
@@ -107,6 +113,9 @@ public static class SongLyrics
         offsets = starts;
         return text.ToString();
     }
+
+    /// <summary>A line that starts with this character is lyrics, also when it looks like a heading.</summary>
+    public const char Escape = '\\';
 
     /// <summary>The non-empty lines of a section text, without trailing spaces.</summary>
     public static IEnumerable<string> Lines(string text) =>
@@ -117,9 +126,20 @@ public static class SongLyrics
     /// number). A section that appears again (the same heading without text, or the same text) is not a new section: it is
     /// a repeat, reported in <see cref="ParsedLyrics.Order"/>.
     /// </summary>
-    public static ParsedLyrics Parse(string? text)
+    /// <param name="text">The lyrics text. Offsets count its characters as they are (pasted text may keep <c>\r\n</c>).</param>
+    /// <param name="known">
+    /// The sections the editor already has: a heading line that is exactly the heading of one of them keeps that section's
+    /// kind, number and name, so that names which look like another kind ("Coda", "Other 2") survive typing elsewhere.
+    /// </param>
+    public static ParsedLyrics Parse(string? text, IEnumerable<(SectionKind Kind, int Number, string? CustomName)>? known = null)
     {
-        string source = (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        string source = text ?? string.Empty;
+        var headings = new Dictionary<string, (SectionKind Kind, int Number, string? CustomName)>(StringComparer.Ordinal);
+        foreach ((SectionKind Kind, int Number, string? CustomName) k in known ?? [])
+        {
+            headings.TryAdd(Heading(k.Kind, k.Number, k.CustomName), k);
+        }
+
         var sections = new List<LyricsSection>();
         var order = new List<string>();
         bool repeats = false;
@@ -146,7 +166,13 @@ public static class SongLyrics
             {
                 broken = current is { Lines.Count: > 0 };
             }
-            else if (TryHeading(line, out SectionKind kind, out int? number, out string? custom))
+            else if (headings.TryGetValue(line, out (SectionKind Kind, int Number, string? CustomName) same))
+            {
+                Flush();
+                current = new Block(same.Kind, same.Number, same.CustomName, Explicit: true, offset, offset + raw.Length + 1);
+                broken = false;
+            }
+            else if (line[0] != Escape && TryHeading(line, out SectionKind kind, out int? number, out string? custom))
             {
                 Flush();
                 current = new Block(kind, number, custom, Explicit: true, offset, offset + raw.Length + 1);
@@ -161,7 +187,8 @@ public static class SongLyrics
                     broken = false;
                 }
 
-                current.Lines.Add(raw.TrimEnd());
+                string lyric = raw.TrimEnd();
+                current.Lines.Add(line[0] == Escape ? line[1..] : lyric);
             }
 
             offset += raw.Length + 1;
@@ -199,9 +226,11 @@ public static class SongLyrics
         {
             bool SameKind(LyricsSection s) => s.Kind == block.Kind
                 && string.Equals(s.CustomName ?? string.Empty, block.CustomName ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-            // "Chorus" again without text is the chorus again; with the same text too; with other text it is the next chorus.
-            repeat = body.Length == 0 ? Same(SameKind) : Same(s => SameKind(s) && s.Text == body);
-            number = sections.Any(SameKind) ? sections.Where(SameKind).Max(s => s.Number) + 1 : 1;
+            // "Chorus" is chorus 1. When that is there already: without text, or with its text, it is the chorus again; with
+            // other text it is the next chorus.
+            LyricsSection? first = Same(s => SameKind(s) && s.Number == 1);
+            repeat = first is null ? null : body.Length == 0 ? first : Same(s => SameKind(s) && s.Text == body);
+            number = first is null ? 1 : sections.Where(SameKind).Max(s => s.Number) + 1;
         }
 
         if (repeat is not null)
@@ -221,7 +250,7 @@ public static class SongLyrics
 
     /// <summary>
     /// True when a line is a heading: a section name in any language of the interface with an optional number ("Verse 2",
-    /// "Refrein:", "(Chorus)"), a short label with a number ("V2"), a bare number ("2."), or anything in square brackets.
+    /// "Refrein:", "(Chorus)"), a short label with a number ("V2"), a bare number ("2."), or a name in square brackets.
     /// </summary>
     public static bool TryHeading(string line, out SectionKind kind, out int? number, out string? customName)
     {
@@ -245,7 +274,7 @@ public static class SongLyrics
             }
         }
 
-        if (text.Length == 0 || text.Length > 40)
+        if (text.Length == 0 || (!square && text.Length > 40) || (square && !IsName(text)))
         {
             return false;
         }
@@ -280,10 +309,13 @@ public static class SongLyrics
 
         foreach ((SectionKind k, _, _, string shortLabel) in Kinds)
         {
-            if (string.Equals(name, shortLabel, StringComparison.OrdinalIgnoreCase) && (number is > 0 || (square && number is null)))
+            if (string.Equals(name, shortLabel, StringComparison.OrdinalIgnoreCase))
             {
-                kind = k;
-                return true;
+                // A short label needs its number ("R1"); a bare letter is not a heading, in brackets or not.
+                kind = number is > 0 ? k : SectionKind.Verse;
+                bool labelled = number is > 0;
+                number = labelled ? number : null;
+                return labelled;
             }
         }
 
@@ -305,6 +337,18 @@ public static class SongLyrics
         number = null;
         return false;
     }
+
+    /// <summary>
+    /// False for what stands in square brackets in lyrics without being a section: a repeat mark ("2x", "x2", "bis") or a chord
+    /// ("G", "Am7", "D/F#").
+    /// </summary>
+    private static bool IsName(string text) => !RepeatMark().IsMatch(text) && !Chord().IsMatch(text);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(\d+\s*[x×]|[x×]\s*\d+|bis|repeat)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex RepeatMark();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-H][#b]?(m|maj|min|sus|dim|aug|add)?\d*(/[A-H][#b]?)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex Chord();
 
     private sealed record Block(SectionKind Kind, int? Number, string? CustomName, bool Explicit, int Offset, int TextOffset)
     {
