@@ -92,15 +92,15 @@ public class WindowLayoutTests
             Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.Library.EditSongCommand));
             Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.Library.NewSongCommand));
 
-            // Slides: one tile per slide, the sizes, edit song, the arrangement.
+            // Slides: one tile per slide, the size, edit song, the arrangement bar (its menus and gestures: SlidesViewTests).
             Assert.Equal(6, window.Slides.GetVisualDescendants().OfType<SlideThumbnail>().Count());
-            Assert.True(Named<ToggleButton>(window.Slides, "SizeM").IsChecked);
-            Assert.NotNull(Named<ListBox>(window.Slides, "SequenceList"));
+            Assert.Equal(UiPreferences.TileWidthMedium, Named<Slider>(window.Slides, "TileSize").Value);
+            Assert.Same(vm.Grid.Arrangement!.Sequence, Named<ListBox>(window.Slides, "SequenceList").ItemsSource);
             Button[] slideButtons = [.. window.Slides.GetVisualDescendants().OfType<Button>()];
             Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.EditSelectedSongCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.SaveCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.MoveLeftCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.RemoveEntryCommand));
+            Assert.NotNull(Named<Button>(window.Slides, "ArrangementPicker").Flyout);
+            Assert.NotNull(Named<Button>(window.Slides, "AddButton").Flyout);
+            Assert.NotNull(Named<Button>(window.Slides, "SaveButton").Flyout);
 
             // Live: the three outputs and the four output buttons, next to the picture they change.
             Assert.Equal(3, window.LiveColumn.GetVisualDescendants().OfType<OutputView>().Count());
@@ -271,7 +271,7 @@ public class WindowLayoutTests
                 Shots.Settle();
                 return env.Main.Grid.Tiles.Count == 1;
             });
-            ToggleButton large = Named<ToggleButton>(window.Slides, "SizeL");
+            Slider large = Named<Slider>(window.Slides, "TileSize");
             Avalonia.Point? translated = large.TranslatePoint(new Avalonia.Point(large.Bounds.Width, 0), window.Slides);
             Assert.True(translated.HasValue, "The size buttons are not inside the slide area");
             Avalonia.Point right = translated.GetValueOrDefault();
