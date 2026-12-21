@@ -16,6 +16,10 @@ on:
         description: Package the binaries and upload them as workflow artifacts.
         type: boolean
         default: false
+      ios:
+        description: Compile-check the iOS app. It produces no file, so releases leave it out.
+        type: boolean
+        default: true
       ref:
         description: Commit to build. Defaults to the triggering ref.
         type: string
@@ -218,7 +222,7 @@ jobs:
     # Compile check only: a signed iOS build needs an Apple developer account and certificates.
     name: remote-app (ios)
     needs: detect
-    if: needs.detect.outputs.maui == 'true'
+    if: inputs.ios && needs.detect.outputs.maui == 'true'
     runs-on: macos-latest
     steps:
       # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).

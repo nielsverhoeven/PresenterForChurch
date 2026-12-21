@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:live="using:Pfc.Desktop.Views.Live"
+             x:Class="Pfc.Desktop.Views.Live.LayerRailView"
+             x:DataType="vm:MainViewModel">
+  <!-- One button per layer that can be cleared. A button is filled and carries a dot while its layer is on screen; a click clears it. -->
+  <ItemsControl x:Name="Rail" ItemsSource="{Binding Layers}" AutomationProperties.Name="{res:T Live.Layer.Rail}">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:LayerButtonViewModel">
+        <Button Classes="layer" Classes.active="{Binding IsOn}" Classes.across="{Binding $parent[live:LayerRailView].Across}"
+                Command="{Binding ClearCommand}" ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+          <Panel>
+            <c:Icon Data="{Binding IconKey, Converter={x:Static live:LayerIconConverter.Instance}}" Width="18" Height="18" />
+            <Ellipse IsVisible="{Binding IsOn}" />
+          </Panel>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

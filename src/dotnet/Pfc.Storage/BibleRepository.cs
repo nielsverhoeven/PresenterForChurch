@@ -8,7 +8,41 @@ using Pfc.Domain;
 
 namespace Pfc.Storage;
 
-/// <summary>Bible translations: Zefania XML import and passage lookup.</summary>
+/// <summary>
+/// What a translation contains: per book the last verse number of every chapter. Lets the user interface offer books, chapters
+/// and verses to click and check a reference without reading any text.
+/// </summary>
+public sealed class BibleOutline
+{
+    private readonly SortedDictionary<int, int[]> _books;
+
+    internal BibleOutline(SortedDictionary<int, int[]> books) => _books = books;
+
+    /// <summary>An outline without books.</summary>
+    public static BibleOutline Empty { get; } = new([]);
+
+    /// <summary>The book numbers (<see cref="BibleBooks"/>) the translation has verses for, in Bible order.</summary>
+    public IReadOnlyCollection<int> Books => _books.Keys;
+
+    /// <summary>True when the translation has the book.</summary>
+    public bool HasBook(int book) => _books.ContainsKey(book);
+
+    /// <summary>The highest chapter number of a book; 0 when the translation does not have the book.</summary>
+    public int ChapterCount(int book) => _books.TryGetValue(book, out int[]? chapters) ? chapters.Length : 0;
+
+    /// <summary>The highest verse number of a chapter; 0 when the translation does not have the chapter.</summary>
+    public int LastVerse(int book, int chapter) =>
+        _books.TryGetValue(book, out int[]? chapters) && chapter >= 1 && chapter <= chapters.Length ? chapters[chapter - 1] : 0;
+
+    /// <summary>The book after (<paramref name="step"/> 1) or before (-1) a book that the translation has, or 0.</summary>
+    public int NeighbourBook(int book, int step)
+    {
+        IEnumerable<int> candidates = step > 0 ? _books.Keys.Where(b => b > book) : _books.Keys.Where(b => b < book).Reverse();
+        return candidates.FirstOrDefault();
+    }
+}
+
+/// <summary>Bible translations: Zefania XML import, import of verse streams from other readers, and passage lookup.</summary>
 public sealed class BibleRepository
 {
     private readonly LibraryDatabase _db;
@@ -31,6 +65,22 @@ public sealed class BibleRepository
         ArgumentNullException.ThrowIfNull(xml);
         ArgumentException.ThrowIfNullOrWhiteSpace(translationId);
         return _db.RunAsync(c => ImportZefania(c, xml, translationId.Trim(), name, language, licenceNote, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Stores a translation from a stream of verses (for readers of other formats, see <c>Pfc.Bibles</c>). An existing translation with
+    /// the same id is replaced. Verses that occur more than once (a verse split over several fragments) are joined with a space.
+    /// The sequence is enumerated on a background thread inside one transaction; nothing is stored when it throws or is empty.
+    /// </summary>
+    /// <param name="bible">Id, display name, language code and licence note to store.</param>
+    /// <param name="verses">The verses; book numbers 1–66 (<see cref="BibleBooks"/>), chapter and verse from 1.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    public Task<Bible> ImportVersesAsync(Bible bible, IEnumerable<BibleVerse> verses, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bible);
+        ArgumentNullException.ThrowIfNull(verses);
+        ArgumentException.ThrowIfNullOrWhiteSpace(bible.TranslationId);
+        return _db.RunAsync(c => ImportVerses(c, bible, verses, cancellationToken), cancellationToken);
     }
 
     /// <summary>All installed translations.</summary>
@@ -65,6 +115,48 @@ public sealed class BibleRepository
             cmd.CommandText = "SELECT COUNT(*) FROM bible_verse WHERE translation_id = $t";
             cmd.Parameters.AddWithValue("$t", translationId);
             return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }, cancellationToken);
+
+    /// <summary>The books, chapters and last verse numbers of a translation; empty when it is not installed.</summary>
+    public Task<BibleOutline> GetOutlineAsync(string translationId, CancellationToken cancellationToken = default) =>
+        _db.RunAsync(c =>
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT book, chapter, MAX(verse) FROM bible_verse WHERE translation_id = $t GROUP BY book, chapter ORDER BY book, chapter";
+            cmd.Parameters.AddWithValue("$t", translationId);
+            var books = new SortedDictionary<int, List<int>>();
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                int book = r.GetInt32(0);
+                int chapter = r.GetInt32(1);
+                // Only the 66 books PfC has names for; a file may number other books above them.
+                if (book < 1 || book > BibleBooks.Count || chapter < 1 || chapter > 200)
+                {
+                    continue;
+                }
+
+                if (!books.TryGetValue(book, out List<int>? chapters))
+                {
+                    books[book] = chapters = [];
+                }
+
+                // A chapter that is missing in the file keeps 0 verses.
+                while (chapters.Count < chapter)
+                {
+                    chapters.Add(0);
+                }
+
+                chapters[chapter - 1] = r.GetInt32(2);
+            }
+
+            var result = new SortedDictionary<int, int[]>();
+            foreach ((int book, List<int> chapters) in books)
+            {
+                result[book] = [.. chapters];
+            }
+
+            return new BibleOutline(result);
         }, cancellationToken);
 
     /// <summary>The verses of a reference, or null when the translation is not installed.</summary>
@@ -209,6 +301,50 @@ public sealed class BibleRepository
         if (count == 0)
         {
             throw new StorageException("The file contains no verses; it is not a Zefania XML Bible.");
+        }
+
+        tx.Commit();
+        return GetBible(c, id)!;
+    }
+
+    private static Bible ImportVerses(SqliteConnection c, Bible bible, IEnumerable<BibleVerse> verses, CancellationToken ct)
+    {
+        string id = bible.TranslationId.Trim();
+        using SqliteTransaction tx = c.BeginTransaction();
+        SongRepository.Exec(c, tx, "DELETE FROM bible WHERE translation_id = $t", ("$t", id));
+        SongRepository.Exec(c, tx, "INSERT INTO bible(translation_id, name, language, licence_note) VALUES($t, $n, $l, $x)",
+            ("$t", id), ("$n", string.IsNullOrWhiteSpace(bible.Name) ? id : bible.Name.Trim()), ("$l", NormalizeLanguage(bible.Language)),
+            ("$x", bible.LicenceNote));
+
+        using SqliteCommand insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO bible_verse(translation_id, book, chapter, verse, text) VALUES($t, $b, $c, $v, $x) " +
+                             "ON CONFLICT(translation_id, book, chapter, verse) DO UPDATE SET text = text || ' ' || excluded.text";
+        SqliteParameter pB = insert.Parameters.Add("$b", SqliteType.Integer);
+        SqliteParameter pC = insert.Parameters.Add("$c", SqliteType.Integer);
+        SqliteParameter pV = insert.Parameters.Add("$v", SqliteType.Integer);
+        SqliteParameter pX = insert.Parameters.Add("$x", SqliteType.Text);
+        insert.Parameters.AddWithValue("$t", id);
+        long count = 0;
+        foreach (BibleVerse v in verses)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (v is null || v.Book < 1 || v.Book > BibleBooks.Count || v.Chapter < 1 || v.Verse < 1 || string.IsNullOrWhiteSpace(v.Text))
+            {
+                continue;
+            }
+
+            pB.Value = v.Book;
+            pC.Value = v.Chapter;
+            pV.Value = v.Verse;
+            pX.Value = v.Text.Trim();
+            insert.ExecuteNonQuery();
+            count++;
+        }
+
+        if (count == 0)
+        {
+            throw new StorageException("The translation contains no verses.");
         }
 
         tx.Commit();

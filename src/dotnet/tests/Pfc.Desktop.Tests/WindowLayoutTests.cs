@@ -189,10 +189,10 @@ public class WindowLayoutTests
             Press(window, Key.F2);
             Assert.True(env.Show.State.Logo);
 
-            // Ctrl+M opens the prompt in the banners view with the cursor in it; Escape closes it.
+            // Ctrl+M opens the stage message tab of the Live column with the cursor in it; Escape gives the keys back.
             Press(window, Key.M, KeyModifiers.Control);
             Assert.NotNull(env.Main.Prompt);
-            Assert.True(Named<TextBox>(window.Banners, "PromptText").IsFocused);
+            Assert.True(Named<TextBox>(window.LiveColumn, "PromptText").IsFocused);
             Press(window, Key.Escape);
             Assert.Null(env.Main.Prompt);
             Assert.Equal(song, env.Show.State.Live!.ItemId);
@@ -375,7 +375,7 @@ public class WindowLayoutTests
             env.Prefs.LiveColumnWidth = 480;
             Shots.Settle();
             OutputView first = window.LiveColumn.GetVisualDescendants().OfType<OutputView>().First();
-            Assert.InRange(first.Bounds.Width, 460, 480);
+            Assert.InRange(first.Bounds.Width, 400, 480); // the layer rail stands beside it
             Assert.Equal(Math.Round(first.Bounds.Width * 9 / 16), first.Bounds.Height);
             window.Close();
         }

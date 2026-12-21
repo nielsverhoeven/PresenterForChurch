@@ -8,31 +8,67 @@
              xmlns:live="using:Pfc.Desktop.Views.Live"
              x:Class="Pfc.Desktop.Views.Live.LiveColumnView"
              x:DataType="vm:MainViewModel">
-  <!-- The Live column: what the congregation sees, the output buttons beside it, and the other outputs below. -->
+  <!--
+    The Live column: one large picture of the chosen output with the layer rail beside it, the clock, the live and next text
+    and the output buttons, and below that the quick inputs.
+  -->
   <Border Background="{StaticResource Bg2Brush}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
-        <Grid ColumnDefinitions="*,Auto" Margin="10,7,10,5">
-          <StackPanel Orientation="Horizontal" Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" Margin="10,4,10,2">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" VerticalAlignment="Center" />
             <TextBlock Classes="header" Text="{res:T Panel.Live}" VerticalAlignment="Center" />
-            <TextBlock Classes="header" Text="{Binding Live.Views[0].Title}" VerticalAlignment="Center" />
           </StackPanel>
+          <TextBlock Grid.Column="1" Classes="clock" Text="{Binding Live.Clock}" VerticalAlignment="Center" />
         </Grid>
-        <c:OutputView Source="{Binding Live.Views[0]}" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="10,8,10,6">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextWrapping="Wrap" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
-          </StackPanel>
-          <TextBlock Grid.Column="1" Classes="clock" Text="{Binding Live.Clock}" VerticalAlignment="Top" />
+
+        <!-- Which output the picture shows -->
+        <Grid ColumnDefinitions="*,Auto" Margin="8,0,8,4">
+          <ItemsControl x:Name="OutputTabs" ItemsSource="{Binding Live.Views}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OutputViewViewModel">
+                <Button Classes="livetab" Classes.active="{Binding IsSelected}" Margin="0,0,2,0" Padding="4,2"
+                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Live.SelectCommand}" CommandParameter="{Binding}">
+                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button x:Name="AllOutputs" Grid.Column="1" Classes="livetab" Classes.active="{Binding Live.ShowAll}" Padding="6,2" Margin="0" Width="34"
+                  Command="{Binding Live.ToggleAllCommand}" ToolTip.Tip="{res:T Live.View.AllTip}" AutomationProperties.Name="{res:T Live.View.All}">
+            <c:Icon Data="{StaticResource IconAllOutputs}" Width="16" Height="16" />
+          </Button>
         </Grid>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="8,0,8,0">
+          <!-- A double-click switches between the chosen output and all three. -->
+          <Border x:Name="Pictures" Background="{StaticResource ClearBrush}" VerticalAlignment="Top">
+            <ItemsControl x:Name="AllPictures" ItemsSource="{Binding Live.Views}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutputViewViewModel">
+                  <StackPanel IsVisible="{Binding IsShown}">
+                    <TextBlock Classes="header" Text="{Binding Title}" Margin="0,0,0,3"
+                               IsVisible="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Live.ShowAll}" />
+                    <c:OutputView Source="{Binding}" Margin="0,0,0,6" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <live:LayerRailView x:Name="Rail" Grid.Column="1" VerticalAlignment="Top" />
+        </Grid>
+
+        <StackPanel Spacing="2" Margin="10,2,10,6">
+          <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
+        </StackPanel>
         <live:OutputButtonsView Margin="8,0,8,8" />
         <Border Classes="sep" Height="1" />
-        <TextBlock Text="{Binding Live.Views[1].Title}" Classes="header" Margin="10,7,10,5" />
-        <c:OutputView Source="{Binding Live.Views[1]}" />
-        <TextBlock Text="{Binding Live.Views[2].Title}" Classes="header" Margin="10,7,10,5" />
-        <c:OutputView Source="{Binding Live.Views[2]}" />
+        <live:LiveInputsView x:Name="Inputs" />
       </StackPanel>
     </ScrollViewer>
   </Border>
