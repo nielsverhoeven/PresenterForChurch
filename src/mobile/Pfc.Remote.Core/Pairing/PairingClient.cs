@@ -44,6 +44,9 @@ public enum PairingFailure
     /// <summary>The server did not answer in time.</summary>
     Timeout,
 
+    /// <summary>Nobody pressed Allow or Deny on the PfC computer in time (the server answered <c>approval_timeout</c>).</summary>
+    ApprovalTimeout,
+
     /// <summary>Anything else (unexpected answer).</summary>
     Unexpected,
 }
@@ -74,6 +77,9 @@ public sealed class PairingException : Exception
 /// carry a valid HMAC proof keyed with the typed code <i>and</i> the announced hash must be the hash of the certificate that was
 /// actually presented. Only then is the hash pinned and the code sent, over a pinned connection.</item>
 /// </list>
+/// In both flows the proof is not enough on its own (anyone who sees a proof can crack the 6-digit code offline), so the phone also
+/// computes a check code (<see cref="PairingProof.ComputeSas"/>) from the key it observed and shows it to the user, who confirms
+/// that the PfC computer shows the same one before pressing Allow there.
 /// </summary>
 public sealed class PairingClient
 {
@@ -91,7 +97,14 @@ public sealed class PairingClient
     }
 
     /// <summary>Pairs using the text of a scanned QR code.</summary>
-    public async Task<PairedServer> PairWithQrAsync(string qrPayload, CancellationToken cancellationToken = default)
+    public Task<PairedServer> PairWithQrAsync(string qrPayload, CancellationToken cancellationToken = default) =>
+        PairWithQrAsync(qrPayload, null, cancellationToken);
+
+    /// <summary>Pairs using the text of a scanned QR code.</summary>
+    /// <param name="qrPayload">The scanned text.</param>
+    /// <param name="checkCodeReady">Called with the check code ("123 456") the phone must show while it waits for the operator, before the request that waits is sent.</param>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    public async Task<PairedServer> PairWithQrAsync(string qrPayload, Action<string>? checkCodeReady, CancellationToken cancellationToken = default)
     {
         if (!PairingQr.TryParse(qrPayload, out PairingQr? qr))
         {
@@ -99,10 +112,10 @@ public sealed class PairingClient
         }
 
         var validator = new SpkiPinValidator(qr.SpkiHash);
-        var baseUri = new UriBuilder("https", qr.Host, qr.Port).Uri;
+        Uri baseUri = BaseUri(qr.Host, qr.Port, PairingFailure.InvalidQr);
         using HttpClient http = CreateClient(validator, baseUri, waitsForOperator: true);
-        string nonce = PairingProof.NewNonce();
-        PairStartResponse start = await StartAsync(http, validator, cancellationToken, nonce).ConfigureAwait(false);
+        var attempt = new Attempt(_device);
+        PairStartResponse start = await StartAsync(http, validator, attempt, cancellationToken).ConfigureAwait(false);
 
         // The QR already carries the hash and the code, and the connection is pinned, so the proof is a consistency check:
         // it also catches a QR that was assembled from the wrong parts.
@@ -111,17 +124,27 @@ public sealed class PairingClient
             throw new PairingException(PairingFailure.PinMismatch, "The server announced a different key than the QR code.");
         }
 
-        if (!PairingProof.Verify(qr.Code, nonce, start.SpkiHash, start.Proof))
+        if (!PairingProof.Verify(qr.Code, attempt.ClientNonce, start.SpkiHash, start.Proof))
         {
             throw new PairingException(PairingFailure.ProofInvalid, "The server could not prove that it knows the code.");
         }
 
-        PairCompleteResponse done = await CompleteAsync(http, validator, start.PairingId, qr.Code, cancellationToken).ConfigureAwait(false);
+        string checkCode = attempt.CheckCode(qr.Code, start, validator.ObservedHash ?? qr.SpkiHash);
+        checkCodeReady?.Invoke(checkCode);
+        PairCompleteResponse done = await CompleteAsync(http, validator, attempt.Complete(start.PairingId, qr.Code), cancellationToken).ConfigureAwait(false);
         return new PairedServer(start.ServerName, qr.Host, qr.Port, qr.SpkiHash, done.Token, done.DeviceId, done.Role);
     }
 
     /// <summary>Pairs using an address and the code the operator reads from the PfC screen.</summary>
-    public async Task<PairedServer> PairWithCodeAsync(string address, string code, CancellationToken cancellationToken = default)
+    public Task<PairedServer> PairWithCodeAsync(string address, string code, CancellationToken cancellationToken = default) =>
+        PairWithCodeAsync(address, code, null, cancellationToken);
+
+    /// <summary>Pairs using an address and the code the operator reads from the PfC screen.</summary>
+    /// <param name="address">Host and optional port.</param>
+    /// <param name="code">The six digits.</param>
+    /// <param name="checkCodeReady">Called with the check code ("123 456") the phone must show while it waits for the operator, before the request that waits is sent.</param>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    public async Task<PairedServer> PairWithCodeAsync(string address, string code, Action<string>? checkCodeReady, CancellationToken cancellationToken = default)
     {
         if (!ServerAddress.TryParse(address, out string host, out int port))
         {
@@ -134,15 +157,15 @@ public sealed class PairingClient
             throw new PairingException(PairingFailure.InvalidCode, "The code must be six digits.");
         }
 
-        var baseUri = new UriBuilder("https", host, port).Uri;
+        Uri baseUri = BaseUri(host, port, PairingFailure.InvalidAddress);
 
-        // Step 1: the one provisional call. Nothing secret is sent: a device name and a random nonce.
-        string nonce = PairingProof.NewNonce();
+        // Step 1: the one provisional call. Nothing secret is sent: a device name, a random nonce and a commitment.
+        var attempt = new Attempt(_device);
         var provisional = SpkiPinValidator.Provisional();
         PairStartResponse start;
         using (HttpClient first = CreateClient(provisional, baseUri))
         {
-            start = await StartAsync(first, provisional, cancellationToken, nonce).ConfigureAwait(false);
+            start = await StartAsync(first, provisional, attempt, cancellationToken).ConfigureAwait(false);
         }
 
         // Step 2: the server must prove, with the code, that it holds the key it announced, and that key must be the
@@ -152,22 +175,78 @@ public sealed class PairingClient
             throw new PairingException(PairingFailure.PinMismatch, "The announced key is not the key of the presented certificate.");
         }
 
-        if (!PairingProof.Verify(cleaned, nonce, start.SpkiHash, start.Proof))
+        if (!PairingProof.Verify(cleaned, attempt.ClientNonce, start.SpkiHash, start.Proof))
         {
             throw new PairingException(PairingFailure.ProofInvalid, "The server could not prove that it knows the code.");
         }
 
-        // Step 3: pin and complete over a pinned connection. The code leaves the phone only now.
-        var pinned = new SpkiPinValidator(start.SpkiHash);
+        // Step 3: pin and complete over a pinned connection. The code leaves the phone only now. The proof cannot tell a
+        // relaying attacker who cracked the code from the real PfC, so the human compares the check code (see PairingProof.ComputeSas).
+        PairingProof.TryDecode(start.SpkiHash, out byte[] pinnedHash);
+        string pinnedText = Convert.ToBase64String(pinnedHash);
+        var pinned = new SpkiPinValidator(pinnedText);
+        string checkCode = attempt.CheckCode(cleaned, start, provisional.ObservedHash);
+        checkCodeReady?.Invoke(checkCode);
         using HttpClient second = CreateClient(pinned, baseUri, waitsForOperator: true);
-        PairCompleteResponse done = await CompleteAsync(second, pinned, start.PairingId, cleaned, cancellationToken).ConfigureAwait(false);
-        return new PairedServer(start.ServerName, host, port, Convert.ToBase64String(Convert.FromBase64String(start.SpkiHash)), done.Token, done.DeviceId, done.Role);
+        PairCompleteResponse done = await CompleteAsync(second, pinned, attempt.Complete(start.PairingId, cleaned), cancellationToken).ConfigureAwait(false);
+        return new PairedServer(start.ServerName, host, port, pinnedText, done.Token, done.DeviceId, done.Role);
     }
 
-    private async Task<PairStartResponse> StartAsync(HttpClient http, SpkiPinValidator validator, CancellationToken ct, string? nonce = null)
+    private static Uri BaseUri(string host, int port, PairingFailure whenInvalid)
     {
-        var request = new PairStartRequest(_device.Name, _device.Platform, nonce ?? PairingProof.NewNonce());
-        (HttpStatusCode status, string body, ErrorResponse? error) = await PostAsync(http, validator, ApiPaths.PairStart, request, PfcJsonContext.Default.PairStartRequest, ct).ConfigureAwait(false);
+        try
+        {
+            return new UriBuilder("https", host, port).Uri;
+        }
+        catch (UriFormatException ex)
+        {
+            throw new PairingException(whenInvalid, "The address is not usable.", inner: ex);
+        }
+    }
+
+    /// <summary>The phone's side of one pairing attempt: nonces and the values behind the check code.</summary>
+    private sealed class Attempt
+    {
+        private readonly string _name;
+        private readonly string _platform;
+        private readonly string _sasNonce = PairingProof.NewSasNonce();
+
+        public Attempt(DeviceIdentity device)
+        {
+            _name = DeviceNames.Sanitize(device.Name, "Phone");
+            _platform = device.Platform;
+        }
+
+        public string ClientNonce { get; } = PairingProof.NewNonce();
+
+        public PairStartRequest StartRequest
+        {
+            get
+            {
+                PairingProof.TryDecode(_sasNonce, out byte[] nonce);
+                return new PairStartRequest(_name, _platform, ClientNonce, PairingProof.ComputeSasCommitment(nonce));
+            }
+        }
+
+        public PairCompleteRequest Complete(string pairingId, string code) => new(pairingId, code, _sasNonce);
+
+        /// <summary>The check code from what this phone actually observed: the key of the TLS connection, not the one the server announced.</summary>
+        public string CheckCode(string code, PairStartResponse start, string observedSpkiHash)
+        {
+            if (!PairingProof.TryDecode(ClientNonce, out byte[] clientNonce) || !PairingProof.TryDecode(_sasNonce, out byte[] sasNonce)
+                || !PairingProof.TryDecode(start.ServerNonce, out byte[] serverNonce) || serverNonce.Length != PairingProof.SasNonceLength
+                || !PairingProof.TryDecode(observedSpkiHash, out byte[] spki) || spki.Length != PairingProof.SpkiHashLength)
+            {
+                throw new PairingException(PairingFailure.Unexpected, "Unexpected pair/start response.");
+            }
+
+            return PairingProof.ComputeSas(code, clientNonce, sasNonce, serverNonce, spki, _name);
+        }
+    }
+
+    private static async Task<PairStartResponse> StartAsync(HttpClient http, SpkiPinValidator validator, Attempt attempt, CancellationToken ct)
+    {
+        (HttpStatusCode status, string body, ErrorResponse? error) = await PostAsync(http, validator, ApiPaths.PairStart, attempt.StartRequest, PfcJsonContext.Default.PairStartRequest, ct).ConfigureAwait(false);
         if (status != HttpStatusCode.OK)
         {
             throw Map(status, error, body);
@@ -175,7 +254,8 @@ public sealed class PairingClient
 
         PairStartResponse? response = TryParse(body, PfcJsonContext.Default.PairStartResponse);
         if (response is null || string.IsNullOrEmpty(response.PairingId) || !PairingProof.TryDecode(response.SpkiHash, out byte[] hash)
-            || hash.Length != PairingProof.SpkiHashLength)
+            || hash.Length != PairingProof.SpkiHashLength
+            || !PairingProof.TryDecode(response.ServerNonce, out byte[] serverNonce) || serverNonce.Length != PairingProof.SasNonceLength)
         {
             throw new PairingException(PairingFailure.Unexpected, "Unexpected pair/start response.");
         }
@@ -183,10 +263,10 @@ public sealed class PairingClient
         return response;
     }
 
-    private static async Task<PairCompleteResponse> CompleteAsync(HttpClient http, SpkiPinValidator validator, string pairingId, string code, CancellationToken ct)
+    private static async Task<PairCompleteResponse> CompleteAsync(HttpClient http, SpkiPinValidator validator, PairCompleteRequest request, CancellationToken ct)
     {
         (HttpStatusCode status, string body, ErrorResponse? error) = await PostAsync(http, validator, ApiPaths.PairComplete,
-            new PairCompleteRequest(pairingId, code), PfcJsonContext.Default.PairCompleteRequest, ct).ConfigureAwait(false);
+            request, PfcJsonContext.Default.PairCompleteRequest, ct).ConfigureAwait(false);
         if (status != HttpStatusCode.OK)
         {
             throw Map(status, error, body);
@@ -248,6 +328,7 @@ public sealed class PairingClient
             HttpStatusCode.TooManyRequests => new PairingException(PairingFailure.RateLimited, "Too many attempts.", error?.RetryAfterSeconds ?? 60),
             HttpStatusCode.NotFound => new PairingException(PairingFailure.NotOpen, "Pairing is not open."),
             HttpStatusCode.Forbidden => new PairingException(PairingFailure.Refused, "The operator refused this device."),
+            HttpStatusCode.RequestTimeout => new PairingException(PairingFailure.ApprovalTimeout, "Nobody answered the pairing prompt."),
             HttpStatusCode.Unauthorized => new PairingException(PairingFailure.WrongCode, "Wrong or expired code."),
             HttpStatusCode.BadRequest => new PairingException(PairingFailure.Unexpected, "The server rejected the request."),
             _ => new PairingException(PairingFailure.Unexpected, $"Unexpected status {(int)status}."),
@@ -256,7 +337,7 @@ public sealed class PairingClient
 
     /// <summary>
     /// How long pair/complete may take: the server holds that request open while the operator
-    /// decides to allow the device (the desktop app denies after 60 s; the default is 90 s here).
+    /// decides to allow the device (the desktop app answers after 60 s; the server gives up after 75 s with 408; the default here is 90 s).
     /// </summary>
     private TimeSpan ApprovalTimeout => _timeout * 9;
 

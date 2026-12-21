@@ -8,7 +8,7 @@ namespace Pfc.Server.Tests;
 /// <summary>B09 AC8 and the pairing rules of design 04.</summary>
 public sealed class PairingTests
 {
-    private static PairStartRequest NewStart(string name = "Phone") => new(name, Platforms.Android, PairingProof.NewNonce());
+    private static PairStartRequest NewStart(string name = "Phone") => new Phone(name).StartRequest;
 
     [Fact]
     public async Task Happy_path_typed_code_verifies_the_proof_pins_the_spki_and_returns_a_token_once()
@@ -48,9 +48,8 @@ public sealed class PairingTests
 
         // Scanning: the SPKI comes from the QR, so pinning works before any proof.
         using var http = new PinnedHttp(new Uri($"https://{qr.Host}:{qr.Port}"), qr.SpkiHash);
-        var start = await http.PostAsync(ApiPaths.PairStart, NewStart(), PfcJsonContext.Default.PairStartRequest);
-        PairStartResponse sr = JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!;
-        var complete = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, qr.Code), PfcJsonContext.Default.PairCompleteRequest);
+        Started sr = await StartAsync(http);
+        var complete = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(qr.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, complete.Status);
         Assert.Equal(Roles.Operator, JsonSerializer.Deserialize(complete.Body, PfcJsonContext.Default.PairCompleteResponse)!.Role);
     }
@@ -72,10 +71,10 @@ public sealed class PairingTests
         await using var f = await ServerFixture.StartAsync();
         PairingOffer offer = f.Server.BeginPairing();
         string other = offer.Code == "000000" ? "000001" : "000000";
-        string nonce = PairingProof.NewNonce();
         using var http = f.Http(pin: null);
-        var start = await http.PostAsync(ApiPaths.PairStart, new PairStartRequest("Phone", Platforms.Ios, nonce), PfcJsonContext.Default.PairStartRequest);
-        PairStartResponse sr = JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!;
+        Started started = await StartAsync(http);
+        PairStartResponse sr = started.Response;
+        string nonce = started.Phone.ClientNonce;
 
         Assert.True(PairingProof.Verify(offer.Code, nonce, sr.SpkiHash, sr.Proof));
         Assert.False(PairingProof.Verify(other, nonce, sr.SpkiHash, sr.Proof));
@@ -88,13 +87,13 @@ public sealed class PairingTests
         PairingOffer offer = f.Server.BeginPairing();
         string wrong = offer.Code == "123456" ? "654321" : "123456";
         using var http = f.Http();
-        PairStartResponse sr = await StartAsync(http);
+        Started sr = await StartAsync(http);
 
-        var bad = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, wrong), PfcJsonContext.Default.PairCompleteRequest);
+        var bad = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(wrong), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.Unauthorized, bad.Status);
         Assert.Equal(ErrorCodes.Unauthorized, JsonSerializer.Deserialize(bad.Body, PfcJsonContext.Default.ErrorResponse)!.Error);
 
-        var good = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var good = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, good.Status);
     }
 
@@ -105,16 +104,16 @@ public sealed class PairingTests
         PairingOffer offer = f.Server.BeginPairing();
         string wrong = offer.Code == "111111" ? "222222" : "111111";
         using var http = f.Http();
-        PairStartResponse sr = await StartAsync(http);
+        Started sr = await StartAsync(http);
 
         for (int i = 1; i <= 5; i++)
         {
-            var r = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, wrong), PfcJsonContext.Default.PairCompleteRequest);
+            var r = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(wrong), PfcJsonContext.Default.PairCompleteRequest);
             Assert.Equal(HttpStatusCode.Unauthorized, r.Status);
         }
 
         // Even the correct code is refused while blocked.
-        var sixth = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var sixth = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal((HttpStatusCode)429, sixth.Status);
         ErrorResponse err = JsonSerializer.Deserialize(sixth.Body, PfcJsonContext.Default.ErrorResponse)!;
         Assert.Equal(ErrorCodes.RateLimited, err.Error);
@@ -127,7 +126,7 @@ public sealed class PairingTests
 
         // After the block the correct code works again (the offer is still valid at 61 s of its 120 s).
         f.Time.Advance(TimeSpan.FromSeconds(61));
-        var after = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var after = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, after.Status);
     }
 
@@ -138,13 +137,13 @@ public sealed class PairingTests
         PairingOffer offer = f.Server.BeginPairing();
         string wrong = offer.Code == "111111" ? "222222" : "111111";
         using var http = f.Http();
-        PairStartResponse sr = await StartAsync(http);
+        Started sr = await StartAsync(http);
 
         for (int round = 0; round < 2; round++)
         {
             for (int i = 0; i < 4; i++)
             {
-                var r = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, wrong), PfcJsonContext.Default.PairCompleteRequest);
+                var r = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(wrong), PfcJsonContext.Default.PairCompleteRequest);
                 Assert.Equal(HttpStatusCode.Unauthorized, r.Status);
             }
 
@@ -155,7 +154,7 @@ public sealed class PairingTests
         }
 
         // 8 wrong attempts in 2 minutes but never 5 inside one minute: not blocked (the offer is cancelled only at 10 wrong attempts in total).
-        var ok = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var ok = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, ok.Status);
     }
 
@@ -165,11 +164,11 @@ public sealed class PairingTests
         await using var f = await ServerFixture.StartAsync();
         PairingOffer offer = f.Server.BeginPairing();
         using var http = f.Http();
-        PairStartResponse sr = await StartAsync(http);
+        Started sr = await StartAsync(http);
 
         f.Time.Advance(TimeSpan.FromMinutes(2) + TimeSpan.FromSeconds(1));
 
-        var r = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var r = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.Unauthorized, r.Status);
         Assert.False(f.Server.IsPairingOpen);
         Assert.Empty(await f.Server.ListDevicesAsync());
@@ -181,13 +180,13 @@ public sealed class PairingTests
         await using var f = await ServerFixture.StartAsync();
         PairingOffer offer = f.Server.BeginPairing();
         using var http = f.Http();
-        PairStartResponse first = await StartAsync(http);
-        PairStartResponse second = await StartAsync(http);
+        Started first = await StartAsync(http);
+        Started second = await StartAsync(http);
 
-        var ok = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(first.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var ok = await http.PostAsync(ApiPaths.PairComplete, first.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, ok.Status);
 
-        var again = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(second.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var again = await http.PostAsync(ApiPaths.PairComplete, second.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.Unauthorized, again.Status);
         var start = await http.PostAsync(ApiPaths.PairStart, NewStart(), PfcJsonContext.Default.PairStartRequest);
         Assert.Equal(HttpStatusCode.NotFound, start.Status);
@@ -195,20 +194,21 @@ public sealed class PairingTests
     }
 
     [Fact]
-    public async Task Only_a_few_proofs_are_handed_out_per_code()
+    public async Task Only_a_few_proofs_are_handed_out_per_code_and_address()
     {
         await using var f = await ServerFixture.StartAsync();
         PairingOffer offer = f.Server.BeginPairing();
         using var http = f.Http();
 
-        for (int i = 0; i < PairingManager.MaxProofsPerOffer; i++)
+        // One address gets only a few proofs per code; it is limited, the offer stays open for everyone else.
+        for (int i = 0; i < PairingManager.MaxStartsPerIpPerOffer; i++)
         {
             await StartAsync(http);
         }
 
         var r = await http.PostAsync(ApiPaths.PairStart, NewStart(), PfcJsonContext.Default.PairStartRequest);
-        Assert.Equal(HttpStatusCode.NotFound, r.Status);
-        Assert.False(f.Server.IsPairingOpen);
+        Assert.Equal((HttpStatusCode)429, r.Status);
+        Assert.True(f.Server.IsPairingOpen);
         Assert.NotEmpty(offer.Code);
     }
 
@@ -235,6 +235,8 @@ public sealed class PairingTests
 
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostRawAsync(ApiPaths.PairStart, "{not json")).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsync(ApiPaths.PairStart, new PairStartRequest("Phone", Platforms.Android, "AAAA"), PfcJsonContext.Default.PairStartRequest)).Status);
+        // A request without the SAS commitment is refused: that is what binds both ends to the same key.
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsync(ApiPaths.PairStart, new PairStartRequest("Phone", Platforms.Android, PairingProof.NewNonce()), PfcJsonContext.Default.PairStartRequest)).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostRawAsync(ApiPaths.PairComplete, "null")).Status);
     }
 
@@ -244,10 +246,9 @@ public sealed class PairingTests
         await using var f = await ServerFixture.StartAsync(o => o.PairingApprover = (req, _) => ValueTask.FromResult(req.DeviceName != "Intruder"));
         PairingOffer offer = f.Server.BeginPairing();
         using var http = f.Http();
-        var start = await http.PostAsync(ApiPaths.PairStart, new PairStartRequest("Intruder", Platforms.Other, PairingProof.NewNonce()), PfcJsonContext.Default.PairStartRequest);
-        PairStartResponse sr = JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!;
+        Started sr = await StartAsync(http, "Intruder");
 
-        var r = await http.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        var r = await http.PostAsync(ApiPaths.PairComplete, sr.Complete(offer.Code), PfcJsonContext.Default.PairCompleteRequest);
 
         Assert.Equal(HttpStatusCode.Forbidden, r.Status);
         Assert.Empty(await f.Server.ListDevicesAsync());
@@ -268,10 +269,19 @@ public sealed class PairingTests
         Assert.Equal(2, (await f.Server.ListDevicesAsync()).Count);
     }
 
-    private static async Task<PairStartResponse> StartAsync(PinnedHttp http)
+    /// <summary>A started pairing attempt: the server's answer and the phone that made the request.</summary>
+    private sealed record Started(Phone Phone, PairStartResponse Response)
     {
-        var start = await http.PostAsync(ApiPaths.PairStart, NewStart(), PfcJsonContext.Default.PairStartRequest);
+        public string PairingId => Response.PairingId;
+
+        public PairCompleteRequest Complete(string code) => Phone.Complete(PairingId, code);
+    }
+
+    private static async Task<Started> StartAsync(PinnedHttp http, string name = "Phone")
+    {
+        var phone = new Phone(name);
+        var start = await http.PostAsync(ApiPaths.PairStart, phone.StartRequest, PfcJsonContext.Default.PairStartRequest);
         Assert.Equal(HttpStatusCode.OK, start.Status);
-        return JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!;
+        return new Started(phone, JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!);
     }
 }

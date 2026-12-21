@@ -5,6 +5,7 @@ What Niels still has to decide or deliver. Once decided: move to `README.md` (§
 | # | Question | Advice | Affects |
 |---|---|---|---|
 | V-REM-3 | App Store distribution of the GPL-licensed `Pfc.Remote`: needs a contribution agreement (CLA) for outside contributors, and the copyright question for AI-written code | Decide before the first App Store release; TestFlight is fine meanwhile | B10 |
+| V-REM-5 | Replace the typed-code proof with a PAKE (e.g. SPAKE2 / OPAQUE-style) so that a LAN attacker who records `pair/start` cannot guess the 6-digit code offline; today this is mitigated by the check code (SAS, commit-reveal), per-address limits, the operator's approval and single use, not eliminated (see `design/04-remote-control.md` §Pairing). A .NET PAKE library of acceptable quality and licence is needed on both server and phone | Not needed for v0.1 as long as the operator always confirms the check code; decide with the first release outside the own network | B09, B10 |
 | V-REM-4 | Who uses the remote (minister, reader, band, second operator) and how many devices at once? | Design assumes ≤ 5 | B09, B10 |
 | V-NDI-2 | Which streaming software runs on the stream PC, and does it read NDI with alpha? | Verify before B05 AC7 | B05 |
 | V-NDI-3 | Should the stage go via NDI, via HDMI or both? | Support both; NDI by default | B05 |

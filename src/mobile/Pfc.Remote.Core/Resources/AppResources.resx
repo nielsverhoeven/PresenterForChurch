@@ -103,4 +103,7 @@
   <data name="Scan_Title" xml:space="preserve"><value>Scan QR code</value></data>
   <data name="Scan_PermissionDenied" xml:space="preserve"><value>Camera access was refused. Allow the camera in the system settings, or enter the code by hand.</value></data>
   <data name="Scan_Unavailable" xml:space="preserve"><value>Scanning is not available on this device. Enter the address and code by hand.</value></data>
+  <data name="Err_ApprovalTimeout" xml:space="preserve"><value>Nobody answered on the PfC computer. Ask the operator to press Allow there, then try again.</value></data>
+  <data name="Pairing_CheckTitle" xml:space="preserve"><value>Check that PfC shows this code, then press Allow there</value></data>
+  <data name="Status_Unauthorized" xml:space="preserve"><value>This device is no longer known to PfC. Pair again.</value></data>
 </root>

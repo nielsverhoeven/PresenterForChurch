@@ -59,17 +59,17 @@ internal static class Samples
         S("server.bye-revoked.json", new ByeMessage(ByeReasons.Revoked)),
         S("server.bye-version.json", new ByeMessage(ByeReasons.Version)),
 
-        D("pair.start-request.json", new PairStartRequest("Sample phone", Platforms.Android, "AAECAwQFBgcICQoLDA0ODw==")),
-        D("pair.start-response.json", new PairStartResponse("pairing-1", "Sample server", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "cHJvb2YtcGxhY2Vob2xkZXI="), PfcJsonContext.Default.PairStartResponse),
-        D("pair.complete-request.json", new PairCompleteRequest("pairing-1", "123456")),
+        D("pair.start-request.json", new PairStartRequest("Sample phone", Platforms.Android, "AAECAwQFBgcICQoLDA0ODw==", "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq8w=")),
+        D("pair.start-response.json", new PairStartResponse("pairing-1", "Sample server", "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "cHJvb2YtcGxhY2Vob2xkZXI=", "ICEiIyQlJicoKSorLC0uLw=="), PfcJsonContext.Default.PairStartResponse),
+        D("pair.complete-request.json", new PairCompleteRequest("pairing-1", "123456", "EBESExQVFhcYGRobHB0eHw==")),
         D("pair.complete-response.json", new PairCompleteResponse("token-placeholder", "dev-1", Roles.Remote)),
         D("error.rate-limited.json", new ErrorResponse(ErrorCodes.RateLimited, "Too many attempts", 60)),
 
         D("rest.state-response.json", new StateResponse(41, Outline, Live)),
-        D("rest.step-request.json", new StepRequest(41)),
-        D("rest.goto-item-request.json", new GotoItemRequest("item-3")),
-        D("rest.on-off-request.json", new OnOffRequest(true)),
-        D("rest.clear-request.json", new ClearRequest(Layers.All)),
+        D("rest.step-request.json", new StepRequest(41, "rest-1")),
+        D("rest.goto-item-request.json", new GotoItemRequest("item-3", "rest-2")),
+        D("rest.on-off-request.json", new OnOffRequest(true, "rest-3")),
+        D("rest.clear-request.json", new ClearRequest(Layers.All, "rest-4")),
         D("rest.command-response.json", new CommandResponse(ResultStatus.Ok, 42)),
     ];
 

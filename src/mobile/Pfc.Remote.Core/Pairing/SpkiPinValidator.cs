@@ -110,6 +110,7 @@ public sealed class SpkiPinValidator
     {
         ArgumentNullException.ThrowIfNull(handler);
         handler.UseProxy = false;
+        handler.AllowAutoRedirect = false; // a redirect would send the request (and the token) to a host that was never pinned
         handler.SslOptions.RemoteCertificateValidationCallback = Validate;
         return handler;
     }

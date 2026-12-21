@@ -49,8 +49,7 @@ internal static class ServerCertificate
         X509Certificate2 created = Create(bindAddress, now);
         byte[] pfx = created.Export(X509ContentType.Pfx);
         string temp = path + ".tmp";
-        File.WriteAllBytes(temp, pfx);
-        RestrictToCurrentUser(temp);
+        WriteRestricted(temp, pfx);
         File.Move(temp, path, overwrite: true);
         CryptographicOperations.ZeroMemory(pfx);
         // Re-load from the persisted bytes so the key is usable by SChannel (Windows) as well.
@@ -79,31 +78,42 @@ internal static class ServerCertificate
         return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pfx), null, X509KeyStorageFlags.Exportable);
     }
 
-    private static void RestrictToCurrentUser(string path)
+    /// <summary>
+    /// Creates the file already restricted to the current user (mode 0600 on Unix, a protected ACL with only the current user on
+    /// Windows), so the private key is never readable by others, not even briefly.
+    /// </summary>
+    internal static void WriteRestricted(string path, byte[] content)
     {
+        if (File.Exists(path))
+        {
+            File.Delete(path); // a leftover from a crashed start: never reuse its (possibly wider) permissions
+        }
+
         if (OperatingSystem.IsWindows())
         {
-            RestrictWindows(path);
+            WriteRestrictedWindows(path, content);
+            return;
         }
-        else
+
+        var options = new FileStreamOptions
         {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        }
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
+        };
+        using var stream = new FileStream(path, options);
+        stream.Write(content);
     }
 
     [SupportedOSPlatform("windows")]
-    private static void RestrictWindows(string path)
+    private static void WriteRestrictedWindows(string path, byte[] content)
     {
-        var info = new FileInfo(path);
-        FileSecurity security = info.GetAccessControl();
+        var security = new FileSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        foreach (FileSystemAccessRule rule in security.GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToList())
-        {
-            security.RemoveAccessRule(rule);
-        }
-
         SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
         security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
-        info.SetAccessControl(security);
+        using FileStream stream = new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write | FileSystemRights.ReadPermissions | FileSystemRights.ChangePermissions, FileShare.None, 4096, FileOptions.None, security);
+        stream.Write(content);
     }
 }

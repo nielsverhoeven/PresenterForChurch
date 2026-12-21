@@ -27,7 +27,6 @@ internal sealed class ClientConnection
     public const int MaxQueuedFrames = 16;
     public const int MaxQueuedControl = 256;
     public const int MaxMessageBytes = 16 * 1024;
-    private static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(5);
 
     private readonly RemoteServer _server;
@@ -111,7 +110,7 @@ internal sealed class ClientConnection
         _signal.Writer.TryWrite(true);
     }
 
-    public async Task RunAsync(string? headerToken, PairedDevice? headerDevice, CancellationToken stopping)
+    public async Task RunAsync(string? headerToken, PairedDevice? headerDevice, IDisposable? anonymousLease, CancellationToken stopping)
     {
         _cts = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         CancellationToken ct = _cts.Token;
@@ -146,10 +145,22 @@ internal sealed class ClientConnection
                 return;
             }
 
+            // A known, active device: from here on this socket no longer counts against the anonymous limits.
+            anonymousLease?.Dispose();
             Info = new ConnectedDevice(Id, device.Id, device.Name, device.Role, _server.Time.GetUtcNow());
-            if (!_server.TryRegister(this))
+            RegisterResult registration = _server.TryRegister(this);
+            if (registration != RegisterResult.Ok)
             {
-                await CloseAsync(WebSocketCloseStatus.PolicyViolation, "too many connections").ConfigureAwait(false);
+                if (registration == RegisterResult.Revoked)
+                {
+                    await SendDirectAsync(new ByeMessage(ByeReasons.Revoked), ct).ConfigureAwait(false);
+                    await CloseAsync(WebSocketCloseStatus.PolicyViolation, ByeReasons.Revoked).ConfigureAwait(false);
+                }
+                else
+                {
+                    await CloseAsync(WebSocketCloseStatus.PolicyViolation, "too many connections").ConfigureAwait(false);
+                }
+
                 Info = null;
                 return;
             }
@@ -237,7 +248,7 @@ internal sealed class ClientConnection
     private async Task<HelloMessage?> ReceiveHelloAsync(CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(HelloTimeout);
+        timeout.CancelAfter(_server.Options.HelloTimeout);
         try
         {
             byte[]? raw = await ReceiveMessageAsync(timeout.Token).ConfigureAwait(false);
@@ -342,11 +353,10 @@ internal sealed class ClientConnection
 
         if (command.Name == CommandNames.SnapshotRequest)
         {
-            ShowState state = _server.Show.State;
-            var service = _server.Show.Service;
-            byte[] bytes = PfcJson.SerializeToUtf8(_server.Mapper.MapSnapshot(state, service));
-            EnqueueFrame(new StateFrame(state.Seq, bytes, () => bytes, force: true));
-            EnqueueControl(PfcJson.SerializeToUtf8(new ResultMessage(requestId, ResultStatus.Ok, state.Seq)));
+            // The snapshot itself is built when the send loop reaches this frame, from the then-current state: a snapshot
+            // built now could be older than frames queued before it and would rewind the client.
+            EnqueueFrame(StateFrame.Requested());
+            EnqueueControl(PfcJson.SerializeToUtf8(new ResultMessage(requestId, ResultStatus.Ok, _server.Show.State.Seq)));
             return;
         }
 
@@ -388,7 +398,7 @@ internal sealed class ClientConnection
 
             if (frame is not null)
             {
-                byte[]? payload = _cursor.Select(frame);
+                byte[]? payload = frame.IsRequest ? SelectRequestedSnapshot() : _cursor.Select(frame);
                 if (payload is not null)
                 {
                     await SendBytesAsync(payload, ct).ConfigureAwait(false);
@@ -406,6 +416,13 @@ internal sealed class ClientConnection
             await _signal.Reader.WaitToReadAsync(ct).ConfigureAwait(false);
             _signal.Reader.TryRead(out _);
         }
+    }
+
+    private byte[]? SelectRequestedSnapshot()
+    {
+        ShowState state = _server.Show.State;
+        var service = _server.Show.Service;
+        return _cursor.SelectRequested(state.Seq, () => PfcJson.SerializeToUtf8(_server.Mapper.MapSnapshot(state, service)));
     }
 
     private Task SendDirectAsync(ServerMessage message, CancellationToken ct) =>
@@ -441,3 +458,6 @@ internal sealed class ClientConnection
         }
     }
 }
+
+/// <summary>Why a connection could (not) be registered.</summary>
+internal enum RegisterResult { Ok, TooMany, Revoked }

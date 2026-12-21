@@ -70,6 +70,7 @@ internal sealed class ServerRig : IAsyncDisposable
     private readonly string _dataDir = Path.Combine(Path.GetTempPath(), "pfc-remote-tests-" + Guid.NewGuid().ToString("N"));
     private readonly InMemoryRemoteDeviceStore _store = new();
     private int _port;
+    private Action<RemoteServerOptions>? _configure;
 
     public ShowController Show { get; } = new();
     public RemoteServer Server { get; private set; } = null!;
@@ -80,9 +81,9 @@ internal sealed class ServerRig : IAsyncDisposable
     public List<string> Connected { get; } = [];
     public int ConnectCount;
 
-    public static async Task<ServerRig> StartAsync()
+    public static async Task<ServerRig> StartAsync(Action<RemoteServerOptions>? configure = null)
     {
-        var rig = new ServerRig();
+        var rig = new ServerRig { _configure = configure };
         rig.Show.Execute(new ServiceLoad(DemoService.Create()), CommandOrigin.System);
         await rig.BootAsync(0);
         return rig;
@@ -90,7 +91,9 @@ internal sealed class ServerRig : IAsyncDisposable
 
     private async Task BootAsync(int port)
     {
-        Server = new RemoteServer(new RemoteServerOptions { Port = port, DataDirectory = _dataDir, ServerName = "Test PfC" }, Show, _store);
+        var options = new RemoteServerOptions { Port = port, DataDirectory = _dataDir, ServerName = "Test PfC", AllowUnapprovedPairing = true };
+        _configure?.Invoke(options);
+        Server = new RemoteServer(options, Show, _store);
         Server.ClientConnected += _ => Interlocked.Increment(ref ConnectCount);
         await Server.StartAsync();
         _port = Server.Endpoint!.Port;
@@ -141,6 +144,24 @@ internal sealed class ServerRig : IAsyncDisposable
 internal static class Wait
 {
     public static readonly TimeSpan Default = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Waits until a condition over several view models holds. Each view model applies a state change on
+    /// its own subscription, so right after one of them has updated, another may still show the old state.
+    /// </summary>
+    public static async Task ForAsync(Func<bool> condition, string what, TimeSpan? timeout = null)
+    {
+        long deadline = Environment.TickCount64 + (long)(timeout ?? Default).TotalMilliseconds;
+        while (!condition())
+        {
+            if (Environment.TickCount64 > deadline)
+            {
+                throw new TimeoutException($"Timed out waiting for: {what}");
+            }
+
+            await Task.Delay(5).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>Waits until <paramref name="condition"/> holds, re-checking whenever <paramref name="changed"/> fires. No sleeping.</summary>
     public static async Task<T> UntilAsync<T>(Action<Action> subscribe, Action<Action> unsubscribe, Func<T> read, Func<T, bool> condition, TimeSpan? timeout = null, string? what = null)

@@ -12,7 +12,7 @@ commands through `ShowController`, REST subset for Companion, mDNS advertising. 
 - Events: `DevicePaired`, `ClientConnected`, `ClientDisconnected`, `ConnectedClientsChanged`, `CommandHandled` (any thread; keep handlers fast).
 - `IRemoteDeviceStore`: `StorageRemoteDeviceStore` (over `Pfc.Storage`) and `InMemoryRemoteDeviceStore` (tests, simulator).
 - `IServiceAdvertiser`: `NullServiceAdvertiser` (default) and `MdnsServiceAdvertiser` (Makaretu.Dns.Multicast.New, MIT).
-- The host should set `RemoteServerOptions.PairingApprover` so the operator confirms every new device (see `PairingManager` remarks).
+- Pairing needs an approver: set `RemoteServerOptions.PairingApprover` (throw `TimeoutException` when nobody answered → 408 `approval_timeout`), or explicitly `AllowUnapprovedPairing = true` (simulator/tests/`Pfc.Host --approve-all`). Without either, pairing is refused. The approver gets the check code (SAS), remote address and request count.
 
 ## Decisions and invariants
 - **Wire `seq` is `ShowState.Seq`.** One counter, owned by `Pfc.Show`; `expectedSeq` is compared by the controller. Never add a second counter.
@@ -30,8 +30,12 @@ commands through `ShowController`, REST subset for Companion, mDNS advertising. 
 - `FixedPairingCode` is for the simulator only.
 
 ## Known limits
-- A proof from `pair/start` lets an attacker on the LAN guess the 6-digit code offline during the 2-minute window; mitigated by
-  the proof cap per code, rate limits, single use and the operator approval hook, not eliminated. The QR path is not affected.
+- A proof from `pair/start` lets an attacker on the LAN guess the 6-digit code offline during the 2-minute window (also on the QR
+  path: the QR carries the code and the key, but a relay of the phone still needs the code to be right). Mitigated by the check code
+  (SAS, commit-reveal: phone commits `SHA-256(sasNonce)` in `pair/start`, reveals it in `pair/complete`) that the operator compares,
+  per-address limits, the proof cap per code and single use; not eliminated (V-REM-5, PAKE).
+- Sockets: only pre-`hello` sockets count against `MaxAnonymousSockets`(32)/`PerAddress`(4); `HelloTimeout` 3 s; a Bearer token at the
+  upgrade skips the anonymous limits; `MaxConnectionsPerAddress` 64 at TCP level (`ConnectionLimiter`).
 - Revoking only works through `RemoteServer.RevokeDeviceAsync` (it closes the sockets); revoking in the database alone is seen at next connect.
 - `LiveState.Slides` lists the live item only; when nothing is live it is empty.
 

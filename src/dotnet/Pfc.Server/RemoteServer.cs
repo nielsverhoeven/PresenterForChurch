@@ -48,8 +48,6 @@ public sealed record RemoteCommandInfo(string DeviceId, string DeviceName, strin
 /// </remarks>
 public sealed class RemoteServer : IAsyncDisposable
 {
-    private const int MaxAnonymousSockets = 32;
-
     private readonly RemoteServerOptions _options;
     private readonly ShowController _show;
     private readonly IRemoteDeviceStore _devices;
@@ -66,7 +64,8 @@ public sealed class RemoteServer : IAsyncDisposable
     private X509Certificate2? _certificate;
     private Task? _broadcaster;
     private byte[] _spkiHash = [];
-    private int _anonymous;
+    private readonly ConnectionLimiter _limiter;
+    private readonly HashSet<string> _revokedIds = new(StringComparer.Ordinal);
     private int _started;
     private IPEndPoint? _endpoint;
 
@@ -92,6 +91,8 @@ public sealed class RemoteServer : IAsyncDisposable
         _time = options.TimeProvider;
         _log = (options.LoggerFactory ?? Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance).CreateLogger("Pfc.Server");
         _pairing = new PairingManager(_time, options.FixedPairingCode);
+        _pairing.ActivityChanged += () => PairingAttemptsChanged?.Invoke();
+        _limiter = new ConnectionLimiter(options.MaxAnonymousSockets, options.MaxAnonymousSocketsPerAddress, options.MaxConnectionsPerAddress);
         _dispatcher = new CommandDispatcher(show, _time);
     }
 
@@ -105,6 +106,12 @@ public sealed class RemoteServer : IAsyncDisposable
 
     /// <summary>True while a pairing window is open.</summary>
     public bool IsPairingOpen => _pairing.IsOpen;
+
+    /// <summary>Recent pairing activity per source address (requests, wrong codes, blocked), most recent first.</summary>
+    public IReadOnlyList<PairingAttemptInfo> PairingAttempts => _pairing.Activity;
+
+    /// <summary>Raised when <see cref="PairingAttempts"/> changed. May be raised on any thread; keep handlers fast.</summary>
+    public event Action? PairingAttemptsChanged;
 
     /// <summary>Raised when a device finished pairing. May be raised on any thread.</summary>
     public event Action<PairedDevice>? DevicePaired;
@@ -149,11 +156,28 @@ public sealed class RemoteServer : IAsyncDisposable
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = 16 * 1024;
             k.Limits.MaxConcurrentConnections = 256;
+            k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(5);
             k.Listen(bind, _options.Port, listen =>
             {
                 listen.Protocols = HttpProtocols.Http1;
+
+                // Before the TLS handshake: one address cannot hold hundreds of connections.
+                listen.Use(next => async connection =>
+                {
+                    if (!_limiter.TryEnterConnection((connection.RemoteEndPoint as IPEndPoint)?.Address, out IDisposable? slot))
+                    {
+                        connection.Abort();
+                        return;
+                    }
+
+                    using (slot)
+                    {
+                        await next(connection).ConfigureAwait(false);
+                    }
+                });
                 listen.UseHttps(new Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions
                 {
+                    HandshakeTimeout = TimeSpan.FromSeconds(5),
                     ServerCertificate = _certificate,
                     SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13,
                 });
@@ -172,7 +196,19 @@ public sealed class RemoteServer : IAsyncDisposable
         }
         catch
         {
+            // Do not leak the half-started host (its listeners, threads, certificate handle) or the broadcaster.
             _show.StateChanged -= OnStateChanged;
+            _stateQueue.Writer.TryComplete();
+            try
+            {
+                await _broadcaster.ConfigureAwait(false);
+            }
+            finally
+            {
+                _broadcaster = null;
+                await app.DisposeAsync().ConfigureAwait(false);
+            }
+
             throw;
         }
 
@@ -226,6 +262,11 @@ public sealed class RemoteServer : IAsyncDisposable
             throw new InvalidOperationException("The server is not started.");
         }
 
+        if (_options.PairingApprover is null && !_options.AllowUnapprovedPairing)
+        {
+            throw new InvalidOperationException("Pairing needs an operator approver (RemoteServerOptions.PairingApprover); AllowUnapprovedPairing must be set explicitly to pair without one.");
+        }
+
         (string code, DateTimeOffset expires, string offerRole) = _pairing.Begin(role);
         string host = _options.AdvertisedHost ?? _options.BindAddress.ToString();
         string qr = new PairingQr(host, _endpoint.Port, Convert.ToBase64String(_spkiHash), code, _options.ServerName).Format();
@@ -244,6 +285,14 @@ public sealed class RemoteServer : IAsyncDisposable
     public async Task<bool> RevokeDeviceAsync(string deviceId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(deviceId);
+
+        // First remember the id: a socket that is in the middle of hello is refused at registration (TryRegister), so it cannot
+        // slip through between "close the sockets" and "store the revocation".
+        lock (_lifecycle)
+        {
+            _revokedIds.Add(deviceId);
+        }
+
         bool revoked = await _devices.RevokeAsync(deviceId, _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         _dispatcher.Forget(deviceId);
         foreach (ClientConnection c in _connections.Values)
@@ -267,14 +316,19 @@ public sealed class RemoteServer : IAsyncDisposable
     internal CommandDispatcher Dispatcher => _dispatcher;
     internal int ConnectionCount => _connections.Count;
 
-    internal bool TryRegister(ClientConnection connection)
+    internal RegisterResult TryRegister(ClientConnection connection)
     {
         string deviceId = connection.Info!.DeviceId;
         lock (_lifecycle)
         {
+            if (_revokedIds.Contains(deviceId))
+            {
+                return RegisterResult.Revoked;
+            }
+
             if (_connections.Values.Count(c => c.Info?.DeviceId == deviceId) >= _options.MaxConnectionsPerDevice)
             {
-                return false;
+                return RegisterResult.TooMany;
             }
 
             _connections[connection.Id] = connection;
@@ -282,7 +336,7 @@ public sealed class RemoteServer : IAsyncDisposable
 
         ClientConnected?.Invoke(connection.Info);
         PublishClients();
-        return true;
+        return RegisterResult.Ok;
     }
 
     internal void Unregister(ClientConnection connection)
@@ -328,25 +382,45 @@ public sealed class RemoteServer : IAsyncDisposable
             }
 
             lastSeq = state.Seq;
-            var service = _show.Service;
-            LiveState live = StateMapper.MapLive(state, service);
-            bool outlineChanged = !ReferenceEquals(state.Service, lastOutline);
-            Contracts.ServiceOutline outline = _mapper.MapOutline(state.Service);
-            long seq = state.Seq;
-            ServerMessage primary = !outlineChanged
-                ? new EventMessage(seq, live)
-                : StateMapper.Same(live, lastLive)
-                    ? new ServiceChangedMessage(seq, outline)
-                    : new SnapshotMessage(seq, outline, live);
-            var frame = new StateFrame(seq, PfcJson.SerializeToUtf8(primary), () => PfcJson.SerializeToUtf8(new SnapshotMessage(seq, outline, live)));
-            lastOutline = state.Service;
-            lastLive = live;
-            foreach (ClientConnection c in _connections.Values)
+            try
             {
-                c.EnqueueFrame(frame);
+                BroadcastTestHook?.Invoke(state);
+                var service = _show.Service;
+                LiveState live = StateMapper.MapLive(state, service);
+                bool outlineChanged = !ReferenceEquals(state.Service, lastOutline);
+                Contracts.ServiceOutline outline = _mapper.MapOutline(state.Service);
+                long seq = state.Seq;
+                ServerMessage primary = !outlineChanged
+                    ? new EventMessage(seq, live)
+                    : StateMapper.Same(live, lastLive)
+                        ? new ServiceChangedMessage(seq, outline)
+                        : new SnapshotMessage(seq, outline, live);
+                var frame = new StateFrame(seq, PfcJson.SerializeToUtf8(primary), () => PfcJson.SerializeToUtf8(new SnapshotMessage(seq, outline, live)));
+                lastOutline = state.Service;
+                lastLive = live;
+                foreach (ClientConnection c in _connections.Values)
+                {
+                    c.EnqueueFrame(frame);
+                }
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // One state that cannot be mapped must never stop the broadcasts: log it and carry on. Clients notice the
+                // sequence gap at the next state and are resynchronised with a snapshot; the ones connected now get one at once.
+                BroadcastFailed(_log, state.Seq, ex);
+                foreach (ClientConnection c in _connections.Values)
+                {
+                    c.EnqueueFrame(StateFrame.Requested());
+                }
             }
         }
     }
+
+    private static readonly Action<ILogger, long, Exception?> BroadcastFailed =
+        LoggerMessage.Define<long>(LogLevel.Error, new EventId(1, nameof(BroadcastFailed)), "Mapping state {Seq} for the remote clients failed; the broadcast continues.");
+
+    /// <summary>Test seam: runs for every state before it is mapped; a throw simulates a mapping failure.</summary>
+    internal Action<ShowState>? BroadcastTestHook { get; set; }
 
     // ------------------------------------------------------------------ HTTP
 
@@ -406,7 +480,7 @@ public sealed class RemoteServer : IAsyncDisposable
             return;
         }
 
-        PairStartOutcome o = _pairing.Start(request, _options.ServerName, _spkiHash);
+        PairStartOutcome o = _pairing.Start(request, _options.ServerName, _spkiHash, ctx.Connection.RemoteIpAddress);
         if (o.Status == PairingStatus.Ok)
         {
             await WriteJsonAsync(ctx, StatusCodes.Status200OK, o.Response!, PfcJsonContext.Default.PairStartResponse).ConfigureAwait(false);
@@ -426,7 +500,7 @@ public sealed class RemoteServer : IAsyncDisposable
             return;
         }
 
-        PairingManager.Verified v = _pairing.Verify(request);
+        PairingManager.Verified v = _pairing.Verify(request, ctx.Connection.RemoteIpAddress);
         if (v.Status != PairingStatus.Ok)
         {
             await WritePairingErrorAsync(ctx, v.Status, v.RetryAfterSeconds, "Wrong or expired code.").ConfigureAwait(false);
@@ -434,9 +508,35 @@ public sealed class RemoteServer : IAsyncDisposable
         }
 
         PairingRequest who = v.Request!;
-        if (_options.PairingApprover is { } approve && !await approve(who, ctx.RequestAborted).ConfigureAwait(false))
+        if (_options.PairingApprover is { } approve)
         {
-            await WriteErrorAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, "Pairing was refused.").ConfigureAwait(false);
+            bool approved;
+            using var approval = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
+            approval.CancelAfter(_options.PairingApprovalTimeout);
+            try
+            {
+                approved = await approve(who, approval.Token).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                await WriteErrorAsync(ctx, StatusCodes.Status408RequestTimeout, ErrorCodes.ApprovalTimeout, "Nobody answered the pairing prompt.").ConfigureAwait(false);
+                return;
+            }
+            catch (OperationCanceledException) when (!ctx.RequestAborted.IsCancellationRequested)
+            {
+                await WriteErrorAsync(ctx, StatusCodes.Status408RequestTimeout, ErrorCodes.ApprovalTimeout, "Nobody answered the pairing prompt.").ConfigureAwait(false);
+                return;
+            }
+
+            if (!approved)
+            {
+                await WriteErrorAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, "Pairing was refused.").ConfigureAwait(false);
+                return;
+            }
+        }
+        else if (!_options.AllowUnapprovedPairing)
+        {
+            await WriteErrorAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.Forbidden, "This server has no operator approval for pairing.").ConfigureAwait(false);
             return;
         }
 
@@ -492,17 +592,24 @@ public sealed class RemoteServer : IAsyncDisposable
         PairedDevice? headerDevice = null;
         if (headerToken is not null)
         {
-            headerDevice = await AuthenticateAsync(headerToken, ctx.RequestAborted).ConfigureAwait(false);
-            if (headerDevice is null)
+            PairedDevice? known = headerToken.Length <= 256
+                ? await _devices.FindByTokenAsync(headerToken, ctx.RequestAborted).ConfigureAwait(false)
+                : null;
+            if (known is null)
             {
                 await WriteErrorAsync(ctx, StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized).ConfigureAwait(false);
                 return;
             }
+
+            // A revoked device is let through as an anonymous socket so that hello can tell it "revoked" explicitly.
+            headerDevice = known.IsActive ? known : null;
         }
 
-        if (Interlocked.Increment(ref _anonymous) > MaxAnonymousSockets)
+        // A socket whose token was already proven at the upgrade never counts against the anonymous limits, so a flood of
+        // idle sockets cannot keep paired phones out. Everyone else holds a lease until hello succeeds.
+        IDisposable? lease = null;
+        if (headerDevice is null && !_limiter.TryEnterAnonymous(ctx.Connection.RemoteIpAddress, out lease))
         {
-            Interlocked.Decrement(ref _anonymous);
             await WriteErrorAsync(ctx, StatusCodes.Status503ServiceUnavailable, ErrorCodes.RateLimited).ConfigureAwait(false);
             return;
         }
@@ -513,11 +620,11 @@ public sealed class RemoteServer : IAsyncDisposable
             using WebSocket socket = await ctx.WebSockets.AcceptWebSocketAsync(new WebSocketAcceptContext { SubProtocol = sub }).ConfigureAwait(false);
             var connection = new ClientConnection(this, socket);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, ctx.RequestAborted);
-            await connection.RunAsync(headerToken, headerDevice, linked.Token).ConfigureAwait(false);
+            await connection.RunAsync(headerToken, headerDevice, lease, linked.Token).ConfigureAwait(false);
         }
         finally
         {
-            Interlocked.Decrement(ref _anonymous);
+            lease?.Dispose();
         }
     }
 
@@ -547,7 +654,10 @@ public sealed class RemoteServer : IAsyncDisposable
             return;
         }
 
-        ResultMessage result = _dispatcher.RunUnremembered(device.Role, command, CommandOrigin.Api(device.Id));
+        // With a requestId the command is idempotent like on the WebSocket; without one it is executed every time.
+        ResultMessage result = command.RequestId == RestAnonymousId
+            ? _dispatcher.RunUnremembered(device.Role, command, CommandOrigin.Api(device.Id))
+            : _dispatcher.Dispatch(device.Id, device.Role, command, CommandOrigin.Api(device.Id));
         OnCommandHandled(device, command, result);
         int status = result.Status switch
         {
@@ -572,38 +682,58 @@ public sealed class RemoteServer : IAsyncDisposable
 
     private static Task<CommandMessage?> StateRequest(HttpContext ctx, string name) => Task.FromResult<CommandMessage?>(null);
 
+    private const string RestAnonymousId = "rest";
+
+    private static string RestId(string? requestId) => string.IsNullOrEmpty(requestId) ? RestAnonymousId : requestId;
+
     private static async Task<CommandMessage?> StepRequestAsync(HttpContext ctx, string name)
     {
-        long? expected = null;
-        if (ctx.Request.ContentLength is > 0)
+        // The body is optional. Do not trust Content-Length: a chunked body has none.
+        byte[] raw;
+        try
         {
-            StepRequest? body = await ReadJsonAsync(ctx, PfcJsonContext.Default.StepRequest).ConfigureAwait(false);
-            if (body is null)
-            {
-                return null;
-            }
-
-            expected = body.ExpectedSeq;
+            using var buffer = new MemoryStream();
+            await ctx.Request.Body.CopyToAsync(buffer, ctx.RequestAborted).ConfigureAwait(false);
+            raw = buffer.ToArray();
+        }
+        catch (Microsoft.AspNetCore.Http.BadHttpRequestException)
+        {
+            return null;
         }
 
-        return new CommandMessage("rest", name, expected);
+        if (raw.Length == 0)
+        {
+            return new CommandMessage(RestAnonymousId, name, null);
+        }
+
+        StepRequest? body;
+        try
+        {
+            body = JsonSerializer.Deserialize(raw, PfcJsonContext.Default.StepRequest);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        return body is null ? null : new CommandMessage(RestId(body.RequestId), name, body.ExpectedSeq);
     }
 
     private static async Task<CommandMessage?> GotoRequestAsync(HttpContext ctx, string name)
     {
         GotoItemRequest? body = await ReadJsonAsync(ctx, PfcJsonContext.Default.GotoItemRequest).ConfigureAwait(false);
-        return body is null ? null : new CommandMessage("rest", name, null, new CommandArgs(ItemId: body.ItemId));
+        return body is null ? null : new CommandMessage(RestId(body.RequestId), name, null, new CommandArgs(ItemId: body.ItemId));
     }
 
     private static async Task<CommandMessage?> OnOffRequestAsync(HttpContext ctx, string name)
     {
         OnOffRequest? body = await ReadJsonAsync(ctx, PfcJsonContext.Default.OnOffRequest).ConfigureAwait(false);
-        return body is null ? null : new CommandMessage("rest", name, null, new CommandArgs(On: body.On));
+        return body is null ? null : new CommandMessage(RestId(body.RequestId), name, null, new CommandArgs(On: body.On));
     }
 
     private static async Task<CommandMessage?> ClearRequestAsync(HttpContext ctx, string name)
     {
         ClearRequest? body = await ReadJsonAsync(ctx, PfcJsonContext.Default.ClearRequest).ConfigureAwait(false);
-        return body is null ? null : new CommandMessage("rest", name, null, new CommandArgs(Layer: body.Layer));
+        return body is null ? null : new CommandMessage(RestId(body.RequestId), name, null, new CommandArgs(Layer: body.Layer));
     }
 }

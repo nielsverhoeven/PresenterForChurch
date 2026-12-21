@@ -16,17 +16,39 @@ namespace Pfc.Remote;
 [Register("PfcApplication")]
 public class PfcApplication : UIApplication
 {
-    // The UIKeyInput* constants are plain strings in UIKit.
     private static readonly UIKeyCommand[] Commands =
     [
-        UIKeyCommand.Create(new NSString("UIKeyInputRightArrow"), 0, new Selector("pfcNext:")),
-        UIKeyCommand.Create(new NSString("UIKeyInputDownArrow"), 0, new Selector("pfcNext:")),
-        UIKeyCommand.Create(new NSString("UIKeyInputPageDown"), 0, new Selector("pfcNext:")),
-        UIKeyCommand.Create(new NSString(" "), 0, new Selector("pfcNext:")),
-        UIKeyCommand.Create(new NSString("UIKeyInputLeftArrow"), 0, new Selector("pfcPrevious:")),
-        UIKeyCommand.Create(new NSString("UIKeyInputUpArrow"), 0, new Selector("pfcPrevious:")),
-        UIKeyCommand.Create(new NSString("UIKeyInputPageUp"), 0, new Selector("pfcPrevious:")),
+        Key(UIKeyCommand.RightArrow, "pfcNext:"),
+        Key(UIKeyCommand.DownArrow, "pfcNext:"),
+        Key(UIKeyCommand.PageDown, "pfcNext:"),
+        Key(new NSString(" "), "pfcNext:"),
+        Key(UIKeyCommand.LeftArrow, "pfcPrevious:"),
+        Key(UIKeyCommand.UpArrow, "pfcPrevious:"),
+        Key(UIKeyCommand.PageUp, "pfcPrevious:"),
     ];
+
+    /// <summary>Creates the object (iOS creates it from <c>Program.cs</c>).</summary>
+    protected PfcApplication()
+    {
+    }
+
+    /// <summary>Creates the managed side of an object iOS already created.</summary>
+    protected PfcApplication(NativeHandle handle)
+        : base(handle)
+    {
+    }
+
+    private static UIKeyCommand Key(NSString input, string action)
+    {
+        UIKeyCommand command = UIKeyCommand.Create(input, (UIKeyModifierFlags)0, new Selector(action));
+        if (OperatingSystem.IsIOSVersionAtLeast(15))
+        {
+            // Without this a focused scroll view or the system takes the arrow keys before the app sees them.
+            command.WantsPriorityOverSystemBehavior = true;
+        }
+
+        return command;
+    }
 
 #pragma warning disable CS8764 // the UIKit binding's nullability differs between SDK versions
     public override UIKeyCommand[] KeyCommands => Commands;

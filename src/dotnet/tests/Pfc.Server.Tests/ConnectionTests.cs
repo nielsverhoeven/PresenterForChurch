@@ -148,8 +148,15 @@ public sealed class ConnectionTests
         Assert.False(await f.Server.RevokeDeviceAsync(p.DeviceId));
         using var http = f.Http(p.Token);
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync(ApiPaths.State)).Status);
-        WebSocketException ex = await Assert.ThrowsAsync<WebSocketException>(() => TestSocket.OpenAsync(f.BaseUri, f.Spki, p.Token));
+
+        // An unknown token is refused at the upgrade; a revoked device's token is let in as an anonymous socket so that hello can say "revoked" explicitly.
+        WebSocketException ex = await Assert.ThrowsAsync<WebSocketException>(() => TestSocket.OpenAsync(f.BaseUri, f.Spki, "not-a-token"));
         Assert.Contains("401", ex.Message, StringComparison.Ordinal);
+        await using (var viaHeader = await TestSocket.OpenAsync(f.BaseUri, f.Spki, p.Token))
+        {
+            await viaHeader.SendAsync(new HelloMessage(ContractConstants.ApiVersion, "Phone", null));
+            Assert.Equal(ByeReasons.Revoked, (await viaHeader.NextAsync<ByeMessage>()).Reason);
+        }
 
         // Via hello: told that it was revoked.
         await using var again = await TestSocket.OpenAsync(f.BaseUri, f.Spki, null);

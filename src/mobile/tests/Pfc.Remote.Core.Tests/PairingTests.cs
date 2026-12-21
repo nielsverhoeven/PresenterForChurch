@@ -79,10 +79,10 @@ public sealed class PairingTests
     }
 
     [Fact]
-    public async Task After_three_wrong_attempts_the_offer_is_closed_by_the_server()
+    public async Task After_three_proofs_from_one_address_that_address_is_rate_limited_but_the_offer_stays_open()
     {
         await using ServerRig rig = await ServerRig.StartAsync();
-        rig.Offer();
+        PairingOffer offer = rig.Offer();
         for (int i = 0; i < 3; i++)
         {
             PairingException wrong = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithCodeAsync(rig.Address, "000000"));
@@ -91,8 +91,118 @@ public sealed class PairingTests
 
         PairingException ex = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithCodeAsync(rig.Address, "000000"));
 
-        Assert.Equal(PairingFailure.NotOpen, ex.Failure);
+        Assert.Equal(PairingFailure.RateLimited, ex.Failure);
+        Assert.True(rig.Server.IsPairingOpen);
+        Assert.NotEmpty(offer.Code);
     }
+
+    [Fact]
+    public async Task The_phone_shows_the_same_check_code_as_the_operator_prompt_in_both_flows()
+    {
+        var seen = new List<PairingRequest>();
+        await using ServerRig rig = await ServerRig.StartAsync(o => o.PairingApprover = (r, _) =>
+        {
+            seen.Add(r);
+            return ValueTask.FromResult(true);
+        });
+
+        string? typed = null;
+        PairingOffer offer = rig.Offer();
+        await Client().PairWithCodeAsync(rig.Address, offer.Code, c => typed = c);
+        string? scanned = null;
+        PairingOffer offer2 = rig.Offer();
+        await Client().PairWithQrAsync(offer2.QrPayload, c => scanned = c);
+
+        Assert.Equal(2, seen.Count);
+        Assert.Equal(seen[0].CheckCode, typed);
+        Assert.Equal(seen[1].CheckCode, scanned);
+        Assert.Matches(@"^\d{3} \d{3}$", typed!);
+        Assert.Equal("Test phone", seen[0].DeviceName);
+        Assert.Equal("127.0.0.1", seen[0].RemoteAddress);
+    }
+
+    [Fact]
+    public async Task The_check_code_is_shown_before_the_request_that_waits_for_the_operator_is_sent()
+    {
+        var order = new List<string>();
+        await using ServerRig rig = await ServerRig.StartAsync(o => o.PairingApprover = (_, _) =>
+        {
+            lock (order)
+            {
+                order.Add("approver");
+            }
+
+            return ValueTask.FromResult(true);
+        });
+        PairingOffer offer = rig.Offer();
+
+        await Client().PairWithCodeAsync(rig.Address, offer.Code, _ =>
+        {
+            lock (order)
+            {
+                order.Add("check code");
+            }
+        });
+
+        Assert.Equal(["check code", "approver"], order);
+    }
+
+    [Fact]
+    public async Task Nobody_answering_on_the_pfc_computer_is_reported_as_that_and_not_as_a_refusal()
+    {
+        await using ServerRig rig = await ServerRig.StartAsync(o => o.PairingApprover = (_, _) => throw new TimeoutException());
+        PairingOffer offer = rig.Offer();
+
+        PairingException ex = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithQrAsync(offer.QrPayload));
+
+        Assert.Equal(PairingFailure.ApprovalTimeout, ex.Failure);
+        Assert.Equal("Nobody answered on the PfC computer. Ask the operator to press Allow there, then try again.", PairingViewModel.Describe(ex));
+    }
+
+    [Fact]
+    public async Task A_refusal_by_the_operator_is_still_a_refusal()
+    {
+        await using ServerRig rig = await ServerRig.StartAsync(o => o.PairingApprover = (_, _) => ValueTask.FromResult(false));
+        PairingOffer offer = rig.Offer();
+
+        PairingException ex = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithQrAsync(offer.QrPayload));
+
+        Assert.Equal(PairingFailure.Refused, ex.Failure);
+    }
+
+    [Fact]
+    public async Task A_phone_that_talks_to_a_server_with_another_key_shows_another_check_code_than_the_real_server_computes()
+    {
+        // The attacker presents its own certificate to the phone. The phone computes its check code from the key it observed.
+        const string code = "424242";
+        string? shown = null;
+        string[] spki = [string.Empty];
+        var seenByServer = new List<string>();
+        await using FakeServer fake = await FakeServer.StartAsync(async (ctx, path) =>
+        {
+            if (path == ApiPaths.PairComplete)
+            {
+                ctx.Response.StatusCode = 408;
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsync(JsonSerializer.Serialize(new ErrorResponse(ErrorCodes.ApprovalTimeout), PfcJsonContext.Default.ErrorResponse));
+                return;
+            }
+
+            PairStartRequest req = (await JsonSerializer.DeserializeAsync(ctx.Request.Body, PfcJsonContext.Default.PairStartRequest))!;
+            // The real server would compute its code from ITS key: here a fixed other key.
+            seenByServer.Add(PairingProof.ComputeSas(code, Convert.FromBase64String(req.ClientNonce), new byte[16], new byte[16], SHA256.HashData([1]), req.DeviceName));
+            byte[] proof = PairingProof.Compute(code, Convert.FromBase64String(req.ClientNonce), Convert.FromBase64String(spki[0]));
+            await Reply(ctx, new PairStartResponse("p1", "Fake", spki[0], Convert.ToBase64String(proof), PairingProof.NewSasNonce()));
+        });
+        spki[0] = fake.Spki;
+
+        PairingException ex = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithCodeAsync(fake.Address, code, c => shown = c));
+
+        Assert.Equal(PairingFailure.ApprovalTimeout, ex.Failure);
+        Assert.NotNull(shown);
+        Assert.NotEqual(seenByServer[0], shown);
+    }
+
 
     [Fact]
     public async Task A_qr_for_a_different_key_is_rejected_by_pinning()
@@ -171,7 +281,7 @@ public sealed class PairingTests
             PairStartRequest req = (await JsonSerializer.DeserializeAsync(ctx.Request.Body, PfcJsonContext.Default.PairStartRequest))!;
             byte[] proof = PairingProof.Compute(code, Convert.FromBase64String(req.ClientNonce), Convert.FromBase64String(spki[0]));
             proof[0] ^= 0xFF;
-            await Reply(ctx, new PairStartResponse("p1", "Fake", spki[0], Convert.ToBase64String(proof)));
+            await Reply(ctx, new PairStartResponse("p1", "Fake", spki[0], Convert.ToBase64String(proof), PairingProof.NewSasNonce()));
         });
         spki[0] = fake.Spki;
 
@@ -199,7 +309,7 @@ public sealed class PairingTests
 
             PairStartRequest req = (await JsonSerializer.DeserializeAsync(ctx.Request.Body, PfcJsonContext.Default.PairStartRequest))!;
             byte[] proof = PairingProof.Compute(code, Convert.FromBase64String(req.ClientNonce), Convert.FromBase64String(otherKey));
-            await Reply(ctx, new PairStartResponse("p1", "Fake", otherKey, Convert.ToBase64String(proof)));
+            await Reply(ctx, new PairStartResponse("p1", "Fake", otherKey, Convert.ToBase64String(proof), PairingProof.NewSasNonce()));
         });
 
         PairingException ex = await Assert.ThrowsAsync<PairingException>(() => Client().PairWithCodeAsync(fake.Address, code));
@@ -224,7 +334,7 @@ public sealed class PairingTests
             {
                 PairStartRequest req = (await JsonSerializer.DeserializeAsync(ctx.Request.Body, PfcJsonContext.Default.PairStartRequest))!;
                 byte[] proof = PairingProof.Compute(code, Convert.FromBase64String(req.ClientNonce), Convert.FromBase64String(spki[0]));
-                await Reply(ctx, new PairStartResponse("p1", "Fake", spki[0], Convert.ToBase64String(proof)));
+                await Reply(ctx, new PairStartResponse("p1", "Fake", spki[0], Convert.ToBase64String(proof), PairingProof.NewSasNonce()));
                 return;
             }
 
@@ -276,6 +386,10 @@ public sealed class PairingTests
     [InlineData(":4000")]
     [InlineData("[::1")]
     [InlineData("[::1]x")]
+    [InlineData("user@host")]
+    [InlineData("bad_host!")]
+    [InlineData("a;b")]
+    [InlineData("host\u0007name")]
     public void Bad_addresses_are_refused(string text) => Assert.False(ServerAddress.TryParse(text, out _, out _));
 
     [Fact]

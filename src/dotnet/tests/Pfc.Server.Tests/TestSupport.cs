@@ -104,6 +104,42 @@ internal sealed class PinnedHttp : IDisposable
 
 internal sealed record Paired(string Token, string DeviceId, string Role);
 
+/// <summary>The phone's side of the pairing handshake: nonces, the SAS commitment and the check code.</summary>
+internal sealed class Phone
+{
+    public Phone(string name = "Phone", string platform = Platforms.Android)
+    {
+        Name = name;
+        Platform = platform;
+    }
+
+    public string Name { get; }
+    public string Platform { get; }
+    public string ClientNonce { get; } = PairingProof.NewNonce();
+    public string SasNonce { get; } = PairingProof.NewSasNonce();
+
+    public PairStartRequest StartRequest
+    {
+        get
+        {
+            PairingProof.TryDecode(SasNonce, out byte[] n);
+            return new PairStartRequest(Name, Platform, ClientNonce, PairingProof.ComputeSasCommitment(n));
+        }
+    }
+
+    public PairCompleteRequest Complete(string pairingId, string code) => new(pairingId, code, SasNonce);
+
+    /// <summary>The check code the phone shows, from what it observed.</summary>
+    public string CheckCode(string code, PairStartResponse response, string observedSpki)
+    {
+        PairingProof.TryDecode(ClientNonce, out byte[] cn);
+        PairingProof.TryDecode(SasNonce, out byte[] sn);
+        PairingProof.TryDecode(response.ServerNonce, out byte[] srv);
+        PairingProof.TryDecode(observedSpki, out byte[] spki);
+        return PairingProof.ComputeSas(code, cn, sn, srv, spki, DeviceNames.Sanitize(Name));
+    }
+}
+
 /// <summary>A running server on 127.0.0.1 with an ephemeral port, a fake clock and an in-memory device store.</summary>
 internal sealed class ServerFixture : IAsyncDisposable
 {
@@ -125,12 +161,13 @@ internal sealed class ServerFixture : IAsyncDisposable
     public string Spki => Server.SpkiHash!;
     public string DataDir => _dataDir;
 
-    public static async Task<ServerFixture> StartAsync(Action<RemoteServerOptions>? configure = null, CompiledService? service = null, string? dataDir = null)
+    public static async Task<ServerFixture> StartAsync(Action<RemoteServerOptions>? configure = null, CompiledService? service = null, string? dataDir = null,
+        Func<IRemoteDeviceStore, IRemoteDeviceStore>? wrapStore = null)
     {
         var f = new ServerFixture(dataDir ?? Path.Combine(Path.GetTempPath(), "pfc-server-tests-" + Guid.NewGuid().ToString("N")), dataDir is not null);
-        var options = new RemoteServerOptions { Port = 0, DataDirectory = f._dataDir, TimeProvider = f.Time, ServerName = "Test server" };
+        var options = new RemoteServerOptions { Port = 0, DataDirectory = f._dataDir, TimeProvider = f.Time, ServerName = "Test server", AllowUnapprovedPairing = true };
         configure?.Invoke(options);
-        f.Server = new RemoteServer(options, f.Show, f.Store);
+        f.Server = new RemoteServer(options, f.Show, wrapStore?.Invoke(f.Store) ?? f.Store);
         f.Show.Execute(new ServiceLoad(service ?? TestService.Create()), CommandOrigin.System);
         await f.Server.StartAsync();
         return f;
@@ -147,15 +184,15 @@ internal sealed class ServerFixture : IAsyncDisposable
 
     public async Task<Paired> PairWithCodeAsync(string code, string deviceName = "Test phone")
     {
-        string nonce = PairingProof.NewNonce();
+        var phone = new Phone(deviceName);
         using var capture = Http(pin: null);
-        var start = await capture.PostAsync(ApiPaths.PairStart, new PairStartRequest(deviceName, Platforms.Android, nonce), PfcJsonContext.Default.PairStartRequest);
+        var start = await capture.PostAsync(ApiPaths.PairStart, phone.StartRequest, PfcJsonContext.Default.PairStartRequest);
         Assert.Equal(HttpStatusCode.OK, start.Status);
         PairStartResponse sr = JsonSerializer.Deserialize(start.Body, PfcJsonContext.Default.PairStartResponse)!;
-        Assert.True(PairingProof.Verify(code, nonce, sr.SpkiHash, sr.Proof), "proof must verify with the code");
+        Assert.True(PairingProof.Verify(code, phone.ClientNonce, sr.SpkiHash, sr.Proof), "proof must verify with the code");
         Assert.True(PairingProof.HashesEqual(sr.SpkiHash, capture.ObservedSpki!), "announced SPKI must be the presented certificate");
         using var pinned = Http(pin: sr.SpkiHash);
-        var complete = await pinned.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, code), PfcJsonContext.Default.PairCompleteRequest);
+        var complete = await pinned.PostAsync(ApiPaths.PairComplete, phone.Complete(sr.PairingId, code), PfcJsonContext.Default.PairCompleteRequest);
         Assert.Equal(HttpStatusCode.OK, complete.Status);
         PairCompleteResponse cr = JsonSerializer.Deserialize(complete.Body, PfcJsonContext.Default.PairCompleteResponse)!;
         return new Paired(cr.Token, cr.DeviceId, cr.Role);

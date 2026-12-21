@@ -22,21 +22,21 @@ Rules
 | Folder | Contents |
 |---|---|
 | `Pairing/` | `PairingClient` (QR and typed-code flows), `SpkiPinValidator` (shared by `SocketsHttpHandler` and `ClientWebSocket`), `PairedServer`, `ServerAddress` |
-| `Connection/` | `RemoteConnection` (WSS client: hello/welcome, version check, ordered events, gap → `snapshot.request`, ping latency, reconnect with backoff, commands with `requestId`/`expectedSeq`), `RemoteSession` (owns the stored pairing and the current connection; forgets the pairing on `bye revoked`), `CommandOutcome` |
+| `Connection/` | `RemoteConnection` (WSS client: hello/welcome, version check, ordered events, gap → `snapshot.request`, ping latency, reconnect with backoff, commands with `requestId`/`expectedSeq`, one navigation at a time), `RemoteSession` (owns the stored pairing and the current connection; forgets the pairing only on an explicit `bye revoked`), `CommandOutcome` |
 | `State/` | `RemoteState` and the pure `RemoteStateReducer` (snapshot replaces; events only in sequence; duplicates ignored; gap → wait for snapshot) |
 | `ViewModels/` | `PairingViewModel`, `ControlViewModel`, `ServiceViewModel`, `SlidesViewModel`, `SettingsViewModel`, `KeyRouter` (volume keys, clickers, keyboards), `KeepAwakeCoordinator`. `SessionViewModel.Revision` changes last in every update |
 | `Platform/` | Abstractions the platform implements: `ISecureStore`, `IServiceDiscovery`, `IHaptics`, `IKeepAwake`, `ISettingsStore`, `IUiDispatcher` (+ in-memory fakes) |
 
 ## Behaviour that must not regress
 - A command is sent **once**. If the connection breaks before its `result`, the caller gets `ConnectionLost`; after reconnecting the app starts from a fresh snapshot. Commands issued while not connected are refused (`NotConnected`), never queued.
-- `slide.next`/`slide.prev` carry `expectedSeq` = the seq the UI shows; `conflict` → refresh (snapshot), no retry.
+- `slide.next`/`slide.prev` carry `expectedSeq` = the seq the UI shows; navigation is serialised (`_navLock`): a second tap waits for the first result and for its event, and uses `max(State.Seq, lastOk)`; `conflict` → snapshot if the state is behind, retried **once** only when an unrelated bump left the live item/slide unchanged (other remote moved the slide → no step); conflict feedback survives its own seq change.
 - Reconnect: immediately, then 250 ms, 500 ms, 1 s, 2 s (repeating). `RemoteSession.OnResume()` (app returns to the foreground / network changed) reconnects at once.
-- `revoked` or `unauthorized` → `Revoked`, pairing deleted, UI returns to pairing. Different protocol version → `UnsupportedVersion`, no retry loop. Pin mismatch → `CertificateRejected`, no retry loop until the user retries.
+- Explicit `bye revoked` → `Revoked`, pairing deleted, UI returns to pairing. An unknown token (`unauthorized`, 401 at upgrade or `bye unauthorized`) → `Unauthorized`: the pairing is **kept**, the banner says PfC no longer knows this phone and offers "Pair again" (user action). Different protocol version → `UnsupportedVersion`, no retry loop. Pin mismatch → `CertificateRejected`, no retry loop until the user retries.
 - Volume keys are consumed only while the control screen is in front and the option is on (Android only; iOS forbids it, guideline 2.5.9). Auto-repeat never skips slides.
 
 ## Tests
 ```
-dotnet test src/mobile/tests/Pfc.Remote.Core.Tests     # ~90 tests, a few seconds; no sleeps as synchronisation
+dotnet test src/mobile/tests/Pfc.Remote.Core.Tests     # ~106 tests, a few seconds; no sleeps as synchronisation
 ```
 Test classes: `PairingTests` (both flows, wrong code, tampered proof, key ≠ presented certificate, rate/open errors), `ReducerTests`, `ConnectionTests` (real server: snapshot, next/previous through every item type, two clients, conflict, duplicate request id, server restart, revoke, version, stage-viewer, loopback latency) and `ViewModelTests`. The server project references (`Pfc.Server`, `Pfc.Show`, `Pfc.Domain`) belong to the test project only.
 
@@ -71,4 +71,6 @@ Try it without a phone: `dotnet run --project src/dotnet/Pfc.Server.Simulator --
 - No Android foreground-service notification controls, no slide thumbnails, stage message, timers, lower thirds, Live Activity (all post-MVP in the design).
 - iOS permission prompts (`NSLocalNetworkUsageDescription`, `NSCameraUsageDescription`) are English only; localising them needs `InfoPlist.strings` per language.
 - Discovery shows the server name and the address from mDNS; the SPKI hash in the TXT record is deliberately not trusted (pairing always proves the key).
+- Needs a real phone: the check-code card, header-token WebSocket upgrade on Android/iOS, 401 detection by message text (`ClientWebSocket.HttpStatusCode` is 0 here), pinning on both OSes, `UiGuard` swallowing handler exceptions, iOS `UIKeyCommand` constants and `NativeHandle` constructor (iOS code was not compiled on Linux).
+- `ClientWebSocket` redirect behaviour is the runtime default (only `SocketsHttpHandler`/`PairingClient` set `AllowAutoRedirect=false`).
 - No UI automation tests (AC4 in CI is covered at view-model level against the real server and the simulator).

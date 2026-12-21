@@ -20,7 +20,7 @@ public partial class App : Application
     {
         var window = new Window(new AppShell());
         window.Resumed += (_, _) => _session.OnResume(); // back from the background: new connection, fresh snapshot
-        window.Created += async (_, _) => await StartAsync();
+        window.Created += async (_, _) => await UiGuard.RunAsync(StartAsync);
         return window;
     }
 
@@ -37,10 +37,10 @@ public partial class App : Application
             paired = false;
         }
 
-        await Navigate(paired);
+        await UiGuard.RunAsync(() => Navigate(paired));
     }
 
-    private void OnPairingChanged() => MainThread.BeginInvokeOnMainThread(async () => await Navigate(_session.Server is not null));
+    private void OnPairingChanged() => MainThread.BeginInvokeOnMainThread(async () => await UiGuard.RunAsync(() => Navigate(_session.Server is not null)));
 
     private static async Task Navigate(bool paired)
     {

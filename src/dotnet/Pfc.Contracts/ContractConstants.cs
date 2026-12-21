@@ -55,6 +55,9 @@ public static class ErrorCodes
     public const string RateLimited = "rate_limited";
     public const string UnsupportedVersion = "unsupported_version";
     public const string NotFound = "not_found";
+
+    /// <summary>Nobody at the PfC computer answered the pairing prompt in time (HTTP 408 on <c>pair/complete</c>).</summary>
+    public const string ApprovalTimeout = "approval_timeout";
 }
 
 /// <summary>Message <c>type</c> discriminators of the WebSocket envelope.</summary>

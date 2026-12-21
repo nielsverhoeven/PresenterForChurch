@@ -18,7 +18,9 @@ public partial class SettingsPage : ContentPage
     }
 
     // After the pairing is gone the app navigates to the pairing screen by itself.
-    private async void OnForgetClicked(object? sender, EventArgs e)
+    private async void OnForgetClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(ForgetAsync);
+
+    private async Task ForgetAsync()
     {
         bool sure = await DisplayAlertAsync(AppResources.Get("Settings_Forget"), AppResources.Get("Settings_ForgetConfirm"),
             AppResources.Get("Common_Yes"), AppResources.Get("Common_No"));

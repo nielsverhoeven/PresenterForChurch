@@ -74,6 +74,7 @@ var options = new RemoteServerOptions
     ServerName = name,
     DataDirectory = dataDir,
     FixedPairingCode = fixedCode,
+    AllowUnapprovedPairing = true, // a test tool: every device that knows the code pairs, without an operator
     Advertiser = mdns ? new MdnsServiceAdvertiser() : NullServiceAdvertiser.Instance,
 };
 await using var server = new RemoteServer(options, show, new InMemoryRemoteDeviceStore());
@@ -81,6 +82,7 @@ server.DevicePaired += d => Console.WriteLine($"{Stamp()} paired: {d.Name} ({d.R
 server.ClientConnected += c => Console.WriteLine($"{Stamp()} connected: {c.DeviceName} ({c.Role})");
 server.ClientDisconnected += c => Console.WriteLine($"{Stamp()} disconnected: {c.DeviceName}");
 server.CommandHandled += c => Console.WriteLine($"{Stamp()} command {c.Command} from {c.DeviceName}: {c.Status}{(c.Error is null ? string.Empty : " " + c.Error)} seq={c.Seq}");
+Console.WriteLine($"{Stamp()} WARNING: simulator without operator approval: every device that knows the code pairs. Use on a trusted network only.");
 await server.StartAsync();
 
 Console.WriteLine($"Listening on https://{server.Endpoint} (WSS at {ApiPaths.WebSocket}); SPKI {server.SpkiHash}");

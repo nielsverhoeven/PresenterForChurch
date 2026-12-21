@@ -71,6 +71,11 @@ if (options.PairCode is not null)
     Console.WriteLine($"TESTING ONLY: fixed pairing code {options.PairCode} (never expires, reusable); every device is approved. Do not use on a real network.");
 }
 
+if (autoApprove)
+{
+    Console.WriteLine($"WARNING: pairing protection is off (every device that knows the code is approved, no check code). Listening only on {options.Bind}.");
+}
+
 AppOutputSettings stored = await AppSettings.LoadOutputSettingsAsync(db, cts.Token);
 var appOptions = new PfcApplicationOptions
 {
@@ -84,7 +89,8 @@ var appOptions = new PfcApplicationOptions
     Port = options.Port,
     AdvertiseMdns = !options.NoMdns,
     FixedPairingCode = options.PairCode,
-    PairingApprover = (request, ct) => ApproveAsync(request, autoApprove, ct),
+    AllowUnapprovedPairing = autoApprove,
+    PairingApprover = autoApprove ? null : (request, ct) => ApproveAsync(request, ct),
     Log = line => Console.WriteLine($"{Stamp()} {line}"),
 };
 
@@ -181,21 +187,16 @@ static async Task RenewOffersAsync(PfcApplication app, PairingOffer first, bool 
     }
 }
 
-static async ValueTask<bool> ApproveAsync(PairingRequest request, bool autoApprove, CancellationToken ct)
+static async ValueTask<bool> ApproveAsync(PairingRequest request, CancellationToken ct)
 {
-    if (autoApprove)
-    {
-        Console.WriteLine($"{Stamp()} approved {request.DeviceName} ({request.Platform}) as {request.Role} (auto)");
-        return true;
-    }
-
     if (Console.IsInputRedirected)
     {
         Console.WriteLine($"{Stamp()} refused {request.DeviceName}: no terminal to ask on (start with --approve-all to allow every device)");
         return false;
     }
 
-    Console.Write($"{Stamp()} Allow \"{request.DeviceName}\" ({request.Platform}) as {request.Role}? [y/N] (60 s) ");
+    Console.WriteLine($"{Stamp()} Pairing request from {request.RemoteAddress}: check code {request.CheckCode}" + (request.RequestsForCode > 1 ? $" (WARNING: {request.RequestsForCode} devices asked to pair with this code)" : string.Empty));
+    Console.Write($"{Stamp()} Allow \"{request.DeviceName}\" ({request.Platform}) as {request.Role}? Only if the phone shows the same check code. [y/N] (60 s) ");
     try
     {
         string? answer = await Console.In.ReadLineAsync(ct).AsTask().WaitAsync(TimeSpan.FromSeconds(60), ct);
@@ -203,9 +204,14 @@ static async ValueTask<bool> ApproveAsync(PairingRequest request, bool autoAppro
         Console.WriteLine(allow ? "allowed" : "denied");
         return allow;
     }
-    catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+    catch (TimeoutException)
     {
-        Console.WriteLine("denied (no answer)");
+        Console.WriteLine("no answer");
+        throw;
+    }
+    catch (OperationCanceledException)
+    {
+        Console.WriteLine("denied (stopping)");
         return false;
     }
 }

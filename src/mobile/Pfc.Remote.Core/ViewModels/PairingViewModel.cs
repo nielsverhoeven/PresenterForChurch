@@ -47,6 +47,13 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _hasNotice;
 
+    /// <summary>The check code ("123 456") the user compares with the PfC computer while the operator decides.</summary>
+    [ObservableProperty]
+    private string _checkCode = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasCheckCode;
+
     [ObservableProperty]
     private bool _hasServers;
 
@@ -110,7 +117,7 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
 
     /// <summary>Pairs with the typed address and code.</summary>
     [RelayCommand(CanExecute = nameof(CanConnect))]
-    private Task ConnectAsync() => PairAsync(ct => _client.PairWithCodeAsync(Address, Code, ct));
+    private Task ConnectAsync() => PairAsync(ct => _client.PairWithCodeAsync(Address, Code, ShowCheckCode, ct));
 
     /// <summary>Pairs with the text of a scanned QR code. Safe to call from the scanner callback; ignored while busy.</summary>
     public Task PairWithQrAsync(string qrPayload)
@@ -120,7 +127,7 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
             return Task.CompletedTask;
         }
 
-        return PairAsync(ct => _client.PairWithQrAsync(qrPayload, ct));
+        return PairAsync(ct => _client.PairWithQrAsync(qrPayload, ShowCheckCode, ct));
     }
 
     private async Task PairAsync(Func<CancellationToken, Task<PairedServer>> pair)
@@ -146,11 +153,29 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException)
         {
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Nothing may escape to the UI: a malformed answer, a storage failure, a platform exception. The user sees a generic error.
+            System.Diagnostics.Debug.WriteLine($"Pairing failed unexpectedly: {ex.GetType().Name}");
+            _dispatcher.Post(() => ShowError(new PairingException(PairingFailure.Unexpected, "Unexpected error.", inner: ex)));
+        }
         finally
         {
-            _dispatcher.Post(() => IsBusy = false);
+            _dispatcher.Post(() =>
+            {
+                IsBusy = false;
+                HasCheckCode = false;
+                CheckCode = string.Empty;
+            });
         }
     }
+
+    // The phone shows this prominently while PfC asks its operator; it must equal what PfC shows there.
+    private void ShowCheckCode(string code) => _dispatcher.Post(() =>
+    {
+        CheckCode = code;
+        HasCheckCode = code.Length > 0;
+    });
 
     /// <summary>Cancels a pairing attempt in progress.</summary>
     public void Cancel() => _attempt?.Cancel();
@@ -189,6 +214,7 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
             PairingFailure.NotOpen => AppResources.Get("Err_NotOpen"),
             PairingFailure.Refused => AppResources.Get("Err_Refused"),
             PairingFailure.Timeout => AppResources.Get("Err_Timeout"),
+            PairingFailure.ApprovalTimeout => AppResources.Get("Err_ApprovalTimeout"),
             _ => AppResources.Get("Err_Unexpected"),
         };
     }
@@ -221,6 +247,7 @@ public sealed partial class PairingViewModel : ObservableObject, IDisposable
         string text = state.Status switch
         {
             ConnectionStatus.Revoked => AppResources.Get("Status_Revoked"),
+            ConnectionStatus.Unauthorized => AppResources.Get("Status_Unauthorized"),
             ConnectionStatus.CertificateRejected => AppResources.Get("Status_CertificateRejected"),
             _ => string.Empty,
         };

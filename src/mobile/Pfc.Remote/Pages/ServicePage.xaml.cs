@@ -12,5 +12,5 @@ public partial class ServicePage : ContentPage
         Host.Content = new ServiceListView(viewModel, closeOnPick: true);
     }
 
-    private async void OnSlidesClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync(Routes.Slides);
+    private async void OnSlidesClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(Routes.Slides));
 }

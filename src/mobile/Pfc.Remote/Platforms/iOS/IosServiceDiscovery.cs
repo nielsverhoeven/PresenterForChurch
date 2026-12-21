@@ -63,6 +63,8 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
 
             foreach (NSNetService service in _resolving.Values)
             {
+                service.AddressResolved -= OnResolved;
+                service.NotResolved -= OnNotResolved;
                 service.Stop();
             }
 
@@ -84,7 +86,25 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
         }
 
         service.AddressResolved += OnResolved;
+        service.NotResolved += OnNotResolved;
         service.Resolve(5);
+    }
+
+    // A service that cannot be resolved (it vanished, or the network is down) must not stay referenced for ever.
+    private void OnNotResolved(object? sender, NSNetServiceErrorEventArgs e)
+    {
+        if (sender is not NSNetService service)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _resolving.Remove(service.Name);
+        }
+
+        service.AddressResolved -= OnResolved;
+        service.NotResolved -= OnNotResolved;
     }
 
     private void OnResolved(object? sender, EventArgs e)
@@ -109,6 +129,7 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
         }
 
         service.AddressResolved -= OnResolved;
+        service.NotResolved -= OnNotResolved;
         if (changed)
         {
             Changed?.Invoke();

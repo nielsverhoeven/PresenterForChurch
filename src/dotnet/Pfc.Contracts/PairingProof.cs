@@ -56,6 +56,74 @@ public static class PairingProof
             && Verify(code, n, h, p);
     }
 
+    /// <summary>Label that domain-separates the short authentication string from the proof.</summary>
+    public const string SasLabel = "pfc-sas-v1";
+
+    /// <summary>Length in bytes of the SAS nonce and of the server nonce.</summary>
+    public const int SasNonceLength = 16;
+
+    /// <summary>
+    /// Short authentication string (SAS) both ends show to the humans, who compare it. Pairing is only as safe as that
+    /// comparison; see <c>design/04-remote-control.md</c> and open point V-REM-5.
+    /// <para>
+    /// SAS = first six decimal digits of HMAC-SHA256(key = UTF-8 of the code, message = <see cref="SasLabel"/> ‖ lp(clientNonce) ‖
+    /// lp(sasNonce) ‖ lp(serverNonce) ‖ lp(spkiHash the phone OBSERVED on the TLS connection) ‖ lp(device name UTF-8)), where
+    /// lp(x) is a 2-byte big-endian length followed by x, and "first six digits" means the first 4 bytes read as a big-endian
+    /// 31-bit integer modulo 10^6, zero-padded, shown as "123 456".
+    /// </para>
+    /// <para>
+    /// The phone commits to <c>sasNonce</c> (SHA-256, in <c>pair/start</c>) and reveals it only in <c>pair/complete</c>, after the server
+    /// has chosen <c>serverNonce</c>. Without that commitment a relaying attacker who cracked the code from the proof could grind
+    /// a nonce until both SASs agree; with it, every attempt succeeds with probability 1 in 10^6.
+    /// </para>
+    /// </summary>
+    public static string ComputeSas(string code, ReadOnlySpan<byte> clientNonce, ReadOnlySpan<byte> sasNonce,
+        ReadOnlySpan<byte> serverNonce, ReadOnlySpan<byte> observedSpkiHash, string deviceName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(code);
+        ArgumentNullException.ThrowIfNull(deviceName);
+        byte[] name = Encoding.UTF8.GetBytes(deviceName);
+        byte[] label = Encoding.ASCII.GetBytes(SasLabel);
+        using var message = new MemoryStream();
+        message.Write(label);
+        WriteField(message, clientNonce);
+        WriteField(message, sasNonce);
+        WriteField(message, serverNonce);
+        WriteField(message, observedSpkiHash);
+        WriteField(message, name);
+        byte[] mac = HMACSHA256.HashData(Encoding.UTF8.GetBytes(code), message.ToArray());
+        uint value = (System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(mac) & 0x7FFF_FFFFu) % 1_000_000u;
+        return FormatSas(value);
+    }
+
+    /// <summary>Formats a SAS value (0..999999) as "123 456".</summary>
+    public static string FormatSas(uint value)
+    {
+        string digits = (value % 1_000_000u).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+        return digits[..3] + " " + digits[3..];
+    }
+
+    private static void WriteField(MemoryStream stream, ReadOnlySpan<byte> field)
+    {
+        Span<byte> length = stackalloc byte[2];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(length, checked((ushort)field.Length));
+        stream.Write(length);
+        stream.Write(field);
+    }
+
+    /// <summary>Generates a random SAS nonce or server nonce (base64).</summary>
+    public static string NewSasNonce() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(SasNonceLength));
+
+    /// <summary>Commitment to a SAS nonce: base64 of SHA-256(nonce).</summary>
+    public static string ComputeSasCommitment(ReadOnlySpan<byte> sasNonce) => Convert.ToBase64String(SHA256.HashData(sasNonce));
+
+    /// <summary>Checks a revealed SAS nonce against its commitment in constant time.</summary>
+    public static bool VerifySasCommitment(string? commitment, string? sasNonce) =>
+        TryDecode(commitment, out byte[] c)
+        && TryDecode(sasNonce, out byte[] n)
+        && n.Length == SasNonceLength
+        && CryptographicOperations.FixedTimeEquals(c, SHA256.HashData(n));
+
     /// <summary>Generates a random client nonce (base64).</summary>
     public static string NewNonce() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(MinNonceLength));
 

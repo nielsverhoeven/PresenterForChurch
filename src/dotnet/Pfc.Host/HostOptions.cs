@@ -14,8 +14,8 @@ internal sealed record HostOptions
           --bind <ip>          address of the remote server (default: stored setting, else the first LAN interface)
           --port <n>           port of the remote server (default 47800)
           --demo               load a built-in demo service (invented placeholder content) into the library and show it
-          --pair-code <code>   TESTING ONLY: fixed six-digit pairing code that never expires; approves every device
-          --approve-all        approve every pairing request without asking (testing)
+          --pair-code <code>   TESTING ONLY: fixed six-digit pairing code that never expires; approves every device (needs --bind)
+          --approve-all        approve every pairing request without asking (testing; needs --bind)
           --screen             also open the audience screen (default: off; the host runs headless)
           --windowed           open the audience screen as a normal window (with --screen; debugging)
           --no-engine          do not start the engine, the NDI gateways and the previews
@@ -87,6 +87,11 @@ internal sealed record HostOptions
                 case "-h" or "--help": o = o with { Help = true }; break;
                 default: throw new ArgumentException($"Unknown option {a}.");
             }
+        }
+
+        if ((o.ApproveAll || o.PairCode is not null) && o.Bind is null && !o.NoRemote)
+        {
+            throw new ArgumentException("--approve-all and --pair-code switch pairing protection off; they need an explicit --bind <ip> (for example --bind 127.0.0.1) so that they are never exposed to the LAN by accident.");
         }
 
         return o;

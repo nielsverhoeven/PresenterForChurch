@@ -35,6 +35,14 @@
             <Entry Text="{Binding Code}" Placeholder="{app:Translate Pairing_Code}" Keyboard="Numeric" MaxLength="7" ReturnType="Go"
                    ReturnCommand="{Binding ConnectCommand}" AutomationId="CodeEntry" />
 
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasCheckCode}" Stroke="{StaticResource Warning}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{app:Translate Pairing_CheckTitle}" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding CheckCode}" FontSize="44" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                           AutomationId="CheckCode" SemanticProperties.Description="{app:Translate Pairing_CheckTitle}" />
+                </VerticalStackLayout>
+            </Border>
+
             <Label Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextColor="{StaticResource Danger}" />
 
             <Button Text="{app:Translate Pairing_Connect}" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}"

@@ -23,6 +23,9 @@ public enum BannerKind
     /// <summary>The device was removed in PfC.</summary>
     Revoked,
 
+    /// <summary>The server does not know this device (any more); the user decides whether to pair again.</summary>
+    Unauthorized,
+
     /// <summary>The certificate changed.</summary>
     CertificateRejected,
 
@@ -34,6 +37,9 @@ public enum BannerKind
 public sealed partial class ControlViewModel : SessionViewModel
 {
     private readonly IHaptics _haptics;
+
+    // The seq a "the screen changed" message refers to: the state change that caused the conflict must not wipe the message.
+    private long? _conflictSeq;
 
     [ObservableProperty]
     private string _itemTitle = string.Empty;
@@ -155,6 +161,7 @@ public sealed partial class ControlViewModel : SessionViewModel
         switch (Banner)
         {
             case BannerKind.Revoked:
+            case BannerKind.Unauthorized:
             case BannerKind.CertificateRejected:
                 await Session.ForgetAsync().ConfigureAwait(false);
                 break;
@@ -175,6 +182,7 @@ public sealed partial class ControlViewModel : SessionViewModel
             }
             else
             {
+                _conflictSeq = outcome.Kind == CommandResultKind.Conflict ? Math.Max(outcome.Seq, Seq) : null;
                 ShowFeedback(FeedbackText.For(outcome) ?? string.Empty);
             }
         });
@@ -194,14 +202,18 @@ public sealed partial class ControlViewModel : SessionViewModel
         HasFeedback = text.Length > 0;
     }
 
-    private void ClearFeedback() => ShowFeedback(string.Empty);
+    private void ClearFeedback()
+    {
+        _conflictSeq = null;
+        ShowFeedback(string.Empty);
+    }
 
     /// <inheritdoc />
     protected override void Apply(RemoteState state)
     {
-        if (state.Seq != Seq && state.Synced)
+        if (state.Seq != Seq && state.Synced && !(HasFeedback && _conflictSeq is { } conflictSeq && state.Seq <= conflictSeq))
         {
-            ClearFeedback(); // the slide changed: what was said about the last tap is stale
+            ClearFeedback(); // the slide changed: what was said about the last tap is stale (but not the change the conflict is about)
         }
 
         Seq = state.Seq;
@@ -256,6 +268,7 @@ public sealed partial class ControlViewModel : SessionViewModel
             _ => "Status_UnsupportedUnknown",
         }), AppResources.Get("Status_Retry")),
         ConnectionStatus.Revoked => (BannerKind.Revoked, AppResources.Get("Status_Revoked"), AppResources.Get("Status_PairAgain")),
+        ConnectionStatus.Unauthorized => (BannerKind.Unauthorized, AppResources.Get("Status_Unauthorized"), AppResources.Get("Status_PairAgain")),
         ConnectionStatus.CertificateRejected => (BannerKind.CertificateRejected, AppResources.Get("Status_CertificateRejected"), AppResources.Get("Status_PairAgain")),
         ConnectionStatus.Connected when state.IsReadOnly => (BannerKind.ReadOnly, AppResources.Get("Status_ReadOnly"), string.Empty),
         ConnectionStatus.Disconnected => (BannerKind.Reconnecting, AppResources.Get("Status_Disconnected"), string.Empty),

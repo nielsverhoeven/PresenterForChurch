@@ -16,7 +16,9 @@ public static class Platforms
 /// <param name="DeviceName">Name shown to the operator.</param>
 /// <param name="Platform">One of <see cref="Platforms"/>.</param>
 /// <param name="ClientNonce">Base64 of at least 16 random bytes.</param>
-public sealed record PairStartRequest(string DeviceName, string Platform, string ClientNonce);
+/// <param name="SasCommitment">Base64 SHA-256 of a random 16-byte SAS nonce that is revealed only in <c>complete</c>
+/// (<see cref="PairingProof.ComputeSasCommitment"/>). Required: the server refuses pairing without it.</param>
+public sealed record PairStartRequest(string DeviceName, string Platform, string ClientNonce, string? SasCommitment = null);
 
 /// <summary>
 /// Response to <see cref="PairStartRequest"/>.
@@ -25,10 +27,14 @@ public sealed record PairStartRequest(string DeviceName, string Platform, string
 /// <param name="ServerName">Display name of the server.</param>
 /// <param name="SpkiHash">Base64 SHA-256 of the server certificate's SubjectPublicKeyInfo.</param>
 /// <param name="Proof">Base64 of <see cref="PairingProof.Compute"/> over (client nonce, SPKI hash), keyed with the code.</param>
-public sealed record PairStartResponse(string PairingId, string ServerName, string SpkiHash, string Proof);
+/// <param name="ServerNonce">Base64 of 16 random bytes chosen by the server; part of the short authentication string.</param>
+public sealed record PairStartResponse(string PairingId, string ServerName, string SpkiHash, string Proof, string? ServerNonce = null);
 
 /// <summary><c>POST /api/v1/pair/complete</c>. Sent only after the client verified the proof and pinned the hash.</summary>
-public sealed record PairCompleteRequest(string PairingId, string Code);
+/// <param name="PairingId">The id from <see cref="PairStartResponse"/>.</param>
+/// <param name="Code">The six-digit code.</param>
+/// <param name="SasNonce">The nonce committed to in <see cref="PairStartRequest.SasCommitment"/>. Required.</param>
+public sealed record PairCompleteRequest(string PairingId, string Code, string? SasNonce = null);
 
 /// <summary>Pairing result. The token is returned once and never again.</summary>
 /// <param name="Token">Bearer token for REST and WebSocket.</param>

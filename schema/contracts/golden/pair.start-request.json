@@ -1,5 +1,6 @@
 {
   "deviceName": "Sample phone",
   "platform": "android",
-  "clientNonce": "AAECAwQFBgcICQoLDA0ODw=="
+  "clientNonce": "AAECAwQFBgcICQoLDA0ODw==",
+  "sasCommitment": "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq8w="
 }

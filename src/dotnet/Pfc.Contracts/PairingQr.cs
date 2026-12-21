@@ -48,7 +48,13 @@ public sealed record PairingQr(string Host, int Port, string SpkiHash, string Co
             return false;
         }
 
-        host = host.Trim('[', ']');
+        host = host.Trim().Trim('[', ']');
+        if (host.Length == 0 || host.Length > 255 || Uri.CheckHostName(host) == UriHostNameType.Unknown
+            || host.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '/' or '\\' or '@' or '?' or '#'))
+        {
+            return false;
+        }
+
         q.TryGetValue("name", out string? name);
         result = new PairingQr(host, port, Convert.ToBase64String(hash), code, name);
         return true;

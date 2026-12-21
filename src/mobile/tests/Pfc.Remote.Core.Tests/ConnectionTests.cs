@@ -54,7 +54,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await service.GotoCommand.ExecuteAsync(service.Items[0]);
         await Wait.PropertyAsync(control, () => control.ItemTitle, t => t == "Welcome", "welcome live");
         Assert.Equal("Welcome placeholder", control.LiveText);
-        Assert.True(service.Items[0].IsLive);
+        await Wait.ForAsync(() => service.Items[0].IsLive, "service.Items[0].IsLive = true");
 
         // Walk forward through all 14 slides: 13 more taps.
         var seen = new List<string> { control.ItemTitle + "/" + control.LiveLabel };
@@ -74,11 +74,10 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         Assert.Equal("Blessing/T1", seen[^1]);
         Assert.Equal(AppResources.Get("Control_EndOfService"), control.NextLabel);
         Assert.Equal("Blessing", service.Items[^1].Title);
-        Assert.True(service.Items[^1].IsLive);
+        await Wait.ForAsync(() => service.Items[^1].IsLive, "service.Items[^1].IsLive = true");
 
         // The slide list shows the live item and marks the live slide.
-        Assert.Single(slides.Slides);
-        Assert.True(slides.Slides[0].IsLive);
+        await Wait.ForAsync(() => slides.Slides.Count == 1 && slides.Slides[0].IsLive, "one slide in the list, marked live");
 
         // And back to the start, across item boundaries.
         for (int i = 1; i < DemoService.TotalSlides; i++)
@@ -174,12 +173,12 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await service.GotoCommand.ExecuteAsync(service.Items[1]); // song 1
         await Wait.PropertyAsync(slides, () => slides.Slides.Count, n => n == 4, "four slides");
         Assert.Equal("Placeholder Song One", slides.ItemTitle);
-        Assert.True(slides.Slides[0].IsLive);
+        await Wait.ForAsync(() => slides.Slides[0].IsLive, "slides.Slides[0].IsLive = true");
 
         await slides.GotoCommand.ExecuteAsync(slides.Slides[2]); // V2
         await Wait.PropertyAsync(control, () => control.LiveLabel, l => l == "V2", "V2 live");
-        Assert.True(slides.Slides[2].IsLive);
-        Assert.False(slides.Slides[0].IsLive);
+        await Wait.ForAsync(() => slides.Slides[2].IsLive, "slides.Slides[2].IsLive = true");
+        await Wait.ForAsync(() => !slides.Slides[0].IsLive, "slides.Slides[0].IsLive = false");
         Assert.Equal(2, rig.Show.State.Live!.Index);
     }
 

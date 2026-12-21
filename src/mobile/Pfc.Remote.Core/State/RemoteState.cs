@@ -27,6 +27,9 @@ public enum ConnectionStatus
     /// <summary>The device was revoked or is unknown to the server. Final: pair again.</summary>
     Revoked,
 
+    /// <summary>The server does not know this device's token (for example its list of devices was reset). The pairing is kept until the user decides: pair again.</summary>
+    Unauthorized,
+
     /// <summary>The server presented a certificate that does not match the pin. Final until the user retries or pairs again.</summary>
     CertificateRejected,
 }

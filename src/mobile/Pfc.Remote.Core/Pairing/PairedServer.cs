@@ -134,7 +134,8 @@ public static class ServerAddress
             host = s; // a name, an IPv4 address, or a bare IPv6 address
         }
 
-        if (host.Length == 0)
+        if (host.Length == 0 || host.Length > 255 || Uri.CheckHostName(host) == UriHostNameType.Unknown
+            || host.Any(c => c is '/' or '\\' or '@' or '?' or '#' or '[' or ']' || char.IsControl(c)))
         {
             return false;
         }

@@ -38,13 +38,13 @@ public partial class ScanPage : ContentPage
             return;
         }
 
-        MainThread.BeginInvokeOnMainThread(async () =>
+        MainThread.BeginInvokeOnMainThread(async () => await UiGuard.RunAsync(async () =>
         {
             Reader.IsDetecting = false;
             await Shell.Current.GoToAsync("..");
             await _viewModel.PairWithQrAsync(text);
-        });
+        }));
     }
 
-    private async void OnCancelClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("..");
+    private async void OnCancelClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(".."));
 }

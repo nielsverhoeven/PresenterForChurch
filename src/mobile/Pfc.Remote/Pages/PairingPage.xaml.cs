@@ -27,7 +27,9 @@ public partial class PairingPage : ContentPage
     }
 
     // The camera permission is requested only now, when the user asks to scan.
-    private async void OnScanClicked(object? sender, EventArgs e)
+    private async void OnScanClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(ScanAsync);
+
+    private async Task ScanAsync()
     {
         PermissionStatus status = await Permissions.CheckStatusAsync<Permissions.Camera>();
         if (status != PermissionStatus.Granted)

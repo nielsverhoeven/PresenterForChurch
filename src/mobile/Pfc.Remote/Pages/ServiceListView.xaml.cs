@@ -23,11 +23,14 @@ public partial class ServiceListView : ContentView
             return;
         }
 
-        list.SelectedItem = null; // so that the same item can be tapped again
-        _viewModel.GotoCommand.Execute(row);
-        if (_closeOnPick)
+        await UiGuard.RunAsync(async () =>
         {
-            await Shell.Current.GoToAsync("..");
-        }
+            list.SelectedItem = null; // so that the same item can be tapped again
+            _viewModel.GotoCommand.Execute(row);
+            if (_closeOnPick)
+            {
+                await Shell.Current.GoToAsync("..");
+            }
+        });
     }
 }

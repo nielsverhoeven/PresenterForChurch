@@ -175,8 +175,8 @@ public sealed class ResyncTests
 
     // ------------------------------------------------------------------ frame selection (no socket needed)
 
-    private static StateFrame Frame(long seq, bool force = false) =>
-        new(seq, [(byte)'e', (byte)seq], () => [(byte)'s', (byte)seq], force);
+    private static StateFrame Frame(long seq) =>
+        new(seq, [(byte)'e', (byte)seq], () => [(byte)'s', (byte)seq]);
 
     [Fact]
     public void The_cursor_sends_the_next_event_a_snapshot_after_a_gap_and_skips_duplicates()
@@ -195,13 +195,64 @@ public sealed class ResyncTests
     }
 
     [Fact]
-    public void A_requested_snapshot_is_always_delivered()
+    public void A_requested_snapshot_is_delivered_at_the_current_seq_and_never_rewinds_the_cursor()
     {
         var cursor = new FrameCursor();
         cursor.Reset(20);
 
-        Assert.Equal((byte)'e', cursor.Select(Frame(20, force: true))![0]);
+        // Same seq as the last frame sent: delivered (the client asked for it).
+        Assert.Equal((byte)'r', cursor.SelectRequested(20, () => [(byte)'r'])![0]);
+        Assert.Equal(20, cursor.LastSentSeq);
         Assert.Null(cursor.Select(Frame(20)));
+
+        // A newer state moves the cursor forward; the next event follows without a gap.
+        Assert.NotNull(cursor.SelectRequested(23, () => [(byte)'r']));
+        Assert.Equal(23, cursor.LastSentSeq);
+        Assert.Equal((byte)'e', cursor.Select(Frame(24))![0]);
+
+        // A request that would go below what was sent is dropped: the client must never be rewound.
+        Assert.Null(cursor.SelectRequested(22, () => throw new InvalidOperationException("must not be built")));
+        Assert.Equal(24, cursor.LastSentSeq);
+    }
+
+    [Fact]
+    public async Task A_snapshot_requested_behind_queued_events_arrives_at_the_current_state_not_an_older_one()
+    {
+        await using var f = await ServerFixture.StartAsync();
+        Paired p = await f.PairAsync();
+        await using TestSocket s = await f.ConnectAsync(p);
+
+        // Several state changes right before the request: whatever order the server sends in, no message may carry a seq
+        // lower than one already delivered (a rewind), and the last state the client sees is the current one.
+        for (int i = 0; i < 5; i++)
+        {
+            f.Show.Execute(new SlideNext(null), CommandOrigin.System);
+        }
+
+        await s.SendAsync(Commands.SnapshotRequest("q9"));
+        long highest = 0;
+        bool resultSeen = false;
+        while (!resultSeen || highest < f.Show.State.Seq)
+        {
+            ServerMessage? m = await s.ReceiveAsync();
+            Assert.NotNull(m);
+            switch (m)
+            {
+                case SnapshotMessage sn:
+                    Assert.True(sn.Seq >= highest, "a snapshot must not rewind the client");
+                    highest = sn.Seq;
+                    break;
+                case EventMessage ev:
+                    Assert.True(ev.Seq >= highest);
+                    highest = ev.Seq;
+                    break;
+                case ResultMessage { RequestId: "q9" }:
+                    resultSeen = true;
+                    break;
+            }
+        }
+
+        Assert.Equal(f.Show.State.Seq, highest);
     }
 
     [Fact]

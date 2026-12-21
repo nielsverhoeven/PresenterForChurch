@@ -18,7 +18,11 @@ an SPDX header with the identifier MIT. The tests in `tests/Pfc.Contracts.Tests`
 - Token on the WebSocket: either `hello.token` or an `Authorization: Bearer` header on the upgrade request; if both are
   present they must be equal. REST always uses the header.
 - Pairing: `PairingProof` is the only place that computes or verifies the HMAC proof; server and app both call it.
-  Never log codes, tokens or proofs.
+  Never log codes, tokens or proofs. The same class owns the check code (SAS): phone sends `sasCommitment` = SHA-256(sasNonce) in
+  `pair/start`, server answers `serverNonce`, phone reveals `sasNonce` in `pair/complete`; `ComputeSas` (HMAC keyed with the code over
+  the label, both nonces, the observed SPKI hash and the sanitised device name) must match byte for byte on both sides (known-vector
+  test). These fields are additive and optional on the wire, the server requires them. `DeviceNames.Sanitize` is the one place
+  that cleans a device name. REST step/goto/on-off/clear requests take an optional `requestId` for idempotency.
 - Sample content (tests, golden files) is invented placeholder text, never real lyrics or Bible text.
 
 ## Changing the contract

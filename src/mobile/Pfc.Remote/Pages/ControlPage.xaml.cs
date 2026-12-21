@@ -55,11 +55,11 @@ public partial class ControlPage : ContentPage
     }
 
     // Tapping the status card opens the slide list of the live item.
-    private async void OnStatusTapped(object? sender, TappedEventArgs e) => await Shell.Current.GoToAsync(Routes.Slides);
+    private async void OnStatusTapped(object? sender, TappedEventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(Routes.Slides));
 
-    private async void OnServiceClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync(Routes.Service);
+    private async void OnServiceClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(Routes.Service));
 
-    private async void OnSlidesClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync(Routes.Slides);
+    private async void OnSlidesClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(Routes.Slides));
 
-    private async void OnSettingsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync(Routes.Settings);
+    private async void OnSettingsClicked(object? sender, EventArgs e) => await UiGuard.RunAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 }

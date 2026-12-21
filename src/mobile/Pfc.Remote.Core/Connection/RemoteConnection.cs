@@ -29,6 +29,8 @@ public sealed class RemoteConnection : IAsyncDisposable
     private readonly RemoteConnectionOptions _options;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private readonly SemaphoreSlim _navLock = new(1, 1);
+    private readonly List<(long Seq, TaskCompletionSource Done)> _seqWaiters = [];
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> _pings = new(StringComparer.Ordinal);
     private readonly Channel<RemoteState> _notifications = Channel.CreateUnbounded<RemoteState>(new UnboundedChannelOptions { SingleReader = true });
@@ -41,6 +43,7 @@ public sealed class RemoteConnection : IAsyncDisposable
     private ClientWebSocket? _socket;
     private CancellationTokenSource? _sessionCts;
     private long _counter;
+    private long _lastOkSeq;
     private int _disposed;
 
     private sealed class Pending(TaskCompletionSource<ResultMessage?> completion, long startedAt)
@@ -49,7 +52,7 @@ public sealed class RemoteConnection : IAsyncDisposable
         public long StartedAt { get; } = startedAt;
     }
 
-    private enum EndKind { Dropped, Revoked, Unsupported, CertificateRejected, Stopped }
+    private enum EndKind { Dropped, Revoked, Unauthorized, Unsupported, CertificateRejected, Stopped }
 
     private readonly record struct SessionEnd(EndKind Kind, bool WasSynced);
 
@@ -77,7 +80,7 @@ public sealed class RemoteConnection : IAsyncDisposable
     /// <summary>Raised, in order and never under a lock, after every state change. Runs on a pool thread: marshal to the UI thread yourself.</summary>
     public event Action<RemoteState>? StateChanged;
 
-    /// <summary>Raised once when the server revoked this device (or no longer knows it). The owner should delete the stored pairing.</summary>
+    /// <summary>Raised once when the server explicitly revoked this device (<c>bye revoked</c>). The owner should delete the stored pairing. An unknown token is not this: it ends in <see cref="ConnectionStatus.Unauthorized"/> and the user decides.</summary>
     public event Action? Revoked;
 
     /// <summary>The server this connection talks to.</summary>
@@ -154,6 +157,7 @@ public sealed class RemoteConnection : IAsyncDisposable
         await _notifier.ConfigureAwait(false);
         _lifetime.Dispose();
         _sendLock.Dispose();
+        _navLock.Dispose();
     }
 
     // ------------------------------------------------------------------ commands
@@ -161,13 +165,119 @@ public sealed class RemoteConnection : IAsyncDisposable
     /// <summary>A fresh, unique request id.</summary>
     public string NewRequestId() => string.Create(CultureInfo.InvariantCulture, $"{_idPrefix}-{Interlocked.Increment(ref _counter)}");
 
-    /// <summary>Next slide; carries the sequence number the UI was drawn from.</summary>
-    public Task<CommandOutcome> NextAsync(CancellationToken cancellationToken = default) =>
-        ExecuteAsync(id => Commands.Next(id, State.Seq), cancellationToken);
+    /// <summary>Next slide; carries the sequence number the UI was drawn from. Slide navigation is serialised, see <see cref="NavigateAsync"/>.</summary>
+    public Task<CommandOutcome> NextAsync(CancellationToken cancellationToken = default) => NavigateAsync(forward: true, cancellationToken);
 
-    /// <summary>Previous slide; carries the sequence number the UI was drawn from.</summary>
-    public Task<CommandOutcome> PreviousAsync(CancellationToken cancellationToken = default) =>
-        ExecuteAsync(id => Commands.Prev(id, State.Seq), cancellationToken);
+    /// <summary>Previous slide; carries the sequence number the UI was drawn from. Slide navigation is serialised, see <see cref="NavigateAsync"/>.</summary>
+    public Task<CommandOutcome> PreviousAsync(CancellationToken cancellationToken = default) => NavigateAsync(forward: false, cancellationToken);
+
+    /// <summary>How long a navigation waits for the state event of the previous step before it goes on with what it has.</summary>
+    private static readonly TimeSpan EventGrace = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Previous/next with the rules that make a fast double tap safe:
+    /// <list type="bullet">
+    /// <item>navigation commands of one connection run one after the other: the second tap waits for the result of the first;</item>
+    /// <item><c>expectedSeq</c> is <c>max(State.Seq, seq of the last ok result)</c>, because the event of the first step may not have
+    /// arrived yet, and the server compares with its own counter;</item>
+    /// <item>on <c>conflict</c> the state is refreshed; when the live slide the user saw (same item, same slide) is unchanged, only an unrelated
+    /// change (for example an edit of the service outline) bumped the counter, and the command is sent once more with the fresh seq. When
+    /// someone else moved the slide, nothing is retried: the user decides.</item>
+    /// </list>
+    /// </summary>
+    private async Task<CommandOutcome> NavigateAsync(bool forward, CancellationToken cancellationToken)
+    {
+        await _navLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // The event of our own previous step normally follows its result within milliseconds: give it a moment, so that
+            // the "slide the user saw" below is the one after that step.
+            long lastOk = Interlocked.Read(ref _lastOkSeq);
+            if (lastOk > State.Seq)
+            {
+                await WaitForSeqAsync(lastOk, EventGrace, cancellationToken).ConfigureAwait(false);
+            }
+
+            RemoteState seen = State;
+            (string? itemId, int slide) = (seen.Live?.ItemId, seen.Live?.SlideIndex ?? -1);
+            CommandOutcome outcome = await SendStepAsync(forward, seen.Seq, cancellationToken).ConfigureAwait(false);
+            if (outcome.Kind != CommandResultKind.Conflict)
+            {
+                return outcome;
+            }
+
+            // Refresh: the snapshot is applied before the answer to the request arrives (same socket, same order).
+            if (State.Seq < outcome.Seq)
+            {
+                await RequestSnapshotAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            RemoteState fresh = State;
+            bool sameSlide = fresh.Synced && fresh.Live?.ItemId == itemId && (fresh.Live?.SlideIndex ?? -1) == slide;
+            if (!sameSlide)
+            {
+                return outcome; // someone else moved the slide: the tap must not be applied to a slide the user has not seen
+            }
+
+            return await SendStepAsync(forward, fresh.Seq, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _navLock.Release();
+        }
+    }
+
+    private async Task<CommandOutcome> SendStepAsync(bool forward, long stateSeq, CancellationToken cancellationToken)
+    {
+        long expected = Math.Max(stateSeq, Interlocked.Read(ref _lastOkSeq));
+        return await ExecuteAsync(id => forward ? Commands.Next(id, expected) : Commands.Prev(id, expected), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Any accepted command moved the server counter to at least outcome.Seq; the next step must expect that, even when the event has not arrived yet.
+    private void NoteOk(CommandOutcome outcome)
+    {
+        if (!outcome.IsOk)
+        {
+            return;
+        }
+
+        long previous;
+        do
+        {
+            previous = Interlocked.Read(ref _lastOkSeq);
+        }
+        while (outcome.Seq > previous && Interlocked.CompareExchange(ref _lastOkSeq, outcome.Seq, previous) != previous);
+    }
+
+    private async Task WaitForSeqAsync(long seq, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate)
+        {
+            if (_state.Seq >= seq)
+            {
+                return;
+            }
+
+            _seqWaiters.Add((seq, done));
+        }
+
+        try
+        {
+            await done.Task.WaitAsync(timeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // Go on with what we have: expectedSeq still covers our own previous step.
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _seqWaiters.RemoveAll(w => ReferenceEquals(w.Done, done));
+            }
+        }
+    }
 
     /// <summary>Puts a specific slide of an item live.</summary>
     public Task<CommandOutcome> GotoSlideAsync(string itemId, int slideIndex, CancellationToken cancellationToken = default) =>
@@ -241,7 +351,9 @@ public sealed class RemoteConnection : IAsyncDisposable
             }
 
             TimeSpan rtt = TimeSpan.FromMilliseconds((Stopwatch.GetTimestamp() - pending.StartedAt) * TicksToMs);
-            return Translate(result, rtt);
+            CommandOutcome translated = Translate(result, rtt);
+            NoteOk(translated);
+            return translated;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -328,11 +440,12 @@ public sealed class RemoteConnection : IAsyncDisposable
                     attempt = 0;
                 }
 
-                if (end.Kind is EndKind.Revoked or EndKind.Unsupported or EndKind.CertificateRejected)
+                if (end.Kind is EndKind.Revoked or EndKind.Unauthorized or EndKind.Unsupported or EndKind.CertificateRejected)
                 {
                     ConnectionStatus final = end.Kind switch
                     {
                         EndKind.Revoked => ConnectionStatus.Revoked,
+                        EndKind.Unauthorized => ConnectionStatus.Unauthorized,
                         EndKind.Unsupported => ConnectionStatus.UnsupportedVersion,
                         _ => ConnectionStatus.CertificateRejected,
                     };
@@ -342,7 +455,7 @@ public sealed class RemoteConnection : IAsyncDisposable
                         Revoked?.Invoke();
                     }
 
-                    if (end.Kind == EndKind.Revoked || end.Kind == EndKind.Unsupported)
+                    if (end.Kind is EndKind.Revoked or EndKind.Unauthorized or EndKind.Unsupported)
                     {
                         break;
                     }
@@ -375,7 +488,7 @@ public sealed class RemoteConnection : IAsyncDisposable
         finally
         {
             FailAllPending();
-            Update(s => s.Status is ConnectionStatus.Revoked or ConnectionStatus.UnsupportedVersion or ConnectionStatus.CertificateRejected
+            Update(s => s.Status is ConnectionStatus.Revoked or ConnectionStatus.Unauthorized or ConnectionStatus.UnsupportedVersion or ConnectionStatus.CertificateRejected
                 ? s with { Synced = false }
                 : s with { Status = ConnectionStatus.Disconnected, Synced = false });
         }
@@ -393,6 +506,10 @@ public sealed class RemoteConnection : IAsyncDisposable
         using var socket = new ClientWebSocket();
         socket.Options.AddSubProtocol(ContractConstants.WebSocketSubProtocol);
         socket.Options.KeepAliveInterval = _options.KeepAliveInterval;
+
+        // The token also travels with the upgrade request: a server under a flood of idle sockets then knows this is a paired
+        // device before it spends a slot on it. hello carries the same token.
+        socket.Options.SetRequestHeader("Authorization", "Bearer " + _server.Token);
         validator.Configure(socket.Options);
 
         using var session = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -403,6 +520,7 @@ public sealed class RemoteConnection : IAsyncDisposable
         }
 
         bool synced = false;
+        Interlocked.Exchange(ref _lastOkSeq, 0); // a new connection starts from a fresh snapshot
         try
         {
             try
@@ -416,6 +534,11 @@ public sealed class RemoteConnection : IAsyncDisposable
                 if (validator.Rejected)
                 {
                     return new SessionEnd(EndKind.CertificateRejected, false);
+                }
+
+                if (IsUnauthorizedUpgrade(socket, ex))
+                {
+                    return new SessionEnd(EndKind.Unauthorized, false); // the server does not know this token
                 }
 
                 if (stop.IsCancellationRequested)
@@ -456,7 +579,7 @@ public sealed class RemoteConnection : IAsyncDisposable
                         {
                             // The server closes with "unauthorized" when it does not know the token (and with "version" / "revoked" after a bye).
                             bool unauthorized = socket.CloseStatusDescription == ErrorCodes.Unauthorized;
-                            end = unauthorized ? EndKind.Revoked : EndKind.Dropped;
+                            end = unauthorized ? EndKind.Unauthorized : EndKind.Dropped;
                             goto done;
                         }
 
@@ -581,6 +704,11 @@ public sealed class RemoteConnection : IAsyncDisposable
         }
     }
 
+    // ClientWebSocket reports the status of a refused upgrade through HttpStatusCode only on some paths; the message always names it.
+    private static bool IsUnauthorizedUpgrade(ClientWebSocket socket, Exception ex) =>
+        socket.HttpStatusCode == System.Net.HttpStatusCode.Unauthorized
+        || (ex is WebSocketException && ex.Message.Contains("'401'", StringComparison.Ordinal));
+
     private async Task WatchdogAsync(CancellationTokenSource session, Func<long> lastReceived, CancellationToken ct)
     {
         TimeSpan period = TimeSpan.FromMilliseconds(Math.Max(100, _options.IdleTimeout.TotalMilliseconds / 4));
@@ -678,20 +806,6 @@ public sealed class RemoteConnection : IAsyncDisposable
         }
 
         pending.Completion.TrySetResult(result);
-        if (result.Status == ResultStatus.Conflict && State.Seq < result.Seq)
-        {
-            // The state moved on without us seeing it yet: "just refresh". No retry of the command.
-            ClientWebSocket? socket;
-            lock (_gate)
-            {
-                socket = _socket;
-            }
-
-            if (socket is not null)
-            {
-                _ = SendSnapshotRequestAsync(socket);
-            }
-        }
     }
 
     private void HandlePong(PongMessage pong)
@@ -721,6 +835,13 @@ public sealed class RemoteConnection : IAsyncDisposable
 
             _state = next;
             _notifications.Writer.TryWrite(next);
+            for (int i = _seqWaiters.Count - 1; i >= 0; i--)
+            {
+                if (next.Seq >= _seqWaiters[i].Seq)
+                {
+                    _seqWaiters[i].Done.TrySetResult();
+                }
+            }
         }
     }
 

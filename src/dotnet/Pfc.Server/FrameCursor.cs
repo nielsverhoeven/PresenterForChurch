@@ -14,14 +14,13 @@ internal sealed class FrameCursor
     /// <summary>Sets the position after the snapshot sent on connect.</summary>
     public void Reset(long seq) => LastSentSeq = seq;
 
-    /// <summary>Returns the bytes to send for <paramref name="frame"/>, or null to skip it.</summary>
+    /// <summary>Returns the bytes to send for <paramref name="frame"/>, or null to skip it. Not for requested frames.</summary>
     public byte[]? Select(StateFrame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        if (frame.Force)
+        if (frame.IsRequest)
         {
-            LastSentSeq = frame.Seq;
-            return frame.Primary;
+            throw new ArgumentException("A requested snapshot goes through SelectRequested.", nameof(frame));
         }
 
         if (frame.Seq <= LastSentSeq)
@@ -32,5 +31,21 @@ internal sealed class FrameCursor
         byte[] payload = frame.Seq == LastSentSeq + 1 ? frame.Primary : frame.Snapshot;
         LastSentSeq = frame.Seq;
         return payload;
+    }
+
+    /// <summary>
+    /// A snapshot the client asked for, built from the current state at send time: <paramref name="seq"/> is the state's
+    /// sequence number. Never goes below <see cref="LastSentSeq"/> (the client would be rewound); null when it would.
+    /// </summary>
+    public byte[]? SelectRequested(long seq, Func<byte[]> build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        if (seq < LastSentSeq)
+        {
+            return null;
+        }
+
+        LastSentSeq = seq;
+        return build();
     }
 }

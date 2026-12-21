@@ -55,10 +55,29 @@ On a tablet (iPad, Android) in landscape, control and service are shown side by 
    SPKI keyed with the code, so pinning happens in that case too (no *trust on first use*). PfC returns a **token per
    device** with a role. The code expires after 2 minutes, works once, and after 5 wrong attempts per minute pairing
    is blocked for 1 minute.
+
+   **Check code (SAS).** The proof alone does not stop someone on the LAN who relays the phone to PfC (or who recorded the
+   `pair/start` proof and cracked the 6-digit code offline). Therefore both sides compute a short *check code* ("123 456")
+   over the code, both nonces, the certificate key the phone really saw and the device name; it is committed
+   (`SHA-256(sasNonce)` in `pair/start`) before the server sends its nonce and revealed in `pair/complete`, so an attacker
+   cannot grind for a matching value. PfC shows the check code on the confirmation strip together with the sanitised
+   device name, platform, the address of the request and the number of requests for this code (a warning above one);
+   the phone shows the same code large ("Check that PfC shows this code, then press Allow there"). The operator allows
+   **only if both show the same code**. The confirmation is mandatory: without an approver the server refuses to pair,
+   except when the host explicitly sets `AllowUnapprovedPairing` (simulator; `Pfc.Host --approve-all/--pair-code`,
+   which therefore require an explicit `--bind`). An unanswered request ends with `408 approval_timeout` ("nobody
+   answered on the PfC computer"). Pairing is limited per address (3 starts per offer, wrong codes per window), and the
+   operator sees "pairing attempts from <address>" on the Remote screen.
+   *Residual risk:* the offline guess of the code from a recorded proof remains possible (V-REM-5, PAKE); it no longer
+   leads to a paired device without the operator comparing the check codes.
 3. **Roles.** *remote* (default: navigate, Blank/Logo), *operator* (everything), *stage-viewer* (read-only).
 4. **Transport.** HTTPS and WSS with a self-signed certificate (valid 10 years; renewing = pairing again); the app
    pins the SPKI hash. iOS: `NSAllowsLocalNetworking` and own validation in the HTTP and WebSocket handler; Android:
-   own validation in `AndroidMessageHandler`. No tunnel, no cloud. The AV network is not reliably shielded, so
+   own validation in `AndroidMessageHandler`. Sockets that have not said `hello` are counted and limited (global and per
+   address, 3 s to authenticate; a phone with a token always gets in, it authenticates at the WebSocket upgrade), and
+   concurrent TCP connections per address are capped. A token the server does not know is *not* the same as a revoked
+   device: only an explicit `bye revoked` deletes the pairing on the phone; otherwise the phone says "no longer known to
+   PfC" and offers to pair again. No tunnel, no cloud. The AV network is not reliably shielded, so
    anonymous access is never allowed.
 5. **Binding.** The server listens on one configurable network card only (default the LAN/Wi-Fi card, never "all").
    This deviates from BP36 ("loopback only by default"), because the remote has to work over Wi-Fi (V-NET-1).

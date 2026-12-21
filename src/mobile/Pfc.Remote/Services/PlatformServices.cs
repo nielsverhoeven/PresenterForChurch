@@ -15,7 +15,7 @@ internal sealed class MauiSecureStore : ISecureStore
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // The keystore can be unreadable after a restore or a lock-screen change. Treat as "not paired": the user pairs again.
-            SecureStorage.Default.RemoveAll();
+            TryRemoveAll();
             System.Diagnostics.Debug.WriteLine($"Secure storage unreadable: {ex.GetType().Name}");
             return null;
         }
@@ -26,8 +26,29 @@ internal sealed class MauiSecureStore : ISecureStore
 
     public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        SecureStorage.Default.Remove(key);
+        try
+        {
+            SecureStorage.Default.Remove(key);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A keystore that cannot be written cannot be cleaned either; the pairing is dropped from memory anyway.
+            System.Diagnostics.Debug.WriteLine($"Secure storage not writable: {ex.GetType().Name}");
+        }
+
         return Task.CompletedTask;
+    }
+
+    private static void TryRemoveAll()
+    {
+        try
+        {
+            SecureStorage.Default.RemoveAll();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Secure storage not clearable: {ex.GetType().Name}");
+        }
     }
 }
 
