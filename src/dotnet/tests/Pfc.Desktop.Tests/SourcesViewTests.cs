@@ -231,6 +231,18 @@ public class SourcesViewTests
             await UntilAsync(() => vm.ServicePanel.Items.Count == 7 && !vm.ServicePanel.HasUndo);
             Assert.Equal(ServiceItemKind.Image, env.Show.State.Service!.Items[0].Kind);
             Assert.False(Named<Border>(view, "UndoBar").IsVisible);
+
+            // A right click on another service asks for its menu and does not open it.
+            long open = vm.ServicePanel.OpenServiceId!.Value;
+            SourceRowViewModel other = vm.ServicePanel.ServiceRows.First(r => r.ServiceId != open);
+            Click(window, Row(serviceSources, vm.ServicePanel.ServiceRows.IndexOf(other)), MouseButton.Right);
+            Assert.True(serviceSources.ContextMenu!.IsOpen, "The menu of the service opens");
+            Assert.Same(other, vm.Sources.MenuService);
+            serviceSources.ContextMenu.Close();
+            await Task.Delay(100);
+            Shots.Settle();
+            Assert.Equal(open, vm.ServicePanel.OpenServiceId);
+            Assert.Equal(open, vm.Sources.Selected!.ServiceId);
             Assert.Null(env.Show.State.Live);
         }
         finally

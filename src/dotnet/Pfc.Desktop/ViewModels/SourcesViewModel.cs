@@ -117,6 +117,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         Library = library;
         _prefs = prefs;
         services.OpenServiceChanged += OnOpenServiceChanged;
+        services.OpenFailed += OnOpenFailed;
         services.ServicesListed += OnServicesListed;
         services.Items.CollectionChanged += (_, _) => NotifyContents();
         services.PropertyChanged += OnServicePanelChanged;
@@ -210,7 +211,9 @@ public sealed partial class SourcesViewModel : ObservableObject
         switch (row.Kind)
         {
             case SourceKind.Service:
-                if (row.ServiceId != ServicePanel.OpenServiceId)
+                // Compared with the service that is on its way, when one is: the last choice wins, also while another one is
+                // still being opened.
+                if (row.ServiceId != (_wantedServiceId ?? ServicePanel.OpenServiceId))
                 {
                     _wantedServiceId = row.ServiceId;
                     _ = ServicePanel.OpenAsync(row.ServiceId);
@@ -227,6 +230,13 @@ public sealed partial class SourcesViewModel : ObservableObject
                 break;
         }
     }
+
+    /// <summary>
+    /// The service that the context menu of the service list is about: the row under the pointer, which is not opened by that,
+    /// or the chosen row when the menu was asked for with the keyboard.
+    /// </summary>
+    [ObservableProperty]
+    private SourceRowViewModel? _menuService;
 
     partial void OnSelectedServiceChanged(SourceRowViewModel? value)
     {
@@ -325,10 +335,42 @@ public sealed partial class SourcesViewModel : ObservableObject
 
     private void OnOpenServiceChanged()
     {
+        if (_wantedServiceId is { } wanted)
+        {
+            if (wanted != ServicePanel.OpenServiceId)
+            {
+                // An earlier choice arrives while a later one is still on its way: that one decides.
+                NotifyContents();
+                return;
+            }
+
+            _wantedServiceId = null;
+            if (Selected is not { Kind: SourceKind.Service })
+            {
+                // Chosen here, but the library was chosen since (Ctrl+F, a songbook): that choice stays.
+                NotifyContents();
+                return;
+            }
+        }
+
         // Another service was opened (here, by Ctrl+N, from a menu or by undo): the source list follows it.
-        _wantedServiceId = null;
         ChooseOpenService();
         NotifyContents();
+    }
+
+    private void OnOpenFailed(long id)
+    {
+        if (_wantedServiceId == id)
+        {
+            _wantedServiceId = null;
+        }
+
+        // The row must not keep naming a service whose items are not the ones shown.
+        if (Selected is { Kind: SourceKind.Service } row && row.ServiceId != ServicePanel.OpenServiceId)
+        {
+            ChooseOpenService();
+            NotifyContents();
+        }
     }
 
     private void OnServicesListed()

@@ -31,9 +31,9 @@
             <ListBox.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="{res:T Service.New}" Command="{Binding ServicePanel.NewServiceCommand}" />
-                <MenuItem Header="{res:T Service.Rename}" Command="{Binding ServicePanel.BeginRenameServiceCommand}" CommandParameter="{Binding Sources.SelectedService}" />
+                <MenuItem Header="{res:T Service.Rename}" Command="{Binding ServicePanel.BeginRenameServiceCommand}" CommandParameter="{Binding Sources.MenuService}" />
                 <Separator />
-                <MenuItem Header="{res:T Sources.DeleteService}" Command="{Binding ServicePanel.DeleteServiceRowCommand}" CommandParameter="{Binding Sources.SelectedService}" />
+                <MenuItem Header="{res:T Sources.DeleteService}" Command="{Binding ServicePanel.DeleteServiceRowCommand}" CommandParameter="{Binding Sources.MenuService}" />
               </ContextMenu>
             </ListBox.ContextMenu>
             <ListBox.ItemTemplate>

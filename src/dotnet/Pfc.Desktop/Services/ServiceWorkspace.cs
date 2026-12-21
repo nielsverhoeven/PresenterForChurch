@@ -51,26 +51,38 @@ public sealed class ServiceWorkspace : IDisposable
     /// <summary>Opens a service: compiles it and loads it into the controller. What is live stays on screen.</summary>
     public async Task<bool> OpenAsync(long id, CancellationToken ct = default)
     {
+        bool opened;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
-            if (service is null)
-            {
-                return false;
-            }
-
-            _current = service;
-            CompiledService compiled = await _db.CompileServiceAsync(service, ct).ConfigureAwait(false);
-            _show.Execute(new ServiceLoad(compiled), CommandOrigin.Operator);
-            await _db.Settings.SetAsync(Hosting.SettingNames.LastServiceId, id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct).ConfigureAwait(false);
+            opened = await OpenCoreAsync(id, ct).ConfigureAwait(false);
         }
         finally
         {
             _gate.Release();
         }
 
-        Opened?.Invoke(id);
+        if (opened)
+        {
+            Opened?.Invoke(id);
+        }
+
+        return opened;
+    }
+
+    /// <summary>Opens a service; the caller holds the gate.</summary>
+    private async Task<bool> OpenCoreAsync(long id, CancellationToken ct)
+    {
+        Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
+        if (service is null)
+        {
+            return false;
+        }
+
+        _current = service;
+        CompiledService compiled = await _db.CompileServiceAsync(service, ct).ConfigureAwait(false);
+        _show.Execute(new ServiceLoad(compiled), CommandOrigin.Operator);
+        await _db.Settings.SetAsync(Hosting.SettingNames.LastServiceId, id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct).ConfigureAwait(false);
         return true;
     }
 
@@ -103,35 +115,10 @@ public sealed class ServiceWorkspace : IDisposable
         EditAsync(s => s with { Name = name.Trim() }, null, ct, listChanged: true);
 
     /// <summary>Renames a service, the open one or another.</summary>
-    public async Task RenameServiceAsync(long id, string name, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return;
-        }
-
-        if (_current?.Id == id)
-        {
-            await RenameAsync(name, ct).ConfigureAwait(false);
-            return;
-        }
-
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
-            if (service is not null)
-            {
-                await _db.Services.SaveAsync(service with { Name = name.Trim() }, ct).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            _gate.Release();
-        }
-
-        ServicesChanged?.Invoke();
-    }
+    public Task RenameServiceAsync(long id, string name, CancellationToken ct = default) =>
+        string.IsNullOrWhiteSpace(name)
+            ? Task.CompletedTask
+            : EditServiceAsync(id, s => s with { Name = name.Trim() }, null, listChanged: true, ct);
 
     /// <summary>Deletes the open service and opens another one (a new one when it was the last).</summary>
     public async Task DeleteCurrentAsync(string newServiceName, CancellationToken ct = default)
@@ -148,26 +135,51 @@ public sealed class ServiceWorkspace : IDisposable
     /// </summary>
     public async Task<DeletedService?> DeleteServiceAsync(long id, string newServiceName, CancellationToken ct = default)
     {
-        Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
-        if (service is null || !await _db.Services.DeleteAsync(id, ct).ConfigureAwait(false))
+        Service? service;
+        bool wasOpen;
+        long? replacement = null;
+        long? opened = null;
+
+        // Inside the gate: an edit that is still on its way is in the copy that Undo gets, and no service can be opened in
+        // between.
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
         {
-            return null;
+            wasOpen = _current?.Id == id;
+            service = wasOpen ? _current : await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
+            if (service is null || !await _db.Services.DeleteAsync(id, ct).ConfigureAwait(false))
+            {
+                return null;
+            }
+
+            if (wasOpen)
+            {
+                _current = null;
+                try
+                {
+                    IReadOnlyList<ServiceSummary> rest = await ListAsync(ct).ConfigureAwait(false);
+                    long next = rest.Count > 0
+                        ? rest[0].Id
+                        : (replacement = await _db.Services.SaveAsync(new Service { Name = newServiceName.Trim() }, ct).ConfigureAwait(false)).Value;
+                    if (await OpenCoreAsync(next, ct).ConfigureAwait(false))
+                    {
+                        opened = next;
+                    }
+                }
+                catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+                {
+                    // The service is gone either way; the caller must still get what Undo needs.
+                }
+            }
+        }
+        finally
+        {
+            _gate.Release();
         }
 
-        long? replacement = null;
-        bool wasOpen = _current?.Id == id;
-        if (wasOpen)
+        if (opened is { } openedId)
         {
-            _current = null;
-            IReadOnlyList<ServiceSummary> rest = await ListAsync(ct).ConfigureAwait(false);
-            if (rest.Count == 0)
-            {
-                replacement = await CreateAsync(newServiceName, ct).ConfigureAwait(false);
-            }
-            else
-            {
-                await OpenAsync(rest[0].Id, ct).ConfigureAwait(false);
-            }
+            Opened?.Invoke(openedId);
         }
 
         ServicesChanged?.Invoke();
@@ -181,16 +193,31 @@ public sealed class ServiceWorkspace : IDisposable
     public async Task<long> RestoreServiceAsync(DeletedService deleted, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(deleted);
-        long id = await _db.Services.SaveAsync(deleted.Service with { Id = 0 }, ct).ConfigureAwait(false);
-        if (deleted.WasOpen)
+        long id;
+        bool opened = false;
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
         {
-            await OpenAsync(id, ct).ConfigureAwait(false);
+            id = await _db.Services.SaveAsync(deleted.Service with { Id = 0 }, ct).ConfigureAwait(false);
+            if (deleted.WasOpen)
+            {
+                opened = await OpenCoreAsync(id, ct).ConfigureAwait(false);
+            }
+
+            if (deleted.ReplacementId is { } made && made != _current?.Id
+                && await _db.Services.GetAsync(made, ct).ConfigureAwait(false) is { Items.Count: 0 })
+            {
+                await _db.Services.DeleteAsync(made, ct).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _gate.Release();
         }
 
-        if (deleted.ReplacementId is { } made && made != _current?.Id
-            && await _db.Services.GetAsync(made, ct).ConfigureAwait(false) is { Items.Count: 0 })
+        if (opened)
         {
-            await _db.Services.DeleteAsync(made, ct).ConfigureAwait(false);
+            Opened?.Invoke(id);
         }
 
         ServicesChanged?.Invoke();
@@ -227,37 +254,10 @@ public sealed class ServiceWorkspace : IDisposable
     /// Adds items at the end of a service, the open one or another. Another service is changed in the library only: it is not
     /// opened, and nothing changes in the grid or on the outputs.
     /// </summary>
-    public async Task AddItemsToServiceAsync(long serviceId, IReadOnlyList<ServiceItem> newItems, CancellationToken ct = default)
-    {
-        if (newItems.Count == 0)
-        {
-            return;
-        }
-
-        if (_current?.Id == serviceId)
-        {
-            await AddItemsAsync(newItems, null, ct).ConfigureAwait(false);
-            return;
-        }
-
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            Service? service = await _db.Services.GetAsync(serviceId, ct).ConfigureAwait(false);
-            if (service is null)
-            {
-                return;
-            }
-
-            await _db.Services.SaveAsync(service with { Items = [.. service.Items, .. newItems] }, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-
-        ServicesChanged?.Invoke();
-    }
+    public Task AddItemsToServiceAsync(long serviceId, IReadOnlyList<ServiceItem> newItems, CancellationToken ct = default) =>
+        newItems.Count == 0
+            ? Task.CompletedTask
+            : EditServiceAsync(serviceId, s => s with { Items = [.. s.Items, .. newItems] }, newItems[^1].Id, listChanged: true, ct);
 
     /// <summary>Removes an item.</summary>
     public Task RemoveItemAsync(string itemId, CancellationToken ct = default) =>
@@ -287,19 +287,17 @@ public sealed class ServiceWorkspace : IDisposable
         return removed;
     }
 
-    /// <summary>Puts removed items back where they were. Does nothing (and returns false) when another service is open by now.</summary>
-    public async Task<bool> RestoreItemsAsync(RemovedItems removed, CancellationToken ct = default)
+    /// <summary>
+    /// Puts removed items back where they were, in the service they came from: also when another service is open by now (that
+    /// service is then changed in the library only). Returns false when the service no longer exists.
+    /// </summary>
+    public Task<bool> RestoreItemsAsync(RemovedItems removed, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(removed);
-        bool done = false;
-        await EditAsync(
+        return EditServiceAsync(
+            removed.ServiceId,
             s =>
             {
-                if (s.Id != removed.ServiceId)
-                {
-                    return s;
-                }
-
                 var items = s.Items.ToList();
                 foreach (RemovedItem r in removed.Items.OrderBy(r => r.Index))
                 {
@@ -309,12 +307,11 @@ public sealed class ServiceWorkspace : IDisposable
                     }
                 }
 
-                done = true;
                 return s with { Items = items };
             },
             null,
-            ct).ConfigureAwait(false);
-        return done;
+            listChanged: true,
+            ct);
     }
 
     /// <summary>
@@ -416,24 +413,47 @@ public sealed class ServiceWorkspace : IDisposable
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            Service? current = _current;
-            if (current is null)
+            if (_current is null)
             {
                 return;
             }
 
-            Service edited = edit(current);
-            if (save && !ReferenceEquals(edited, current))
-            {
-                await _db.Services.SaveAsync(edited, ct).ConfigureAwait(false);
-            }
+            await EditOpenCoreAsync(edit, selectItemId, save, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
 
-            _current = edited;
-            CompiledService compiled = await _db.CompileServiceAsync(edited, ct).ConfigureAwait(false);
-            _show.Execute(new ServiceUpdate(compiled), CommandOrigin.Operator);
-            if (selectItemId is not null)
+        if (listChanged)
+        {
+            ServicesChanged?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Changes one service by id. Which path it takes is decided inside the gate: the open service is changed as every edit is,
+    /// another one in the library only (it is not opened; nothing changes in the grid or on the outputs). False when it does not
+    /// exist.
+    /// </summary>
+    private async Task<bool> EditServiceAsync(long id, Func<Service, Service> edit, string? selectItemId, bool listChanged, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (_current?.Id == id)
             {
-                _show.Execute(new ItemSelect(selectItemId), CommandOrigin.Operator);
+                await EditOpenCoreAsync(edit, selectItemId, save: true, ct).ConfigureAwait(false);
+            }
+            else
+            {
+                Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
+                if (service is null)
+                {
+                    return false;
+                }
+
+                await _db.Services.SaveAsync(edit(service), ct).ConfigureAwait(false);
             }
         }
         finally
@@ -444,6 +464,27 @@ public sealed class ServiceWorkspace : IDisposable
         if (listChanged)
         {
             ServicesChanged?.Invoke();
+        }
+
+        return true;
+    }
+
+    /// <summary>Changes the open service; the caller holds the gate and has checked that one is open.</summary>
+    private async Task EditOpenCoreAsync(Func<Service, Service> edit, string? selectItemId, bool save, CancellationToken ct)
+    {
+        Service current = _current!;
+        Service edited = edit(current);
+        if (save && !ReferenceEquals(edited, current))
+        {
+            await _db.Services.SaveAsync(edited, ct).ConfigureAwait(false);
+        }
+
+        _current = edited;
+        CompiledService compiled = await _db.CompileServiceAsync(edited, ct).ConfigureAwait(false);
+        _show.Execute(new ServiceUpdate(compiled), CommandOrigin.Operator);
+        if (selectItemId is not null)
+        {
+            _show.Execute(new ItemSelect(selectItemId), CommandOrigin.Operator);
         }
     }
 }

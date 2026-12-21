@@ -69,8 +69,9 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     private ServiceOutline? _outline;
     private bool _applying;
     private IReadOnlyList<ServiceRowViewModel> _selectedRows = [];
-    private Func<Task>? _undo;
-    private CancellationTokenSource? _undoTimer;
+    private readonly Lock _undoLock = new();
+    private readonly List<(string Message, Func<Task> Undo)> _undos = [];
+    private long _undoVersion;
     private long? _renameWhenListed;
     private long _refreshRequest;
 
@@ -137,12 +138,18 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<ServiceRowViewModel> SelectedRows
     {
-        get => SelectedRow is { } one && !_selectedRows.Contains(one) ? [one] : SelectedRow is null ? [] : [.. _selectedRows.Where(Items.Contains)];
+        // Never a row that the filter hides: what cannot be seen is not removed or moved along.
+        get => SelectedRow is { } one && !_selectedRows.Contains(one)
+            ? one.MatchesFilter ? [one] : []
+            : SelectedRow is null ? [] : [.. _selectedRows.Where(r => r.MatchesFilter && Items.Contains(r))];
         set => _selectedRows = value ?? [];
     }
 
     /// <summary>Raised (UI thread) when the open service is another one than before.</summary>
     public event Action? OpenServiceChanged;
+
+    /// <summary>Raised (UI thread) when a service could not be opened, with its id.</summary>
+    public event Action<long>? OpenFailed;
 
     /// <summary>Renders the state (UI thread).</summary>
     public void Update(ShowState state)
@@ -334,13 +341,19 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// <summary>Opens a service. What is live stays on screen.</summary>
     public async Task OpenAsync(long id)
     {
+        bool opened = false;
         try
         {
-            await _workspace.OpenAsync(id).ConfigureAwait(false);
+            opened = await _workspace.OpenAsync(id).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             _onError(ex);
+        }
+
+        if (!opened)
+        {
+            _ui.Post(() => OpenFailed?.Invoke(id));
         }
     }
 
@@ -553,59 +566,94 @@ public sealed partial class ServicePanelViewModel : ObservableObject
 
     // ------------------------------------------------------------------ undo
 
-    /// <summary>Undoes the last removal while the bar is shown.</summary>
+    /// <summary>
+    /// Undoes the last removal while the bar is shown. Removals made shortly after each other are kept together: after this one
+    /// the bar offers the one before it.
+    /// </summary>
     [RelayCommand]
     private async Task UndoAsync()
     {
-        Func<Task>? undo = _undo;
-        ClearUndo();
+        Func<Task>? undo = null;
+        lock (_undoLock)
+        {
+            if (_undos.Count > 0)
+            {
+                undo = _undos[^1].Undo;
+                _undos.RemoveAt(_undos.Count - 1);
+            }
+        }
+
+        ShowNewestUndo();
         if (undo is not null)
         {
             await RunAsync(undo).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Hides the bar; the removal stays.</summary>
+    /// <summary>Hides the bar; the removals stay.</summary>
     [RelayCommand]
-    private void DismissUndo() => ClearUndo();
-
-    private void ClearUndo()
+    private void DismissUndo()
     {
-        CancellationTokenSource? timer = Interlocked.Exchange(ref _undoTimer, null);
-        timer?.Cancel();
-        timer?.Dispose();
-        _undo = null;
-        _ui.Post(() => UndoMessage = null);
+        lock (_undoLock)
+        {
+            _undos.Clear();
+        }
+
+        ShowNewestUndo();
     }
 
     private void OfferUndo(string message, Func<Task> undo)
     {
-        var timer = new CancellationTokenSource();
-        CancellationTokenSource? previous = Interlocked.Exchange(ref _undoTimer, timer);
-        previous?.Cancel();
-        previous?.Dispose();
-        _undo = undo;
-        _ui.Post(() => UndoMessage = message);
-        CancellationToken ct = timer.Token;
-        TimeSpan wait = UndoDuration;
+        lock (_undoLock)
+        {
+            _undos.Add((message, undo));
+        }
+
+        ShowNewestUndo();
+    }
+
+    /// <summary>Shows the newest removal that can still be undone and starts its time; hides the bar when there is none.</summary>
+    private void ShowNewestUndo()
+    {
+        long version;
+        string? message;
+        lock (_undoLock)
+        {
+            version = ++_undoVersion;
+            message = _undos.Count > 0 ? _undos[^1].Message : null;
+        }
+
+        _ui.Post(() =>
+        {
+            lock (_undoLock)
+            {
+                // Only the newest state is shown: posts from different threads can arrive in another order.
+                if (version == _undoVersion)
+                {
+                    UndoMessage = message;
+                }
+            }
+        });
+        if (message is null)
+        {
+            return;
+        }
+
         _ = Task.Run(async () =>
         {
-            try
+            await Task.Delay(UndoDuration).ConfigureAwait(false);
+            lock (_undoLock)
             {
-                await Task.Delay(wait, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
+                if (version != _undoVersion)
+                {
+                    return;
+                }
+
+                _undos.Clear();
             }
 
-            if (ReferenceEquals(Interlocked.CompareExchange(ref _undoTimer, null, timer), timer))
-            {
-                timer.Dispose();
-                _undo = null;
-                _ui.Post(() => UndoMessage = null);
-            }
-        }, CancellationToken.None);
+            ShowNewestUndo();
+        });
     }
 
     private async Task RunAsync(Func<Task> work)

@@ -335,11 +335,12 @@ public class SourcesTests
     }
 
     [Fact]
-    public async Task Undo_does_not_put_items_into_another_service()
+    public async Task Undo_puts_items_back_in_their_own_service_also_when_another_is_open()
     {
         await using TestEnv env = await TestEnv.CreateAsync();
         await env.BuildServiceAsync();
         ServicePanelViewModel panel = env.Main.ServicePanel;
+        string removedTitle = panel.Items[0].Title;
         panel.SelectedRow = panel.Items[0];
         await panel.RemoveSelectedCommand.ExecuteAsync(null);
         long first = env.Main.Workspace.Current!.Id;
@@ -348,8 +349,54 @@ public class SourcesTests
         await panel.NewServiceCommand.ExecuteAsync(null);
         await panel.UndoCommand.ExecuteAsync(null);
 
+        // Not into the service that is open now, and not lost either: back at the top of the service it came from.
         Assert.Empty(env.Show.State.Service!.Items);
-        Assert.Equal(2, (await env.Db.Services.GetAsync(first))!.Items.Count);
+        Service back = (await env.Db.Services.GetAsync(first))!;
+        Assert.Equal(3, back.Items.Count);
+        await panel.OpenAsync(first);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 3);
+        Assert.Equal(removedTitle, panel.Items[0].Title);
+    }
+
+    [Fact]
+    public async Task Removals_shortly_after_each_other_are_undone_one_by_one()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        await env.BuildServiceAsync();
+        ServicePanelViewModel panel = env.Main.ServicePanel;
+        string[] before = [.. panel.Items.Select(r => r.ItemId)];
+
+        panel.SelectedRow = panel.Items[0];
+        await panel.RemoveSelectedCommand.ExecuteAsync(null);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 2);
+        panel.SelectedRow = panel.Items[0];
+        await panel.RemoveSelectedCommand.ExecuteAsync(null);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 1 && panel.HasUndo);
+
+        await panel.UndoCommand.ExecuteAsync(null);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 2);
+        Assert.True(panel.HasUndo, "The removal before it is offered next");
+        await panel.UndoCommand.ExecuteAsync(null);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 3 && !panel.HasUndo);
+        Assert.Equal(before, panel.Items.Select(r => r.ItemId));
+    }
+
+    [Fact]
+    public async Task Rows_that_the_filter_hides_are_not_removed_with_the_selection()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        await env.BuildServiceAsync();
+        ServicePanelViewModel panel = env.Main.ServicePanel;
+        ServiceRowViewModel shown = panel.Items[0];
+        panel.FilterText = shown.Title;
+        Assert.Equal(1, panel.ShownCount);
+
+        // Everything selected (as Ctrl+A does), with two of the three rows hidden.
+        panel.SelectedRow = shown;
+        panel.SelectedRows = [.. panel.Items];
+        await panel.RemoveSelectedCommand.ExecuteAsync(null);
+        await TestEnv.WaitForAsync(() => panel.Items.Count == 2);
+        Assert.DoesNotContain(shown, panel.Items);
     }
 
     [Fact]

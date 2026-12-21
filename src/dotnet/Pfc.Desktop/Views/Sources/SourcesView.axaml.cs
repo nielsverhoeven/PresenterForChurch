@@ -32,6 +32,9 @@ public sealed partial class SourcesView : UserControl
     private ListBoxItem? _dropTarget;
     private bool _focusSongsWhenListed;
     private bool _focusItemsWhenRemoved;
+    private bool _deleteHeld;
+    private string[] _movedItemIds = [];
+    private SourceRowViewModel? _rightPressedService;
 
     /// <summary>Creates the view.</summary>
     public SourcesView()
@@ -57,6 +60,9 @@ public sealed partial class SourcesView : UserControl
         ReferenceBox.KeyDown += OnReferenceKeyDown;
         ServiceSourceList.AddHandler(KeyDownEvent, OnSourceListKeyDown, RoutingStrategies.Tunnel);
         LibrarySourceList.AddHandler(KeyDownEvent, OnSourceListKeyDown, RoutingStrategies.Tunnel);
+        ServiceSourceList.AddHandler(PointerPressedEvent, OnServiceSourcePressed, RoutingStrategies.Tunnel);
+        ServiceSourceList.AddHandler(ContextRequestedEvent, OnServiceMenuRequested, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => _deleteHeld &= e.Key != Key.Delete, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(RenameBox.CommittedEvent, OnRenameCommitted);
         AddHandler(RenameBox.CancelledEvent, OnRenameCancelled);
         foreach (ListBox list in new[] { ServiceList, SongList })
@@ -102,7 +108,36 @@ public sealed partial class SourcesView : UserControl
 
     private void OnItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (_focusItemsWhenRemoved && e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
+        if (_movedItemIds.Length > 0 && e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+        {
+            // Rows moved with the keyboard stay selected and keep the focus, so that the next Alt+arrow moves them on.
+            string[] ids = _movedItemIds;
+            _movedItemIds = [];
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    if (_vm is null || _sources?.IsServiceChosen != true)
+                    {
+                        return;
+                    }
+
+                    ServiceRowViewModel[] rows = [.. _vm.ServicePanel.Items.Where(r => ids.Contains(r.ItemId))];
+                    if (rows.Length == 0)
+                    {
+                        return;
+                    }
+
+                    ServiceList.SelectedItems!.Clear();
+                    foreach (ServiceRowViewModel row in rows)
+                    {
+                        ServiceList.SelectedItems.Add(row);
+                    }
+
+                    (ServiceList.ContainerFromItem(rows[0]) ?? ServiceList).Focus(NavigationMethod.Directional);
+                },
+                DispatcherPriority.Loaded);
+        }
+        else if (_focusItemsWhenRemoved && e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
         {
             _focusItemsWhenRemoved = false;
             Dispatcher.UIThread.Post(
@@ -115,6 +150,27 @@ public sealed partial class SourcesView : UserControl
                 },
                 DispatcherPriority.Loaded);
         }
+    }
+
+    /// <summary>A right click on a service asks for its menu; it does not choose the row, so the service is not opened.</summary>
+    private void OnServiceSourcePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(ServiceSourceList).Properties.IsRightButtonPressed && e.Source is not TextBox
+            && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(true)?.DataContext is SourceRowViewModel row)
+        {
+            _rightPressedService = row;
+            e.Handled = true;
+        }
+    }
+
+    private void OnServiceMenuRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (_sources is not null)
+        {
+            _sources.MenuService = _rightPressedService ?? _sources.SelectedService;
+        }
+
+        _rightPressedService = null;
     }
 
     private IEnumerable<SongRowViewModel> InListOrder(IEnumerable<SongRowViewModel> rows)
@@ -235,8 +291,15 @@ public sealed partial class SourcesView : UserControl
             return;
         }
 
-        if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None)
+        if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None && _deleteHeld)
         {
+            // A key that is held down removes one selection, not row after row.
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None)
+        {
+            _deleteHeld = true;
+
             // The row that has the focus is about to go; the focus stays in the list, so that Tab still leads to Undo.
             _focusItemsWhenRemoved = true;
             _vm.ServicePanel.RemoveSelectedCommand.Execute(null);
@@ -244,11 +307,13 @@ public sealed partial class SourcesView : UserControl
         }
         else if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Up)
         {
+            _movedItemIds = [.. _vm.ServicePanel.SelectedRows.Select(r => r.ItemId)];
             _vm.ServicePanel.MoveUpCommand.Execute(null);
             e.Handled = true;
         }
         else if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Down)
         {
+            _movedItemIds = [.. _vm.ServicePanel.SelectedRows.Select(r => r.ItemId)];
             _vm.ServicePanel.MoveDownCommand.Execute(null);
             e.Handled = true;
         }
