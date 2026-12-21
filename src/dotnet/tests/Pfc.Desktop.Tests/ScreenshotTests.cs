@@ -194,6 +194,16 @@ public class ScreenshotTests
             Shot(screens.Last!, "settings-" + language);
             screens.Last!.Close();
 
+            await env.Main.OpenSongSelectCommand.ExecuteAsync(null);
+            Settle();
+            var songSelect = (SongSelectViewModel)screens.Last!.ScreenViewModel;
+            Assert.True(Pfc.Import.SongSelectFile.TryParse(SongSelectViewModelTests.Download, null, out Pfc.Import.SongSelectSong? parsed));
+            await songSelect.OfferAsync(parsed!, "placeholder-lyrics.txt");
+            Settle();
+            Assert.False(songSelect.BrowserAvailable);
+            Shot(screens.Last!, "songselect-" + language);
+            screens.Last!.Close();
+
             window.Close();
         }
     }

@@ -25,6 +25,12 @@ public sealed partial class ScreenWindow : Window
             Height = 860;
         }
 
+        if (viewModel is SongSelectViewModel)
+        {
+            Width = 1360;
+            Height = 860;
+        }
+
         ScreenViewModel = viewModel;
         Host.Content = viewModel;
         DataContext = viewModel;

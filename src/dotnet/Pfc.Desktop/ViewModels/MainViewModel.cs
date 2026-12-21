@@ -362,6 +362,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Remote")));
     }
 
+    /// <summary>Opens the "Import from SongSelect" screen (a browser next to the songs the user downloaded there).</summary>
+    [RelayCommand]
+    private async Task OpenSongSelectAsync()
+    {
+        var vm = new SongSelectViewModel(Host.Library, Workspace, _picker, _ui, ReportError);
+        vm.SongsChanged += () => _ = OnSongSavedAsync();
+        await vm.StartAsync().ConfigureAwait(false);
+        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongSelect")));
+    }
+
     /// <summary>Opens the song editor for a song (null = new song).</summary>
     public async Task OpenSongEditorAsync(long? songId)
     {

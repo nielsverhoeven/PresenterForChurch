@@ -237,3 +237,21 @@
   structure and nine work packages. UX0 cuts the shared files and goes first; UX1 to UX7 can then run in parallel; UX8
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
+
+## 2026-12-21 (session 14: songs from CCLI SongSelect)
+
+- Niels asked whether PfC can be linked to CCLI, and otherwise for a browser in the app with an Import button.
+- Research (`analysis/ccli-integration.md`): the SongSelect partner API is closed to new partners, so there is no API
+  route. The SongSelect terms give a subscriber online access and downloads, with a weekly limit, and the site guards
+  against automated clients. Reading the pages from the app was therefore not built.
+- Built: the screen *Import from SongSelect* (menu). It shows SongSelect in the platform web view; the user signs in
+  and uses the site's own download button; PfC watches the download folder, shows the song it found and stores it on
+  **Import**, optionally straight into the open service. A file picker and "paste copied lyrics" do the same. Lyrics
+  text, `.usr` and ChordPro are read; title, authors, copyright, CCLI song number and sections are stored. A song with
+  the same CCLI number is replaced and keeps its id, songbook and fitting arrangements.
+- Tests use invented text only. Not yet tried with a real SongSelect account (sign-in in the web view, today's exact
+  download layout): that is for Niels on the Windows PC. If the web view is refused by the site, *Open in my own
+  browser* gives the same result.
+- For the interface renewal (UX packages): the entry point is one menu item bound to `OpenSongSelectCommand`; the screen
+  is self-contained (`SongSelectViewModel`, `SongSelectView`).
+
