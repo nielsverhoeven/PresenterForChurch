@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Shell.BannersView"
+             x:DataType="vm:MainViewModel">
+  <!-- Strips below the tool bar that ask for attention without ever being a dialog: an error, a phone that wants to pair, a quick input. -->
+  <StackPanel>
+    <!-- Error banner -->
+    <Border Classes="banner error" IsVisible="{Binding ErrorMessage, Converter={x:Static c:Converters.NotEmpty}}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="strong" Text="{Binding ErrorMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="icon" Command="{Binding DismissErrorCommand}" AutomationProperties.Name="{res:T Common.Close}">
+          <c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Pairing confirmation: a new phone proved that it knows the code; the operator decides (never modal) -->
+    <Border Classes="banner" IsVisible="{Binding PairingPrompt, Converter={x:Static c:Converters.NotEmpty}}">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="strong" Text="{Binding PairingPrompt}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PairingDetail}" TextWrapping="Wrap" Classes="muted" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Classes="strong" Text="{Binding PairingCheckCode}" FontSize="30" FontWeight="Bold" FontFamily="monospace" VerticalAlignment="Center"
+                   AutomationProperties.Name="{res:T Pairing.CheckCode}" />
+        <Button Grid.Column="2" Classes="primary" Content="{res:T Pairing.Allow}" Command="{Binding AllowPairingCommand}" />
+        <Button Grid.Column="3" Content="{res:T Pairing.Deny}" Command="{Binding DenyPairingCommand}" />
+      </Grid>
+    </Border>
+
+    <!-- Lower third / stage message input (inline, never modal) -->
+    <Border Classes="banner" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,*,*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Classes="strong" Text="{Binding Prompt.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBox x:Name="PromptText" Grid.Column="1" Text="{Binding Prompt.Text}" PlaceholderText="{Binding Prompt.TextLabel}" />
+        <TextBox Grid.Column="2" Text="{Binding Prompt.Subtitle}" PlaceholderText="{res:T Prompt.Role}" IsVisible="{Binding Prompt.HasSubtitle}" />
+        <Button Grid.Column="3" Classes="primary" Content="{res:T Prompt.Show}" Command="{Binding Prompt.SubmitCommand}" />
+        <Button Grid.Column="4" Content="{res:T Prompt.Clear}" Command="{Binding Prompt.ClearOutputCommand}" />
+        <Button Grid.Column="5" Classes="icon" Command="{Binding Prompt.CancelCommand}" AutomationProperties.Name="{res:T Common.Close}">
+          <c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" />
+        </Button>
+      </Grid>
+    </Border>
+  </StackPanel>
+</UserControl>

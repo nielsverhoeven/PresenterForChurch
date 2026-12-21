@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shell.Menu.Exit" xml:space="preserve"><value>A_fsluiten</value></data>
+  <data name="Shell.Menu.File" xml:space="preserve"><value>_Bestand</value></data>
+  <data name="Shell.Menu.Outputs" xml:space="preserve"><value>_Uitvoer</value></data>
+  <data name="Shell.Menu.OutputsScreen" xml:space="preserve"><value>_Schermen en NDI…</value></data>
+  <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Telefoons…</value></data>
+  <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Instellingen…</value></data>
+  <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Thema's…</value></data>
+  <data name="Shell.Menu.View" xml:space="preserve"><value>Bee_ld</value></data>
+  <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefoons</value></data>
+  <data name="Shell.Tool.Search" xml:space="preserve"><value>Zoeken</value></data>
+  <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bijbel</value></data>
+  <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bewerken</value></data>
+  <data name="Shell.Workspace.Show" xml:space="preserve"><value>Presenteren</value></data>
+</root>

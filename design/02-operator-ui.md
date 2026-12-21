@@ -81,12 +81,12 @@ A Bluetooth presenter (clicker) sends `PageUp`/`PageDown` and therefore works wi
 | Themes | Form (no free-form editor): font, size, colour, shadow, position, background |
 | Outputs | See `03-outputs-and-ndi.md` |
 | Remote devices | Show pairing code/QR, list of paired devices with role, revoke |
-| Settings | Language NL/EN, preview mode, CCLI licence (local), import |
+| Settings | Language EN/NL/DE/FR, preview mode, CCLI licence (local), import |
 
 ## Quality requirements for the UI
 
 - UI response p95 ≤ 50 ms (L14); a live action costs p99 ≤ 5 ms on the UI thread (step A, L17).
 - No modal dialog while live, except on exit.
-- All texts via `.resx` (NL and EN), church terms from a fixed glossary.
+- All texts via `.resx` (EN, NL, DE and FR), church terms from a fixed glossary.
 - Fully operable by keyboard; contrast per WCAG AA in the dark theme (default: dark, so as not to light up the
   auditorium).

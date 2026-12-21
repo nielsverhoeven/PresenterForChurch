@@ -5,7 +5,7 @@ using System.Resources;
 namespace Pfc.Remote.Core;
 
 /// <summary>
-/// UI strings (English and Dutch, <c>Resources/AppResources.resx</c> and <c>.nl.resx</c>). The language follows the device:
+/// UI strings (English in <c>Resources/AppResources.resx</c>; Dutch, German and French in <c>.nl</c>, <c>.de</c> and <c>.fr.resx</c>). The language follows the device:
 /// the runtime sets <see cref="CultureInfo.CurrentUICulture"/> from the system language.
 /// </summary>
 public static class AppResources

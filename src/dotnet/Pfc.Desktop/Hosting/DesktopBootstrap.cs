@@ -108,7 +108,7 @@ public sealed class LibraryUsageSink : IShowUsageSink
 /// <summary>Keys of the desktop app's own entries in the library settings.</summary>
 public static class SettingNames
 {
-    /// <summary>UI language: "en" or "nl".</summary>
+    /// <summary>UI language: a code of <see cref="Pfc.Domain.UiLanguages"/>.</summary>
     public const string Language = "ui.language";
 
     /// <summary>"1" when preview mode is on.</summary>
@@ -117,8 +117,32 @@ public static class SettingNames
     /// <summary>"1" to stop at the end of an item.</summary>
     public const string StopAtEnd = "ui.stop_at_end";
 
-    /// <summary>Slide grid size: S, M or L.</summary>
+    /// <summary>Slide grid size of version 0.1: S, M or L. Only read, as the starting value of <see cref="TileWidth"/>.</summary>
     public const string GridSize = "ui.grid_size";
+
+    /// <summary>Width of a slide tile in pixels.</summary>
+    public const string TileWidth = "ui.tile_width";
+
+    /// <summary>Slide view: grid, text or list.</summary>
+    public const string SlideView = "ui.slide_view";
+
+    /// <summary>"0" when the arrangement bar is hidden.</summary>
+    public const string ArrangementBar = "ui.arrangement_bar";
+
+    /// <summary>"0" when the source panel is hidden.</summary>
+    public const string SourcePanel = "ui.source_panel";
+
+    /// <summary>"0" when the Live column is hidden.</summary>
+    public const string LiveColumn = "ui.live_column";
+
+    /// <summary>Width of the source panel in pixels.</summary>
+    public const string SourcePanelWidth = "ui.source_panel_width";
+
+    /// <summary>Width of the Live column in pixels.</summary>
+    public const string LiveColumnWidth = "ui.live_column_width";
+
+    /// <summary>The operator's own section colours (<c>Kind=#RRGGBB;...</c>); absent = the design tokens.</summary>
+    public const string SectionColors = "ui.section_colors";
 
     /// <summary>Id of the service that was open last.</summary>
     public const string LastServiceId = "ui.last_service_id";

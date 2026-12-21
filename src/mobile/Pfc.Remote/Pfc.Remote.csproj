@@ -17,7 +17,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <MauiStrictXamlCompilation>true</MauiStrictXamlCompilation>
     <NeutralLanguage>en</NeutralLanguage>
-    <!-- The Dutch strings are a satellite assembly selected by culture name: culture data must be available (ICU). -->
+    <!-- The translated strings are satellite assemblies, selected by culture name: culture data must be available (ICU). -->
     <InvariantGlobalization>false</InvariantGlobalization>
 
     <ApplicationTitle>PfC Remote</ApplicationTitle>
@@ -32,9 +32,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- App icon and splash: original vector artwork (two chevrons) in the app's dark palette. -->
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B0D12" />
+    <!-- App icon and splash: original vector artwork, masters in design/brand. Android crops an adaptive icon to
+         its safe zone (a circle of 61 %), so the foreground is drawn smaller there. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#16181D" />
+    <MauiIcon Update="Resources\AppIcon\appicon.svg" ForegroundScale="0.62" Condition="$(TargetFramework.Contains('-android'))" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B0D12" BaseSize="128,128" />
+  </ItemGroup>
+
+  <!-- Translated permission prompts (InfoPlist.strings per language). -->
+  <ItemGroup Condition="$(TargetFramework.Contains('-ios'))">
+    <BundleResource Include="Platforms\iOS\Resources\**" TargetPath="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

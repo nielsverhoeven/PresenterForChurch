@@ -9,9 +9,18 @@ themes, outputs, remote devices, settings. Specs: `design/02-operator-ui.md`, `d
   the engine, NDI or the server: those arrive through the host interfaces in `Hosting/`.
 - G-5: the UI thread does no I/O (everything goes through `IUiDispatcher` / background tasks).
 - G-6: live actions go only through `ShowController.Execute(..., CommandOrigin.Operator)`.
-- Strings: `Resources/Strings.resx` (EN) and `Strings.nl.resx` (NL), used in XAML as `{res:T Key}` and in code as
-  `Loc.Get/Format`. `ResourceTests` checks key parity, placeholders and hard-coded XAML text. No ResX codegen.
+- Strings: `Resources/Strings.resx` (EN) and `Strings.nl/.de/.fr.resx`, all embedded in the assembly, used in XAML as `{res:T Key}` and in code as
+  `Loc.Get/Format`. The languages are listed in `Pfc.Domain/UiLanguages.cs`; a new string needs all four files.
+  Status messages that `Pfc.App` produces are in `Pfc.App/Resources/Messages*.resx`. `ResourceTests` checks key parity, placeholders and hard-coded XAML text. No ResX codegen.
 - Language is chosen in Settings and applied on restart. Placeholder content only; no real lyrics or Bible text.
+
+## Import from SongSelect
+`SongSelectViewModel` + `SongSelectView` (menu item, own `ScreenWindow`): the SongSelect site in the platform web view
+(`Avalonia.Controls.WebView`, WebView2 on Windows, profile in `<LocalApplicationData>/PresenterForChurch/songselect-browser`)
+next to the songs the user downloaded there. The view injects no script and reads no page; songs come from the watched download
+folder, a picked file or the clipboard. Without a web view (Linux, tests, `PFC_NO_EMBEDDED_BROWSER=1`) the screen offers the
+user's own browser. Known limit: keys pressed inside the web view do not reach the live shortcuts.
+Why it is built this way: `analysis/ccli-integration.md`.
 
 ## Integration
 Implement `IAppHost` (Show, Library, Preview, Outputs, Remote) and set `App.HostFactory`
@@ -46,7 +55,7 @@ Without `PFC_UI_SHOTS` the screenshot tests only assert that rendering works. Lo
   (`IPreviewSource.HeartbeatAge`).
 - Live shortcuts also work while a secondary window (song editor, themes, outputs, ...) has focus: `ScreenWindow` routes
   keys through the same `KeyMap.Map` with the same text-focus rule as the main window.
-- CCLI CSV: `;` + UTF-8 BOM when the UI language has a decimal comma (Dutch) or the OS UI culture does, `,` otherwise;
+- CCLI CSV: `;` + UTF-8 BOM when the UI language has a decimal comma (Dutch, German, French) or the OS UI culture does, `,` otherwise;
   the Settings screen says which.
 - Avalonia's build-time telemetry is switched off by `src/dotnet/Directory.Build.targets` (the package's `AvaloniaStats`
   target is redefined empty); keep `AVALONIA_TELEMETRY_OPTOUT=1` in scripts as well.

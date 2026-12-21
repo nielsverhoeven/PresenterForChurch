@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  Design tokens of design/07-ui-refresh.md. Every colour of the operator UI is defined here and nowhere else;
+  views, styles and controls refer to the brushes by key. TokenContrastTests computes the contrast of the pairs in use.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Three depths of neutral grey: tool bars lightest, lists darker, work area darkest. -->
+  <Color x:Key="Bg0">#161718</Color>
+  <Color x:Key="Bg1">#232527</Color>
+  <Color x:Key="Bg2">#2E3134</Color>
+  <Color x:Key="Bg3">#3A3E42</Color>
+  <Color x:Key="Bg4">#4A4F54</Color>
+  <Color x:Key="Line">#121314</Color>
+  <Color x:Key="LineSoft">#4A4F54</Color>
+  <Color x:Key="TextStrong">#F4F5F6</Color>
+  <Color x:Key="TextNormal">#DADDE0</Color>
+  <Color x:Key="TextMuted">#B4B9BE</Color>
+  <Color x:Key="TextOnColor">#FFFFFF</Color>
+  <!-- One blue for selection. -->
+  <Color x:Key="Accent">#1F6FD1</Color>
+  <Color x:Key="AccentHover">#1A62BC</Color>
+  <Color x:Key="AccentText">#8DBDFF</Color>
+  <!-- The standard controls (check box, tab underline, focus border) take their accent from here: the same one blue. -->
+  <Color x:Key="SystemAccentColor">#1F6FD1</Color>
+  <Color x:Key="SystemAccentColorDark1">#1A62BC</Color>
+  <Color x:Key="SystemAccentColorDark2">#1655A4</Color>
+  <Color x:Key="SystemAccentColorDark3">#12478A</Color>
+  <Color x:Key="SystemAccentColorLight1">#4C8EDF</Color>
+  <Color x:Key="SystemAccentColorLight2">#8DBDFF</Color>
+  <Color x:Key="SystemAccentColorLight3">#B5D4FF</Color>
+  <!-- Red means live, only live. -->
+  <Color x:Key="LiveRed">#FF5A5F</Color>
+  <Color x:Key="LiveFill">#A3262C</Color>
+  <!-- Status. -->
+  <Color x:Key="Ok">#4CC46A</Color>
+  <Color x:Key="Warn">#F0A03C</Color>
+  <Color x:Key="Bad">#FF8A8D</Color>
+  <Color x:Key="Idle">#B4B9BE</Color>
+  <Color x:Key="BadSurface">#4A2326</Color>
+  <Color x:Key="WarnSurface">#453518</Color>
+  <!-- Sections of a song; every verse has the same blue, the number tells them apart. -->
+  <Color x:Key="SectionVerse">#2C6CB0</Color>
+  <Color x:Key="SectionChorus">#1C7A60</Color>
+  <Color x:Key="SectionBridge">#7A4FC0</Color>
+  <Color x:Key="SectionPreChorus">#9A4A8C</Color>
+  <Color x:Key="SectionIntroEnding">#756A1C</Color>
+  <Color x:Key="SectionOther">#5C636B</Color>
+  <!-- Surfaces that are not part of the grey scale. -->
+  <Color x:Key="Paper">#FFFFFF</Color>
+  <Color x:Key="Ink">#000000</Color>
+  <Color x:Key="Scrim">#BE161718</Color>
+  <Color x:Key="SlideEdge">#78FFFFFF</Color>
+  <Color x:Key="Clear">#00000000</Color>
+
+  <SolidColorBrush x:Key="Bg0Brush" Color="{StaticResource Bg0}" />
+  <SolidColorBrush x:Key="Bg1Brush" Color="{StaticResource Bg1}" />
+  <SolidColorBrush x:Key="Bg2Brush" Color="{StaticResource Bg2}" />
+  <SolidColorBrush x:Key="Bg3Brush" Color="{StaticResource Bg3}" />
+  <SolidColorBrush x:Key="Bg4Brush" Color="{StaticResource Bg4}" />
+  <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}" />
+  <SolidColorBrush x:Key="LineSoftBrush" Color="{StaticResource LineSoft}" />
+  <SolidColorBrush x:Key="TextStrongBrush" Color="{StaticResource TextStrong}" />
+  <SolidColorBrush x:Key="TextNormalBrush" Color="{StaticResource TextNormal}" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMuted}" />
+  <SolidColorBrush x:Key="TextOnColorBrush" Color="{StaticResource TextOnColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent}" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHover}" />
+  <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentText}" />
+  <SolidColorBrush x:Key="LiveRedBrush" Color="{StaticResource LiveRed}" />
+  <SolidColorBrush x:Key="LiveFillBrush" Color="{StaticResource LiveFill}" />
+  <SolidColorBrush x:Key="OkBrush" Color="{StaticResource Ok}" />
+  <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource Warn}" />
+  <SolidColorBrush x:Key="BadBrush" Color="{StaticResource Bad}" />
+  <SolidColorBrush x:Key="IdleBrush" Color="{StaticResource Idle}" />
+  <SolidColorBrush x:Key="BadSurfaceBrush" Color="{StaticResource BadSurface}" />
+  <SolidColorBrush x:Key="WarnSurfaceBrush" Color="{StaticResource WarnSurface}" />
+  <SolidColorBrush x:Key="SectionVerseBrush" Color="{StaticResource SectionVerse}" />
+  <SolidColorBrush x:Key="SectionChorusBrush" Color="{StaticResource SectionChorus}" />
+  <SolidColorBrush x:Key="SectionBridgeBrush" Color="{StaticResource SectionBridge}" />
+  <SolidColorBrush x:Key="SectionPreChorusBrush" Color="{StaticResource SectionPreChorus}" />
+  <SolidColorBrush x:Key="SectionIntroEndingBrush" Color="{StaticResource SectionIntroEnding}" />
+  <SolidColorBrush x:Key="SectionOtherBrush" Color="{StaticResource SectionOther}" />
+  <SolidColorBrush x:Key="PaperBrush" Color="{StaticResource Paper}" />
+  <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Ink}" />
+  <SolidColorBrush x:Key="ScrimBrush" Color="{StaticResource Scrim}" />
+  <SolidColorBrush x:Key="SlideEdgeBrush" Color="{StaticResource SlideEdge}" />
+  <SolidColorBrush x:Key="ClearBrush" Color="{StaticResource Clear}" />
+
+  <!-- Placeholder text must reach 4.5:1 too. -->
+  <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource TextMuted}" />
+  <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource TextMuted}" />
+  <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource TextMuted}" />
+
+  <!-- Type and measures. -->
+  <x:Double x:Key="FontBody">13</x:Double>
+  <x:Double x:Key="FontSecondary">12</x:Double>
+  <x:Double x:Key="FontHeader">11</x:Double>
+  <x:Double x:Key="FontItemTitle">15</x:Double>
+  <x:Double x:Key="FontClock">22</x:Double>
+  <x:Double x:Key="RowHeight">28</x:Double>
+  <CornerRadius x:Key="ControlRadius">4</CornerRadius>
+</ResourceDictionary>

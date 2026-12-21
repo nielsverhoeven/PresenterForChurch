@@ -64,6 +64,20 @@ with the console tool `pfc-bibles` (with the app closed):
 **CCLI.** Enter the licence number in *Settings*; it is printed in the footer of song slides. Every song that goes
 live is logged, and *Settings → CCLI report* exports the usage as CSV.
 
+**Songs from CCLI SongSelect.** Menu → *Import from SongSelect* opens SongSelect in a browser inside the app. You
+need your church's SongSelect subscription.
+
+1. Sign in, search the song and open its *Lyrics* page.
+2. Press SongSelect's own download button. The song appears in the list on the right, with its authors, copyright and
+   CCLI song number.
+3. Press **Import**. With *Also add to the open service* ticked it goes into the service at once.
+
+The app only reads the file you download; it does not read the pages and does not know your password. If the
+built-in browser does not work on your computer, press *Open in my own browser* and download there: the app watches
+your download folder (change it with *Download folder…*). *Open a file…* and *Paste copied lyrics* take a file you
+saved elsewhere or the text of SongSelect's copy button. A song that is already in the library is replaced, and keeps
+its place in your services. Every download counts towards the limit of your subscription.
+
 ## 3. Build and run a service
 
 1. Create or open a service from the service button at the top left.

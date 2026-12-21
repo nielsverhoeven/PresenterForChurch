@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pfc.Desktop.Hosting;
+using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Desktop.Services;
@@ -26,8 +27,41 @@ public sealed partial class UiPreferences : ObservableObject
     [ObservableProperty]
     private bool _stopAtEndOfItem;
 
+    /// <summary>How the slides of an item are shown: <c>grid</c>, <c>text</c> or <c>list</c>.</summary>
     [ObservableProperty]
-    private string _gridSize = "M";
+    private string _slideView = SlideViews.Grid;
+
+    /// <summary>Width of a slide tile in pixels (<see cref="MinTileWidth"/> to <see cref="MaxTileWidth"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GridSize))]
+    private int _tileWidth = TileWidthMedium;
+
+    /// <summary>True when the arrangement bar is shown above the slides of a song.</summary>
+    [ObservableProperty]
+    private bool _arrangementBarVisible = true;
+
+    /// <summary>True when the source panel (services and library) is shown.</summary>
+    [ObservableProperty]
+    private bool _sourcePanelVisible = true;
+
+    /// <summary>True when the Live column is shown (a narrow window shows the strip instead).</summary>
+    [ObservableProperty]
+    private bool _liveColumnVisible = true;
+
+    /// <summary>Width of the source panel in pixels.</summary>
+    [ObservableProperty]
+    private int _sourcePanelWidth = DefaultSourcePanelWidth;
+
+    /// <summary>Width of the Live column in pixels.</summary>
+    [ObservableProperty]
+    private int _liveColumnWidth = DefaultLiveColumnWidth;
+
+    /// <summary>
+    /// The operator's own section colours as <c>Kind=#RRGGBB</c> pairs separated by <c>;</c> (kinds: the names of
+    /// <see cref="SectionColorKind"/>). Empty = the colours of the design tokens. Read it through <see cref="SectionColors"/>.
+    /// </summary>
+    [ObservableProperty]
+    private string _sectionColorOverrides = string.Empty;
 
     [ObservableProperty]
     private string _ccliLicenceNumber = string.Empty;
@@ -60,6 +94,48 @@ public sealed partial class UiPreferences : ObservableObject
     [ObservableProperty]
     private string _stageNdiName = "PfC Stage";
 
+    /// <summary>Tile width of the former size S.</summary>
+    public const int TileWidthSmall = 150;
+
+    /// <summary>Tile width of the former size M (the default).</summary>
+    public const int TileWidthMedium = 210;
+
+    /// <summary>Tile width of the former size L.</summary>
+    public const int TileWidthLarge = 300;
+
+    /// <summary>Smallest tile width.</summary>
+    public const int MinTileWidth = 110;
+
+    /// <summary>Largest tile width.</summary>
+    public const int MaxTileWidth = 480;
+
+    /// <summary>Default width of the source panel.</summary>
+    public const int DefaultSourcePanelWidth = 290;
+
+    /// <summary>Default width of the Live column.</summary>
+    public const int DefaultLiveColumnWidth = 336;
+
+    /// <summary>Smallest width of a side panel.</summary>
+    public const int MinPanelWidth = 220;
+
+    /// <summary>Largest width of a side panel.</summary>
+    public const int MaxPanelWidth = 640;
+
+    /// <summary>
+    /// The slide size as S, M or L: the nearest of the three former sizes. Setting it sets <see cref="TileWidth"/>;
+    /// it exists for the S/M/L buttons and the Settings screen of version 0.1.
+    /// </summary>
+    public string GridSize
+    {
+        get => TileWidth < (TileWidthSmall + TileWidthMedium) / 2 ? "S" : TileWidth < (TileWidthMedium + TileWidthLarge) / 2 ? "M" : "L";
+        set => TileWidth = WidthOfSize(value);
+    }
+
+    private static int WidthOfSize(string? size) => size switch { "S" => TileWidthSmall, "L" => TileWidthLarge, _ => TileWidthMedium };
+
+    private static int Number(string text, int fallback, int min, int max) =>
+        int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? Math.Clamp(n, min, max) : fallback;
+
     /// <summary>Creates the preferences for a library; call <see cref="LoadAsync"/> next.</summary>
     public UiPreferences(LibraryDatabase db, Action<Exception>? onError = null)
     {
@@ -87,10 +163,18 @@ public sealed partial class UiPreferences : ObservableObject
         _loading = true;
         try
         {
-            Language = Get(SettingNames.Language, "en") == "nl" ? "nl" : "en";
+            Language = UiLanguages.Normalize(Get(SettingNames.Language, UiLanguages.Default));
             PreviewMode = Get(SettingNames.PreviewMode, "0") == "1";
             StopAtEndOfItem = Get(SettingNames.StopAtEnd, "0") == "1";
-            GridSize = Get(SettingNames.GridSize, "M") is var g && g is "S" or "M" or "L" ? g : "M";
+            // The tile width took over from the sizes S, M and L of version 0.1: without a stored width the old size decides.
+            TileWidth = Number(Get(SettingNames.TileWidth, string.Empty), WidthOfSize(Get(SettingNames.GridSize, "M")), MinTileWidth, MaxTileWidth);
+            SlideView = SlideViews.Normalize(Get(SettingNames.SlideView, SlideViews.Grid));
+            ArrangementBarVisible = Get(SettingNames.ArrangementBar, "1") != "0";
+            SourcePanelVisible = Get(SettingNames.SourcePanel, "1") != "0";
+            LiveColumnVisible = Get(SettingNames.LiveColumn, "1") != "0";
+            SourcePanelWidth = Number(Get(SettingNames.SourcePanelWidth, string.Empty), DefaultSourcePanelWidth, MinPanelWidth, MaxPanelWidth);
+            LiveColumnWidth = Number(Get(SettingNames.LiveColumnWidth, string.Empty), DefaultLiveColumnWidth, MinPanelWidth, MaxPanelWidth);
+            SectionColorOverrides = Get(SettingNames.SectionColors, string.Empty);
             CcliLicenceNumber = Get(SettingKeys.CcliLicenceNumber, string.Empty);
             DefaultTransition = Get(SettingNames.Transition, "cut") == "fade" ? "fade" : "cut";
             TransitionMilliseconds = int.TryParse(Get(SettingNames.TransitionMs, "400"), out int ms) ? Math.Clamp(ms, 50, 5000) : 400;
@@ -132,7 +216,14 @@ public sealed partial class UiPreferences : ObservableObject
             nameof(Language) => (SettingNames.Language, Language),
             nameof(PreviewMode) => (SettingNames.PreviewMode, PreviewMode ? "1" : "0"),
             nameof(StopAtEndOfItem) => (SettingNames.StopAtEnd, StopAtEndOfItem ? "1" : "0"),
-            nameof(GridSize) => (SettingNames.GridSize, GridSize),
+            nameof(TileWidth) => (SettingNames.TileWidth, Invariant(TileWidth)),
+            nameof(SlideView) => (SettingNames.SlideView, SlideViews.Normalize(SlideView)),
+            nameof(ArrangementBarVisible) => (SettingNames.ArrangementBar, ArrangementBarVisible ? "1" : "0"),
+            nameof(SourcePanelVisible) => (SettingNames.SourcePanel, SourcePanelVisible ? "1" : "0"),
+            nameof(LiveColumnVisible) => (SettingNames.LiveColumn, LiveColumnVisible ? "1" : "0"),
+            nameof(SourcePanelWidth) => (SettingNames.SourcePanelWidth, Invariant(SourcePanelWidth)),
+            nameof(LiveColumnWidth) => (SettingNames.LiveColumnWidth, Invariant(LiveColumnWidth)),
+            nameof(SectionColorOverrides) => (SettingNames.SectionColors, SectionColorOverrides),
             nameof(CcliLicenceNumber) => (SettingKeys.CcliLicenceNumber, CcliLicenceNumber.Trim()),
             nameof(DefaultTransition) => (SettingNames.Transition, DefaultTransition),
             nameof(TransitionMilliseconds) => (SettingNames.TransitionMs, TransitionMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)),
@@ -152,6 +243,8 @@ public sealed partial class UiPreferences : ObservableObject
         }
     }
 
+    private static string Invariant(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private void Queue(string key, string value)
     {
         lock (_gate)
@@ -161,7 +254,7 @@ public sealed partial class UiPreferences : ObservableObject
                 {
                     try
                     {
-                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingKeys.CcliLicenceNumber)
+                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingNames.SectionColors or SettingKeys.CcliLicenceNumber)
                         {
                             await _db.Settings.DeleteAsync(key).ConfigureAwait(false);
                         }
@@ -180,4 +273,20 @@ public sealed partial class UiPreferences : ObservableObject
                 TaskScheduler.Default).Unwrap();
         }
     }
+}
+
+/// <summary>The ways to show the slides of an item (stored values of <see cref="UiPreferences.SlideView"/>).</summary>
+public static class SlideViews
+{
+    /// <summary>Tiles in a grid (the default).</summary>
+    public const string Grid = "grid";
+
+    /// <summary>Text only.</summary>
+    public const string Text = "text";
+
+    /// <summary>A list: a small slide with the full text beside it.</summary>
+    public const string List = "list";
+
+    /// <summary>A stored value as one of the three views; anything else is the grid.</summary>
+    public static string Normalize(string? value) => value is Text or List ? value : Grid;
 }

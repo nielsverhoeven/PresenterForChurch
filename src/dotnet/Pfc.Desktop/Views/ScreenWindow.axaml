@@ -13,6 +13,7 @@
     <DataTemplate DataType="vm:OutputsViewModel"><v:OutputsView /></DataTemplate>
     <DataTemplate DataType="vm:RemoteViewModel"><v:RemoteView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:SongSelectViewModel"><v:SongSelectView /></DataTemplate>
   </Window.DataTemplates>
   <ContentControl x:Name="Host" />
 </Window>
