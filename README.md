@@ -37,7 +37,7 @@ free software under GPL-3.0-only.
   as CSV.
 - **Import from a legacy system.** A command-line tool and a screen in the app bring an existing song library into
   the PfC library, with a report of what was imported and what was skipped.
-- **Dutch and English** user interface.
+- **English, Dutch, German and French** user interface.
 
 ## The three outputs
 

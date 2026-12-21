@@ -108,7 +108,7 @@ public sealed class LibraryUsageSink : IShowUsageSink
 /// <summary>Keys of the desktop app's own entries in the library settings.</summary>
 public static class SettingNames
 {
-    /// <summary>UI language: "en" or "nl".</summary>
+    /// <summary>UI language: a code of <see cref="Pfc.Domain.UiLanguages"/>.</summary>
     public const string Language = "ui.language";
 
     /// <summary>"1" when preview mode is on.</summary>

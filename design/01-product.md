@@ -69,7 +69,7 @@ legacy import, pair remote devices.
 
 **In the MVP:** W1–W3; songs, Bibles (NBV21, HSV, Statenvertaling, English), images, video, lower thirds,
 announcements; Audience, Stream and Stage outputs via HDMI and NDI; remote control for iOS and Android;
-legacy import; CCLI registration and report; Dutch and English UI; Windows in production, macOS and Linux
+legacy import; CCLI registration and report; UI in English, Dutch, German and French; Windows in production, macOS and Linux
 smoke-tested.
 
 **Not in the MVP:** camera inputs and multiview, DeckLink/SDI, 4K production, free-form slide, output profile and stage editor

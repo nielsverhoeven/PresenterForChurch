@@ -311,4 +311,6 @@ Second line of the sample slide</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>Could not open the folder. It is {0}</value></data>
   <data name="Settings.CsvSemicolon" xml:space="preserve"><value>The file uses semicolons between the columns and UTF-8 with a byte order mark, as spreadsheets in your language expect.</value></data>
   <data name="Settings.CsvComma" xml:space="preserve"><value>The file uses commas between the columns (UTF-8).</value></data>
+  <data name="Problem.SongNotFound" xml:space="preserve"><value>Song not found in the library</value></data>
+  <data name="Problem.PassageNotAvailable" xml:space="preserve"><value>Passage not available: import the translation in Settings</value></data>
 </root>

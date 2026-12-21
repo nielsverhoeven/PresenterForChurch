@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pfc.Desktop.Hosting;
+using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Desktop.Services;
@@ -162,7 +163,7 @@ public sealed partial class UiPreferences : ObservableObject
         _loading = true;
         try
         {
-            Language = Get(SettingNames.Language, "en") == "nl" ? "nl" : "en";
+            Language = UiLanguages.Normalize(Get(SettingNames.Language, UiLanguages.Default));
             PreviewMode = Get(SettingNames.PreviewMode, "0") == "1";
             StopAtEndOfItem = Get(SettingNames.StopAtEnd, "0") == "1";
             // The tile width took over from the sizes S, M and L of version 0.1: without a stored width the old size decides.
