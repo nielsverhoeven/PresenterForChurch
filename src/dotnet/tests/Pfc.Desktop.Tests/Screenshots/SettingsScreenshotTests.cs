@@ -43,8 +43,28 @@ public class SettingsScreenshotTests
             Shots.Shot(screens.Last!, "settings-" + language);
             screens.Last!.Close();
 
+            await env.Main.OpenSongSelectCommand.ExecuteAsync(null);
+            Shots.Settle();
+            var songSelect = (SongSelectViewModel)screens.Last!.ScreenViewModel;
+            Assert.True(Pfc.Import.SongSelectFile.TryParse(SongSelectViewModelTests.Download, null, out Pfc.Import.SongSelectSong? parsed));
+            await songSelect.OfferAsync(parsed!, "placeholder-lyrics.txt");
+            Shots.Settle();
+            Assert.False(songSelect.BrowserAvailable);
+            Shots.Shot(screens.Last!, "songselect-" + language);
+            screens.Last!.Close();
+
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void Every_window_shows_the_app_icon()
+    {
+        var window = new StartupWindow();
+        window.Show();
+        Shots.Settle();
+        Assert.NotNull(window.Icon);
+        window.Close();
     }
 
     [AvaloniaFact]

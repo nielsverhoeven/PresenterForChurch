@@ -30,6 +30,25 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task OpenRemoteAsync() => OpenSettings(SettingsPage.Phones);
 
+    private SongSelectViewModel? _songSelect;
+
+    /// <summary>Opens the "Import from SongSelect" screen (a browser next to the songs the user downloaded there).</summary>
+    [RelayCommand]
+    private async Task OpenSongSelectAsync()
+    {
+        // One screen at a time: while its window is open the same view model is shown again (and no second folder watcher starts).
+        SongSelectViewModel? vm = _songSelect is { IsDisposed: false } open ? open : null;
+        if (vm is null)
+        {
+            vm = new SongSelectViewModel(Host.Library, Workspace, _picker, _ui, ReportError);
+            vm.SongsChanged += () => _ = OnSongSavedAsync();
+            _songSelect = vm;
+            await vm.StartAsync().ConfigureAwait(false);
+        }
+
+        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongSelect")));
+    }
+
     private Task ShowSettings()
     {
         _screens.Show(new SettingsViewModel(this, _picker), Loc.Get("Screen.Settings"));

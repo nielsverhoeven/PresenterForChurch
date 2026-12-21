@@ -10,6 +10,7 @@
   <!-- The menu bar. Until work package UX1 fills it, it holds the screens that version 0.1 had behind one button, and Exit. -->
   <Menu Classes="bar">
     <MenuItem Header="{res:T Shell.Menu.File}">
+      <MenuItem Header="{res:T Screen.SongSelect}" Command="{Binding OpenSongSelectCommand}" />
       <MenuItem Header="{res:T Shell.Menu.Settings}" Command="{Binding OpenSettingsCommand}" />
       <Separator />
       <MenuItem Header="{res:T Shell.Menu.Exit}" Command="{Binding ExitCommand}" />

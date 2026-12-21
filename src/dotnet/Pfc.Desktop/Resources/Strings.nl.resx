@@ -313,4 +313,46 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Settings.CsvComma" xml:space="preserve"><value>Het bestand gebruikt komma’s tussen de kolommen (UTF-8).</value></data>
   <data name="Problem.SongNotFound" xml:space="preserve"><value>Lied niet gevonden in de bibliotheek</value></data>
   <data name="Problem.PassageNotAvailable" xml:space="preserve"><value>Bijbelgedeelte niet beschikbaar: importeer de vertaling bij Instellingen</value></data>
+  <data name="Screen.SongSelect" xml:space="preserve"><value>Importeren uit SongSelect</value></data>
+  <data name="SongSelect.Back" xml:space="preserve"><value>Terug</value></data>
+  <data name="SongSelect.Forward" xml:space="preserve"><value>Vooruit</value></data>
+  <data name="SongSelect.Reload" xml:space="preserve"><value>Vernieuwen</value></data>
+  <data name="SongSelect.Home" xml:space="preserve"><value>SongSelect</value></data>
+  <data name="SongSelect.Address" xml:space="preserve"><value>Adres van de getoonde pagina</value></data>
+  <data name="SongSelect.OpenInBrowser" xml:space="preserve"><value>Openen in mijn eigen browser</value></data>
+  <data name="SongSelect.NoBrowserTitle" xml:space="preserve"><value>GEEN INGEBOUWDE BROWSER OP DEZE COMPUTER</value></data>
+  <data name="SongSelect.NoBrowserHelp" xml:space="preserve"><value>Open SongSelect in je eigen browser, meld je aan en download daar de liedtekst. Het lied verschijnt rechts in de lijst zodra de download klaar is.</value></data>
+  <data name="SongSelect.HowTitle" xml:space="preserve"><value>ZO WERKT HET</value></data>
+  <data name="SongSelect.How" xml:space="preserve"><value>1. Meld je bij SongSelect aan met het account van je kerk.
+2. Zoek het lied en open de pagina met de liedtekst.
+3. Druk op de downloadknop van SongSelect.
+4. Het lied verschijnt hieronder. Druk op Importeren.</value></data>
+  <data name="SongSelect.Watching" xml:space="preserve"><value>Kijkt naar downloads in {0}</value></data>
+  <data name="SongSelect.NotWatching" xml:space="preserve"><value>De map {0} kan niet worden gevolgd. Kies de map waar je downloads terechtkomen.</value></data>
+  <data name="SongSelect.ChangeFolder" xml:space="preserve"><value>Downloadmap…</value></data>
+  <data name="SongSelect.Rescan" xml:space="preserve"><value>Opnieuw kijken</value></data>
+  <data name="SongSelect.OpenFile" xml:space="preserve"><value>Bestand openen…</value></data>
+  <data name="SongSelect.Paste" xml:space="preserve"><value>Gekopieerde tekst plakken</value></data>
+  <data name="SongSelect.Songs" xml:space="preserve"><value>GEDOWNLOADE LIEDEREN</value></data>
+  <data name="SongSelect.CandidateSummary" xml:space="preserve"><value>CCLI {0} · {1} onderdelen · {2}</value></data>
+  <data name="SongSelect.StateNew" xml:space="preserve"><value>Nieuw</value></data>
+  <data name="SongSelect.StateExists" xml:space="preserve"><value>Staat al in de bibliotheek</value></data>
+  <data name="SongSelect.StateImported" xml:space="preserve"><value>Geïmporteerd</value></data>
+  <data name="SongSelect.Authors" xml:space="preserve"><value>Auteurs</value></data>
+  <data name="SongSelect.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="SongSelect.SectionsLabel" xml:space="preserve"><value>Onderdelen</value></data>
+  <data name="SongSelect.AddToService" xml:space="preserve"><value>Ook toevoegen aan de geopende dienst</value></data>
+  <data name="SongSelect.Import" xml:space="preserve"><value>Importeren</value></data>
+  <data name="SongSelect.Replace" xml:space="preserve"><value>Lied in de bibliotheek vervangen</value></data>
+  <data name="SongSelect.Found" xml:space="preserve"><value>Gevonden: {0}. Druk op Importeren om het op te slaan.</value></data>
+  <data name="SongSelect.DoneCreated" xml:space="preserve"><value>{0} staat in de bibliotheek.</value></data>
+  <data name="SongSelect.DoneReplaced" xml:space="preserve"><value>{0} is vervangen in de bibliotheek.</value></data>
+  <data name="SongSelect.DoneAdded" xml:space="preserve"><value>Het is aan de dienst toegevoegd.</value></data>
+  <data name="SongSelect.Failed" xml:space="preserve"><value>Dat is niet gelukt: {0}</value></data>
+  <data name="SongSelect.NotASong" xml:space="preserve"><value>{0} is geen download van SongSelect (liedtekst, .usr of ChordPro).</value></data>
+  <data name="SongSelect.PickFile" xml:space="preserve"><value>Kies een bestand dat je bij SongSelect hebt gedownload</value></data>
+  <data name="SongSelect.PickFolder" xml:space="preserve"><value>Kies de map waar je downloads terechtkomen</value></data>
+  <data name="SongSelect.Clipboard" xml:space="preserve"><value>klembord</value></data>
+  <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>Op het klembord staat geen lied. Gebruik eerst de kopieerknop op de pagina met de liedtekst in SongSelect.</value></data>
+  <data name="SongSelect.Terms" xml:space="preserve"><value>Je hebt een SongSelect-abonnement en een geldige kerklicentie nodig. Presenter for Church leest alleen wat je zelf downloadt; elke download telt mee voor de limiet van je abonnement, en het gebruik van de liederen meld je zoals gewoonlijk aan CCLI.</value></data>
 </root>

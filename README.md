@@ -1,4 +1,4 @@
-# Presenter for Church
+# <img src="design/brand/icon.svg" alt="" width="40" height="40" align="top"> Presenter for Church
 
 [![ci](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml)
 [![Licence: GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-blue.svg)](LICENSE)
@@ -36,6 +36,8 @@ free software under GPL-3.0-only.
   with a preview while you edit.
 - **CCLI.** The licence number in the footer of song slides, a log of every song that went live and a usage report
   as CSV.
+- **Songs from SongSelect.** With your own SongSelect subscription: search and download a song in the built-in
+  browser, press Import, and it is in the library with its authors, copyright and CCLI song number.
 - **Import from a legacy system.** A command-line tool and a screen in the app bring an existing song library into
   the PfC library, with a report of what was imported and what was skipped.
 - **English, Dutch, German and French** user interface.

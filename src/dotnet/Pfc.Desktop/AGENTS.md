@@ -14,6 +14,14 @@ themes, outputs, remote devices, settings. Specs: `design/02-operator-ui.md`, `d
   Status messages that `Pfc.App` produces are in `Pfc.App/Resources/Messages*.resx`. `ResourceTests` checks key parity, placeholders and hard-coded XAML text. No ResX codegen.
 - Language is chosen in Settings and applied on restart. Placeholder content only; no real lyrics or Bible text.
 
+## Import from SongSelect
+`SongSelectViewModel` + `SongSelectView` (menu item, own `ScreenWindow`): the SongSelect site in the platform web view
+(`Avalonia.Controls.WebView`, WebView2 on Windows, profile in `<LocalApplicationData>/PresenterForChurch/songselect-browser`)
+next to the songs the user downloaded there. The view injects no script and reads no page; songs come from the watched download
+folder, a picked file or the clipboard. Without a web view (Linux, tests, `PFC_NO_EMBEDDED_BROWSER=1`) the screen offers the
+user's own browser. Known limit: keys pressed inside the web view do not reach the live shortcuts.
+Why it is built this way: `analysis/ccli-integration.md`.
+
 ## Integration
 Implement `IAppHost` (Show, Library, Preview, Outputs, Remote) and set `App.HostFactory`
 (`AppHostFactory(DesktopOptions, CancellationToken)`). Reuse `DesktopBootstrap.OpenLibraryAsync` and `LibraryUsageSink`.
