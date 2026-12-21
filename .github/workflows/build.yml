@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Reusable build: lint, test and build every part of the code base that exists in the tree.
+# Called by ci.yml (every pull request and every push to main) and by release.yml (nightly and
+# stable releases, with packaging). Parts that do not exist yet are skipped, so the same workflow
+# works from the first commit onwards.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: SemVer version stamped into the binaries.
+        type: string
+        default: 0.0.0-dev
+      package:
+        description: Package the binaries and upload them as workflow artifacts.
+        type: boolean
+        default: false
+      ref:
+        description: Commit to build. Defaults to the triggering ref.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  PFC_VERSION: ${{ inputs.version }}
+
+jobs:
+  detect:
+    name: detect
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.detect.outputs.rust }}
+      dotnet: ${{ steps.detect.outputs.dotnet }}
+      dotnet-sln: ${{ steps.detect.outputs.dotnet-sln }}
+      gateway: ${{ steps.detect.outputs.gateway }}
+      maui: ${{ steps.detect.outputs.maui }}
+      maui-project: ${{ steps.detect.outputs.maui-project }}
+    steps:
+      - &checkout
+        # actions/checkout cannot fetch repositories with SHA-256 object IDs (it initialises a
+        # SHA-1 repository), so check out with plain git. The repository is public.
+        name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.ref || github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - name: Detect the parts of the code base
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          out() { echo "$1=$2" | tee -a "$GITHUB_OUTPUT"; }
+          yes() { if "$@"; then echo true; else echo false; fi; }
+          out rust "$(yes test -f src/native/Cargo.toml)"
+          sln=$(find src/dotnet -maxdepth 1 \( -name '*.slnx' -o -name '*.sln' \) 2>/dev/null | sort | head -1)
+          out dotnet "$(yes test -n "$sln")"
+          out dotnet-sln "$sln"
+          out gateway "$(yes test -f src/dotnet/Pfc.NdiGateway/Pfc.NdiGateway.csproj)"
+          maui=$(grep -rlE '<UseMaui>\s*true' --include='*.csproj' src 2>/dev/null | sort | head -1 || true)
+          out maui "$(yes test -n "$maui")"
+          out maui-project "$maui"
+
+  native-and-dotnet:
+    name: native-and-dotnet (${{ matrix.os }})
+    needs: detect
+    if: needs.detect.outputs.rust == 'true' || needs.detect.outputs.dotnet == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - *checkout
+      - name: Rust toolchain
+        if: needs.detect.outputs.rust == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Rust cache
+        if: needs.detect.outputs.rust == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src/native
+      - name: .NET SDK
+        if: needs.detect.outputs.dotnet == 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/dotnet/global.json
+      - name: Rust fmt, clippy, test, release build
+        if: needs.detect.outputs.rust == 'true'
+        working-directory: src/native
+        shell: bash
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+          cargo build --workspace --release --locked
+      - name: .NET build and test
+        if: needs.detect.outputs.dotnet == 'true'
+        shell: bash
+        env:
+          SLN: ${{ needs.detect.outputs.dotnet-sln }}
+        run: |
+          set -euo pipefail
+          ext=""; [ "$RUNNER_OS" = Windows ] && ext=.exe
+          engine="$GITHUB_WORKSPACE/src/native/target/release/pfc-engine$ext"
+          [ -f "$engine" ] && export PFC_ENGINE_BIN="$engine"
+          dotnet test "$SLN" -c Release -p:Version="$PFC_VERSION"
+      - name: NativeAOT publish of the gateway (warnings are errors)
+        if: needs.detect.outputs.gateway == 'true'
+        working-directory: src/dotnet
+        shell: bash
+        run: |
+          rid=$([ "$RUNNER_OS" = Windows ] && echo win-x64 || echo linux-x64)
+          dotnet publish Pfc.NdiGateway -c Release -r "$rid" -o out -p:Version="$PFC_VERSION"
+      - name: End-to-end smoke test
+        if: hashFiles('tools/ci/e2e-smoke.sh') != ''
+        shell: bash
+        run: bash tools/ci/e2e-smoke.sh
+      - name: Package
+        if: inputs.package
+        shell: bash
+        run: bash tools/ci/package.sh "${{ runner.os == 'Windows' && 'windows-x64' || 'linux-x64' }}"
+      - name: Upload package
+        if: inputs.package
+        uses: actions/upload-artifact@v7
+        with:
+          name: pfc-${{ runner.os == 'Windows' && 'windows-x64' || 'linux-x64' }}
+          path: dist/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android:
+    name: remote-app (android)
+    needs: detect
+    if: needs.detect.outputs.maui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/dotnet/global.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+      - name: Build the Android app
+        shell: bash
+        env:
+          PROJECT: ${{ needs.detect.outputs.maui-project }}
+        run: |
+          set -euo pipefail
+          tfm=$(grep -oE 'net[0-9.]+-android' "$PROJECT" | head -1)
+          dotnet publish "$PROJECT" -f "$tfm" -c Release -o dist/android \
+            -p:AndroidPackageFormat=apk -p:Version="${PFC_VERSION%%-*}" -p:ApplicationDisplayVersion="${PFC_VERSION%%-*}"
+          mkdir -p dist/upload
+          find dist/android -name '*-Signed.apk' -exec cp {} dist/upload/ \;
+          for f in dist/upload/*.apk; do [ -e "$f" ] && mv "$f" "dist/upload/pfc-remote-$PFC_VERSION.apk"; done
+          ls -la dist/upload || true
+      - name: Upload package
+        if: inputs.package
+        uses: actions/upload-artifact@v7
+        with:
+          name: pfc-android
+          path: dist/upload/*
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios:
+    # Compile check only: a signed iOS build needs an Apple developer account and certificates.
+    name: remote-app (ios)
+    needs: detect
+    if: needs.detect.outputs.maui == 'true'
+    runs-on: macos-latest
+    steps:
+      - *checkout
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/dotnet/global.json
+      - name: Install the MAUI iOS workload
+        run: dotnet workload install maui-ios
+      - name: Build the iOS app for the simulator (no signing)
+        shell: bash
+        env:
+          PROJECT: ${{ needs.detect.outputs.maui-project }}
+        run: |
+          set -euo pipefail
+          tfm=$(grep -oE 'net[0-9.]+-ios' "$PROJECT" | head -1)
+          dotnet build "$PROJECT" -f "$tfm" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false

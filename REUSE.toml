@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Licence per path (design B01, decisions BP29 and D9). Source files carry their own
+# SPDX-License-Identifier header; this file supplies the copyright notice for all files
+# and the licence for files that cannot carry a header.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Presenter for Church contributors"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+# NDI interop paths: GPL-3.0-only with the additional permission for linking the NDI runtime.
+[[annotations]]
+path = ["src/dotnet/Pfc.Interop.Ndi/**", "src/dotnet/Pfc.NdiGateway/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Presenter for Church contributors"
+SPDX-License-Identifier = "GPL-3.0-only WITH LicenseRef-PfC-NDI-exception"

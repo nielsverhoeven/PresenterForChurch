@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Pull requests are squash-merged, so the title becomes the commit message on main and drives the
+# version number (tools/ci/version.sh). The title must follow Conventional Commits:
+#   <type>(<optional scope>)<optional !>: <description>
+# Required check on main: "pr-title".
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title against Conventional Commits
+        shell: bash
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: [^ ].{2,}$'
+          if [[ "$TITLE" =~ $re ]]; then
+            echo "ok: $TITLE"
+          else
+            echo "::error::PR title must follow Conventional Commits, for example 'feat(engine): add deadline pacer' or 'docs: update plan'. Allowed types: feat fix perf refactor docs test build ci chore revert style. Got: $TITLE"
+            exit 1
+          fi
