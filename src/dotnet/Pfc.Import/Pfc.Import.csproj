@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Imports the song library of the legacy system into the PfC library (library and console tool pfc-import)</Description>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pfc-import</AssemblyName>
+    <RootNamespace>Pfc.Import</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.Import.Tests" />
+  </ItemGroup>
+</Project>
