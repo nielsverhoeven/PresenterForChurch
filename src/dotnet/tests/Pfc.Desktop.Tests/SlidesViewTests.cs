@@ -860,9 +860,15 @@ public class SlidesViewTests(ITestOutputHelper output)
         await TestEnv.WaitForAsync(() =>
         {
             Shots.Settle();
-            return env.Screens.Shown.OfType<SongEditorViewModel>().Any();
+            return env.Main.EditWorkspace.Song is not null;
         });
-        Assert.Equal("B", env.Main.Grid.SectionToEdit);
+
+        // The editor opens in the Edit workspace, on the section that was asked for.
+        Assert.True(env.Main.IsEditWorkspace);
+        Assert.Equal("B", env.Main.EditWorkspace.Song!.SelectedSection?.Label);
+        Assert.Null(env.Main.Grid.SectionToEdit);
+        env.Main.SelectWorkspace(WorkspaceKind.Show);
+        Shots.Settle();
 
         // Preview mode: a click previews, the menu still puts live at once, and "Put in the preview" appears.
         env.Prefs.PreviewMode = true;

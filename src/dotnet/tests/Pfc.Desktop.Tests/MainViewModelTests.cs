@@ -596,19 +596,22 @@ public class MainViewModelTests
     {
         await using TestEnv env = await TestEnv.CreateAsync();
         env.Main.OpenSettingsCommand.Execute(null);
-        await env.Main.OpenThemesCommand.ExecuteAsync(null);
         env.Main.OpenOutputsCommand.Execute(null);
         await env.Main.OpenRemoteCommand.ExecuteAsync(null);
-        await env.Main.OpenSongEditorAsync(env.Song1);
-        await env.Main.OpenSongEditorAsync(null);
 
         Assert.Collection(
             env.Screens.Shown,
             s => Assert.IsType<SettingsViewModel>(s),
-            s => Assert.IsType<ThemesViewModel>(s),
             s => Assert.Same(env.Main.Settings, s),
-            s => Assert.Same(env.Main.Settings, s),
-            s => Assert.Equal("Placeholder Song One", Assert.IsType<SongEditorViewModel>(s).Title),
-            s => Assert.True(Assert.IsType<SongEditorViewModel>(s).IsNew));
+            s => Assert.Same(env.Main.Settings, s));
+
+        // The themes and the song editor are no windows any more: they open in the Edit workspace.
+        await env.Main.OpenThemesCommand.ExecuteAsync(null);
+        Assert.NotNull(env.Main.EditWorkspace.Themes);
+        await env.Main.OpenSongEditorAsync(env.Song1);
+        Assert.Equal("Placeholder Song One", env.Main.EditWorkspace.Song!.Title);
+        await env.Main.OpenSongEditorAsync(null);
+        Assert.True(env.Main.EditWorkspace.Song!.IsNew);
+        Assert.Equal(3, env.Screens.Shown.Count);
     }
 }

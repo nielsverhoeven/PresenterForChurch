@@ -1,6 +1,131 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- Styles of the Edit area. Use the tokens of Tokens.axaml; no literal colours. -->
+<!-- Styles of the Edit area (song editor, theme editor, theme gallery). Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <Styles.Resources>
+    <!-- Own line icon on the 24 x 24 grid: a check mark for "in use". -->
+    <StreamGeometry x:Key="EditIconCheck">M5.5 12.5l4.5 4.5 8.5-9.5</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- The three depths of the workspace: side panels, strips, work area. -->
+  <Style Selector="Border.editSide">
+    <Setter Property="Background" Value="{DynamicResource Bg2Brush}" />
+  </Style>
+  <Style Selector="Border.editWork">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+  </Style>
+  <Style Selector="Border.editHead">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+  </Style>
+  <Style Selector="Border.editFoot">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="10,5" />
+  </Style>
+  <Style Selector="Border.editPending">
+    <Setter Property="Background" Value="{DynamicResource WarnSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
+
+  <!-- Song | Themes: which side of the workspace is shown. -->
+  <Style Selector="Button.mode">
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,1" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="Button.mode.active">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.mode.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- The lyrics: one large text field that fills its panel, without a frame of its own. -->
+  <Style Selector="TextBox.lyrics">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="21" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+  </Style>
+  <Style Selector="TextBox.lyrics:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.lyrics:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+  </Style>
+
+  <!-- A slide with a bar in the colour of its section below it. -->
+  <Style Selector="Border.sectionBar">
+    <Setter Property="Padding" Value="6,2" />
+  </Style>
+  <Style Selector="Border.sectionBar TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontHeader}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.editSlide">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+  </Style>
+  <Style Selector="Border.editSlide.current">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="ListBox.sections ListBoxItem">
+    <Setter Property="Padding" Value="8,5" />
+  </Style>
+
+  <!-- Unsaved changes: a dot and words, never colour alone. -->
+  <Style Selector="Ellipse.unsaved">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Fill" Value="{DynamicResource WarnBrush}" />
+  </Style>
+
+  <!-- Theme pictures in the gallery and in the theme list. -->
+  <Style Selector="Button.themeTile">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+  </Style>
+  <Style Selector="Button.themeTile.applied">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.themeTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+  </Style>
+  <Style Selector="Button.themeTile c|Icon.check">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="Border.gallery">
+    <Setter Property="Background" Value="{DynamicResource Bg2Brush}" />
+  </Style>
+
+  <!-- The inspector: compact tabs and fields. -->
+  <Style Selector="TabControl.inspector TabItem">
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="Padding" Value="9,3" />
+  </Style>
 </Styles>

@@ -6,7 +6,39 @@
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Edit.ThemeGalleryView"
-             x:DataType="vm:MainViewModel">
-  <!-- The theme gallery. Empty until work package UX6 builds it; the Themes button opens the themes window until then. -->
-  <Panel />
+             x:DataType="vm:MainViewModel"
+             TextBlock.TextAlignment="Left">
+  <!-- The theme gallery in the popover of the Themes button: a click gives the theme to the selected service item. -->
+  <Border Classes="gallery" Width="412" Padding="2">
+    <StackPanel Spacing="6">
+      <TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" HorizontalAlignment="Left" />
+      <TextBlock x:Name="TargetText" Classes="strong" TextWrapping="Wrap" IsVisible="{Binding EditWorkspace.Gallery.HasTarget}"
+                 Text="{Binding EditWorkspace.Gallery.TargetText}" />
+      <TextBlock x:Name="NoTargetText" Classes="muted" Text="{res:T Edit.Gallery.NoTarget}" TextWrapping="Wrap" IsVisible="{Binding !EditWorkspace.Gallery.HasTarget}" />
+      <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="Tiles" ItemsSource="{Binding EditWorkspace.Gallery.Tiles}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ThemeTileViewModel">
+              <Button Classes="themeTile" Classes.applied="{Binding IsApplied}" AutomationProperties.Name="{Binding Name}"
+                      Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.ApplyCommand}" CommandParameter="{Binding}"
+                      IsEnabled="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.HasTarget}">
+                <StackPanel Width="128" Spacing="3">
+                  <c:SlideThumbnail Height="72" SlideTheme="{Binding Theme}" HideLabel="True"
+                                    Text="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.SampleText}" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                    <c:Icon Classes="check" Data="{StaticResource EditIconCheck}" Width="14" Height="14" IsVisible="{Binding IsApplied}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSecondary}" />
+                    <TextBlock Grid.Column="2" Classes="muted" Text="{res:T Themes.Default}" FontSize="{StaticResource FontHeader}" IsVisible="{Binding IsDefault}" VerticalAlignment="Center" />
+                  </Grid>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock Classes="muted" Text="{res:T Edit.Gallery.Note}" HorizontalAlignment="Left" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
+      <Button x:Name="EditThemesButton" Content="{res:T Edit.Gallery.EditThemes}" Command="{Binding OpenThemesCommand}" HorizontalAlignment="Left" />
+    </StackPanel>
+  </Border>
 </UserControl>

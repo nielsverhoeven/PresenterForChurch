@@ -9,8 +9,6 @@
         Width="1040" Height="720" MinWidth="720" MinHeight="480"
         WindowStartupLocation="CenterOwner">
   <Window.DataTemplates>
-    <DataTemplate DataType="vm:SongEditorViewModel"><v:SongEditorView /></DataTemplate>
-    <DataTemplate DataType="vm:ThemesViewModel"><v:ThemesView /></DataTemplate>
     <DataTemplate DataType="vm:OutputsViewModel"><v:OutputsView /></DataTemplate>
     <DataTemplate DataType="vm:RemoteViewModel"><v:RemoteView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
