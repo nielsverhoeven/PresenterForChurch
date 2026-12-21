@@ -51,6 +51,11 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
     private bool _haveFrame;
     private ulong _lastNewIndex;    // grid index of the last new frame from the engine
     private long _lastNewTime;      // gateway clock when that frame arrived
+    private long _lastSendTime;     // gateway clock at the last send (new or repeat)
+    private int _receivers = -1;    // receivers at the last refresh; -1 = not asked yet
+
+    /// <summary>How often the last frame is repeated while nobody receives the source.</summary>
+    internal static readonly long IdleRepeatEvery = FrameGrid.TicksPerSecond;
 
     public SendStats Stats { get; private set; } = new();
     public long TotalNew { get; private set; }
@@ -64,7 +69,11 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
         return s;
     }
 
-    public void UpdateReceivers() => ring.SetReceivers(sink.Connections());
+    public void UpdateReceivers()
+    {
+        _receivers = sink.Connections();
+        ring.SetReceivers(_receivers);
+    }
 
     private NdiVideoFrame Describe(nint data, long timecode) => new(
         ring.Layout.Width, ring.Layout.Height, ring.Layout.FourCC,
@@ -109,6 +118,7 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
             _haveFrame = true;
             _lastNewIndex = f.Info.GridIndex;
             _lastNewTime = now;
+            _lastSendTime = t1;
             return StepResult.SentNew;
         }
 
@@ -125,6 +135,11 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
         long elapsed = t - _lastNewTime - _grid.Period / 2;
         if (elapsed < _grid.Period)
             return StepResult.Idle;
+        // Nobody receives the source: the engine publishes nothing then, and repeating at the full
+        // frame rate would only cost CPU. One frame per second keeps the source alive; the full
+        // rate is back at the next refresh of the receiver count (250 ms) after someone connects.
+        if (_receivers == 0 && t - _lastSendTime < IdleRepeatEvery)
+            return StepResult.Idle;
         ulong idx = _lastNewIndex + (ulong)(elapsed / _grid.Period);
         if (idx <= _lastGridIndex)
             return StepResult.Idle;
@@ -132,7 +147,8 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
             return StepResult.Idle;
         long tc = Math.Max(_grid.TimeOf(idx), _lastTimecode + 1);
         sink.Send(Describe(data, tc));
-        ring.Sent(ring.InflightSlot, clock.Now());
+        _lastSendTime = clock.Now();
+        ring.Sent(ring.InflightSlot, _lastSendTime);
         _lastGridIndex = idx;
         _lastTimecode = tc;
         Stats.Repeats++;

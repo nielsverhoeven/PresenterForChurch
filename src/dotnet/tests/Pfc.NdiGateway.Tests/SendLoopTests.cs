@@ -175,6 +175,52 @@ public class SendLoopTests
     }
 
     [Fact]
+    public void Without_receivers_the_last_frame_is_repeated_once_per_second_and_at_full_rate_again_when_one_connects()
+    {
+        using var tr = new TestRing();
+        using var ring = ShmRing.Open(tr.Path);
+        var sink = new RecordingSink { Receivers = 0 };
+        var clock = new FakeClock(Grid60.TimeOf(N0));
+        var loop = new SendLoop(ring, sink, clock);
+        loop.UpdateReceivers();
+        tr.Publish(0, 0xA1, Grid60.TimeOf(N0), N0);
+        Assert.Equal(StepResult.SentNew, loop.Step());
+
+        // Three seconds without a receiver, polled every millisecond: about one repeat per second.
+        long end = clock.Time + (3 * FrameGrid.TicksPerSecond);
+        while (clock.Time < end)
+        {
+            loop.Step();
+            clock.Time += 10_000;
+        }
+
+        Assert.InRange(loop.TotalRepeats, 2, 3);
+        var idle = sink.Sent.Select(s => s.Timecode).ToList();
+        for (int i = 1; i < idle.Count; i++)
+        {
+            Assert.True(idle[i] > idle[i - 1]);
+        }
+
+        // A receiver connects: every period gets its repeat again, with increasing timecodes on the grid.
+        sink.Receivers = 1;
+        loop.UpdateReceivers();
+        long before = loop.TotalRepeats;
+        end = clock.Time + (FrameGrid.TicksPerSecond / 2);
+        while (clock.Time < end)
+        {
+            loop.Step();
+            clock.Time += 10_000;
+        }
+
+        Assert.InRange(loop.TotalRepeats - before, 28, 31);
+        var all = sink.Sent.Select(s => s.Timecode).ToList();
+        for (int i = 1; i < all.Count; i++)
+        {
+            Assert.True(all[i] > all[i - 1]);
+        }
+    }
+
+    [Fact]
     public void Writes_the_receiver_count_into_the_header()
     {
         using var tr = new TestRing();

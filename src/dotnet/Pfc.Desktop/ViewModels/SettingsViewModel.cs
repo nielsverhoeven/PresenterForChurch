@@ -208,6 +208,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
 #pragma warning disable CA1822 // bound from XAML: must be instance members
     public string CsvNote => Loc.Get(CsvSeparator == ';' ? "Settings.CsvSemicolon" : "Settings.CsvComma");
 
+    /// <summary>
+    /// Midnight at the start of the calendar day of <paramref name="day"/> in <paramref name="zone"/>, whatever the
+    /// <see cref="DateTime.Kind"/> of the value the date picker handed over.
+    /// </summary>
+    internal static DateTimeOffset StartOfDay(DateTime day, TimeZoneInfo zone)
+    {
+        DateTime midnight = DateTime.SpecifyKind(day.Date, DateTimeKind.Unspecified);
+        return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight));
+    }
+
     /// <summary>Exports the CCLI usage report of the period as CSV.</summary>
     [RelayCommand]
     private async Task ExportReportAsync()
@@ -225,8 +235,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
 
         try
         {
-            var start = new DateTimeOffset(from.Date, TimeSpan.Zero);
-            var end = new DateTimeOffset(to.Date.AddDays(1), TimeSpan.Zero);
+            // The period is whole calendar days on this computer: from the start of the first day up to the start of
+            // the day after the last one.
+            DateTimeOffset start = StartOfDay(from, TimeZoneInfo.Local);
+            DateTimeOffset end = StartOfDay(to.Date.AddDays(1), TimeZoneInfo.Local);
             // A spreadsheet in a decimal-comma culture splits on ';' and needs the BOM to read UTF-8; elsewhere ',' without BOM.
             char separator = CsvSeparator;
             await using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(separator == ';'));

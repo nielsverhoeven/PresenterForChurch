@@ -54,11 +54,19 @@ public static class AppLog
         }
     }
 
+    /// <summary>
+    /// True for UI framework messages that are no faults: a binding whose source object does not exist at that
+    /// moment (a closed prompt, no arrangement selected) reports "Value is null" on every refresh, which would bury
+    /// the lines that matter.
+    /// </summary>
+    internal static bool IsNoise(string message) =>
+        message.StartsWith("[Binding]", StringComparison.Ordinal) && message.Contains("Value is null", StringComparison.Ordinal);
+
     private sealed class LogListener(RollingLog log) : TraceListener
     {
         public override void Write(string? message)
         {
-            if (!string.IsNullOrEmpty(message))
+            if (!string.IsNullOrEmpty(message) && !IsNoise(message))
             {
                 log.Write(message);
             }

@@ -387,13 +387,45 @@ public class ScreenViewModelTests
         await TestEnv.WaitForAsync(() => env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)).GetAwaiter().GetResult().Count == 1);
 
         env.Picker.Save = Path.Combine(env.Dir, "report.csv");
-        var vm = new SettingsViewModel(env.Main, env.Picker) { ReportFrom = DateTime.UtcNow.Date.AddDays(-7), ReportTo = DateTime.UtcNow.Date };
+        var vm = new SettingsViewModel(env.Main, env.Picker) { ReportFrom = DateTime.Today.AddDays(-7), ReportTo = DateTime.Today };
         await vm.ExportReportCommand.ExecuteAsync(null);
 
         string csv = await File.ReadAllTextAsync(env.Picker.Save);
         Assert.StartsWith("Title,CCLI song number,Uses", csv, StringComparison.Ordinal);
         Assert.Contains("Placeholder Song One,1234567,1", csv, StringComparison.Ordinal);
         Assert.Contains("report.csv", vm.ReportStatus, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Bindings_without_a_source_object_stay_out_of_the_log_and_real_messages_get_in()
+    {
+        Assert.True(AppLog.IsNoise("[Binding]An error occurred binding 'Text' to 'Prompt.Title' at 'Prompt': 'Value is null.' (TextBlock #1)"));
+        Assert.False(AppLog.IsNoise("[Binding]An error occurred binding 'Text' to 'Titel': 'Could not find a matching property accessor.'"));
+        Assert.False(AppLog.IsNoise("engine stopped: Value is null"));
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Utc)]
+    public void The_report_period_starts_at_local_midnight_whatever_the_kind_of_the_picked_date(DateTimeKind kind)
+    {
+        // A zone east of UTC with daylight saving, as on the pilot site's computer.
+        var summer = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            DateTime.MinValue.Date,
+            DateTime.MaxValue.Date,
+            TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday));
+        var zone = TimeZoneInfo.CreateCustomTimeZone("Test/East", TimeSpan.FromHours(1), "Test East", "Test East", "Test East Summer", [summer]);
+
+        DateTimeOffset winter = SettingsViewModel.StartOfDay(new DateTime(2026, 12, 21, 15, 30, 0, kind), zone);
+        Assert.Equal(new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.FromHours(1)), winter);
+        Assert.Equal(TimeSpan.FromHours(1), winter.Offset);
+
+        DateTimeOffset inSummer = SettingsViewModel.StartOfDay(new DateTime(2026, 7, 5, 0, 0, 0, kind), zone);
+        Assert.Equal(new DateTimeOffset(2026, 7, 5, 0, 0, 0, TimeSpan.FromHours(2)), inSummer);
+        Assert.Equal(TimeSpan.FromHours(2), inSummer.Offset);
     }
 
     [Fact]

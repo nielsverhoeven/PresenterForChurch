@@ -130,6 +130,8 @@ jobs:
         shell: bash
         env:
           SLN: ${{ needs.detect.outputs.dotnet-sln }}
+          # Not UTC, with daylight saving: catches date code that only works in UTC (used on Linux).
+          TZ: Europe/Amsterdam
         run: |
           set -euo pipefail
           ext=""; [ "$RUNNER_OS" = Windows ] && ext=.exe
