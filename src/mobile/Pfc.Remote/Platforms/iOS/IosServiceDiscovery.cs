@@ -64,7 +64,7 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
             foreach (NSNetService service in _resolving.Values)
             {
                 service.AddressResolved -= OnResolved;
-                service.NotResolved -= OnNotResolved;
+                service.ResolveFailure -= OnNotResolved;
                 service.Stop();
             }
 
@@ -86,7 +86,7 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
         }
 
         service.AddressResolved += OnResolved;
-        service.NotResolved += OnNotResolved;
+        service.ResolveFailure += OnNotResolved;
         service.Resolve(5);
     }
 
@@ -104,7 +104,7 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
         }
 
         service.AddressResolved -= OnResolved;
-        service.NotResolved -= OnNotResolved;
+        service.ResolveFailure -= OnNotResolved;
     }
 
     private void OnResolved(object? sender, EventArgs e)
@@ -129,7 +129,7 @@ internal sealed class IosServiceDiscovery : IServiceDiscovery
         }
 
         service.AddressResolved -= OnResolved;
-        service.NotResolved -= OnNotResolved;
+        service.ResolveFailure -= OnNotResolved;
         if (changed)
         {
             Changed?.Invoke();
