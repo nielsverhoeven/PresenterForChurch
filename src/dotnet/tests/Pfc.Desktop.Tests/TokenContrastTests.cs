@@ -17,19 +17,19 @@ public partial class TokenContrastTests
     private static string DesktopDir()
     {
         string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "Pfc.Desktop", "Pfc.Desktop.csproj")))
+        while (dir is not null && !File.Exists(Path.Join(dir, "Pfc.Desktop", "Pfc.Desktop.csproj")))
         {
             dir = Path.GetDirectoryName(dir);
         }
 
-        return Path.Combine(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
+        return Path.Join(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
     }
 
     private static Dictionary<string, string> ReadTokens()
     {
         XNamespace av = "https://github.com/avaloniaui";
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XDocument doc = XDocument.Load(Path.Combine(DesktopDir(), "Styles", "Tokens.axaml"));
+        XDocument doc = XDocument.Load(Path.Join(DesktopDir(), "Styles", "Tokens.axaml"));
         return doc.Descendants(av + "Color").ToDictionary(e => e.Attribute(x + "Key")!.Value, e => e.Value.Trim());
     }
 
@@ -163,14 +163,14 @@ public partial class TokenContrastTests
     {
         Assert.True(Contrast("LiveRed", "Accent") < 3.0 && Contrast("Warn", "Accent") < 4.5 && Contrast("TextMuted", "Accent") < 4.5, "The reason for the rule below no longer holds");
         Assert.True(Contrast("TextOnColor", "Accent") >= 4.5);
-        string styles = File.ReadAllText(Path.Combine(DesktopDir(), "Styles", "Controls.axaml"));
+        string styles = File.ReadAllText(Path.Join(DesktopDir(), "Styles", "Controls.axaml"));
         foreach (string selector in new[] { "ListBoxItem:selected TextBlock.muted", "ListBoxItem:selected c|Icon", "ListBoxItem:selected TextBlock.warn", "ListBoxItem:selected Ellipse.live" })
         {
             Assert.Contains($"<Style Selector=\"{selector}\">", styles, StringComparison.Ordinal);
         }
 
         // A colour set on the element itself would win from those styles: inside a list row, marks get their colour from a class.
-        string sources = File.ReadAllText(Path.Combine(DesktopDir(), "Views", "Sources", "SourcesView.axaml"));
+        string sources = File.ReadAllText(Path.Join(DesktopDir(), "Views", "Sources", "SourcesView.axaml"));
         Assert.DoesNotContain("Foreground=\"{StaticResource TextMutedBrush}\"", sources, StringComparison.Ordinal);
         Assert.DoesNotContain("Foreground=\"{StaticResource WarnBrush}\"", sources, StringComparison.Ordinal);
         Assert.DoesNotContain("Fill=\"{StaticResource LiveRedBrush}\"", sources, StringComparison.Ordinal);
@@ -218,7 +218,7 @@ public partial class TokenContrastTests
 
         foreach (string folder in new[] { "Controls", "Views" })
         {
-            foreach (string file in Directory.EnumerateFiles(Path.Combine(root, folder), "*.cs", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(Path.Join(root, folder), "*.cs", SearchOption.AllDirectories))
             {
                 if (Path.GetFileName(file) == "Tokens.cs")
                 {

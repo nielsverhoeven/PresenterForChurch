@@ -272,9 +272,10 @@ public class WindowLayoutTests
                 return env.Main.Grid.Tiles.Count == 1;
             });
             ToggleButton large = Named<ToggleButton>(window.Slides, "SizeL");
-            Avalonia.Point? right = large.TranslatePoint(new Avalonia.Point(large.Bounds.Width, 0), window.Slides);
-            Assert.NotNull(right);
-            Assert.True(right.Value.X <= window.Slides.Bounds.Width, $"The size buttons end at {right.Value.X} in a strip of {window.Slides.Bounds.Width}");
+            Avalonia.Point? translated = large.TranslatePoint(new Avalonia.Point(large.Bounds.Width, 0), window.Slides);
+            Assert.True(translated.HasValue, "The size buttons are not inside the slide area");
+            Avalonia.Point right = translated.GetValueOrDefault();
+            Assert.True(right.X <= window.Slides.Bounds.Width, $"The size buttons end at {right.X} in a strip of {window.Slides.Bounds.Width}");
             window.Close();
         }
     }

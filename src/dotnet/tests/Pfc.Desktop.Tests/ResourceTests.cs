@@ -10,12 +10,12 @@ public partial class ResourceTests
     private static string DesktopDir()
     {
         string? dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "Pfc.Desktop", "Pfc.Desktop.csproj")))
+        while (dir is not null && !File.Exists(Path.Join(dir, "Pfc.Desktop", "Pfc.Desktop.csproj")))
         {
             dir = Path.GetDirectoryName(dir);
         }
 
-        return Path.Combine(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
+        return Path.Join(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
     }
 
     /// <summary>Every UI language except English.</summary>
@@ -73,7 +73,7 @@ public partial class ResourceTests
             foreach (UiLanguage language in UiLanguages.All)
             {
                 string file = area + (language.Code == UiLanguages.Default ? string.Empty : "." + language.Code) + ".resx";
-                Assert.True(File.Exists(Path.Combine(DesktopDir(), "Resources", "Areas", file)), "Missing file: Resources/Areas/" + file);
+                Assert.True(File.Exists(Path.Join(DesktopDir(), "Resources", "Areas", file)), "Missing file: Resources/Areas/" + file);
             }
         }
     }

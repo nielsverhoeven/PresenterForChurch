@@ -51,7 +51,7 @@ public static class Shots
         Assert.True(frame.PixelSize.Width > 100 && frame.PixelSize.Height > 100);
         if (ShotsDir() is { } dir)
         {
-            frame.Save(Path.Combine(dir, name + ".png"), new PngBitmapEncoderOptions());
+            frame.Save(Path.Join(dir, name + ".png"), new PngBitmapEncoderOptions());
         }
 
         return frame;
