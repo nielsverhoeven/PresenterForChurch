@@ -136,9 +136,10 @@ Central__Oidc__RoleMap__PfcLibrary=LibraryEditor
 Central__Oidc__RoleMap__PfcPlanner=ServicePlanner
 ```
 
-Entra ID sends no `email_verified` claim, so with the default settings an existing account with the same address
-is not linked: a new account is made per person, or set `RequireVerifiedEmail=false` for a single tenant whose
-addresses you control. This sign-in was tested against a standards test provider, not yet against a real authentik
+Entra ID sends no `email_verified` claim. With the default settings an account that already exists with the same
+address (the bootstrap admin, for example) is therefore not linked and that sign-in is refused; set
+`RequireVerifiedEmail=false` for a single tenant whose addresses you control, or remove the old account first.
+This sign-in was tested against a standards test provider, not yet against a real authentik
 or Entra ID.
 
 ## Connect the application
@@ -172,7 +173,8 @@ az deployment group create -g pfc-central -f deploy/central/azure/main.bicep \
 
 The image has to be in a registry the web app can pull from (push the image you built, for example to a container
 registry of your own; give `registryUrl`, `registryUsername` and `registryPassword` when it is private). Identity
-provider settings go in `extraSettings`. Do not scale out to more than one instance. This template was validated
+provider settings go in `extraSettings` (a secure parameter). The database accepts connections from inside Azure
+only and is protected by its password; use a virtual network when you need more. Do not scale out to more than one instance. This template was validated
 with the Bicep compiler; it has not been deployed by this project.
 
 ## Licences

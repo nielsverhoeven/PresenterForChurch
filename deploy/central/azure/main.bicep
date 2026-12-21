@@ -52,7 +52,8 @@ param databaseSku string = 'Standard_B1ms'
 @description('Largest file (media, Bible) in megabytes.')
 param maxBlobMegabytes int = 200
 
-@description('Extra app settings, for example the Central__Oidc__... settings of an identity provider.')
+@secure()
+@description('Extra app settings, for example the Central__Oidc__... settings of an identity provider. Secure: it may hold a client secret.')
 param extraSettings object = {}
 
 var databaseName = 'pfc_central'
@@ -85,7 +86,8 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     name: databaseName
   }
 
-  // 0.0.0.0 is Azure's marker for "services inside Azure": the web app reaches the database, the internet does not.
+  // 0.0.0.0 is Azure's marker for "any service inside Azure", of any customer: the internet outside Azure is kept out,
+  // the password is the protection inside it. For more, use virtual network integration with a private endpoint.
   resource allowAzure 'firewallRules' = {
     name: 'allow-azure-services'
     properties: {
@@ -117,7 +119,7 @@ var baseSettings = {
   Central__TrustForwardedHeaders: 'true'
   Central__MaxBlobMegabytes: string(maxBlobMegabytes)
   Central__Database__Provider: 'postgres'
-  Central__Database__ConnectionString: 'Host=${postgres.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${databaseUser};Password=${databasePassword};SSL Mode=Require'
+  Central__Database__ConnectionString: 'Host=${postgres.properties.fullyQualifiedDomainName};Database=${databaseName};Username=${databaseUser};Password=${databasePassword};SSL Mode=VerifyFull'
   Central__Bootstrap__AdminEmail: adminEmail
   Central__Bootstrap__AdminPassword: adminPassword
 }
