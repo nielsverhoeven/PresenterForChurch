@@ -53,6 +53,14 @@ Schedules in a cloud-synced folder are downloaded when they are read, so choose 
 **Load a Bible.** *Settings → Import a Bible*: choose a Zefania XML file, enter a translation id (for example `NBV`),
 optionally name and language. You need a licence for the translation; none is included.
 
+**Download a free Bible.** Translations in the public domain or under a free Creative Commons licence can be downloaded
+with the console tool `pfc-bibles` (with the app closed):
+
+    pfc-bibles list --language nl
+    pfc-bibles install SV KJV --library <library.db>
+
+[`bible-downloads.md`](bible-downloads.md) lists the translations with their licences.
+
 **CCLI.** Enter the licence number in *Settings*; it is printed in the footer of song slides. Every song that goes
 live is logged, and *Settings → CCLI report* exports the usage as CSV.
 

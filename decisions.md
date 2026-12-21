@@ -73,3 +73,9 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
 | D15 | Languages of the user interface | **English, Dutch, German and French** | Operator app, remote app and installer; every new string needs all four languages (checked by tests). The repository itself stays in English |
+
+## 2026-12-21 (session 18)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D16 | Free Bibles | **Build a download of all freely available Bible translations** | `Pfc.Bibles` with a catalogue of public-domain and Creative Commons texts only, licence recorded per translation (`docs/bible-downloads.md`); licensed translations (BP13) still come from the publisher |
