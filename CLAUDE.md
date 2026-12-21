@@ -42,7 +42,8 @@ Target architecture v1.1, plan v0.3 and design v0.1 are done, and **version 0.1 
 (`design/v0.1-scope.md` says what it contains and where it simplifies the design; `docs/getting-started.md` says
 how to run it). Code: Rust engine in `src/native`, .NET projects in `src/dotnet` (`Pfc.sln`), the MAUI remote app
 in `src/mobile`; every module has an `AGENTS.md`. Next: Niels tests v0.1 on the Windows PC and on his phones
-(audience screen, NDI with a real receiver, pairing, legacy import on the real library), then the items left out
+(audience screen on a second monitor, pairing, legacy import on the real library; NDI with a real receiver on the
+same PC is verified, see the logbook), then the items left out
 of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. Niels
 supplies: an encrypted copy of the legacy system's data folder (outside every repo), the choice of the
 production PC (GPU, Windows build), the inventory of current usage with the team and the licence applications
