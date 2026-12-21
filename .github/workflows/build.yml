@@ -237,9 +237,11 @@ jobs:
           global-json-file: src/dotnet/global.json
       - name: Install the MAUI iOS workload
         run: dotnet workload install maui-ios
-      # .NET for iOS builds against the iOS SDK of one exact Xcode version, and its newest release is
-      # usually ahead of the runner image. Ask the installed workload which iOS versions it can
-      # target and take the newest one that has its Xcode on this image (for example net10.0-ios26.0).
+      # .NET for iOS is built for one Xcode version, and its newest release is usually ahead of the
+      # runner image. Ask the installed workload which iOS versions it can target, take the newest
+      # one whose Xcode generation is on this image (for example net10.0-ios26.0) and build with the
+      # newest Xcode of that generation: its SDK contains the older one, and the image only keeps
+      # simulator runtimes for its recent Xcode versions.
       - name: Select an Xcode that the iOS workload can build for
         shell: bash
         env:
@@ -253,22 +255,31 @@ jobs:
           echo "iOS versions the workload can target: $(echo "$versions" | tr '\n' ' ')"
           ls -d /Applications/Xcode_*.app
           target=$base
+          validate=true
           while IFS= read -r version; do
             [ -n "$version" ] || continue
-            app=$(find /Applications -maxdepth 1 -name "Xcode_${version}*.app" ! -name '*beta*' | sort -rV | head -1)
-            if [ -n "$app" ]; then
+            app=$(find /Applications -maxdepth 1 -name "Xcode_${version%%.*}.*.app" ! -name '*beta*' | sort -rV | head -1)
+            [ -n "$app" ] || continue
+            xcode=$(basename "$app" .app)
+            xcode=${xcode#Xcode_}
+            # Usable when this Xcode is not older than the version the workload targets.
+            if [ "$(printf '%s\n%s\n' "$version" "$xcode" | sort -V | head -1)" = "$version" ]; then
               sudo xcode-select -s "$app"
               target="${base}${version}"
+              case "$xcode" in "$version"*) ;; *) validate=false ;; esac
               break
             fi
           done <<< "$versions"
           xcodebuild -version
-          echo "iOS target: $target"
-          echo "IOS_TARGET=$target" >> "$GITHUB_ENV"
+          echo "iOS target: $target (exact Xcode match: $validate)"
+          {
+            echo "IOS_TARGET=$target"
+            echo "IOS_VALIDATE_XCODE=$validate"
+          } >> "$GITHUB_ENV"
       - name: Build the iOS app for the simulator (no signing)
         shell: bash
         env:
           PROJECT: ${{ needs.detect.outputs.maui-project }}
         run: |
           set -euo pipefail
-          dotnet build "$PROJECT" -f "$IOS_TARGET" -p:PfcIosTarget="$IOS_TARGET" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false
+          dotnet build "$PROJECT" -f "$IOS_TARGET" -p:PfcIosTarget="$IOS_TARGET" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false -p:ValidateXcodeVersion="$IOS_VALIDATE_XCODE"
