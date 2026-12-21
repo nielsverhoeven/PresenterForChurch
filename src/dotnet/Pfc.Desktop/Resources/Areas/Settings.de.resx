@@ -26,4 +26,74 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Settings.Search" xml:space="preserve"><value>Einstellungen durchsuchen</value></data>
+  <data name="Settings.SearchClear" xml:space="preserve"><value>Suche leeren</value></data>
+  <data name="Settings.SearchNone" xml:space="preserve"><value>Nichts gefunden für „{0}“.</value></data>
+  <data name="Settings.Pages" xml:space="preserve"><value>Seiten</value></data>
+  <data name="Settings.Page.General" xml:space="preserve"><value>Allgemein</value></data>
+  <data name="Settings.Page.Slides" xml:space="preserve"><value>Folien</value></data>
+  <data name="Settings.Page.Phones" xml:space="preserve"><value>Telefone</value></data>
+  <data name="Settings.Page.Import" xml:space="preserve"><value>Importieren</value></data>
+  <data name="Settings.Page.Ccli" xml:space="preserve"><value>CCLI</value></data>
+  <data name="Settings.Page.Logs" xml:space="preserve"><value>Protokolle</value></data>
+  <data name="Settings.Keywords.General" xml:space="preserve"><value>Sprache, Übersetzung, Vorschau, nächster Eintrag</value></data>
+  <data name="Settings.Keywords.Slides" xml:space="preserve"><value>überblenden, Kachel, Raster, Farbe, Strophe, Refrain, Logo</value></data>
+  <data name="Settings.Keywords.Outputs" xml:space="preserve"><value>NDI, Bildschirm, Monitor, Beamer, Projektor, Stream, Bühne, Engine</value></data>
+  <data name="Settings.Keywords.Phones" xml:space="preserve"><value>Telefon, Tablet, Fernbedienung, koppeln, QR-Code, sperren</value></data>
+  <data name="Settings.Keywords.Import" xml:space="preserve"><value>importieren, Lieder, Gottesdienste, Ablaufpläne, Altsystem, Bibel, Zefania, SongSelect</value></data>
+  <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, Lizenz, Urheberrecht, Nutzungsbericht, CSV</value></data>
+  <data name="Settings.Keywords.Logs" xml:space="preserve"><value>Log, Diagnose, Fehler, Problem</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>Die Sprache dieser App. Sie ändert sich beim nächsten Start der App.</value></data>
+  <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Am Ende eines Eintrags anhalten</value></data>
+  <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Weiter geht nicht von selbst zum nächsten Eintrag des Gottesdienstes.</value></data>
+  <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Wie eine Folie auf die vorige folgt: sofort oder mit einer Überblendung.</value></data>
+  <data name="Settings.Row.TransitionMs" xml:space="preserve"><value>Dauer der Überblendung</value></data>
+  <data name="Settings.Row.TransitionMsHelp" xml:space="preserve"><value>In Millisekunden, von 50 bis 5000.</value></data>
+  <data name="Settings.Row.GridSizeHelp" xml:space="preserve"><value>Kleine, mittlere oder große Kacheln im Folienraster.</value></data>
+  <data name="Settings.Row.LogoRemove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Settings.Group.SectionColors" xml:space="preserve"><value>FARBEN DER ABSCHNITTE</value></data>
+  <data name="Settings.Row.SectionColors" xml:space="preserve"><value>Farbe je Abschnittsart</value></data>
+  <data name="Settings.Row.SectionColorsHelp" xml:space="preserve"><value>Die Farbe der Leiste unter einer Folie. Schreiben Sie eine Farbe als # und sechs Ziffern oder Buchstaben A bis F (Rot, Grün, Blau).</value></data>
+  <data name="Settings.Row.SectionIntroEnding" xml:space="preserve"><value>Intro und Schluss</value></data>
+  <data name="Settings.Row.ColorCodeOf" xml:space="preserve"><value>{0}: Farbcode</value></data>
+  <data name="Settings.Row.ColorReset" xml:space="preserve"><value>Standard</value></data>
+  <data name="Settings.Row.ColorInvalid" xml:space="preserve"><value>Noch keine Farbe.</value></data>
+  <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>Weißer Text ist auf dieser Farbe schlecht lesbar.</value></data>
+  <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATUS JE AUSGABE</value></data>
+  <data name="Settings.Group.Audience" xml:space="preserve"><value>SAALBILDSCHIRM</value></data>
+  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Öffnet sich im Vollbild auf dem gewählten Monitor, sobald Sie Übernehmen drücken.</value></data>
+  <data name="Settings.Group.Ndi" xml:space="preserve"><value>NAMEN DER NDI-QUELLEN</value></data>
+  <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI-Name der Saalausgabe</value></data>
+  <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>Der Name, unter dem Empfänger im Netzwerk dasselbe Bild wie auf dem Saalbildschirm finden.</value></data>
+  <data name="Settings.Row.NdiStream" xml:space="preserve"><value>NDI-Name der Stream-Ausgabe</value></data>
+  <data name="Settings.Row.NdiStreamHelp" xml:space="preserve"><value>Der Text mit durchsichtigem Hintergrund, zum Überlagern des Kamerabildes.</value></data>
+  <data name="Settings.Row.NdiStage" xml:space="preserve"><value>NDI-Name der Bühnenausgabe</value></data>
+  <data name="Settings.Row.NdiStageHelp" xml:space="preserve"><value>Das Bild für die Menschen auf der Bühne: der aktuelle und der nächste Text, die Uhr und Nachrichten.</value></data>
+  <data name="Settings.Group.Engine" xml:space="preserve"><value>ENGINE</value></data>
+  <data name="Settings.Row.Pending" xml:space="preserve"><value>Noch nicht übernommen. Drücken Sie Übernehmen, um diese Änderungen an die Ausgaben zu senden.</value></data>
+  <data name="Settings.Group.Paired" xml:space="preserve"><value>GEKOPPELTE GERÄTE</value></data>
+  <data name="Settings.Group.ConnectedNow" xml:space="preserve"><value>JETZT VERBUNDEN</value></data>
+  <data name="Settings.Group.Attempts" xml:space="preserve"><value>KOPPLUNGSVERSUCHE</value></data>
+  <data name="Settings.Group.ImportLegacy" xml:space="preserve"><value>LIEDER UND GOTTESDIENSTE AUS DEM ALTSYSTEM</value></data>
+  <data name="Settings.Row.ImportServices" xml:space="preserve"><value>Auch Gottesdienste importieren</value></data>
+  <data name="Settings.Row.ImportServicesHelp" xml:space="preserve"><value>Liest auch die Ablaufpläne in diesem Ordner und seinen Unterordnern. Dateien, die nur online gespeichert sind, werden zuerst heruntergeladen.</value></data>
+  <data name="Settings.Row.ImportLegacy" xml:space="preserve"><value>Import starten</value></data>
+  <data name="Settings.Row.ImportLegacyHelp" xml:space="preserve"><value>Sie können dieses Fenster inzwischen schließen. Das Ergebnis erscheint im Hauptfenster.</value></data>
+  <data name="Settings.Group.SongSelect" xml:space="preserve"><value>SONGSELECT</value></data>
+  <data name="Settings.Row.SongSelect" xml:space="preserve"><value>Lieder aus SongSelect</value></data>
+  <data name="Settings.Row.SongSelectHelp" xml:space="preserve"><value>Öffnet SongSelect neben den Liedern, die Sie dort heruntergeladen haben.</value></data>
+  <data name="Settings.Row.Open" xml:space="preserve"><value>Öffnen…</value></data>
+  <data name="Settings.Group.ImportBible" xml:space="preserve"><value>BIBEL</value></data>
+  <data name="Settings.Row.BibleDetails" xml:space="preserve"><value>Übersetzung</value></data>
+  <data name="Settings.Row.BibleDetailsHelp" xml:space="preserve"><value>Ein Kürzel (zum Beispiel die Abkürzung), ein Name und der Sprachcode.</value></data>
+  <data name="Settings.Row.ImportBible" xml:space="preserve"><value>Diese Bibel importieren</value></data>
+  <data name="Settings.Group.UsageReport" xml:space="preserve"><value>NUTZUNGSBERICHT</value></data>
+  <data name="Settings.Row.ReportPeriod" xml:space="preserve"><value>Zeitraum</value></data>
+  <data name="Settings.Row.ReportPeriodHelp" xml:space="preserve"><value>Ganze Tage, vom ersten bis einschließlich zum letzten.</value></data>
+  <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Nutzungsbericht exportieren</value></data>
+  <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>Eine CSV-Datei mit den Liedern, die im Zeitraum gezeigt wurden.</value></data>
+  <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Protokollordner</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: Standardfarbe</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR-Code zum Koppeln</value></data>
+  <data name="Settings.Notice.Show" xml:space="preserve"><value>Anzeigen</value></data>
 </root>

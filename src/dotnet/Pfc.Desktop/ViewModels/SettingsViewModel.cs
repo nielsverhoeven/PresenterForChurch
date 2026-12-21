@@ -10,7 +10,17 @@ using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
 
-/// <summary>The "Settings" screen: preferences, import and the CCLI report.</summary>
+/// <summary>
+/// The settings window: one window with a side list of pages (<see cref="SettingsPage"/>), a search field and the pages
+/// General, Slides, Outputs, Phones, Import, CCLI and Logs. This file holds the settings themselves, the imports and the
+/// CCLI report; <c>SettingsViewModel.Pages.cs</c> holds the pages, the search and the section colours.
+/// <para>
+/// The main view model keeps one instance for as long as the application runs (<see cref="MainViewModel.Settings"/>), so an
+/// import goes on when the window is closed and its result is still there when the window opens again. That is why this
+/// class is not disposable: the window that shows it must not end it. <see cref="Shutdown"/> ends it.
+/// </para>
+/// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The window that shows a disposable view model disposes it on close; this one outlives its window and is ended by Shutdown.")]
 public sealed partial class SettingsViewModel : ObservableObject, IScreenViewModel
 {
     private readonly MainViewModel _main;
@@ -64,6 +74,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     [ObservableProperty]
     private string _reportStatus = string.Empty;
 
+    [ObservableProperty]
+    private string _logStatus = string.Empty;
+
     /// <summary>Creates the screen.</summary>
     public SettingsViewModel(MainViewModel main, IFilePicker picker)
     {
@@ -74,10 +87,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         _transition = TransitionOptions.First(o => o.Value == Prefs.DefaultTransition);
         _gridSize = GridSizeOptions.First(o => o.Value == Prefs.GridSize);
         _transitionMs = Prefs.TransitionMilliseconds;
+        CreatePages();
     }
 
-    /// <inheritdoc />
-    public event Action? CloseRequested;
+    /// <summary>
+    /// Never raised: the window closes with Esc or its own button. Nothing is kept of a subscription, so that a window that
+    /// was closed is not held by this view model, which lives on.
+    /// </summary>
+    public event Action? CloseRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>
+    /// True while the settings window shows this view model (set by the view). An import that ends while it is false
+    /// reports its result in the main window.
+    /// </summary>
+    public bool IsOpen { get; set; }
 
     /// <summary>The preferences (changes are saved immediately).</summary>
     public UiPreferences Prefs { get; }
@@ -96,15 +123,103 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
 
     partial void OnLanguageChanged(Choice<string> value)
     {
+        if (_reading)
+        {
+            return;
+        }
+
         Prefs.Language = value.Value;
         OnPropertyChanged(nameof(NeedsRestart));
     }
 
-    partial void OnTransitionChanged(Choice<string> value) => Prefs.DefaultTransition = value.Value;
+    partial void OnTransitionChanged(Choice<string> value)
+    {
+        if (_reading)
+        {
+            return;
+        }
 
-    partial void OnTransitionMsChanged(decimal value) => Prefs.TransitionMilliseconds = (int)Math.Clamp(value, 50, 5000);
+        Prefs.DefaultTransition = value.Value;
+        ApplySlideSettings();
+    }
 
-    partial void OnGridSizeChanged(Choice<string> value) => Prefs.GridSize = value.Value;
+    partial void OnTransitionMsChanged(decimal value)
+    {
+        if (_reading)
+        {
+            return;
+        }
+
+        Prefs.TransitionMilliseconds = (int)Math.Clamp(value, 50, 5000);
+        ApplySlideSettings();
+    }
+
+    /// <summary>Waits until the settings that apply at once (transition, logo) reached the host.</summary>
+    public Task SlideSettingsAppliedAsync() => Outputs.HostWorkDoneAsync();
+
+    /// <summary>
+    /// Hands the transition and the logo to the host at once. Output edits that still wait for Apply on the Outputs page
+    /// stay out of it (<see cref="OutputsViewModel.SettingsWithoutPendingEdits"/>).
+    /// </summary>
+    private void ApplySlideSettings()
+    {
+        if (!_reading)
+        {
+            _ = Outputs.ApplyAtOnceAsync();
+        }
+    }
+
+    // True while the fields are filled from the preferences: that is not the operator changing a setting.
+    private bool _reading;
+
+    /// <summary>Fills the choices from the preferences again: they can have changed in the main window since the window was last open.</summary>
+    private void ReadPreferences()
+    {
+        _reading = true;
+        try
+        {
+            Language = LanguageOptions.First(o => o.Value == Prefs.Language);
+            Transition = TransitionOptions.First(o => o.Value == Prefs.DefaultTransition);
+            GridSize = GridSizeOptions.First(o => o.Value == Prefs.GridSize);
+            TransitionMs = Prefs.TransitionMilliseconds;
+            OnPropertyChanged(nameof(HasLogo));
+            OnPropertyChanged(nameof(LogoHelp));
+            foreach (SectionColorRowViewModel row in SectionColorRows)
+            {
+                row.Refresh();
+            }
+        }
+        finally
+        {
+            _reading = false;
+        }
+    }
+
+    /// <summary>True when a logo image is set.</summary>
+    public bool HasLogo => !string.IsNullOrWhiteSpace(Prefs.LogoImagePath);
+
+    /// <summary>The explanation under "Logo image": the file, or what the Logo button shows without one.</summary>
+    public string LogoHelp => HasLogo ? Prefs.LogoImagePath : Loc.Get("Outputs.NoLogo");
+
+    private void SetLogo(string path)
+    {
+        Prefs.LogoImagePath = path;
+        OnPropertyChanged(nameof(HasLogo));
+        OnPropertyChanged(nameof(LogoHelp));
+        ApplySlideSettings();
+    }
+
+    /// <summary>Removes the logo image: the Logo button shows the plain background again.</summary>
+    [RelayCommand]
+    private void RemoveLogo() => SetLogo(string.Empty);
+
+    partial void OnGridSizeChanged(Choice<string> value)
+    {
+        if (!_reading)
+        {
+            Prefs.GridSize = value.Value;
+        }
+    }
 
     /// <summary>Picks the logo image.</summary>
     [RelayCommand]
@@ -113,7 +228,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         string? path = await _picker.PickFileAsync(Loc.Get("Settings.PickLogo"), ["*.png", "*.jpg", "*.jpeg"]);
         if (!string.IsNullOrEmpty(path))
         {
-            Prefs.LogoImagePath = path;
+            SetLogo(path);
         }
     }
 
@@ -169,7 +284,21 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         finally
         {
             ImportBusy = false;
+            ReportWhenClosed(SettingsPage.Import, ImportSummary);
         }
+    }
+
+    /// <summary>The result of work that ended while the window was closed goes to the main window, with a way back to the page.</summary>
+    private void ReportWhenClosed(SettingsPage page, string result)
+    {
+        // Asked on the UI thread, where the window opens and closes.
+        _main.Ui.Post(() =>
+        {
+            if (!IsOpen && result.Length > 0)
+            {
+                _main.ShowSettingsNotice(page, result);
+            }
+        });
     }
 
     /// <summary>Picks a Zefania XML file.</summary>
@@ -213,7 +342,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         {
             BibleStatus = Loc.Format("Settings.ImportFailed", ex.Message);
         }
+
+        ReportWhenClosed(SettingsPage.Import, BibleStatus);
     }
+
+    /// <summary>Opens the screen that imports songs from SongSelect.</summary>
+    [RelayCommand]
+    private Task OpenSongSelectAsync() => _main.OpenSongSelectCommand.ExecuteAsync(null);
 
     /// <summary>
     /// The CSV separator: Dutch, German and French (the app's own language choice, which does not depend on the OS culture
@@ -276,13 +411,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     [RelayCommand]
     private void OpenLogFolder()
     {
-        if (!AppLog.OpenFolder())
-        {
-            ReportStatus = Loc.Format("Settings.LogFolderFailed", LogFolder);
-        }
+        LogStatus = AppLog.OpenFolder() ? string.Empty : Loc.Format("Settings.LogFolderFailed", LogFolder);
     }
 
-    /// <summary>Closes the screen.</summary>
-    [RelayCommand]
-    private void Close() => CloseRequested?.Invoke();
 }

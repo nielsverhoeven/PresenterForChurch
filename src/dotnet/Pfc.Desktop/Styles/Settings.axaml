@@ -2,5 +2,111 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Styles of the Settings area. Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls"
+        xmlns:s="using:Pfc.Desktop.Views.Settings">
+  <Styles.Resources>
+    <!-- Own line icons of this area, on the 24 x 24 grid of Icons.axaml. -->
+    <StreamGeometry x:Key="IconImport">M12 4v10.5 M7.5 10.5l4.5 4.5 4.5-4.5 M4.5 15.5v4h15v-4</StreamGeometry>
+    <StreamGeometry x:Key="IconLicence">M5 4.5h14v15H5z M8.5 9h7 M8.5 12.5h7 M8.5 16h4</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- A row: name and one line of explanation on the left, the control on the right, a 1 px line below. -->
+  <Style Selector="s|SettingRow">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,8" MinHeight="48">
+          <Grid ColumnDefinitions="*,20,Auto">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="{TemplateBinding Title}" Foreground="{DynamicResource TextStrongBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{TemplateBinding Help}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource FontSecondary}" TextWrapping="Wrap"
+                         IsVisible="{TemplateBinding Help, Converter={x:Static c:Converters.NotEmpty}}" />
+            </StackPanel>
+            <ContentPresenter Grid.Column="2" Content="{TemplateBinding Content}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="s|SettingRow.stacked">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,8,20,10">
+          <StackPanel Spacing="6">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{TemplateBinding Title}" Foreground="{DynamicResource TextStrongBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{TemplateBinding Help}" Foreground="{DynamicResource TextMutedBrush}" FontSize="{DynamicResource FontSecondary}" TextWrapping="Wrap"
+                         IsVisible="{TemplateBinding Help, Converter={x:Static c:Converters.NotEmpty}}" />
+            </StackPanel>
+            <ContentPresenter Content="{TemplateBinding Content}" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <!-- The heading of a group of rows. -->
+  <Style Selector="TextBlock.settingsGroup">
+    <Setter Property="FontSize" Value="{DynamicResource FontHeader}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.8" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="Margin" Value="20,16,20,6" />
+  </Style>
+  <!-- A status line below a group (the result of an import, "applied"). -->
+  <Style Selector="TextBlock.settingsStatus">
+    <Setter Property="Margin" Value="20,8,20,0" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- The side list: one button per page. Buttons and not a list box, so that Enter opens a page while the arrow keys keep paging the live slides. -->
+  <Style Selector="Button.settingsNav">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="Button.settingsNav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="Button.settingsNav.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.settingsNav TextBlock.hits">
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+  </Style>
+  <!-- Muted text is not used on Bg4 or on the accent. -->
+  <Style Selector="Button.settingsNav:pointerover TextBlock.hits">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="Button.settingsNav.selected TextBlock.hits">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- Inputs on the right of a row share one width, so that the rows line up. -->
+  <Style Selector="s|SettingRow ComboBox.field, s|SettingRow TextBox.field, s|SettingRow NumericUpDown.field">
+    <Setter Property="Width" Value="240" />
+  </Style>
+  <Style Selector="Border.swatch">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- The strip in the main window with the result of work that ended while the settings window was closed. -->
+  <Style Selector="Border.settingsNotice">
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="12,6" />
+  </Style>
 </Styles>

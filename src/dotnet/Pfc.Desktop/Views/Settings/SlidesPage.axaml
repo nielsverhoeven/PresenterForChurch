@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.SlidesPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <s:SettingRow Title="{res:T Settings.Transition}" Help="{res:T Settings.Row.TransitionHelp}">
+        <ComboBox Classes="field" ItemsSource="{Binding TransitionOptions}" SelectedItem="{Binding Transition}" AutomationProperties.Name="{res:T Settings.Transition}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.TransitionMs}" Help="{res:T Settings.Row.TransitionMsHelp}">
+        <NumericUpDown Classes="field" Value="{Binding TransitionMs}" Minimum="50" Maximum="5000" Increment="50" FormatString="0" AutomationProperties.Name="{res:T Settings.Row.TransitionMs}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.GridSize}" Help="{res:T Settings.Row.GridSizeHelp}">
+        <ComboBox Classes="field" ItemsSource="{Binding GridSizeOptions}" SelectedItem="{Binding GridSize}" AutomationProperties.Name="{res:T Settings.GridSize}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.LogoImage}" Help="{Binding LogoHelp}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="{res:T Common.Browse}" Command="{Binding PickLogoCommand}" />
+          <Button Content="{res:T Settings.Row.LogoRemove}" Command="{Binding RemoveLogoCommand}" IsVisible="{Binding HasLogo}" />
+        </StackPanel>
+      </s:SettingRow>
+
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.SectionColors}" />
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.SectionColors}" Help="{res:T Settings.Row.SectionColorsHelp}">
+        <ItemsControl ItemsSource="{Binding SectionColorRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SectionColorRowViewModel">
+              <Grid ColumnDefinitions="56,180,120,8,Auto,12,*" Margin="0,3">
+                <Border Classes="swatch" HorizontalAlignment="Left" Background="{Binding Effective, Converter={x:Static c:Converters.ColorBrush}}" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
+                <TextBox Grid.Column="2" Text="{Binding Text}" MaxLength="7" AutomationProperties.Name="{Binding InputName}" />
+                <Button Grid.Column="4" Content="{res:T Settings.Row.ColorReset}" Command="{Binding ResetCommand}" IsEnabled="{Binding CanReset}" AutomationProperties.Name="{Binding ResetName}" />
+                <TextBlock Grid.Column="6" Classes="warn" Text="{Binding Problem}" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </s:SettingRow>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
