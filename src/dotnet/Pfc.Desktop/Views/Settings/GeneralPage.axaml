@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.GeneralPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <s:SettingRow Title="{res:T Settings.Language}" Help="{res:T Settings.Row.LanguageHelp}">
+        <ComboBox Classes="field" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" AutomationProperties.Name="{res:T Settings.Language}" />
+      </s:SettingRow>
+      <TextBlock Classes="settingsStatus warn" Text="{res:T Settings.RestartNeeded}" IsVisible="{Binding NeedsRestart}" Margin="20,8" />
+      <s:SettingRow Title="{res:T Settings.PreviewMode}" Help="{res:T Settings.PreviewModeHelp}">
+        <ToggleSwitch IsChecked="{Binding Prefs.PreviewMode}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.PreviewMode}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.StopAtEnd}" Help="{res:T Settings.Row.StopAtEndHelp}">
+        <ToggleSwitch IsChecked="{Binding Prefs.StopAtEndOfItem}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.StopAtEnd}" />
+      </s:SettingRow>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

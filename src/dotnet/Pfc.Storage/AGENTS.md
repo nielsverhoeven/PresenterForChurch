@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Pfc.Storage
 
-Purpose: the PfC library in one SQLite file (WAL): songs with FTS5 search, Bibles (Zefania XML import, passage lookup), themes,
+Purpose: the PfC library in one SQLite file (WAL): songs with FTS5 search, Bibles (Zefania XML import, verse-stream import for `Pfc.Bibles`, passage lookup), themes,
 services, settings, CCLI usage log + CSV report, remote devices (token hashes only). Entry point: `LibraryDatabase.OpenAsync`.
 
 Boundaries

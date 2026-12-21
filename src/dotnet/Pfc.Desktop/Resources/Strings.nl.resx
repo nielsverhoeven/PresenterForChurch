@@ -355,15 +355,12 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="SongSelect.Clipboard" xml:space="preserve"><value>klembord</value></data>
   <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>Op het klembord staat geen lied. Gebruik eerst de kopieerknop op de pagina met de liedtekst in SongSelect.</value></data>
   <data name="SongSelect.Terms" xml:space="preserve"><value>Je hebt een SongSelect-abonnement en een geldige kerklicentie nodig. Presenter for Church leest alleen wat je zelf downloadt; elke download telt mee voor de limiet van je abonnement, en het gebruik van de liederen meld je zoals gewoonlijk aan CCLI.</value></data>
-  <data name="Central.Header" xml:space="preserve"><value>CENTRALE BIBLIOTHEEK</value></data>
   <data name="Central.Help" xml:space="preserve"><value>Verbind met de PfC Central-server van de kerk met een code van de beheerder.</value></data>
   <data name="Central.ServerAddress" xml:space="preserve"><value>Serveradres (https://…)</value></data>
   <data name="Central.Code" xml:space="preserve"><value>Aanmeldcode</value></data>
   <data name="Central.Connect" xml:space="preserve"><value>Verbinden</value></data>
   <data name="Central.ConnectedTo" xml:space="preserve"><value>Verbonden met {0}.</value></data>
   <data name="Central.SyncNow" xml:space="preserve"><value>Nu synchroniseren</value></data>
-  <data name="Central.SyncOnStart" xml:space="preserve"><value>Synchroniseren bij het starten van het programma</value></data>
-  <data name="Central.PushChanges" xml:space="preserve"><value>Mijn wijzigingen naar de server sturen</value></data>
   <data name="Central.Disconnect" xml:space="preserve"><value>Verbinding verbreken</value></data>
   <data name="Central.Syncing" xml:space="preserve"><value>Bezig met synchroniseren…</value></data>
   <data name="Central.NeverSynced" xml:space="preserve"><value>Nog niet gesynchroniseerd.</value></data>

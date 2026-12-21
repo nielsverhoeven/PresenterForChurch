@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Avalonia.Controls;
+using Pfc.Desktop.ViewModels;
 
 namespace Pfc.Desktop.Views.Live;
 
@@ -7,5 +8,16 @@ namespace Pfc.Desktop.Views.Live;
 public sealed partial class LiveColumnView : UserControl
 {
     /// <summary>Creates the view.</summary>
-    public LiveColumnView() => InitializeComponent();
+    public LiveColumnView()
+    {
+        InitializeComponent();
+        Pictures.DoubleTapped += (_, e) =>
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.Live.ToggleAllCommand.Execute(null);
+                e.Handled = true;
+            }
+        };
+    }
 }

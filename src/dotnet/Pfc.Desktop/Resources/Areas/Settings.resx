@@ -26,4 +26,82 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Settings.Search" xml:space="preserve"><value>Search settings</value></data>
+  <data name="Settings.SearchClear" xml:space="preserve"><value>Clear the search</value></data>
+  <data name="Settings.SearchNone" xml:space="preserve"><value>Nothing found for “{0}”.</value></data>
+  <data name="Settings.Pages" xml:space="preserve"><value>Pages</value></data>
+  <data name="Settings.Page.General" xml:space="preserve"><value>General</value></data>
+  <data name="Settings.Page.Slides" xml:space="preserve"><value>Slides</value></data>
+  <data name="Settings.Page.Phones" xml:space="preserve"><value>Phones</value></data>
+  <data name="Settings.Page.Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Settings.Page.Ccli" xml:space="preserve"><value>CCLI</value></data>
+  <data name="Settings.Page.Logs" xml:space="preserve"><value>Logs</value></data>
+  <data name="Settings.Keywords.General" xml:space="preserve"><value>language, translation, preview, take, next item</value></data>
+  <data name="Settings.Keywords.Slides" xml:space="preserve"><value>fade, cut, tile, grid, colour, color, verse, chorus, logo</value></data>
+  <data name="Settings.Keywords.Outputs" xml:space="preserve"><value>NDI, screen, monitor, projector, display, stream, stage, engine</value></data>
+  <data name="Settings.Keywords.Phones" xml:space="preserve"><value>phone, tablet, remote, pair, QR code, revoke</value></data>
+  <data name="Settings.Keywords.Import" xml:space="preserve"><value>import, songs, services, schedules, legacy, Bible, Zefania, SongSelect</value></data>
+  <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, licence, license, copyright, usage report, CSV</value></data>
+  <data name="Settings.Keywords.Logs" xml:space="preserve"><value>log, diagnostics, error, problem</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>The language of this app. It changes when the app starts again.</value></data>
+  <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Stop at the end of an item</value></data>
+  <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Next does not go on to the next item of the service by itself.</value></data>
+  <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>How a slide follows the previous one: at once, or with a fade.</value></data>
+  <data name="Settings.Row.TransitionMs" xml:space="preserve"><value>Fade duration</value></data>
+  <data name="Settings.Row.TransitionMsHelp" xml:space="preserve"><value>In milliseconds, from 50 to 5000.</value></data>
+  <data name="Settings.Row.GridSizeHelp" xml:space="preserve"><value>Small, medium or large tiles in the slide grid.</value></data>
+  <data name="Settings.Row.LogoRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Settings.Group.SectionColors" xml:space="preserve"><value>SECTION COLOURS</value></data>
+  <data name="Settings.Row.SectionColors" xml:space="preserve"><value>Colour per kind of section</value></data>
+  <data name="Settings.Row.SectionColorsHelp" xml:space="preserve"><value>The colour of the bar below a slide. Write a colour as # and six digits or letters A to F (red, green, blue).</value></data>
+  <data name="Settings.Row.SectionIntroEnding" xml:space="preserve"><value>Intro and ending</value></data>
+  <data name="Settings.Row.ColorCodeOf" xml:space="preserve"><value>{0}: colour code</value></data>
+  <data name="Settings.Row.ColorReset" xml:space="preserve"><value>Default</value></data>
+  <data name="Settings.Row.ColorInvalid" xml:space="preserve"><value>Not a colour yet.</value></data>
+  <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>White text is hard to read on this colour.</value></data>
+  <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATE PER OUTPUT</value></data>
+  <data name="Settings.Group.Audience" xml:space="preserve"><value>AUDIENCE SCREEN</value></data>
+  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opens full screen on the chosen monitor when you press Apply.</value></data>
+  <data name="Settings.Group.Ndi" xml:space="preserve"><value>NDI SOURCE NAMES</value></data>
+  <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI name of the audience output</value></data>
+  <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>The name under which receivers on the network find the same picture as the audience screen.</value></data>
+  <data name="Settings.Row.NdiStream" xml:space="preserve"><value>NDI name of the stream output</value></data>
+  <data name="Settings.Row.NdiStreamHelp" xml:space="preserve"><value>The text with a transparent background, to lay over the camera picture.</value></data>
+  <data name="Settings.Row.NdiStage" xml:space="preserve"><value>NDI name of the stage output</value></data>
+  <data name="Settings.Row.NdiStageHelp" xml:space="preserve"><value>The picture for the people on stage: the current and the next text, the clock and messages.</value></data>
+  <data name="Settings.Group.Engine" xml:space="preserve"><value>ENGINE</value></data>
+  <data name="Settings.Row.Pending" xml:space="preserve"><value>Not applied yet. Press Apply to send these changes to the outputs.</value></data>
+  <data name="Settings.Group.Paired" xml:space="preserve"><value>PAIRED DEVICES</value></data>
+  <data name="Settings.Group.ConnectedNow" xml:space="preserve"><value>CONNECTED NOW</value></data>
+  <data name="Settings.Group.Attempts" xml:space="preserve"><value>PAIRING ATTEMPTS</value></data>
+  <data name="Settings.Group.ImportLegacy" xml:space="preserve"><value>SONGS AND SERVICES FROM THE LEGACY SYSTEM</value></data>
+  <data name="Settings.Row.ImportServices" xml:space="preserve"><value>Also import services</value></data>
+  <data name="Settings.Row.ImportServicesHelp" xml:space="preserve"><value>Reads the schedules in this folder and its subfolders too. Files that are stored only online are downloaded first.</value></data>
+  <data name="Settings.Row.ImportLegacy" xml:space="preserve"><value>Start the import</value></data>
+  <data name="Settings.Row.ImportLegacyHelp" xml:space="preserve"><value>You can close this window meanwhile. The result appears in the main window.</value></data>
+  <data name="Settings.Group.SongSelect" xml:space="preserve"><value>SONGSELECT</value></data>
+  <data name="Settings.Row.SongSelect" xml:space="preserve"><value>Songs from SongSelect</value></data>
+  <data name="Settings.Row.SongSelectHelp" xml:space="preserve"><value>Opens SongSelect beside the songs that you downloaded there.</value></data>
+  <data name="Settings.Row.Open" xml:space="preserve"><value>Open…</value></data>
+  <data name="Settings.Group.ImportBible" xml:space="preserve"><value>BIBLE</value></data>
+  <data name="Settings.Row.BibleDetails" xml:space="preserve"><value>Translation</value></data>
+  <data name="Settings.Row.BibleDetailsHelp" xml:space="preserve"><value>A short id (for example its abbreviation), a name and the language code.</value></data>
+  <data name="Settings.Row.ImportBible" xml:space="preserve"><value>Import this Bible</value></data>
+  <data name="Settings.Group.UsageReport" xml:space="preserve"><value>USAGE REPORT</value></data>
+  <data name="Settings.Row.ReportPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="Settings.Row.ReportPeriodHelp" xml:space="preserve"><value>Whole days, from the first up to and including the last.</value></data>
+  <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Export the usage report</value></data>
+  <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>A CSV file with the songs that were shown in the period.</value></data>
+  <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Log folder</value></data>
+  <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: default colour</value></data>
+  <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR code for pairing</value></data>
+  <data name="Settings.Notice.Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Settings.Page.Central" xml:space="preserve"><value>Central library</value></data>
+  <data name="Settings.Keywords.Central" xml:space="preserve"><value>server, sync, synchronise, cloud, shared library, enrolment code, connect</value></data>
+  <data name="Settings.Row.CentralServer" xml:space="preserve"><value>Central server</value></data>
+  <data name="Settings.Row.CentralSyncOnStart" xml:space="preserve"><value>Sync when the app starts</value></data>
+  <data name="Settings.Row.CentralSyncOnStartHelp" xml:space="preserve"><value>Fetches the changes of the central library each time the app starts.</value></data>
+  <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Send my changes to the server</value></data>
+  <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Songs and themes that you change on this PC also go to the central library. Needs a link with write rights.</value></data>
+  <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchronise</value></data>
 </root>

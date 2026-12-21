@@ -1,146 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  The settings window: a side list of pages with a search field, and the open page beside it. Every page is a view of its own
+  (Views/Settings, and OutputsView and RemoteView for Outputs and Phones). A new page is one more line in the panel below.
+-->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
              xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:v="using:Pfc.Desktop.Views"
              x:Class="Pfc.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
-  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="10">
-    <TextBlock Classes="title" Text="{res:T Screen.Settings}" />
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="14" Margin="0,0,10,0">
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.General}" />
-            <TextBlock Classes="label" Text="{res:T Settings.Language}" />
-            <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding Language}" MinWidth="220" AutomationProperties.Name="{res:T Settings.Language}" />
-            <TextBlock Text="{res:T Settings.RestartNeeded}" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding NeedsRestart}" />
-            <CheckBox Content="{res:T Settings.PreviewMode}" IsChecked="{Binding Prefs.PreviewMode}" Margin="0,8,0,0" />
-            <TextBlock Text="{res:T Settings.PreviewModeHelp}" Classes="muted" FontSize="12" Margin="28,0,0,0" TextWrapping="Wrap" />
-            <CheckBox Content="{res:T Settings.StopAtEnd}" IsChecked="{Binding Prefs.StopAtEndOfItem}" Margin="0,8,0,0" />
-            <TextBlock Classes="label" Text="{res:T Settings.GridSize}" />
-            <ComboBox ItemsSource="{Binding GridSizeOptions}" SelectedItem="{Binding GridSize}" MinWidth="100" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.Licence}" />
-            <TextBlock Classes="label" Text="{res:T Settings.CcliLicence}" />
-            <TextBox Text="{Binding Prefs.CcliLicenceNumber}" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="{res:T Settings.CcliLicence}" />
-            <TextBlock Text="{res:T Settings.CcliHelp}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.Output}" />
-            <Grid ColumnDefinitions="220,16,220">
-              <StackPanel>
-                <TextBlock Classes="label" Text="{res:T Settings.Transition}" />
-                <ComboBox ItemsSource="{Binding TransitionOptions}" SelectedItem="{Binding Transition}" HorizontalAlignment="Stretch" />
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock Classes="label" Text="{res:T Settings.TransitionMs}" />
-                <NumericUpDown Value="{Binding TransitionMs}" Minimum="50" Maximum="5000" Increment="50" FormatString="0" />
-              </StackPanel>
-            </Grid>
-            <TextBlock Classes="label" Text="{res:T Settings.LogoImage}" />
-            <Grid ColumnDefinitions="*,8,Auto">
-              <TextBox Text="{Binding Prefs.LogoImagePath}" />
-              <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickLogoCommand}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.ImportSongs}" />
-            <TextBlock Text="{res:T Settings.ImportSongsHelp}" Classes="muted" TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="*,8,Auto,8,Auto" Margin="0,6,0,0">
-              <TextBox Text="{Binding LegacyFolder}" PlaceholderText="{res:T Settings.LegacyFolder}" />
-              <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickLegacyFolderCommand}" />
-              <Button Grid.Column="4" Classes="primary" Content="{res:T Settings.Import}" Command="{Binding ImportLegacyCommand}" IsEnabled="{Binding !ImportBusy}" />
-            </Grid>
-            <CheckBox Content="{res:T Settings.ImportServices}" IsChecked="{Binding ImportSchedules}" Margin="0,4,0,0" />
-            <ProgressBar IsIndeterminate="True" IsVisible="{Binding ImportBusy}" Margin="0,4,0,0" />
-            <TextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.ImportBible}" />
-            <TextBlock Text="{res:T Settings.ImportBibleHelp}" Classes="muted" TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="*,8,Auto" Margin="0,6,0,0">
-              <TextBox Text="{Binding BibleFile}" PlaceholderText="{res:T Settings.BibleFile}" />
-              <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickBibleFileCommand}" />
-            </Grid>
-            <Grid ColumnDefinitions="140,8,*,8,100,8,Auto">
-              <TextBox Text="{Binding BibleId}" PlaceholderText="{res:T Settings.BibleId}" />
-              <TextBox Grid.Column="2" Text="{Binding BibleName}" PlaceholderText="{res:T Settings.BibleName}" />
-              <TextBox Grid.Column="4" Text="{Binding BibleLanguage}" PlaceholderText="{res:T Settings.BibleLanguage}" />
-              <Button Grid.Column="6" Classes="primary" Content="{res:T Settings.Import}" Command="{Binding ImportBibleCommand}" />
-            </Grid>
-            <TextBlock Text="{Binding BibleStatus}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.Logs}" />
-            <TextBlock Text="{res:T Settings.LogsHelp}" Classes="muted" TextWrapping="Wrap" />
-            <Grid ColumnDefinitions="*,8,Auto">
-              <TextBox Text="{Binding LogFolder}" IsReadOnly="True" />
-              <Button Grid.Column="2" Content="{res:T Settings.OpenLogFolder}" Command="{Binding OpenLogFolderCommand}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Settings.CcliReport}" />
-            <Grid ColumnDefinitions="Auto,8,Auto,16,Auto,8,Auto,16,Auto">
-              <TextBlock Text="{res:T Settings.From}" VerticalAlignment="Center" />
-              <CalendarDatePicker Grid.Column="2" SelectedDate="{Binding ReportFrom}" />
-              <TextBlock Grid.Column="4" Text="{res:T Settings.To}" VerticalAlignment="Center" />
-              <CalendarDatePicker Grid.Column="6" SelectedDate="{Binding ReportTo}" />
-              <Button Grid.Column="8" Content="{res:T Settings.ExportCsv}" Command="{Binding ExportReportCommand}" />
-            </Grid>
-            <TextBlock Text="{Binding CsvNote}" Classes="muted" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding ReportStatus}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="card" DataContext="{Binding Central}" IsVisible="{Binding IsAvailable}" x:DataType="vm:CentralSyncViewModel">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="header" Text="{res:T Central.Header}" />
-            <StackPanel Spacing="4" IsVisible="{Binding !IsConnected}">
-              <TextBlock Text="{res:T Central.Help}" Classes="muted" TextWrapping="Wrap" />
-              <Grid ColumnDefinitions="*,8,160,8,Auto">
-                <TextBox Text="{Binding ServerAddress}" PlaceholderText="{res:T Central.ServerAddress}" />
-                <TextBox Grid.Column="2" Text="{Binding EnrolmentCode}" PlaceholderText="{res:T Central.Code}" />
-                <Button Grid.Column="4" Classes="primary" Content="{res:T Central.Connect}" Command="{Binding ConnectCommand}" IsEnabled="{Binding !IsBusy}" />
-              </Grid>
-            </StackPanel>
-            <StackPanel Spacing="4" IsVisible="{Binding IsConnected}">
-              <TextBlock Text="{Binding ConnectedText}" TextWrapping="Wrap" />
-              <CheckBox Content="{res:T Central.SyncOnStart}" IsChecked="{Binding SyncOnStart}" />
-              <CheckBox Content="{res:T Central.PushChanges}" IsChecked="{Binding PushChanges}" IsEnabled="{Binding CanWrite}" />
-              <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding ConflictText}" Foreground="{StaticResource WarnBrush}" />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="primary" Content="{res:T Central.SyncNow}" Command="{Binding SyncNowCommand}" IsEnabled="{Binding !IsBusy}" />
-                <Button Content="{res:T Central.Disconnect}" Command="{Binding DisconnectCommand}" />
-              </StackPanel>
-            </StackPanel>
-            <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
-    </ScrollViewer>
-    <Button Grid.Row="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />
+  <Grid ColumnDefinitions="240,1,*">
+    <Border Background="{DynamicResource Bg2Brush}">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="10,10,10,8" ColumnDefinitions="*,Auto">
+          <TextBox x:Name="SearchBox" Grid.ColumnSpan="2" Text="{Binding SearchText}" PlaceholderText="{res:T Settings.Search}" AutomationProperties.Name="{res:T Settings.Search}" Padding="8,4,30,4" />
+          <Button Grid.Column="1" Classes="icon" Command="{Binding ClearSearchCommand}" AutomationProperties.Name="{res:T Settings.SearchClear}"
+                  IsVisible="{Binding SearchText, Converter={x:Static c:Converters.NotEmpty}}">
+            <c:Icon Data="{StaticResource IconClose}" Width="12" Height="12" />
+          </Button>
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding SearchMessage}" Classes="muted" Margin="12,4" TextWrapping="Wrap"
+                   IsVisible="{Binding SearchMessage, Converter={x:Static c:Converters.NotEmpty}}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="PageList" ItemsSource="{Binding Pages}" AutomationProperties.Name="{res:T Settings.Pages}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SettingsPageViewModel">
+                <Button Classes="settingsNav" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Title}">
+                  <Grid ColumnDefinitions="Auto,10,*" RowDefinitions="Auto,Auto">
+                    <c:Icon Data="{Binding Icon}" Width="16" Height="16" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Title}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Grid.Row="1" Classes="hits" Text="{Binding Hits}" TextWrapping="Wrap" IsVisible="{Binding HasHits}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <Border Grid.Column="1" Classes="sep" />
+    <Grid Grid.Column="2" RowDefinitions="Auto,*" Background="{DynamicResource Bg1Brush}">
+      <Border Classes="bar" Padding="20,10">
+        <TextBlock x:Name="PageTitle" Classes="title" Text="{Binding CurrentTitle}" />
+      </Border>
+      <Panel Grid.Row="1">
+        <s:GeneralPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.General}}" />
+        <s:SlidesPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Slides}}" />
+        <v:OutputsView DataContext="{Binding Outputs}" IsVisible="{Binding $parent[v:SettingsView].((vm:SettingsViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Outputs}}" />
+        <v:RemoteView DataContext="{Binding Phones}" IsVisible="{Binding $parent[v:SettingsView].((vm:SettingsViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Phones}}" />
+        <s:ImportPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Import}}" />
+        <s:CentralPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Central}}" />
+        <s:CcliPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Ccli}}" />
+        <s:LogsPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Logs}}" />
+      </Panel>
+    </Grid>
   </Grid>
 </UserControl>

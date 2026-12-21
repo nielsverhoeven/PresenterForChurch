@@ -355,15 +355,12 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="SongSelect.Clipboard" xml:space="preserve"><value>presse-papiers</value></data>
   <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>Le presse-papiers ne contient pas de chant. Utilisez d’abord le bouton de copie sur la page des paroles de SongSelect.</value></data>
   <data name="SongSelect.Terms" xml:space="preserve"><value>Vous avez besoin d’un abonnement SongSelect et d’une licence d’église valide. Presenter for Church ne lit que ce que vous téléchargez vous-même ; chaque téléchargement compte dans la limite de votre abonnement, et l’utilisation des chants se déclare à CCLI comme d’habitude.</value></data>
-  <data name="Central.Header" xml:space="preserve"><value>BIBLIOTHÈQUE CENTRALE</value></data>
   <data name="Central.Help" xml:space="preserve"><value>Connectez-vous au serveur PfC Central de l’église avec un code fourni par son administrateur.</value></data>
   <data name="Central.ServerAddress" xml:space="preserve"><value>Adresse du serveur (https://…)</value></data>
   <data name="Central.Code" xml:space="preserve"><value>Code d’inscription</value></data>
   <data name="Central.Connect" xml:space="preserve"><value>Connecter</value></data>
   <data name="Central.ConnectedTo" xml:space="preserve"><value>Connecté à {0}.</value></data>
   <data name="Central.SyncNow" xml:space="preserve"><value>Synchroniser maintenant</value></data>
-  <data name="Central.SyncOnStart" xml:space="preserve"><value>Synchroniser au démarrage du programme</value></data>
-  <data name="Central.PushChanges" xml:space="preserve"><value>Envoyer mes modifications au serveur</value></data>
   <data name="Central.Disconnect" xml:space="preserve"><value>Déconnecter</value></data>
   <data name="Central.Syncing" xml:space="preserve"><value>Synchronisation en cours…</value></data>
   <data name="Central.NeverSynced" xml:space="preserve"><value>Pas encore synchronisé.</value></data>

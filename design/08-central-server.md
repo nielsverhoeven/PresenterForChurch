@@ -124,8 +124,7 @@ every run) so that it does not block the others. File transfers are given up aft
 The device token is stored in the library settings next to the other application settings; the library file is
 the operator's own. The application refuses `http://` addresses except for `localhost`.
 
-**Desktop UI (minimal on purpose, the UI refresh owns the settings window):** one group "Central library" in
-Settings: server address, enrolment code, *Connect*, *Sync now*, "sync when the application starts", "send my
+**Desktop UI:** one page "Central library" in the settings window: server address, enrolment code, *Connect*, *Sync now*, "sync when the application starts", "send my
 changes", the last result, *Disconnect*.
 
 ## Front-end design

@@ -8,7 +8,10 @@ using Pfc.Show;
 
 namespace Pfc.Desktop.ViewModels;
 
-/// <summary>The Live part of the main window: output buttons, paging, the prompt and the pairing banner (work package UX4).</summary>
+/// <summary>
+/// The Live part of the main window: output buttons, the layer rail, paging, the quick inputs and the pairing banner
+/// (work package UX4).
+/// </summary>
 public sealed partial class MainViewModel
 {
     [ObservableProperty]
@@ -23,8 +26,20 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool _isAllClear;
 
+    /// <summary>
+    /// The quick input that has the cursor, or null. While it is set, <c>Escape</c> gives the keys back to the slides; the
+    /// inputs themselves stay where they are, in the tabs of the Live column.
+    /// </summary>
     [ObservableProperty]
     private PromptViewModel? _prompt;
+
+    /// <summary>The quick input whose tab is open.</summary>
+    [ObservableProperty]
+    private PromptViewModel? _selectedInput;
+
+    /// <summary>True when the strip of a narrow window shows its row with the quick inputs.</summary>
+    [ObservableProperty]
+    private bool _stripInputsOpen;
 
     [ObservableProperty]
     private SlideTileViewModel? _previewTile;
@@ -44,7 +59,50 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool _pairingWarn;
 
-    partial void OnLiveCreated() => Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
+    /// <summary>The tabs below the live picture, in their fixed order. There are no others (timers, sound and macros do not exist).</summary>
+    public IReadOnlyList<PromptViewModel> Inputs { get; private set; } = [];
+
+    /// <summary>The rail beside the live picture: one button per layer that can be cleared.</summary>
+    public IReadOnlyList<LayerButtonViewModel> Layers { get; private set; } = [];
+
+    /// <summary>Raised when a shortcut opened a quick input: the view that is on screen puts the cursor in its field.</summary>
+    public event Action? InputFocusRequested;
+
+    partial void OnLiveCreated()
+    {
+        Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
+        Inputs = new[] { PromptKind.StageMessage, PromptKind.LowerThird, PromptKind.Announcement, PromptKind.Message }
+            .Select(kind => new PromptViewModel(kind, Show, () => Prompt = null))
+            .ToList();
+        Layers = Enum.GetValues<ClearLayer>()
+            .Select(layer => new LayerButtonViewModel(layer, new RelayCommand(() => Execute(new OutputClear(layer)))))
+            .ToList();
+        SelectedInput = Inputs[0];
+    }
+
+    partial void OnSelectedInputChanged(PromptViewModel? value)
+    {
+        foreach (PromptViewModel input in Inputs)
+        {
+            input.IsSelected = ReferenceEquals(input, value);
+        }
+    }
+
+    /// <summary>Opens the tab of a quick input.</summary>
+    [RelayCommand]
+    private void SelectInput(PromptViewModel? input)
+    {
+        if (input is not null && Inputs.Contains(input))
+        {
+            // The cursor goes to the field: after a click on a tab the operator types, and typing must never page the slides.
+            SelectedInput = input;
+            RequestInputFocus();
+        }
+    }
+
+    /// <summary>Shows or hides the row with the quick inputs in the strip of a narrow window.</summary>
+    [RelayCommand]
+    private void ToggleStripInputs() => StripInputsOpen = !StripInputsOpen;
 
     partial void DisposeLive() => Host.Outputs.AudienceScreenClosed -= OnAudienceScreenClosed;
 
@@ -55,6 +113,16 @@ public sealed partial class MainViewModel
         IsTextClear = s.Live is null;
         IsAllClear = s.Live is null && !s.Logo && s.LowerThird is null && s.Announcement is null && s.Message is null;
         Live.Update(s);
+        foreach (LayerButtonViewModel layer in Layers)
+        {
+            layer.IsOn = LayerButtonViewModel.IsOnScreen(layer.Layer, s);
+        }
+
+        foreach (PromptViewModel input in Inputs)
+        {
+            input.Update(s);
+        }
+
         PreviewTile = s.Preview is { } p
             ? new SlideTileViewModel(p.ItemId, p.Index, p.Slide, Themes.Get(p.ThemeId), static _ => { })
             : null;
@@ -136,5 +204,32 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void OpenPrompt(PromptKind kind) => Prompt = new PromptViewModel(kind, Show, () => Prompt = null);
+    /// <summary>Ctrl+L and Ctrl+M: opens the tab of the input and puts the cursor in its field (in the strip when the window is narrow).</summary>
+    private void OpenPrompt(PromptKind kind)
+    {
+        PromptViewModel input = Inputs.First(i => i.Kind == kind);
+        input.Update(Show.State);
+        input.TakeFromScreen();
+        SelectedInput = input;
+        RequestInputFocus();
+    }
+
+    /// <summary>
+    /// Asks the view that is on screen to put the cursor in the field of the open tab. A hidden Live column comes back for it:
+    /// without a field the typing would go to the live shortcuts.
+    /// </summary>
+    public void RequestInputFocus()
+    {
+        if (IsNarrow)
+        {
+            StripInputsOpen = true;
+        }
+        else if (!Prefs.LiveColumnVisible)
+        {
+            Prefs.LiveColumnVisible = true;
+        }
+
+        Prompt = SelectedInput;
+        InputFocusRequested?.Invoke();
+    }
 }

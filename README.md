@@ -157,6 +157,7 @@ them does not take the show down.
 | `tests/`, `tools/` | Golden frames for the engine, and the build, run and CI scripts |
 | `docs/getting-started.md` | User guide for version 0.1 |
 | `docs/central-server.md`, `deploy/central/` | The central library server: running it, settings, sign-in, sync |
+| `docs/bible-downloads.md` | Free Bible translations that PfC can download, with the licence of each |
 | `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |
 | `decisions.md` | Decisions by Niels per session |
