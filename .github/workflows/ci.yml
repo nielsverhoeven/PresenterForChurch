@@ -57,9 +57,7 @@ jobs:
   build:
     name: build
     uses: ./.github/workflows/build.yml
-    with:
-      # Package (including the Windows installer) on pull requests too, so release packaging is tested before merge.
-      package: true
+    # No packaging here: the zips and the Windows installer are built and tested by release.yml after a merge to main.
 
   ci-gate:
     # The single required check: green only when every job above passed or was skipped.
