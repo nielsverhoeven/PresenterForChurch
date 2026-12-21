@@ -26,4 +26,38 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Edit.Mode.Song" xml:space="preserve"><value>Song</value></data>
+  <data name="Edit.Mode.Themes" xml:space="preserve"><value>Themes</value></data>
+  <data name="Edit.Unsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="Edit.Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Edit.SaveHint" xml:space="preserve"><value>Save the song (Ctrl+S)</value></data>
+  <data name="Edit.Empty.Title" xml:space="preserve"><value>No song is open</value></data>
+  <data name="Edit.Empty.Hint" xml:space="preserve"><value>Select a song in the service or in the library and choose Edit song, or start a new one.</value></data>
+  <data name="Edit.Pending.OpenSong" xml:space="preserve"><value>This song has unsaved changes. Save them before opening another song?</value></data>
+  <data name="Edit.Pending.Close" xml:space="preserve"><value>This song has unsaved changes. Save them before closing?</value></data>
+  <data name="Edit.Pending.Discard" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="Edit.Pending.Keep" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="Edit.Header.Sections" xml:space="preserve"><value>SECTIONS</value></data>
+  <data name="Edit.Header.Lyrics" xml:space="preserve"><value>LYRICS</value></data>
+  <data name="Edit.Header.Slides" xml:space="preserve"><value>SLIDES</value></data>
+  <data name="Edit.Lyrics.Name" xml:space="preserve"><value>Lyrics of the whole song</value></data>
+  <data name="Edit.Lyrics.Placeholder" xml:space="preserve"><value>Type or paste the whole song here</value></data>
+  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>A blank line starts a new section. A line such as Verse 2, Chorus or [Tag] gives it its name.</value></data>
+  <data name="Edit.Repeats.Text" xml:space="preserve"><value>The text repeats sections.</value></data>
+  <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Keep this order as arrangement</value></data>
+  <data name="Edit.Tab.Song" xml:space="preserve"><value>Song</value></data>
+  <data name="Edit.Tab.Section" xml:space="preserve"><value>Section</value></data>
+  <data name="Edit.Tab.Arrangements" xml:space="preserve"><value>Arrangements</value></data>
+  <data name="Edit.Section.None" xml:space="preserve"><value>Select a section in the list or put the cursor in its text.</value></data>
+  <data name="Edit.Section.MoveUp" xml:space="preserve"><value>Move section up</value></data>
+  <data name="Edit.Section.MoveDown" xml:space="preserve"><value>Move section down</value></data>
+  <data name="Edit.Section.Remove" xml:space="preserve"><value>Remove section</value></data>
+  <data name="Edit.Arrangement.Hint" xml:space="preserve"><value>An arrangement is a name and the sections in order, for example V1 R V2 R.</value></data>
+  <data name="Edit.Arrangement.Labels" xml:space="preserve"><value>Sections in order</value></data>
+  <data name="Edit.Gallery.Title" xml:space="preserve"><value>THEMES</value></data>
+  <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Click a theme to use it for: {0}</value></data>
+  <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Select an item in the service to give it a theme.</value></data>
+  <data name="Edit.Gallery.Note" xml:space="preserve"><value>The slide that is live keeps its look until the next slide.</value></data>
+  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in use</value></data>
+  <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Edit themes…</value></data>
 </root>

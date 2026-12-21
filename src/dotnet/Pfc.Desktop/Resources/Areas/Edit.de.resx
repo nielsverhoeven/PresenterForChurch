@@ -26,4 +26,38 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Edit.Mode.Song" xml:space="preserve"><value>Lied</value></data>
+  <data name="Edit.Mode.Themes" xml:space="preserve"><value>Designs</value></data>
+  <data name="Edit.Unsaved" xml:space="preserve"><value>Nicht gespeicherte Änderungen</value></data>
+  <data name="Edit.Saved" xml:space="preserve"><value>Gespeichert</value></data>
+  <data name="Edit.SaveHint" xml:space="preserve"><value>Lied speichern (Strg+S)</value></data>
+  <data name="Edit.Empty.Title" xml:space="preserve"><value>Kein Lied geöffnet</value></data>
+  <data name="Edit.Empty.Hint" xml:space="preserve"><value>Wählen Sie ein Lied im Gottesdienst oder in der Bibliothek und dann Lied bearbeiten, oder beginnen Sie ein neues Lied.</value></data>
+  <data name="Edit.Pending.OpenSong" xml:space="preserve"><value>Dieses Lied hat nicht gespeicherte Änderungen. Speichern, bevor ein anderes Lied geöffnet wird?</value></data>
+  <data name="Edit.Pending.Close" xml:space="preserve"><value>Dieses Lied hat nicht gespeicherte Änderungen. Vor dem Schließen speichern?</value></data>
+  <data name="Edit.Pending.Discard" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+  <data name="Edit.Pending.Keep" xml:space="preserve"><value>Weiter bearbeiten</value></data>
+  <data name="Edit.Header.Sections" xml:space="preserve"><value>ABSCHNITTE</value></data>
+  <data name="Edit.Header.Lyrics" xml:space="preserve"><value>LIEDTEXT</value></data>
+  <data name="Edit.Header.Slides" xml:space="preserve"><value>FOLIEN</value></data>
+  <data name="Edit.Lyrics.Name" xml:space="preserve"><value>Text des ganzen Liedes</value></data>
+  <data name="Edit.Lyrics.Placeholder" xml:space="preserve"><value>Geben Sie hier das ganze Lied ein oder fügen Sie es ein</value></data>
+  <data name="Edit.Lyrics.Hint" xml:space="preserve"><value>Eine Leerzeile beginnt einen neuen Abschnitt. Eine Zeile wie Strophe 2, Refrain oder [Tag] gibt ihm seinen Namen.</value></data>
+  <data name="Edit.Repeats.Text" xml:space="preserve"><value>Der Text wiederholt Abschnitte.</value></data>
+  <data name="Edit.Repeats.Keep" xml:space="preserve"><value>Diese Reihenfolge als Liedablauf behalten</value></data>
+  <data name="Edit.Tab.Song" xml:space="preserve"><value>Lied</value></data>
+  <data name="Edit.Tab.Section" xml:space="preserve"><value>Abschnitt</value></data>
+  <data name="Edit.Tab.Arrangements" xml:space="preserve"><value>Liedabläufe</value></data>
+  <data name="Edit.Section.None" xml:space="preserve"><value>Wählen Sie einen Abschnitt in der Liste oder setzen Sie den Cursor in seinen Text.</value></data>
+  <data name="Edit.Section.MoveUp" xml:space="preserve"><value>Abschnitt nach oben</value></data>
+  <data name="Edit.Section.MoveDown" xml:space="preserve"><value>Abschnitt nach unten</value></data>
+  <data name="Edit.Section.Remove" xml:space="preserve"><value>Abschnitt entfernen</value></data>
+  <data name="Edit.Arrangement.Hint" xml:space="preserve"><value>Ein Liedablauf ist ein Name und die Abschnitte in Reihenfolge, zum Beispiel V1 R V2 R.</value></data>
+  <data name="Edit.Arrangement.Labels" xml:space="preserve"><value>Abschnitte in Reihenfolge</value></data>
+  <data name="Edit.Gallery.Title" xml:space="preserve"><value>DESIGNS</value></data>
+  <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Klicken Sie auf ein Design, um es zu verwenden für: {0}</value></data>
+  <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Wählen Sie ein Element im Gottesdienst, um ihm ein Design zu geben.</value></data>
+  <data name="Edit.Gallery.Note" xml:space="preserve"><value>Die Folie, die live ist, behält ihr Aussehen bis zur nächsten Folie.</value></data>
+  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in Gebrauch</value></data>
+  <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Designs bearbeiten…</value></data>
 </root>

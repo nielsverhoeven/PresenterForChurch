@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:edit="using:Pfc.Desktop.Views.Edit"
+             x:Class="Pfc.Desktop.Views.Edit.SongEditorView"
+             x:DataType="vm:SongEditorViewModel">
+  <!--
+    The song editor. Left the sections as small slides in their colour; in the middle the whole lyrics as text and, beside it,
+    the slides that result while typing; right the inspector (song, section, arrangements).
+  -->
+  <Grid x:Name="Root" ColumnDefinitions="178,Auto,*,Auto,286">
+    <!-- Sections -->
+    <Border x:Name="SectionsPanel" Classes="editSide">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Header.Sections}" VerticalAlignment="Center" /></Border>
+        <ListBox x:Name="SectionList" Grid.Row="1" Classes="sections" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
+                 AutomationProperties.Name="{res:T SongEditor.Sections}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SectionEditorViewModel">
+              <StackPanel>
+                <c:SlideThumbnail Height="86" Text="{Binding Text}" HideLabel="True"
+                                  SlideTheme="{Binding $parent[ListBox].((vm:SongEditorViewModel)DataContext).Slides[0].Theme, FallbackValue={x:Null}}" />
+                <Border Classes="sectionBar" Background="{Binding Paint, Converter={x:Static edit:EditConverters.Paint}}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding FullName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="6,0,0,0" />
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Border Grid.Row="2" Classes="editFoot" Padding="4,2">
+          <StackPanel Orientation="Horizontal" Spacing="0">
+            <Button Classes="icon" Command="{Binding AddSectionCommand}" ToolTip.Tip="{res:T SongEditor.AddSection}" AutomationProperties.Name="{res:T SongEditor.AddSection}"><c:Icon Data="{StaticResource IconPlus}" /></Button>
+            <Button Classes="icon" Command="{Binding MoveSectionUpCommand}" ToolTip.Tip="{res:T Edit.Section.MoveUp}" AutomationProperties.Name="{res:T Edit.Section.MoveUp}"><c:Icon Data="{StaticResource IconUp}" /></Button>
+            <Button Classes="icon" Command="{Binding MoveSectionDownCommand}" ToolTip.Tip="{res:T Edit.Section.MoveDown}" AutomationProperties.Name="{res:T Edit.Section.MoveDown}"><c:Icon Data="{StaticResource IconDown}" /></Button>
+            <Button Classes="icon" Command="{Binding RemoveSectionCommand}" ToolTip.Tip="{res:T Edit.Section.Remove}" AutomationProperties.Name="{res:T Edit.Section.Remove}"><c:Icon Data="{StaticResource IconClose}" /></Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+    <Border x:Name="SectionsLine" Grid.Column="1" Classes="sep" Width="1" />
+
+    <!-- Lyrics as text | resulting slides -->
+    <Grid Grid.Column="2" ColumnDefinitions="*,Auto,*">
+      <Grid RowDefinitions="Auto,*,Auto,Auto">
+        <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Header.Lyrics}" VerticalAlignment="Center" /></Border>
+        <TextBox x:Name="LyricsBox" Grid.Row="1" Classes="lyrics" Text="{Binding LyricsText}" AcceptsReturn="True" TextWrapping="Wrap"
+                 PlaceholderText="{res:T Edit.Lyrics.Placeholder}" AutomationProperties.Name="{res:T Edit.Lyrics.Name}" />
+        <Border x:Name="RepeatsBar" Grid.Row="2" Classes="editPending" BorderThickness="0,1,0,0" IsVisible="{Binding HasRepeats}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="strong" Text="{res:T Edit.Repeats.Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button Grid.Column="1" Content="{res:T Edit.Repeats.Keep}" Command="{Binding KeepOrderAsArrangementCommand}" />
+          </Grid>
+        </Border>
+        <Border Grid.Row="3" Classes="editFoot">
+          <TextBlock Classes="muted" Text="{res:T Edit.Lyrics.Hint}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" />
+        </Border>
+      </Grid>
+      <Border Grid.Column="1" Classes="sep" Width="1" />
+      <Grid Grid.Column="2" RowDefinitions="Auto,*">
+        <Border Classes="editHead">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Classes="header" Text="{res:T Edit.Header.Slides}" />
+            <TextBlock Classes="header" Text="{Binding Slides.Count}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Classes="editWork">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="SlideList" ItemsSource="{Binding Slides}" Margin="10,10,2,2">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EditorSlideViewModel">
+                  <Border Classes="editSlide" Classes.current="{Binding IsCurrent}">
+                    <StackPanel Width="196">
+                      <c:SlideThumbnail Height="110" Text="{Binding Text}" Footer="{Binding Footer}" SlideTheme="{Binding Theme}" HideLabel="True" />
+                      <Border Classes="sectionBar" Background="{Binding Paint, Converter={x:Static edit:EditConverters.Paint}}">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="6,0,0,0" />
+                        </Grid>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Border Grid.Column="3" Classes="sep" Width="1" />
+
+    <!-- Inspector -->
+    <Border Grid.Column="4" Classes="editSide">
+      <Grid RowDefinitions="*,Auto,Auto">
+        <TabControl x:Name="Inspector" Classes="inspector">
+          <TabItem Header="{res:T Edit.Tab.Song}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10,2,10,10">
+                <TextBlock Classes="label" Text="{res:T SongEditor.Title}" />
+                <TextBox x:Name="TitleBox" Text="{Binding Title}" AutomationProperties.Name="{res:T SongEditor.Title}" />
+                <TextBlock Classes="label" Text="{res:T SongEditor.Authors}" />
+                <TextBox Text="{Binding Authors}" PlaceholderText="{res:T SongEditor.AuthorsHint}" AutomationProperties.Name="{res:T SongEditor.Authors}" />
+                <TextBlock Classes="label" Text="{res:T SongEditor.Copyright}" />
+                <TextBox Text="{Binding Copyright}" AutomationProperties.Name="{res:T SongEditor.Copyright}" />
+                <TextBlock Classes="label" Text="{res:T SongEditor.Ccli}" />
+                <TextBox Text="{Binding CcliNumber}" AutomationProperties.Name="{res:T SongEditor.Ccli}" />
+                <Grid ColumnDefinitions="*,8,84">
+                  <StackPanel>
+                    <TextBlock Classes="label" Text="{res:T SongEditor.Songbook}" />
+                    <TextBox Text="{Binding Songbook}" AutomationProperties.Name="{res:T SongEditor.Songbook}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Classes="label" Text="{res:T SongEditor.Number}" />
+                    <TextBox Text="{Binding SongbookNumber}" AutomationProperties.Name="{res:T SongEditor.Number}" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Classes="label" Text="{res:T SongEditor.Language}" />
+                <TextBox Text="{Binding Language}" PlaceholderText="nl, en" AutomationProperties.Name="{res:T SongEditor.Language}" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="{res:T Edit.Tab.Section}">
+            <Panel Margin="10,2,10,10">
+              <TextBlock Classes="muted" Text="{res:T Edit.Section.None}" TextWrapping="Wrap" Margin="0,8,0,0"
+                         IsVisible="{Binding SelectedSection, Converter={x:Static ObjectConverters.IsNull}}" />
+              <StackPanel IsVisible="{Binding SelectedSection, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border Classes="sectionBar" Margin="0,8,0,0" Background="{Binding SelectedSection.Paint, Converter={x:Static edit:EditConverters.Paint}, FallbackValue={x:Null}}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding SelectedSection.FullName, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding SelectedSection.Label, FallbackValue=''}" />
+                  </Grid>
+                </Border>
+                <TextBlock Classes="label" Text="{res:T SongEditor.Kind}" />
+                <ComboBox x:Name="KindBox" ItemsSource="{Binding KindOptions}" SelectedItem="{Binding SelectedSection.Kind, FallbackValue={x:Null}}" HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="{res:T SongEditor.Kind}" />
+                <TextBlock Classes="label" Text="{res:T SongEditor.SectionNumber}" />
+                <NumericUpDown Value="{Binding SelectedSection.Number, FallbackValue=1}" Minimum="1" Maximum="99" FormatString="0" AutomationProperties.Name="{res:T SongEditor.SectionNumber}" />
+                <StackPanel IsVisible="{Binding SelectedSection.IsOther, FallbackValue=False}">
+                  <TextBlock Classes="label" Text="{res:T SongEditor.CustomName}" />
+                  <TextBox Text="{Binding SelectedSection.CustomName, FallbackValue=''}" AutomationProperties.Name="{res:T SongEditor.CustomName}" />
+                </StackPanel>
+              </StackPanel>
+            </Panel>
+          </TabItem>
+          <TabItem Header="{res:T Edit.Tab.Arrangements}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10,2,10,10">
+                <TextBlock Classes="muted" Text="{res:T Edit.Arrangement.Hint}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" Margin="0,8,0,6" />
+                <ItemsControl x:Name="ArrangementList" ItemsSource="{Binding Arrangements}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ArrangementRowViewModel">
+                      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,8" RowSpacing="3">
+                        <TextBox Text="{Binding Name}" PlaceholderText="{res:T Arrangement.NameHint}" AutomationProperties.Name="{res:T Arrangement.NameHint}" />
+                        <Button Grid.Column="1" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:SongEditorViewModel)DataContext).RemoveArrangementCommand}" CommandParameter="{Binding}"
+                                ToolTip.Tip="{res:T Service.Remove}" AutomationProperties.Name="{res:T Service.Remove}"><c:Icon Data="{StaticResource IconClose}" /></Button>
+                        <TextBox Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LabelsText}" PlaceholderText="V1 R V2 R" AutomationProperties.Name="{res:T Edit.Arrangement.Labels}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="{res:T SongEditor.AddArrangement}" Command="{Binding AddArrangementCommand}" HorizontalAlignment="Left" />
+                <TextBlock Classes="label" Text="{res:T SongEditor.DefaultArrangement}" />
+                <TextBox Text="{Binding DefaultArrangement}" AutomationProperties.Name="{res:T SongEditor.DefaultArrangement}" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+        </TabControl>
+        <TextBlock x:Name="ErrorText" Grid.Row="1" Text="{Binding Errors}" Classes="error" TextWrapping="Wrap" Margin="10,4"
+                   IsVisible="{Binding Errors, Converter={x:Static c:Converters.NotEmpty}}" />
+        <Border Grid.Row="2" Classes="editFoot" IsVisible="{Binding !IsNew}">
+          <Button Classes="danger" Command="{Binding DeleteCommand}" HorizontalAlignment="Left">
+            <Grid>
+              <TextBlock Text="{res:T SongEditor.Delete}" IsVisible="{Binding !ConfirmingDelete}" />
+              <TextBlock Text="{res:T SongEditor.ConfirmDelete}" IsVisible="{Binding ConfirmingDelete}" />
+            </Grid>
+          </Button>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

@@ -172,7 +172,10 @@ public sealed partial class MainWindow : Window
         }
 
         object? focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        FocusKind kind = KeyMap.Classify(focused);
+        // While the focus is inside the Edit workspace (its lists and tabs too) the keys belong to the editor: nothing pages. F1-F4 still work.
+        FocusKind kind = focused is Avalonia.Visual inEdit && Avalonia.VisualTree.VisualExtensions.IsVisualAncestorOf(EditWorkspace, inEdit)
+            ? FocusKind.TextInput
+            : KeyMap.Classify(focused);
 
         if (e.Key == Key.Escape && _vm.Prompt is not null)
         {

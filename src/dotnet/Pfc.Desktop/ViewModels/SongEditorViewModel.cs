@@ -10,6 +10,34 @@ using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
 
+/// <summary>The colour of a section: a design token and, when the operator chose one, a colour of their own (<c>#RRGGBB</c>).</summary>
+public sealed record SectionPaint(string Token, string? Override);
+
+/// <summary>One slide of the song as it will be shown, in the editor.</summary>
+public sealed partial class EditorSlideViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _label = string.Empty;
+
+    [ObservableProperty]
+    private string _name = string.Empty;
+
+    [ObservableProperty]
+    private string _text = string.Empty;
+
+    [ObservableProperty]
+    private string? _footer;
+
+    [ObservableProperty]
+    private SectionPaint _paint = new("SectionOther", null);
+
+    [ObservableProperty]
+    private Theme _theme = Theme.Default;
+
+    [ObservableProperty]
+    private bool _isCurrent;
+}
+
 /// <summary>One section in the song editor.</summary>
 public sealed partial class SectionEditorViewModel : ObservableObject
 {
@@ -25,8 +53,23 @@ public sealed partial class SectionEditorViewModel : ObservableObject
     [ObservableProperty]
     private string _text = string.Empty;
 
+    [ObservableProperty]
+    private string? _colorOverride;
+
     /// <summary>Creates a section row.</summary>
     public SectionEditorViewModel(Choice<SectionKind> kind) => _kind = kind;
+
+    /// <summary>Where the section starts in the lyrics text of the editor.</summary>
+    public int Offset { get; internal set; }
+
+    /// <summary>Where the lines of the section start in the lyrics text (after its heading).</summary>
+    public int TextOffset { get; internal set; }
+
+    /// <summary>The full name of the section ("Verse 1", "Chorus").</summary>
+    public string FullName => SongLyrics.FullName(Kind.Value, Number, CustomName);
+
+    /// <summary>The colour of the section: the operator's own colour, otherwise the design token of its kind.</summary>
+    public SectionPaint Paint => new(SectionColors.TokenOf(SectionColors.KindOf(Kind.Value)), ColorOverride);
 
     /// <summary>The label this section will get (V1, R, ...).</summary>
     public string Label => SongSection.LabelFor(Kind.Value, Number, CustomName);
@@ -40,14 +83,26 @@ public sealed partial class SectionEditorViewModel : ObservableObject
     partial void OnKindChanged(Choice<SectionKind> value)
     {
         OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(FullName));
         OnPropertyChanged(nameof(IsOther));
+        OnPropertyChanged(nameof(Paint));
     }
 
-    partial void OnNumberChanged(int value) => OnPropertyChanged(nameof(Label));
+    partial void OnNumberChanged(int value)
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(FullName));
+    }
 
     partial void OnTextChanged(string value) => OnPropertyChanged(nameof(Preview));
 
-    partial void OnCustomNameChanged(string value) => OnPropertyChanged(nameof(Label));
+    partial void OnCustomNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(FullName));
+    }
+
+    partial void OnColorOverrideChanged(string? value) => OnPropertyChanged(nameof(Paint));
 
     /// <summary>Converts to the domain section.</summary>
     public SongSection ToSection() =>
@@ -68,13 +123,28 @@ public sealed partial class ArrangementRowViewModel : ObservableObject
     public IReadOnlyList<string> Labels => LabelsText.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
-/// <summary>The "Edit song" screen.</summary>
+/// <summary>
+/// The song editor of the Edit workspace. The lyrics are one text (<see cref="LyricsText"/>) next to the list of sections; the
+/// two follow each other: typing or pasting text is read into sections (<see cref="SongLyrics.Parse"/>), and a change to a
+/// section (kind, number, order) writes the text again. <see cref="Slides"/> shows the slides that result, while typing.
+/// </summary>
 public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewModel
 {
+    private static readonly HashSet<string> FormProperties =
+    [
+        nameof(Title), nameof(Authors), nameof(Copyright), nameof(CcliNumber), nameof(Songbook), nameof(SongbookNumber),
+        nameof(Language), nameof(DefaultArrangement), nameof(LyricsText),
+    ];
+
     private readonly LibraryDatabase _db;
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
-    private readonly Song? _original;
+    private readonly Func<Theme> _theme;
+    private readonly Func<string?> _sectionColours;
+    private Song? _original;
+    private bool _syncing;
+    private bool _loading;
+    private bool _selectingFromCaret;
 
     [ObservableProperty]
     private string _title = string.Empty;
@@ -112,44 +182,75 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     [ObservableProperty]
     private bool _wasSaved;
 
+    [ObservableProperty]
+    private string _lyricsText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isDirty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRepeats))]
+    private IReadOnlyList<string>? _repeatedOrder;
+
     /// <summary>Creates the editor; <paramref name="song"/> null = a new song.</summary>
-    public SongEditorViewModel(LibraryDatabase db, Song? song, IUiDispatcher ui, Action<Exception> onError)
+    /// <param name="db">The library.</param>
+    /// <param name="song">The song to edit, or null for a new one.</param>
+    /// <param name="ui">The UI dispatcher.</param>
+    /// <param name="onError">Receives storage errors.</param>
+    /// <param name="theme">The theme the slides are split and drawn with (default: the built-in theme).</param>
+    /// <param name="sectionColours">The operator's own section colours (see <see cref="SectionColors"/>).</param>
+    public SongEditorViewModel(LibraryDatabase db, Song? song, IUiDispatcher ui, Action<Exception> onError, Func<Theme>? theme = null, Func<string?>? sectionColours = null)
     {
         _db = db;
         _ui = ui;
         _onError = onError;
+        _theme = theme ?? (() => Theme.Default);
+        _sectionColours = sectionColours ?? (() => null);
         _original = song;
-        if (song is null)
+        Sections.CollectionChanged += OnSectionsChanged;
+        Arrangements.CollectionChanged += OnArrangementsChanged;
+        _loading = true;
+        try
         {
-            Sections.Add(new SectionEditorViewModel(KindOptions[0]) { Number = 1 });
-            SelectedSection = Sections[0];
-            return;
-        }
-
-        _title = song.Title;
-        _authors = string.Join("; ", song.Authors);
-        _copyright = song.Copyright ?? string.Empty;
-        _ccliNumber = song.CcliNumber ?? string.Empty;
-        _songbook = song.Songbook ?? string.Empty;
-        _songbookNumber = song.SongbookNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        _language = song.Language ?? string.Empty;
-        _defaultArrangement = song.DefaultArrangement ?? string.Empty;
-        foreach (SongSection s in song.Sections)
-        {
-            Sections.Add(new SectionEditorViewModel(KindOptions.First(k => k.Value == s.Kind))
+            if (song is null)
             {
-                Number = s.Number,
-                CustomName = s.CustomName ?? string.Empty,
-                Text = string.Join('\n', s.Lines),
-            });
-        }
+                Sections.Add(new SectionEditorViewModel(KindOptions[0]) { Number = 1 });
+            }
+            else
+            {
+                _title = song.Title;
+                _authors = string.Join("; ", song.Authors);
+                _copyright = song.Copyright ?? string.Empty;
+                _ccliNumber = song.CcliNumber ?? string.Empty;
+                _songbook = song.Songbook ?? string.Empty;
+                _songbookNumber = song.SongbookNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                _language = song.Language ?? string.Empty;
+                _defaultArrangement = song.DefaultArrangement ?? string.Empty;
+                foreach (SongSection s in song.Sections)
+                {
+                    Sections.Add(new SectionEditorViewModel(KindOptions.First(k => k.Value == s.Kind))
+                    {
+                        Number = s.Number,
+                        CustomName = s.CustomName ?? string.Empty,
+                        Text = string.Join('\n', s.Lines),
+                    });
+                }
 
-        foreach (Arrangement a in song.Arrangements)
+                foreach (Arrangement a in song.Arrangements)
+                {
+                    Arrangements.Add(new ArrangementRowViewModel { Name = a.Name, LabelsText = string.Join(' ', a.SectionLabels) });
+                }
+            }
+
+            WriteLyrics();
+            SelectedSection = Sections.FirstOrDefault();
+        }
+        finally
         {
-            Arrangements.Add(new ArrangementRowViewModel { Name = a.Name, LabelsText = string.Join(' ', a.SectionLabels) });
+            _loading = false;
         }
 
-        SelectedSection = Sections.FirstOrDefault();
+        RefreshSlides();
     }
 
     /// <inheritdoc />
@@ -166,6 +267,18 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
 
     /// <summary>The arrangements.</summary>
     public ObservableCollection<ArrangementRowViewModel> Arrangements { get; } = [];
+
+    /// <summary>The slides the song gives with its sections in order, in the current theme.</summary>
+    public ObservableCollection<EditorSlideViewModel> Slides { get; } = [];
+
+    /// <summary>Raised when the caret of the lyrics text should move to a position (a section was chosen in the list).</summary>
+    public event Action<int>? CaretRequested;
+
+    /// <summary>Database id of the song; 0 for a song that is not stored yet.</summary>
+    public long SongId => _original?.Id ?? 0;
+
+    /// <summary>True when the lyrics text repeats sections: the order of the text can then be kept as an arrangement.</summary>
+    public bool HasRepeats => RepeatedOrder is not null;
 
     /// <summary>True for a song that is not stored yet.</summary>
     public bool IsNew => _original is null || _original.Id == 0;
@@ -297,7 +410,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         };
     }
 
-    /// <summary>Saves the song and closes the screen.</summary>
+    /// <summary>Saves the song. The editor stays open.</summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
@@ -306,9 +419,10 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             return;
         }
 
+        long id;
         try
         {
-            await _db.Songs.SaveAsync(song).ConfigureAwait(false);
+            id = await _db.Songs.SaveAsync(song).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -318,9 +432,15 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
 
         _ui.Post(() =>
         {
+            // The editor stays open: it now edits the stored song.
+            _original = song with { Id = id };
+            IsDirty = false;
             WasSaved = true;
+            ConfirmingDelete = false;
+            OnPropertyChanged(nameof(IsNew));
+            OnPropertyChanged(nameof(Heading));
+            OnPropertyChanged(nameof(SongId));
             Saved?.Invoke();
-            CloseRequested?.Invoke();
         });
     }
 
@@ -359,4 +479,274 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     /// <summary>Closes without saving.</summary>
     [RelayCommand]
     private void Cancel() => CloseRequested?.Invoke();
+
+    /// <summary>Keeps the order of the lyrics text, repeats included, as an arrangement and takes the repeats out of the text.</summary>
+    [RelayCommand]
+    private void KeepOrderAsArrangement()
+    {
+        if (RepeatedOrder is not { } order)
+        {
+            return;
+        }
+
+        string name = Loc.Get("Arrangement.DefaultName");
+        ArrangementRowViewModel row = Arrangements.FirstOrDefault(a => string.Equals(a.Name.Trim(), name, StringComparison.OrdinalIgnoreCase))
+            ?? AddRow(new ArrangementRowViewModel { Name = name });
+        row.LabelsText = string.Join(' ', order);
+        if (string.IsNullOrWhiteSpace(DefaultArrangement))
+        {
+            DefaultArrangement = name;
+        }
+
+        WriteLyrics();
+    }
+
+    private ArrangementRowViewModel AddRow(ArrangementRowViewModel row)
+    {
+        Arrangements.Add(row);
+        return row;
+    }
+
+    // ------------------------------------------------------------------ text and sections follow each other
+
+    /// <summary>Selects the section the caret of the lyrics text is in.</summary>
+    public void SelectSectionAt(int caret)
+    {
+        SectionEditorViewModel? at = Sections.LastOrDefault(s => s.Offset <= caret) ?? Sections.FirstOrDefault();
+        if (at is null || ReferenceEquals(at, SelectedSection))
+        {
+            return;
+        }
+
+        _selectingFromCaret = true;
+        try
+        {
+            SelectedSection = at;
+        }
+        finally
+        {
+            _selectingFromCaret = false;
+        }
+    }
+
+    partial void OnSelectedSectionChanged(SectionEditorViewModel? value)
+    {
+        foreach (EditorSlideViewModel slide in Slides)
+        {
+            slide.IsCurrent = value is not null && SlideBelongsTo(slide.Label, value.Label);
+        }
+
+        if (value is not null && !_selectingFromCaret && !_syncing && !_loading)
+        {
+            CaretRequested?.Invoke(Math.Min(LyricsText.Length, value.TextOffset));
+        }
+    }
+
+    partial void OnLyricsTextChanged(string value)
+    {
+        if (_syncing)
+        {
+            return;
+        }
+
+        ReadLyrics(SongLyrics.Parse(value));
+    }
+
+    /// <summary>The text was typed or pasted: bring the sections in line with it, keeping the rows that are there.</summary>
+    private void ReadLyrics(ParsedLyrics parsed)
+    {
+        _syncing = true;
+        try
+        {
+            for (int i = 0; i < parsed.Sections.Count; i++)
+            {
+                LyricsSection p = parsed.Sections[i];
+                Choice<SectionKind> kind = KindOptions.First(k => k.Value == p.Kind);
+                if (i == Sections.Count)
+                {
+                    Sections.Add(new SectionEditorViewModel(kind));
+                }
+
+                SectionEditorViewModel row = Sections[i];
+                row.Kind = kind;
+                row.Number = p.Number;
+                row.CustomName = p.CustomName ?? string.Empty;
+                row.Text = p.Text;
+                row.Offset = p.Offset;
+                row.TextOffset = p.TextOffset;
+            }
+
+            while (Sections.Count > parsed.Sections.Count)
+            {
+                Sections.RemoveAt(Sections.Count - 1);
+            }
+
+            if (SelectedSection is null || !Sections.Contains(SelectedSection))
+            {
+                SelectedSection = Sections.LastOrDefault();
+            }
+
+            RepeatedOrder = parsed.HasRepeats ? parsed.Order : null;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        RefreshSlides();
+    }
+
+    /// <summary>The sections changed (kind, number, order, added, removed): write the lyrics text again.</summary>
+    private void WriteLyrics()
+    {
+        bool was = _syncing;
+        _syncing = true;
+        try
+        {
+            LyricsText = SongLyrics.Format(Sections.Select(s => (s.Kind.Value, s.Number, (string?)s.CustomName, s.Text)), out IReadOnlyList<int> offsets);
+            for (int i = 0; i < Sections.Count; i++)
+            {
+                SectionEditorViewModel s = Sections[i];
+                s.Offset = offsets[i];
+                s.TextOffset = offsets[i] + SongLyrics.Heading(s.Kind.Value, s.Number, s.CustomName).Length + 1;
+            }
+
+            RepeatedOrder = null;
+        }
+        finally
+        {
+            _syncing = was;
+        }
+
+        RefreshSlides();
+    }
+
+    private void OnSectionsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        foreach (SectionEditorViewModel s in e.OldItems?.OfType<SectionEditorViewModel>() ?? [])
+        {
+            s.PropertyChanged -= OnSectionChanged;
+        }
+
+        foreach (SectionEditorViewModel s in e.NewItems?.OfType<SectionEditorViewModel>() ?? [])
+        {
+            s.PropertyChanged += OnSectionChanged;
+        }
+
+        if (!_syncing && !_loading)
+        {
+            WriteLyrics();
+            Touch();
+        }
+    }
+
+    private void OnSectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (_syncing || _loading)
+        {
+            return;
+        }
+
+        if (e.PropertyName is nameof(SectionEditorViewModel.Kind) or nameof(SectionEditorViewModel.Number)
+            or nameof(SectionEditorViewModel.CustomName) or nameof(SectionEditorViewModel.Text))
+        {
+            WriteLyrics();
+            Touch();
+        }
+    }
+
+    private void OnArrangementsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        foreach (ArrangementRowViewModel a in e.OldItems?.OfType<ArrangementRowViewModel>() ?? [])
+        {
+            a.PropertyChanged -= OnArrangementChanged;
+        }
+
+        foreach (ArrangementRowViewModel a in e.NewItems?.OfType<ArrangementRowViewModel>() ?? [])
+        {
+            a.PropertyChanged += OnArrangementChanged;
+        }
+
+        Touch();
+    }
+
+    private void OnArrangementChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Touch();
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is { } name && FormProperties.Contains(name))
+        {
+            Touch();
+            if (name is nameof(Title) or nameof(Authors) or nameof(Copyright) or nameof(CcliNumber))
+            {
+                RefreshSlides();
+            }
+        }
+    }
+
+    private void Touch()
+    {
+        if (!_loading)
+        {
+            IsDirty = true;
+            WasSaved = false;
+        }
+    }
+
+    /// <summary>Draws the slides again (the theme or the section colours changed outside the editor).</summary>
+    public void RefreshSlides()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        Theme theme = _theme();
+        string? colours = _sectionColours();
+        foreach (SectionEditorViewModel s in Sections)
+        {
+            s.ColorOverride = SectionColors.OverrideOf(colours, SectionColors.KindOf(s.Kind.Value));
+        }
+
+        var draft = new Song
+        {
+            Title = Title.Trim(),
+            Authors = Authors.Split([';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            Copyright = string.IsNullOrWhiteSpace(Copyright) ? null : Copyright.Trim(),
+            CcliNumber = string.IsNullOrWhiteSpace(CcliNumber) ? null : CcliNumber.Trim(),
+            Sections = Sections.Select(s => s.ToSection()).ToArray(),
+        };
+        IReadOnlyList<Slide> slides = SlideGenerator.ForSong(draft, null, theme);
+        for (int i = 0; i < slides.Count; i++)
+        {
+            if (i == Slides.Count)
+            {
+                Slides.Add(new EditorSlideViewModel());
+            }
+
+            Slide slide = slides[i];
+            SectionKind kind = slide.Section ?? SectionKind.Other;
+            SectionEditorViewModel? owner = Sections.FirstOrDefault(s => SlideBelongsTo(slide.Label, s.Label));
+            EditorSlideViewModel row = Slides[i];
+            row.Label = slide.Label;
+            row.Name = owner?.FullName ?? slide.Label;
+            row.Text = slide.Text;
+            row.Footer = slide.Footer;
+            row.Theme = theme;
+            row.Paint = new SectionPaint(SectionColors.TokenOf(SectionColors.KindOf(kind)), SectionColors.OverrideOf(colours, SectionColors.KindOf(kind)));
+            row.IsCurrent = SelectedSection is { } selected && SlideBelongsTo(slide.Label, selected.Label);
+        }
+
+        while (Slides.Count > slides.Count)
+        {
+            Slides.RemoveAt(Slides.Count - 1);
+        }
+    }
+
+    /// <summary>True when a slide label (V1, V1b, ...) is of the section with <paramref name="sectionLabel"/>.</summary>
+    private static bool SlideBelongsTo(string slideLabel, string sectionLabel) =>
+        slideLabel.Length >= sectionLabel.Length && slideLabel.StartsWith(sectionLabel, StringComparison.Ordinal)
+        && slideLabel.Length - sectionLabel.Length <= 2 && slideLabel[sectionLabel.Length..].All(char.IsAsciiLetterLower);
 }
