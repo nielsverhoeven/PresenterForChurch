@@ -300,7 +300,7 @@ public class ShellTests
         Assert.Equal(Loc.Get("Shell.Audience.NoScreen"), vm.AudienceHint);
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
         Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.IsType<OutputsViewModel>(env.Screens.Shown.Last());
+        Assert.Single(env.Screens.Shown);
         Assert.NotEqual(true, outputs.Applied?.AudienceScreenEnabled);
 
         // A screen that is not connected (any more) is no chosen screen: no fallback to another monitor.
