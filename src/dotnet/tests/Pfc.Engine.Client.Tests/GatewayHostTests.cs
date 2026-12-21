@@ -4,7 +4,7 @@ using Pfc.Domain;
 using Pfc.Interop.Shm;
 using Pfc.Show;
 using Xunit.Abstractions;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client.Tests;
 

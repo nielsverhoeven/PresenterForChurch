@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Diagnostics;
 using Xunit.Abstractions;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client.Tests;
 
@@ -31,11 +31,11 @@ public class SupervisorWatchdogTests(ITestOutputHelper output)
         await sup.StartAsync();
         await sup.WaitForStateAsync(SupervisorState.Running, TimeSpan.FromSeconds(10));
         int pid = sup.EngineProcessId!.Value;
-        await Wait.UntilAsync(() => sup.Outputs.All(o => o.State == Pb.OutputState.Running), "previews running");
+        await Wait.UntilAsync(() => sup.Outputs.All(o => o.State == EngineV1.OutputState.Running), "previews running");
 
         Signal(pid, "STOP"); // the process lives, but answers nothing
         var sw = Stopwatch.StartNew();
-        await Wait.UntilAsync(() => sup.Restarts >= 1 && sup.State == SupervisorState.Running && sup.EngineProcessId != pid, "a new engine after the hang", TimeSpan.FromSeconds(15));
+        await Wait.UntilAsync(() => sup.Restarts >= 1 && sup.State == SupervisorState.Running && sup.EngineProcessId is { } now && now != pid, "a new engine after the hang", TimeSpan.FromSeconds(15));
         output.WriteLine($"hang -> new engine running: {sw.Elapsed.TotalMilliseconds:0} ms");
         Assert.True(sw.Elapsed > TimeSpan.FromSeconds(2), "not before the 2.5 s silence");
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(8));
@@ -111,7 +111,7 @@ public class SupervisorWatchdogTests(ITestOutputHelper output)
         await using var sup = new EngineSupervisor(new EngineSupervisorOptions { Client = ClientOptions });
         await sup.ConfigureAsync(plan.Outputs);
         await sup.StartAsync();
-        sup.SetScene(new Pb.Scene { Background = new Pb.Background { Color = SceneMapper.ParseColor("#2040C0", 0, 0, 0) } }, new Pb.Transition());
+        sup.SetScene(new EngineV1.Scene { Background = new EngineV1.Background { Color = SceneMapper.ParseColor("#2040C0", 0, 0, 0) } }, new EngineV1.Transition());
         int pid = sup.EngineProcessId!.Value;
         using var feed = new PreviewFeed(((PreviewTarget)plan.Find(OutputPlan.Ids.PreviewAudience)!.Target).RingPath);
         await Wait.UntilAsync(() => feed.TryRead() && Wait.Pixel(feed, 3, 3) == (0xC0, 0x40, 0x20, 0xFF), "scene shown");
@@ -119,7 +119,7 @@ public class SupervisorWatchdogTests(ITestOutputHelper output)
         sup.RestartNow();
         await Wait.UntilAsync(() => sup.EngineProcessId is { } p && p != pid && sup.State == SupervisorState.Running, "a new engine on request", TimeSpan.FromSeconds(15));
         Assert.Equal(0, sup.Restarts);
-        await Wait.UntilAsync(() => sup.Outputs.All(o => o.State == Pb.OutputState.Running), "outputs running again");
+        await Wait.UntilAsync(() => sup.Outputs.All(o => o.State == EngineV1.OutputState.Running), "outputs running again");
     }
 
     [EngineFact]
