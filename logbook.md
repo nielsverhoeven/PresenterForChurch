@@ -67,3 +67,22 @@
   the build order are unchanged.
 - Terminology aligned: the per-output layer visibility profile is now called an *output profile*; the layer names
   are Background colour, Video input, Media, Slide, Announcement, Overlay, Message, Mask.
+
+## 2026-12-21 (session 9: spike S1, NDI output with alpha)
+
+- Request from Niels: start building with the NDI spike (S1, spec B05), the largest technical risk.
+- Built: `schema/shm/v1.md` (engine → gateway frame ring), Rust workspace `src/native` (`pfc-core`: rational
+  frame grid, deadline pacer, CPU reference RGBA → UYVY/UYVA; `pfc-shm`: the ring; `pfc-engine test-pattern`),
+  .NET solution `src/dotnet` (`Pfc.Interop.Shm`, `Pfc.Interop.Ndi`, NativeAOT `Pfc.NdiGateway`, tests), run notes
+  and scripts in `tools/ndi-spike`, CI workflow, `REUSE.toml` and `LICENSES/` (GPL-3.0-only, NDI exception).
+- Conventions chosen: BT.709 limited range, straight full-range alpha with alpha-weighted chroma (V-NDI-4,
+  still to confirm in a receiver); timecodes on the rational UTC grid; `clock_video = false`.
+- Verified in the cloud (no NDI runtime there): 31 Rust and 16 .NET tests, a cross-language ring test, a
+  two-thread stress test of the ring protocol (it found a slot-reuse race, fixed by putting the two reader slots in
+  one atomic word), NativeAOT publish without warnings, and an end-to-end run with an engine restart: 0 drops,
+  no timecode jump. 1080p60 UYVA on a 4-core VM: pacer wake-up p99 ≤ 40 µs, CPU conversion 4–6 ms per frame.
+- Adversarial review (opus agent): protocol and NDI struct layouts correct; findings on geometry changes, unmap
+  order, clock skew between processes, disk-backed mapping and Windows CI were fixed.
+- Open for Niels: run `tools/ndi-spike/README.md` on a Windows PC with NDI Tools (outside service times) and
+  in the streaming software on the stream PC (V-NDI-2, V-NDI-4).
+
