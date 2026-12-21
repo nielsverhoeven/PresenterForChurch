@@ -136,6 +136,9 @@ public class ScreenViewModelTests
 
         await vm.NewThemeCommand.ExecuteAsync(null);
         await TestEnv.WaitForAsync(() => vm.Themes.Count == 2 && vm.SelectedTheme?.Name == Loc.Get("Themes.NewName"));
+        // Selecting loads the form on a background continuation; the preview is the last thing it sets. Without this wait the
+        // load could overwrite the values set below (an old race of this test, seen as "Expected 90, Actual 72").
+        await TestEnv.WaitForAsync(() => vm.PreviewTheme.Name == Loc.Get("Themes.NewName"));
         Assert.False(vm.SelectedIsDefault);
 
         vm.Name = "Warm";
@@ -219,7 +222,7 @@ public class ScreenViewModelTests
         Assert.Equal("1920×1080 @ 60", vm.Rows[0].Format);
         Assert.False(vm.NdiMissing);
         Assert.Equal(2, vm.Monitors.Count);
-        Assert.Equal("m1", vm.SelectedMonitor!.Id);
+        Assert.Null(vm.SelectedMonitor); // nothing is chosen for the operator, not even the primary monitor
 
         env.Host.OutputHost.Outputs = [];
         env.Host.OutputHost.Ndi = new NdiSummary(false, 0, 0);
@@ -233,6 +236,7 @@ public class ScreenViewModelTests
         vm.Prefs.AudienceScreenEnabled = false;
         await vm.ApplyCommand.ExecuteAsync(null);
         Assert.Equal("m2", env.Host.OutputHost.Applied!.AudienceMonitorId);
+        Assert.Equal("1920,0,1920,1080", env.Host.OutputHost.Applied.AudienceMonitorRect);
         Assert.Equal("Church Stream", env.Host.OutputHost.Applied.StreamNdiName);
         Assert.False(env.Host.OutputHost.Applied.AudienceScreenEnabled);
 
@@ -429,6 +433,88 @@ public class ScreenViewModelTests
             }
         }
     }
+
+    [Fact]
+    public async Task The_audience_screen_is_off_and_needs_an_explicitly_chosen_monitor()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        Assert.False(env.Prefs.AudienceScreenEnabled);
+        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+
+        // The first monitor that is not the primary one is suggested, but not chosen.
+        Assert.False(vm.HasMonitor);
+        Assert.Equal("m2", vm.SuggestedMonitor!.Id);
+        Assert.Null(vm.SelectedMonitor);
+
+        // Switching on without a choice is refused at apply time.
+        vm.Prefs.AudienceScreenEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.Equal(Loc.Get("Outputs.ChooseMonitorFirst"), vm.ApplyStatus);
+
+        // Accepting the suggestion is an explicit choice; it stores index and rectangle.
+        vm.UseSuggestedMonitorCommand.Execute(null);
+        Assert.True(vm.HasMonitor);
+        Assert.Null(vm.SuggestedMonitor);
+        Assert.Equal("1920,0,1920,1080", env.Prefs.AudienceMonitorRect);
+        vm.Prefs.AudienceScreenEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.True(env.Host.OutputHost.Applied.AudienceScreenEnabled);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task A_single_monitor_gives_no_suggestion_and_the_choice_follows_the_rectangle_when_monitors_reorder()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Only", 1920, 1080, true, 0, 0)];
+        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        Assert.Null(vm.SuggestedMonitor);
+        Assert.False(vm.HasSuggestion);
+
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Projector", 1280, 720, false, 3840, 0), new MonitorInfo("1", "Main", 1920, 1080, true, 0, 0)];
+        env.Host.OutputHost.Raise();
+        vm.SelectedMonitor = vm.Monitors[0];
+
+        // The engine reports the same monitors in another order: the chosen one is found by its rectangle.
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, 3840, 0)];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("Projector", vm.SelectedMonitor!.Name);
+        Assert.Equal("1", vm.SelectedMonitor.Id);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task Restart_engine_and_a_closed_audience_window_reach_the_host_and_the_switch()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        vm.RestartEngineCommand.Execute(null);
+        Assert.Equal(1, env.Host.OutputHost.RestartCount);
+        vm.Dispose();
+
+        env.Prefs.AudienceScreenEnabled = true;
+        env.Host.OutputHost.RaiseAudienceScreenClosed();
+        Assert.False(env.Prefs.AudienceScreenEnabled);
+    }
+
+    [Fact]
+    public void The_csv_separator_follows_the_language()
+    {
+        string old = Loc.Language;
+        try
+        {
+            Loc.SetLanguage("nl");
+            Assert.Equal(';', SettingsViewModel.CsvSeparator);
+            Loc.SetLanguage("en");
+            Assert.Equal(System.Globalization.CultureInfo.CurrentUICulture.NumberFormat.NumberDecimalSeparator == "," ? ';' : ',', SettingsViewModel.CsvSeparator);
+        }
+        finally
+        {
+            Loc.SetLanguage(old);
+        }
+    }
+
 }
 
 /// <summary>A clock that only moves when told to.</summary>

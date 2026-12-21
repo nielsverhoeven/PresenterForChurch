@@ -15,3 +15,7 @@ Boundaries
 - Behaviour decisions (navigation clears Blank and Logo, Clear All, stop-at-end) are documented on `ShowController` and covered by tests.
 
 Test: `dotnet test tests/Pfc.Show.Tests`
+- **Live theme snapshot:** going live (or Take) resolves the item's theme once (`ShowOptions.ThemeResolver`) into
+  `ShowState.LiveTheme`/`LiveThemeId`. Editing or deleting a theme never changes what is live; Clear Slide (F3) keeps the
+  snapshot (the background stays), Clear All (F4) drops it. `SceneBuilder` uses the snapshot, not a lookup by id.
+- Section jumps (1–9, R, B) act on the item selected in the grid (`SelectedItemId`), and put it live.

@@ -19,7 +19,7 @@ public enum SupervisorState
     /// <summary>The engine exited unexpectedly; a new one is being started.</summary>
     Restarting,
 
-    /// <summary>Too many restarts, or the engine cannot be started at all. <see cref="EngineSupervisor.FailureMessage"/> says why.</summary>
+    /// <summary>Too many restarts, or the engine cannot be started at all. <see cref="EngineSupervisor.FailureMessage"/> says why. The supervisor keeps trying, slowly (<see cref="EngineSupervisorOptions.SlowRetryInterval"/>), and <see cref="EngineSupervisor.RestartNow"/> tries at once.</summary>
     Failed,
 }
 
@@ -45,6 +45,15 @@ public sealed record EngineSupervisorOptions
 
     /// <summary>The window of <see cref="MaxRestartsInWindow"/>.</summary>
     public TimeSpan RestartWindow { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How often a ping is sent to the running engine (the watchdog).</summary>
+    public TimeSpan PingInterval { get; init; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>No <c>Pong</c> for longer than this while Running: the engine is hung; it is killed and restarted (counts as a restart). Not applied before Ready (start-up).</summary>
+    public TimeSpan HangTimeout { get; init; } = TimeSpan.FromMilliseconds(2500);
+
+    /// <summary>While <see cref="SupervisorState.Failed"/> the supervisor tries again after this time, and again and again (the restart budget is not reset, so each try is a single attempt until the window has passed).</summary>
+    public TimeSpan SlowRetryInterval { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>Transition used when the last scene is re-sent after a restart.</summary>
     public Transition ResendTransition { get; init; } = new() { Kind = Transition.Types.Kind.Cut };
@@ -79,6 +88,8 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
     private SupervisorState _state = SupervisorState.Stopped;
     private string _failure = string.Empty;
     private TaskCompletionSource? _manualRestart;
+    private volatile bool _userRestart;
+    private Monitors? _monitors;
     private int _disposed;
 
     /// <summary>Creates a supervisor; nothing starts before <see cref="StartAsync"/>.</summary>
@@ -128,6 +139,27 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
 
     /// <summary>The engine reported an error (bad image path, bad configuration ...).</summary>
     public event Action<Engine.V1.Error>? EngineError;
+
+    /// <summary>The engine reported the monitors it sees (after every start, and on <see cref="RequestMonitors"/>).</summary>
+    public event Action<Monitors>? MonitorsChanged;
+
+    /// <summary>The monitors the engine reported last, or null when it never ran.</summary>
+    public Monitors? Monitors
+    {
+        get { lock (_gate) { return _monitors; } }
+    }
+
+    /// <summary>Asks the running engine for its monitor list again (<see cref="MonitorsChanged"/> follows).</summary>
+    public void RequestMonitors()
+    {
+        EngineClient? client;
+        lock (_gate)
+        {
+            client = _client;
+        }
+
+        client?.RequestMonitors();
+    }
 
     /// <summary>An automatic restart finished (the engine is up and showed the last scene again).</summary>
     public event Action<RestartInfo>? Restarted;
@@ -200,14 +232,29 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
         }
     }
 
-    /// <summary>After <see cref="SupervisorState.Failed"/> because of too many restarts: tries again.</summary>
+    /// <summary>
+    /// Starts a new engine at once: after <see cref="SupervisorState.Failed"/> it ends the wait, and while the engine runs
+    /// it replaces it (the "Restart engine" action). The restart budget is reset; a requested restart does not count as a
+    /// crash. The outputs, the font folders and the last scene are sent to the new engine.
+    /// </summary>
     public void RestartNow()
     {
+        EngineClient? kill = null;
         lock (_gate)
         {
             _restartTimes.Clear();
-            _manualRestart?.TrySetResult();
+            if (_manualRestart is { } manual)
+            {
+                manual.TrySetResult();
+            }
+            else if (_client is { } running)
+            {
+                _userRestart = true;
+                kill = running;
+            }
         }
+
+        kill?.Kill();
     }
 
     /// <summary>Shows a scene on all outputs and remembers it for restarts; returns its id. Never blocks.</summary>
@@ -335,6 +382,7 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
             client.SceneApplied += OnSceneApplied;
             client.OutputStatusChanged += OnOutputStatus;
             client.Error += e => EngineError?.Invoke(e);
+            client.MonitorsReported += OnMonitors;
             EngineVersion = client.Info?.EngineVersion;
             TimeSpan toReady = exitTimestamp == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(exitTimestamp);
             lock (_gate)
@@ -355,6 +403,12 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
             }
 
             SetState(SupervisorState.Running, string.Empty);
+            if (client.LastMonitors is { } early)
+            {
+                OnMonitors(early);
+            }
+
+            _ = Task.Run(() => WatchdogAsync(client, ct), CancellationToken.None);
             if (exitTimestamp != 0 && _resendSceneId == 0)
             {
                 RaiseRestarted(toReady, toReady);
@@ -386,16 +440,21 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
                 break;
             }
 
-            _options.Client.Log?.Invoke($"pfc-engine exited with code {code}; restarting");
-            TimeSpan delay;
-            lock (_gate)
+            bool requested = _userRestart;
+            _userRestart = false;
+            _options.Client.Log?.Invoke(requested ? "pfc-engine is restarted at the operator's request" : $"pfc-engine exited with code {code}; restarting");
+            TimeSpan delay = TimeSpan.Zero;
+            if (!requested)
             {
-                DateTime now = DateTime.UtcNow;
-                _restartTimes.RemoveAll(t => now - t > _options.RestartWindow);
-                _restartTimes.Add(now);
-                _restartNumber++;
-                int n = _restartTimes.Count;
-                delay = n > _options.MaxRestartsInWindow ? Timeout.InfiniteTimeSpan : DelayFor(n);
+                lock (_gate)
+                {
+                    DateTime now = DateTime.UtcNow;
+                    _restartTimes.RemoveAll(t => now - t > _options.RestartWindow);
+                    _restartTimes.Add(now);
+                    _restartNumber++;
+                    int n = _restartTimes.Count;
+                    delay = n > _options.MaxRestartsInWindow ? Timeout.InfiniteTimeSpan : DelayFor(n);
+                }
             }
 
             if (delay == Timeout.InfiniteTimeSpan)
@@ -449,6 +508,46 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
         return true;
     }
 
+    /// <summary>One ping per interval; no Pong for too long while the engine is Running means it hangs: kill it, the normal exit path restarts it.</summary>
+    private async Task WatchdogAsync(EngineClient client, CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(_options.PingInterval);
+            while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+            {
+                if (client.Exited.IsCompleted)
+                {
+                    return;
+                }
+
+                TimeSpan silent = client.SinceLastPong;
+                if (silent > _options.HangTimeout)
+                {
+                    _options.Client.Log?.Invoke($"pfc-engine does not answer (no Pong for {silent.TotalSeconds:0.0} s); killing it to restart");
+                    client.Kill();
+                    return;
+                }
+
+                client.SendPing();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Disposing.
+        }
+    }
+
+    private void OnMonitors(Monitors monitors)
+    {
+        lock (_gate)
+        {
+            _monitors = monitors;
+        }
+
+        MonitorsChanged?.Invoke(monitors);
+    }
+
     private async Task FailAsync(string message, CancellationToken ct)
     {
         TaskCompletionSource manual = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -461,11 +560,16 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
         _firstSettled.TrySetResult();
         try
         {
-            await manual.Task.WaitAsync(ct).ConfigureAwait(false);
+            // Not for ever: the cause may be gone (a hung driver, a missing file that was put back).
+            await manual.Task.WaitAsync(_options.SlowRetryInterval, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             // Disposing.
+        }
+        catch (TimeoutException)
+        {
+            _options.Client.Log?.Invoke("trying to start pfc-engine again");
         }
         finally
         {

@@ -28,11 +28,15 @@ public readonly record struct FrameRate(uint Num, uint Den = 1)
 /// <summary>Where an output goes.</summary>
 public abstract record OutputTarget;
 
+/// <summary>A monitor's rectangle in the virtual desktop, in physical pixels.</summary>
+public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
+
 /// <summary>A screen window.</summary>
-/// <param name="MonitorIndex">Index into the monitor list of the OS (0 = first).</param>
+/// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); the second choice after <paramref name="Rect"/>.</param>
 /// <param name="Fullscreen">Borderless fullscreen on that monitor.</param>
 /// <param name="Windowed">A normal resizable window (debugging); wins over <paramref name="Fullscreen"/>.</param>
-public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false) : OutputTarget;
+/// <param name="Rect">Position and size of the monitor the operator chose; the engine matches this first. Never falls back to another monitor.</param>
+public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null) : OutputTarget;
 
 /// <summary>An NDI source: a shared-memory ring for a <c>Pfc.NdiGateway</c>.</summary>
 /// <param name="SourceName">NDI source name, for example "PFC Audience".</param>
@@ -77,6 +81,12 @@ public sealed record OutputDefinition(string Id, string Name, OutputProfile Prof
         {
             case ScreenTarget s:
                 o.Display = new Display { MonitorIndex = s.MonitorIndex, Fullscreen = s.Fullscreen, WindowedDebug = s.Windowed };
+                if (s.Rect is { } r)
+                {
+                    o.Display.MonitorRect = new V1.MonitorRect { X = r.X, Y = r.Y, Width = (uint)r.Width, Height = (uint)r.Height };
+                }
+
+
                 break;
             case NdiTarget n:
                 o.NdiRing = new NdiRing { Path = n.RingPath, Alpha = n.Alpha };
@@ -98,8 +108,11 @@ public sealed record OutputPlanOptions
     /// <summary>Add a fullscreen Audience window.</summary>
     public bool AudienceScreen { get; init; }
 
-    /// <summary>Monitor for the audience window.</summary>
+    /// <summary>Monitor for the audience window (second choice after <see cref="AudienceMonitorRect"/>).</summary>
     public int AudienceMonitorIndex { get; init; }
+
+    /// <summary>Position and size of the chosen monitor, matched first by the engine.</summary>
+    public MonitorRect? AudienceMonitorRect { get; init; }
 
     /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
     public bool AudienceScreenWindowed { get; init; }
@@ -194,7 +207,7 @@ public sealed class OutputPlan
         if (options.AudienceScreen)
         {
             list.Add(new OutputDefinition(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, 1920, 1080, FrameRate.Fps60,
-                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed)));
+                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect)));
         }
 
         if (options.Ndi)
@@ -239,9 +252,79 @@ public sealed class RingDirectory : IDisposable
     public static RingDirectory Create(string? parent = null)
     {
         parent ??= OperatingSystem.IsLinux() && Directory.Exists("/dev/shm") ? "/dev/shm" : System.IO.Path.GetTempPath();
+        CleanStale(parent);
         string path = System.IO.Path.Combine(parent, $"pfc-{Environment.ProcessId}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
         return new RingDirectory(path);
+    }
+
+    /// <summary>
+    /// Deletes ring folders (<c>pfc-&lt;pid&gt;-&lt;guid&gt;</c>, 31–35 MB each) that a crashed run left behind: the folder's
+    /// process no longer exists, or the pid now belongs to a program that is not PfC (pid reuse). A pid that belongs to a
+    /// running PfC process, to <c>dotnet</c> (PfC started with <c>dotnet run</c>) or to this process is left alone. Errors
+    /// are ignored (on Windows a file that is still mapped cannot be deleted).
+    /// </summary>
+    /// <returns>The number of folders removed.</returns>
+    public static int CleanStale(string parent)
+    {
+        int removed = 0;
+        try
+        {
+            foreach (string dir in Directory.EnumerateDirectories(parent, "pfc-*"))
+            {
+                string name = System.IO.Path.GetFileName(dir);
+                string[] parts = name.Split('-');
+                if (parts.Length != 3 || !int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int pid)
+                    || parts[2].Length != 32 || !parts[2].All(Uri.IsHexDigit))
+                {
+                    continue;
+                }
+
+                if (pid == Environment.ProcessId || IsPfcProcess(pid))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Directory.Delete(dir, recursive: true);
+                    removed++;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Still mapped (Windows) or not ours to delete: leave it.
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+            // The parent is not readable: nothing to clean.
+        }
+
+        return removed;
+    }
+
+    /// <summary>True when <paramref name="pid"/> is a running process that may be PfC (so its folder must stay).</summary>
+    private static bool IsPfcProcess(int pid)
+    {
+        try
+        {
+            using System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById(pid);
+            if (p.HasExited)
+            {
+                return false;
+            }
+
+            string name = p.ProcessName;
+            return name.Contains("pfc", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("presenter", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // No such process; or one we may not inspect (then keep the folder: it may be a PfC run of another user).
+            return e is System.ComponentModel.Win32Exception;
+        }
     }
 
     /// <summary>Ring file path for an output id.</summary>

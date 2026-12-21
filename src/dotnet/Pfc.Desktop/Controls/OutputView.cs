@@ -62,17 +62,27 @@ public sealed class OutputView : Control
                 }
 
                 context.DrawImage(bmp, new Rect(bmp.Size), rect);
+                if (vm.IsStale)
+                {
+                    // The engine stopped giving signs of life: the last picture is not what is on the screen any more.
+                    context.DrawRectangle(new SolidColorBrush(Color.FromArgb(190, 10, 12, 16)), null, round);
+                    DrawCentered(context, rect, Loc.Get("Live.NoSignal"), "#E8EBF0");
+                }
             }
             else
             {
                 context.DrawRectangle(new SolidColorBrush(Color.Parse("#0A0C10")), null, round);
-                var ft = new FormattedText(Loc.Get("Live.NoSignal"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                    new Typeface("Inter"), 12, new SolidColorBrush(Color.Parse("#A3ABB8")));
-                context.DrawText(ft, new Point((rect.Width - ft.Width) / 2, (rect.Height - ft.Height) / 2));
+                DrawCentered(context, rect, Loc.Get("Live.NoSignal"), "#A3ABB8");
             }
         }
 
         context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.Parse("#303744")), 1), new RoundedRect(rect.Deflate(0.5), 4));
+    }
+
+    private static void DrawCentered(DrawingContext context, Rect rect, string text, string colour)
+    {
+        var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Inter"), 12, new SolidColorBrush(Color.Parse(colour)));
+        context.DrawText(ft, new Point((rect.Width - ft.Width) / 2, (rect.Height - ft.Height) / 2));
     }
 
     private static void DrawChecker(DrawingContext context, Rect rect)

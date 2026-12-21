@@ -15,7 +15,7 @@ use pfc_render::{Compositor, CpuCompositor, FrameRef, Profile, Resources};
 use pfc_shm::{Layout, Writer, FOURCC_BGRA};
 use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -26,6 +26,12 @@ pub const PREVIEW_MAX_FPS: u32 = 10;
 const STATUS_INTERVAL: Duration = Duration::from_secs(1);
 /// Before a deadline the worker stops listening for scenes and lets the pacer wait precisely.
 const WAKE_GUARD: Duration = Duration::from_millis(2);
+
+/// The part before a grid deadline that is busy-waited instead of slept. The grid position (and so the timecode) comes from the
+/// deadline, not from when the thread woke up, so this only decides how late within the frame period a frame is published; it
+/// was 1.5 ms, which at 30 fps cost about 4 % of a core per output while nothing changed. The preview ring has no precise
+/// deadline at all and sleeps right up to it.
+const NDI_SPIN_MARGIN: Duration = Duration::from_micros(500);
 
 /// Which ring format an output writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,9 +54,23 @@ pub struct RingConfig {
     pub slots: u32,
 }
 
+/// Live counters of a ring worker (for diagnostics and tests).
+#[derive(Debug, Default)]
+pub struct RingCounters {
+    /// Frames published into the ring.
+    pub published: AtomicU64,
+    /// Payload copies into a slot (a slot that already holds the composite is not rewritten).
+    pub copies: AtomicU64,
+    /// Colour conversions of a composite.
+    pub conversions: AtomicU64,
+    /// Grid ticks skipped because the gateway reported no receiver.
+    pub idle_ticks: AtomicU64,
+}
+
 /// A running ring worker.
 pub struct RingOutput {
     id: String,
+    counters: Arc<RingCounters>,
     tx: Sender<Arc<SceneCmd>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -89,7 +109,9 @@ impl RingOutput {
 
         let (tx, rx) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
+        let counters = Arc::new(RingCounters::default());
         let worker = Worker {
+            counters: counters.clone(),
             id: cfg.id.clone(),
             cfg,
             fps,
@@ -121,6 +143,7 @@ impl RingOutput {
             })?;
         Ok(Self {
             id,
+            counters,
             tx,
             stop,
             thread: Some(thread),
@@ -129,6 +152,10 @@ impl RingOutput {
 
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    pub fn counters(&self) -> &RingCounters {
+        &self.counters
     }
 
     pub fn set_scene(&self, cmd: Arc<SceneCmd>) {
@@ -156,6 +183,7 @@ impl Drop for RingOutput {
 }
 
 struct Worker {
+    counters: Arc<RingCounters>,
     id: String,
     cfg: RingConfig,
     fps: FrameRate,
@@ -165,6 +193,10 @@ struct Worker {
     rx: Receiver<Arc<SceneCmd>>,
     stop: Arc<AtomicBool>,
     initial: Option<Arc<SceneCmd>>,
+}
+
+fn preview_kind(kind: RingKind) -> bool {
+    matches!(kind, RingKind::Preview)
 }
 
 /// Converts a composite into the ring's pixel format; returns the payload.
@@ -261,12 +293,24 @@ impl Worker {
         }
         let layout = *self.writer.layout();
         let mut conv = Converter::new(self.cfg.kind, layout.frame_bytes());
-        let mut pacer = Pacer::new(MonotonicUtcClock::default(), self.fps);
+        let mut pacer = Pacer::new(
+            MonotonicUtcClock::new(if preview_kind(self.cfg.kind) {
+                Duration::ZERO
+            } else {
+                NDI_SPIN_MARGIN
+            }),
+            self.fps,
+        );
         let ring_full_at_start = self.writer.ring_full_skips();
         let (mut sent, mut grid_skipped) = (0u64, 0u64);
         let mut next_status = Instant::now();
         let mut last_publish = Instant::now();
         let preview = matches!(self.cfg.kind, RingKind::Preview);
+        let ndi = matches!(self.cfg.kind, RingKind::Ndi { .. });
+        // The composite generation each slot's payload holds (0 = unknown). A slot that already
+        // holds the current composite is published again without copying anything.
+        let mut slot_gen = vec![0u64; layout.slot_count as usize];
+        let mut copies = 0u64;
 
         self.status(State::Running, 0, 0, "");
         while !self.stop.load(Ordering::SeqCst) {
@@ -314,18 +358,37 @@ impl Worker {
 
             // The preview skips unchanged frames, but refreshes the ring once a second so
             // that its heartbeat shows the engine is alive.
-            let publish = !preview
-                || changed
-                || frame.generation != conv.generation
-                || last_publish.elapsed() >= STATUS_INTERVAL;
+            // A source nobody receives is not converted, copied or published (design 03: "no
+            // receiver, no work"); the composite above is still maintained. Until the gateway
+            // has reported once (heartbeat 0) its receiver count is unknown: keep publishing.
+            // When the count turns non-zero the current composite is converted and published in
+            // that very tick, i.e. within one frame period.
+            let idle = ndi && self.writer.gateway_heartbeat() != 0 && self.writer.receivers() == 0;
+            let publish = !idle
+                && (!preview
+                    || changed
+                    || frame.generation != conv.generation
+                    || last_publish.elapsed() >= STATUS_INTERVAL);
+            if idle {
+                self.counters.idle_ticks.fetch_add(1, Ordering::Relaxed);
+            }
             if publish {
                 match self.writer.acquire() {
                     Some(slot) => {
-                        let payload = conv.payload(&frame);
-                        self.writer.slot_mut(slot).copy_from_slice(payload);
+                        if slot_gen[slot as usize] != frame.generation {
+                            let payload = conv.payload(&frame);
+                            self.writer.slot_mut(slot).copy_from_slice(payload);
+                            self.counters
+                                .conversions
+                                .store(conv.conversions, Ordering::Relaxed);
+                            slot_gen[slot as usize] = frame.generation;
+                            copies += 1;
+                            self.counters.copies.fetch_add(1, Ordering::Relaxed);
+                        }
                         let now = pacer.clock().now();
                         self.writer.publish(slot, tick.deadline, tick.index, now);
                         sent += 1;
+                        self.counters.published.fetch_add(1, Ordering::Relaxed);
                         last_publish = Instant::now();
                     }
                     None => { /* counted by the writer as ring_full_skips */ }
@@ -339,6 +402,13 @@ impl Worker {
             }
         }
         let dropped = grid_skipped + (self.writer.ring_full_skips() - ring_full_at_start);
+        self.counters
+            .conversions
+            .store(conv.conversions, Ordering::Relaxed);
+        eprintln!(
+            "pfc-engine: ring {}: {sent} frames published, {copies} payload copies, {} conversions",
+            self.id, conv.conversions
+        );
         self.status(State::Stopped, sent, dropped, "");
     }
 }
@@ -527,6 +597,241 @@ mod tests {
         assert_eq!(c.conversions, 1);
         c.payload(&mk(2));
         assert_eq!(c.conversions, 2);
+    }
+
+    /// A stand-in for the NDI gateway: claims every new frame, records what it saw, reports a
+    /// settable receiver count and stamps its heartbeat like `ShmRing.Sent` does.
+    struct FakeGateway {
+        stop: Arc<AtomicBool>,
+        receivers: Arc<std::sync::atomic::AtomicU32>,
+        seen: Arc<Mutex<Vec<Seen>>>,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    #[derive(Clone, Debug)]
+    struct Seen {
+        seq: u64,
+        timecode: u64,
+        grid_index: u64,
+        first: [u8; 4],
+        last: [u8; 4],
+    }
+
+    impl FakeGateway {
+        fn start(path: &std::path::Path, receivers: u32) -> Self {
+            let stop = Arc::new(AtomicBool::new(false));
+            let rc = Arc::new(std::sync::atomic::AtomicU32::new(receivers));
+            let seen = Arc::new(Mutex::new(Vec::new()));
+            let (st, rc2, sn, p) = (stop.clone(), rc.clone(), seen.clone(), path.to_path_buf());
+            let thread = std::thread::spawn(move || {
+                let reader = loop {
+                    if let Ok(r) = Reader::open(&p) {
+                        break r;
+                    }
+                    std::thread::sleep(Duration::from_millis(2));
+                };
+                let mut last = 0u64;
+                let mut beat = 1u64;
+                while !st.load(Ordering::SeqCst) {
+                    reader.set_receivers(rc2.load(Ordering::SeqCst));
+                    if let Some(c) = reader.try_claim(last) {
+                        let f = reader.frame(c.slot);
+                        let n = f.len();
+                        sn.lock().unwrap().push(Seen {
+                            seq: c.info.seq,
+                            timecode: c.info.timecode,
+                            grid_index: c.info.grid_index,
+                            first: f[..4].try_into().unwrap(),
+                            last: f[n - 4..].try_into().unwrap(),
+                        });
+                        last = c.info.seq;
+                        beat += 1;
+                        reader.sent(c.slot, beat);
+                    } else {
+                        std::thread::sleep(Duration::from_micros(300));
+                    }
+                }
+            });
+            Self {
+                stop,
+                receivers: rc,
+                seen,
+                thread: Some(thread),
+            }
+        }
+
+        fn count(&self) -> usize {
+            self.seen.lock().unwrap().len()
+        }
+    }
+
+    impl Drop for FakeGateway {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::SeqCst);
+            if let Some(t) = self.thread.take() {
+                let _ = t.join();
+            }
+        }
+    }
+
+    fn spawn_ndi(name: &str, fps: &str, initial: Option<Arc<SceneCmd>>) -> (RingOutput, PathBuf) {
+        let path = ring_path(name);
+        let (sink, _log) = collect();
+        let out = RingOutput::spawn(
+            RingConfig {
+                id: name.into(),
+                profile: Profile::Audience,
+                width: 160,
+                height: 90,
+                fps: fps.parse().unwrap(),
+                path: path.clone(),
+                kind: RingKind::Ndi { alpha: false },
+                slots: 3,
+            },
+            Resources::new(false),
+            sink,
+            initial,
+        )
+        .unwrap();
+        (out, path)
+    }
+
+    fn red_scene(id: u64) -> Arc<SceneCmd> {
+        Arc::new(SceneCmd {
+            scene_id: id,
+            transition: None,
+            scene: pb::Scene {
+                background: Some(pb::Background {
+                    color: Some(pb::Color {
+                        r: 255,
+                        g: 0,
+                        b: 0,
+                        a: None,
+                    }),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        })
+    }
+
+    #[test]
+    fn a_still_image_costs_no_copies_once_every_slot_holds_it_and_the_reader_gets_every_frame() {
+        let (out, path) = spawn_ndi("still", "60", Some(red_scene(1)));
+        let gw = FakeGateway::start(&path, 1);
+        assert!(wait_for(|| gw.count() >= 40));
+        let copies_after_cycle = out.counters().copies.load(Ordering::Relaxed);
+        let published_then = out.counters().published.load(Ordering::Relaxed);
+        std::thread::sleep(Duration::from_millis(500));
+        let copies_later = out.counters().copies.load(Ordering::Relaxed);
+        let published_later = out.counters().published.load(Ordering::Relaxed);
+        assert!(
+            published_later >= published_then + 20,
+            "frames keep coming at the frame rate"
+        );
+        assert_eq!(
+            copies_later, copies_after_cycle,
+            "a still costs no copying once the ring has cycled"
+        );
+        assert!(
+            copies_later <= 4,
+            "at most one copy per slot, got {copies_later}"
+        );
+        assert_eq!(out.counters().conversions.load(Ordering::Relaxed), 1);
+
+        // Every published frame reached the reader (seq contiguous) with a grid timecode, and
+        // every frame carries the composite (red: U/V = 90/240 at the first pair).
+        let rate: pfc_core::FrameRate = "60".parse().unwrap();
+        let seen = gw.seen.lock().unwrap().clone();
+        for w in seen.windows(2) {
+            assert!(w[1].seq > w[0].seq);
+            assert!(w[1].grid_index > w[0].grid_index);
+        }
+        for f in &seen {
+            assert_eq!(f.timecode, rate.time_of(f.grid_index));
+            assert_eq!(f.first, seen[0].first, "same picture in every slot");
+            assert_eq!(f.last, seen[0].last);
+        }
+        assert_ne!(seen[0].first, [128, 16, 128, 16], "not black");
+        drop(gw);
+        out.stop();
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_changed_scene_reaches_every_reused_slot_and_the_old_picture_never_comes_back() {
+        let (out, path) = spawn_ndi("change", "60", Some(red_scene(1)));
+        let gw = FakeGateway::start(&path, 1);
+        assert!(wait_for(|| gw.count() >= 20));
+        out.set_scene(blue_scene(2));
+        assert!(wait_for(|| {
+            gw.seen
+                .lock()
+                .unwrap()
+                .last()
+                .is_some_and(|f| f.first[0] > 200)
+        }));
+        let at = gw.count();
+        assert!(wait_for(|| gw.count() >= at + 20));
+        let seen = gw.seen.lock().unwrap().clone();
+        let first_blue = seen.iter().position(|f| f.first[0] > 200).unwrap();
+        for f in &seen[first_blue..] {
+            assert!(
+                f.first[0] > 200 && f.last[0] > 200,
+                "stale slot content: {f:?}"
+            );
+        }
+        drop(gw);
+        out.stop();
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn without_a_receiver_nothing_is_converted_or_published_and_a_new_receiver_gets_the_current_picture_within_a_frame_period(
+    ) {
+        // 20 fps: a frame period of 50 ms.
+        let (out, path) = spawn_ndi("idle", "20", Some(red_scene(1)));
+        let gw = FakeGateway::start(&path, 1);
+        assert!(wait_for(|| gw.count() >= 10));
+        gw.receivers.store(0, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(300)); // the gateway reports 0 within a poll
+        let c = out.counters();
+        let published = c.published.load(Ordering::Relaxed);
+        let conversions = c.conversions.load(Ordering::Relaxed);
+        let copies = c.copies.load(Ordering::Relaxed);
+
+        // Idle for a while, with a scene change in the middle: the composite is maintained
+        // (SceneApplied comes as usual) but nothing is converted or written.
+        std::thread::sleep(Duration::from_millis(300));
+        out.set_scene(blue_scene(2));
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(c.published.load(Ordering::Relaxed), published);
+        assert_eq!(c.conversions.load(Ordering::Relaxed), conversions);
+        assert_eq!(c.copies.load(Ordering::Relaxed), copies);
+        assert!(c.idle_ticks.load(Ordering::Relaxed) >= 10);
+
+        // A receiver appears: the blue picture must be published within one frame period.
+        let seen_before = gw.count();
+        let t0 = Instant::now();
+        gw.receivers.store(1, Ordering::SeqCst);
+        assert!(wait_for(|| gw
+            .seen
+            .lock()
+            .unwrap()
+            .iter()
+            .skip(seen_before)
+            .any(|f| f.first[0] > 200)));
+        let took = t0.elapsed();
+        // gateway poll (<= 1 ms here) + one 50 ms frame period + scheduling slack
+        assert!(took < Duration::from_millis(150), "took {took:?}");
+        // Timecodes stay on the grid across the idle gap.
+        let rate: pfc_core::FrameRate = "20".parse().unwrap();
+        for f in gw.seen.lock().unwrap().iter() {
+            assert_eq!(f.timecode, rate.time_of(f.grid_index));
+        }
+        drop(gw);
+        out.stop();
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

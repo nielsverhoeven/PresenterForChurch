@@ -99,7 +99,7 @@ public class EndToEndTests
     }
 
     [EngineFact]
-    public async Task Theme_change_is_picked_up_without_touching_the_scene_path()
+    public async Task A_theme_change_waits_for_the_next_slide_and_never_changes_what_is_live()
     {
         await using AppFixture f = await AppFixture.StartAsync(with: o => o with { EnableRemote = false });
         PfcApplication app = f.App;
@@ -108,7 +108,15 @@ public class EndToEndTests
         Theme def = await app.Library.Themes.GetDefaultAsync();
         await app.Library.Themes.SaveAsync(def with { BackgroundColor = "#204080" });
         await app.ReloadThemesAsync();
-        Shot blue = await Previews.UntilAsync(app, PreviewKind.Audience, s => s.Hash != dark.Hash && s.At(2, 2).B > 0x60, "blue background after the theme change");
+
+        // What is live stays exactly as it is (a theme edit during a service must never change the screen under the operator's hands) ...
+        await Task.Delay(1500);
+        Shot still = await Previews.UntilAsync(app, PreviewKind.Audience, s => s.NonBlack > 200, "the live slide after the theme change");
+        Assert.Equal(dark.Hash, still.Hash);
+
+        // ... and the next slide that goes live uses the edited theme.
+        app.Show.Execute(new SlideNext(), CommandOrigin.Operator);
+        Shot blue = await Previews.UntilAsync(app, PreviewKind.Audience, s => s.Hash != dark.Hash && s.At(2, 2).B > 0x60, "blue background on the next slide");
         Assert.True(blue.At(2, 2).B > blue.At(2, 2).R);
     }
 

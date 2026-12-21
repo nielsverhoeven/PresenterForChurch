@@ -116,10 +116,15 @@
 
     <!-- Pairing confirmation: a new phone proved that it knows the code; the operator decides (never modal) -->
     <Border Classes="card" IsVisible="{Binding PairingPrompt, Converter={x:Static c:Converters.NotEmpty}}" Padding="10,8" BorderBrush="{StaticResource NextBlueBrush}">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-        <TextBlock Text="{Binding PairingPrompt}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource TextStrongBrush}" />
-        <Button Grid.Column="1" Classes="primary" Content="{res:T Pairing.Allow}" Command="{Binding AllowPairingCommand}" />
-        <Button Grid.Column="2" Content="{res:T Pairing.Deny}" Command="{Binding DenyPairingCommand}" />
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
+          <TextBlock Text="{Binding PairingPrompt}" TextWrapping="Wrap" Foreground="{StaticResource TextStrongBrush}" />
+          <TextBlock Text="{Binding PairingDetail}" TextWrapping="Wrap" Classes="muted" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding PairingCheckCode}" FontSize="30" FontWeight="Bold" FontFamily="monospace" VerticalAlignment="Center"
+                   Foreground="{StaticResource TextStrongBrush}" AutomationProperties.Name="{res:T Pairing.CheckCode}" />
+        <Button Grid.Column="2" Classes="primary" Content="{res:T Pairing.Allow}" Command="{Binding AllowPairingCommand}" />
+        <Button Grid.Column="3" Content="{res:T Pairing.Deny}" Command="{Binding DenyPairingCommand}" />
       </Grid>
     </Border>
 
@@ -376,6 +381,12 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Ellipse Width="10" Height="10" Fill="{Binding Status.Outputs[2].Level, Converter={x:Static c:Converters.StatusBrush}}" />
             <TextBlock Text="{Binding Status.Outputs[2].Display}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding Status.RestartEngineCommand}" IsVisible="{Binding Status.HasOutputProblem}" AutomationProperties.Name="{res:T Status.RestartEngine}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{StaticResource LiveRedBrush}" />
+            <TextBlock Text="{res:T Status.RestartEngine}" FontWeight="SemiBold" />
           </StackPanel>
         </Button>
         <Button Classes="flat" Padding="8,6" Command="{Binding OpenOutputsCommand}">

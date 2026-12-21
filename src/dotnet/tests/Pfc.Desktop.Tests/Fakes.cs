@@ -15,6 +15,12 @@ public sealed class FakePreviewSource : IPreviewSource
     /// <summary>When false there are no frames.</summary>
     public bool Available { get; set; } = true;
 
+    /// <summary>How long ago the engine last showed a sign of life.</summary>
+    public TimeSpan Age { get; set; }
+
+    /// <inheritdoc />
+    public TimeSpan HeartbeatAge(PreviewProfile profile) => Age;
+
     /// <summary>Bumps the frame id so that the next copy returns a picture again.</summary>
     public void NewFrame() => Interlocked.Increment(ref _frame);
 
@@ -94,8 +100,23 @@ public sealed class FakeOutputHost : IOutputHost
     public void Raise() => Changed?.Invoke();
 
     /// <inheritdoc />
-    public IReadOnlyList<MonitorInfo> GetMonitors() =>
-        [new MonitorInfo("m1", "Built-in display", 1920, 1080, true), new MonitorInfo("m2", "Projector (HDMI)", 1920, 1080, false)];
+    public IReadOnlyList<MonitorInfo> GetMonitors() => Monitors;
+
+    /// <summary>The monitors the host reports.</summary>
+    public IReadOnlyList<MonitorInfo> Monitors { get; set; } =
+        [new MonitorInfo("m1", "Built-in display", 1920, 1080, true, 0, 0), new MonitorInfo("m2", "Projector (HDMI)", 1920, 1080, false, 1920, 0)];
+
+    /// <summary>How often <see cref="RestartEngine"/> was called.</summary>
+    public int RestartCount { get; private set; }
+
+    /// <inheritdoc />
+    public void RestartEngine() => RestartCount++;
+
+    /// <inheritdoc />
+    public event Action? AudienceScreenClosed;
+
+    /// <summary>Raises <see cref="AudienceScreenClosed"/>.</summary>
+    public void RaiseAudienceScreenClosed() => AudienceScreenClosed?.Invoke();
 
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
@@ -121,6 +142,9 @@ public sealed class FakeRemoteHost : IRemoteHost
 
     /// <inheritdoc />
     public PairingRequestInfo? PendingPairing { get; set; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RemotePairingAttempt> PairingAttempts { get; set; } = [];
 
     /// <summary>Answers given to <see cref="RespondToPairing"/>.</summary>
     public List<bool> PairingAnswers { get; } = [];

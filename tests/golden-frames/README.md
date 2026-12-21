@@ -14,3 +14,7 @@ Regenerate after an intended change, then review the images by eye:
     PFC_UPDATE_GOLDEN=1 cargo test -p pfc-render --test golden
 
 The same scene can be rendered by hand: `pfc-engine render --scene x.scene.json --profile audience --size 640x360 --out x.png`.
+
+`@GOLDEN@` inside a scene file is replaced with the absolute path of this folder (used for `logo-mark.png`, a
+synthetic test logo). The `logo` scenes show the Logo screen: on Audience the background colour with the centred logo,
+on Stream a fully transparent frame.

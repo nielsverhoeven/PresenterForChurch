@@ -1,0 +1,7 @@
+{
+  "background": { "color": { "r": 20, "g": 40, "b": 90 }, "imagePath": "/nonexistent/ignored-on-logo-screen.png" },
+  "slide": { "text": "Hidden behind the logo screen" },
+  "lowerThird": { "title": "Hidden", "subtitle": "Hidden" },
+  "announcement": { "text": "Hidden" },
+  "overlay": { "logoVisible": true, "logoPath": "@GOLDEN@/logo-mark.png" }
+}

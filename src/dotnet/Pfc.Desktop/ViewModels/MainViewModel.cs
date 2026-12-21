@@ -54,6 +54,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string? _pairingPrompt;
 
+    /// <summary>The short check code of the pending pairing; the operator compares it with the phone.</summary>
+    [ObservableProperty]
+    private string? _pairingCheckCode;
+
+    /// <summary>Address, request count and the instruction for the pending pairing.</summary>
+    [ObservableProperty]
+    private string? _pairingDetail;
+
+    /// <summary>True when more than one device asked to pair with the same code (an attempt to intercept).</summary>
+    [ObservableProperty]
+    private bool _pairingWarn;
+
     /// <summary>Creates the main view model. Call <see cref="InitializeAsync"/> next.</summary>
     public MainViewModel(IAppHost host, UiPreferences prefs, IUiDispatcher ui, IScreenService screens, IFilePicker picker, TimeProvider? time = null)
     {
@@ -69,12 +81,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Library = new LibraryViewModel(host.Library, Workspace, picker, ui, ReportError);
         Grid = new SlideGridViewModel(host.Show, Themes, prefs, Workspace, host.Library, ui, ReportError);
         Live = new LivePanelViewModel(host.Preview, _time);
-        Status = new StatusBarViewModel(host.Outputs, host.Remote, prefs);
+        Status = new StatusBarViewModel(host.Outputs, host.Remote, prefs, host.Outputs.RestartEngine);
         _latest = _state = host.Show.State;
 
         Library.EditSongRequested += id => _ = OpenSongEditorAsync(id);
         Host.Show.StateChanged += HandleShowStateChanged;
         Host.Outputs.Changed += OnHostChanged;
+        Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
         Host.Remote.Changed += OnHostChanged;
         Workspace.ServicesChanged += () => _ = ServicePanel.RefreshServicesAsync();
         Prefs.PropertyChanged += OnPrefsChanged;
@@ -153,11 +166,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>The operator closed the audience window (Esc / Alt+F4 on the primary monitor): the switch goes off in the UI as well.</summary>
+    private void OnAudienceScreenClosed() => _ui.Post(() => Prefs.AudienceScreenEnabled = false);
+
     private void OnHostChanged() => _ui.Post(() =>
     {
         Status.Refresh();
         PairingRequestInfo? pending = Host.Remote.PendingPairing;
         PairingPrompt = pending is null ? null : Loc.Format("Pairing.Prompt", pending.DeviceName, pending.Platform, Loc.Get("Role." + RoleOf(pending.Role)));
+        PairingCheckCode = pending is null || pending.CheckCode.Length == 0 ? null : pending.CheckCode;
+        PairingWarn = pending is { RequestsForCode: > 1 };
+        PairingDetail = pending is null
+            ? null
+            : Loc.Format("Pairing.Detail", pending.RemoteAddress.Length == 0 ? Loc.Get("Pairing.UnknownAddress") : pending.RemoteAddress)
+              + (PairingWarn ? " " + Loc.Format("Pairing.MultipleRequests", pending.RequestsForCode) : string.Empty)
+              + " " + Loc.Get("Pairing.CheckInstruction");
     });
 
     private static string RoleOf(string role) => role switch
@@ -410,6 +433,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Workspace.Dispose();
         Host.Show.StateChanged -= HandleShowStateChanged;
         Host.Outputs.Changed -= OnHostChanged;
+        Host.Outputs.AudienceScreenClosed -= OnAudienceScreenClosed;
         Host.Remote.Changed -= OnHostChanged;
         Prefs.PropertyChanged -= OnPrefsChanged;
     }

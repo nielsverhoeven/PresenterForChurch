@@ -378,3 +378,275 @@ fn a_new_prewarm_replaces_pending_work() {
     assert!(pre.wait_idle(Duration::from_secs(30)));
     assert!(pre.jobs_done() >= 1);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Image cache and logo screen
+// ---------------------------------------------------------------------------------------------
+
+fn write_png(name: &str, w: u32, h: u32, rgba: [u8; 4]) -> std::path::PathBuf {
+    let mut p = std::env::temp_dir();
+    p.push(format!("pfc-render-test-{}-{name}.png", std::process::id()));
+    image::RgbaImage::from_pixel(w, h, image::Rgba(rgba))
+        .save(&p)
+        .unwrap();
+    p
+}
+
+fn rgb_color(r: u32, g: u32, b: u32) -> Option<pb::Color> {
+    Some(pb::Color { r, g, b, a: None })
+}
+
+#[test]
+fn an_image_is_decoded_once_even_when_many_threads_ask_at_the_same_time() {
+    let path = write_png("once", 400, 300, [10, 200, 30, 255]);
+    let res = Resources::new(false);
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                let c = CpuCompositor::new(res.clone(), Profile::Audience, 320, 180);
+                let mut c = c;
+                let scene = pb::Scene {
+                    background: Some(pb::Background {
+                        image_path: path.to_string_lossy().into(),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                };
+                let out = c.set_scene(&scene, None, &ctx(Instant::now()));
+                assert!(out.warnings.is_empty(), "{:?}", out.warnings);
+                assert_eq!(px(&c.frame(), 5, 5), [10, 200, 30, 255]);
+            });
+        }
+    });
+    let (decodes, scales, _) = res.image_stats();
+    assert_eq!(decodes, 1, "one decode for eight threads");
+    assert_eq!(scales, 1, "one scaled copy for eight threads");
+    // Another output size reuses the decoded source.
+    let mut c = CpuCompositor::new(res.clone(), Profile::Audience, 640, 360);
+    c.set_scene(
+        &pb::Scene {
+            background: Some(pb::Background {
+                image_path: path.to_string_lossy().into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        None,
+        &ctx(Instant::now()),
+    );
+    let (decodes, scales, _) = res.image_stats();
+    assert_eq!((decodes, scales), (1, 2));
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_replaced_file_is_decoded_again() {
+    let path = write_png("replace", 64, 64, [200, 0, 0, 255]);
+    let res = Resources::new(false);
+    let scene = pb::Scene {
+        background: Some(pb::Background {
+            image_path: path.to_string_lossy().into(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let mut c = CpuCompositor::new(res.clone(), Profile::Audience, 64, 36);
+    c.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(px(&c.frame(), 2, 2), [200, 0, 0, 255]);
+    // Different size => different stamp even within the same mtime tick; wait for the
+    // once-per-second metadata check.
+    image::RgbaImage::from_pixel(80, 80, image::Rgba([0, 0, 200, 255]))
+        .save(&path)
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1200));
+    c.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(px(&c.frame(), 2, 2), [0, 0, 200, 255]);
+    assert_eq!(res.image_stats().0, 2);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn missing_and_corrupt_images_render_as_no_image_with_one_warning_each() {
+    let mut bad = std::env::temp_dir();
+    bad.push(format!(
+        "pfc-render-test-{}-corrupt.png",
+        std::process::id()
+    ));
+    std::fs::write(&bad, b"\x89PNG\r\n\x1a\nthis is not a png at all").unwrap();
+    let mut empty = std::env::temp_dir();
+    empty.push(format!("pfc-render-test-{}-empty.jpg", std::process::id()));
+    std::fs::write(&empty, b"").unwrap();
+    let mut c = comp(Profile::Audience);
+    for path in [
+        bad.to_string_lossy().to_string(),
+        empty.to_string_lossy().to_string(),
+        "/nonexistent/x.png".to_string(),
+        std::env::temp_dir().to_string_lossy().to_string(), // a directory
+    ] {
+        let scene = pb::Scene {
+            background: Some(pb::Background {
+                color: rgb_color(0, 90, 0),
+                image_path: path.clone(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let t = Instant::now();
+        let out = c.set_scene(&scene, None, &ctx(t));
+        assert_eq!(out.warnings.len(), 1, "{path}");
+        assert_eq!(out.warnings[0].code, "image_load_failed");
+        assert_eq!(
+            px(&c.frame(), 3, 3),
+            [0, 90, 0, 255],
+            "falls back to the colour"
+        );
+        assert!(t.elapsed() < Duration::from_secs(2));
+    }
+    let _ = std::fs::remove_file(bad);
+    let _ = std::fs::remove_file(empty);
+}
+
+#[test]
+fn the_image_cache_is_bounded_in_bytes() {
+    let path = write_png("bound", 320, 180, [1, 2, 3, 255]);
+    let cache = crate::images::ImageCache::with_limit(600 * 1024);
+    for w in [100u32, 120, 140, 160, 180, 200, 220, 240] {
+        let p = cache
+            .fitted(&path, w, w / 2, pb::ImageFit::Stretch)
+            .unwrap();
+        assert!(p.pixmap.width() == w);
+        assert!(
+            cache.bytes() <= 600 * 1024 + 320 * 180 * 4,
+            "{}",
+            cache.bytes()
+        );
+    }
+    assert_eq!(
+        cache.decodes(),
+        1,
+        "the source stays cached while copies are evicted"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn prewarm_decodes_and_scales_images_so_that_the_live_scene_is_a_cache_hit() {
+    let path = write_png("prewarm", 400, 300, [90, 90, 200, 255]);
+    let res = Resources::new(false);
+    let scene = pb::Scene {
+        background: Some(pb::Background {
+            image_path: path.to_string_lossy().into(),
+            ..Default::default()
+        }),
+        announcement: Some(pb::Announcement {
+            image_path: path.to_string_lossy().into(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let pre = Prewarmer::new(&res).unwrap();
+    pre.submit(
+        vec![scene.clone()],
+        vec![PrewarmTarget {
+            profile: Profile::Audience,
+            width: 320,
+            height: 180,
+        }],
+    );
+    assert!(pre.wait_idle(Duration::from_secs(10)));
+    let before = res.image_stats();
+    assert_eq!(before.0, 1, "decoded by the prewarm thread");
+    let mut c = CpuCompositor::new(res.clone(), Profile::Audience, 320, 180);
+    c.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(res.image_stats().0, before.0, "no decode on the live path");
+    assert_eq!(res.image_stats().1, before.1, "no scaling on the live path");
+    let _ = std::fs::remove_file(path);
+}
+
+fn logo_scene(logo: &str) -> pb::Scene {
+    pb::Scene {
+        background: Some(pb::Background {
+            color: rgb_color(0, 0, 120),
+            ..Default::default()
+        }),
+        slide: text_scene().slide,
+        lower_third: Some(pb::LowerThird {
+            title: "Hidden".into(),
+            ..Default::default()
+        }),
+        announcement: Some(pb::Announcement {
+            text: "Hidden".into(),
+            ..Default::default()
+        }),
+        overlay: Some(pb::Overlay {
+            logo_visible: true,
+            logo_path: logo.into(),
+        }),
+        stage: text_scene().stage,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn logo_screen_shows_the_logo_centred_on_the_background_colour_and_hides_the_text() {
+    let path = write_png("logo", 200, 100, [255, 0, 0, 255]);
+    let mut a = comp(Profile::Audience);
+    let out = a.set_scene(
+        &logo_scene(&path.to_string_lossy()),
+        None,
+        &ctx(Instant::now()),
+    );
+    assert!(out.warnings.is_empty());
+    let f = a.frame();
+    assert_eq!(
+        px(&f, 4, 4),
+        [0, 0, 120, 255],
+        "background colour in the corner"
+    );
+    assert_eq!(px(&f, 160, 90), [255, 0, 0, 255], "logo in the centre");
+    // Contain with a 10 % margin: 320x180 minus margins = 256x144; a 2:1 logo is 256x128.
+    assert_eq!(px(&f, 160, 90 - 60), [255, 0, 0, 255]);
+    assert_eq!(
+        px(&f, 160, 90 - 70),
+        [0, 0, 120, 255],
+        "above the logo: background"
+    );
+    assert_eq!(
+        px(&f, 30, 90),
+        [0, 0, 120, 255],
+        "left of the logo (margin): background"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn logo_screen_without_a_logo_image_is_the_plain_background() {
+    let mut a = comp(Profile::Audience);
+    let out = a.set_scene(&logo_scene(""), None, &ctx(Instant::now()));
+    assert!(out.warnings.is_empty());
+    let f = a.frame();
+    let first = px(&f, 0, 0);
+    assert_eq!(first, [0, 0, 120, 255]);
+    assert!(
+        f.data.chunks_exact(4).all(|p| p == first),
+        "no text anywhere"
+    );
+}
+
+#[test]
+fn logo_screen_is_transparent_on_stream_and_does_not_touch_stage() {
+    let mut s = comp(Profile::Stream);
+    s.set_scene(
+        &logo_scene("/nonexistent/logo.png"),
+        None,
+        &ctx(Instant::now()),
+    );
+    assert!(s.frame().data.iter().all(|&b| b == 0));
+    let mut st = comp(Profile::Stage);
+    st.set_scene(&logo_scene(""), None, &ctx(Instant::now()));
+    let mut plain = comp(Profile::Stage);
+    let mut no_logo = logo_scene("");
+    no_logo.overlay = None;
+    plain.set_scene(&no_logo, None, &ctx(Instant::now()));
+    assert_eq!(st.frame().data, plain.frame().data);
+}

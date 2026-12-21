@@ -40,6 +40,16 @@ public sealed record ShowState
     /// <summary>The live slide, or null when the slide layer is clear.</summary>
     public SlideRef? Live { get; init; }
 
+    /// <summary>
+    /// The theme as it was when the last slide went live (a copy). Editing or deleting the theme in the library does not
+    /// change it; it survives Clear text (so the background stays) and is reset by Clear All. Null until a slide went
+    /// live, or when the controller has no theme resolver.
+    /// </summary>
+    public Theme? LiveTheme { get; init; }
+
+    /// <summary>The theme id of the last slide that went live (null = default theme); kept by Clear text, reset by Clear All. Used when there is no <see cref="LiveTheme"/> snapshot.</summary>
+    public long? LiveThemeId { get; init; }
+
     /// <summary>The slide that <see cref="SlideNext"/> would put live, or null.</summary>
     public SlideRef? Next { get; init; }
 

@@ -39,8 +39,16 @@ public enum OutputState
 /// <param name="Message">Short text for orange or red states, otherwise null.</param>
 public sealed record OutputInfo(string Id, string Name, OutputKind Kind, string Profile, int Width, int Height, double FrameRate, OutputState State, string? Message = null);
 
-/// <summary>A monitor the audience screen can be placed on.</summary>
-public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary);
+/// <summary>
+/// A monitor the audience screen can be placed on. <see cref="Id"/> is the monitor's index in the engine's list;
+/// <see cref="X"/>/<see cref="Y"/>/<see cref="Width"/>/<see cref="Height"/> are its rectangle in physical pixels, which
+/// the engine matches before the index (indices shift when a monitor is plugged in or out).
+/// </summary>
+public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary, int X = 0, int Y = 0)
+{
+    /// <summary>The rectangle as stored in the settings: <c>x,y,width,height</c>.</summary>
+    public string Rect => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X},{Y},{Width},{Height}");
+}
 
 /// <summary>The NDI summary of the status bar.</summary>
 /// <param name="RuntimeAvailable">False when the NDI runtime is not installed.</param>
@@ -58,15 +66,17 @@ public sealed record NdiSummary(bool RuntimeAvailable, int SourceCount, int Rece
 /// <param name="DefaultTransition">"cut" or "fade".</param>
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo (F2), or null.</param>
+/// <param name="AudienceMonitorRect">The chosen monitor's rectangle (<c>x,y,width,height</c>), or null.</param>
 public sealed record OutputSettings(
-    bool AudienceScreenEnabled = true,
+    bool AudienceScreenEnabled = false,
     string? AudienceMonitorId = null,
     string AudienceNdiName = "PfC Audience",
     string StreamNdiName = "PfC Stream",
     string StageNdiName = "PfC Stage",
     string DefaultTransition = "cut",
     int TransitionMilliseconds = 400,
-    string? LogoImagePath = null);
+    string? LogoImagePath = null,
+    string? AudienceMonitorRect = null);
 
 /// <summary>Read-only view of the state of the outputs (status bar and Outputs screen).</summary>
 public interface IOutputStatusSource
@@ -84,8 +94,14 @@ public interface IOutputStatusSource
 /// <summary>The outputs, with the operations of the Outputs screen.</summary>
 public interface IOutputHost : IOutputStatusSource
 {
-    /// <summary>The monitors that are connected right now.</summary>
+    /// <summary>The monitors that are connected right now (the engine's own list when it is running).</summary>
     IReadOnlyList<MonitorInfo> GetMonitors();
+
+    /// <summary>Starts a new engine at once, also when the engine failed and is waiting for its slow retry.</summary>
+    void RestartEngine();
+
+    /// <summary>Raised (any thread) after the operator closed the audience window on the engine side (Esc or Alt+F4): it is switched off.</summary>
+    event Action? AudienceScreenClosed;
 
     /// <summary>Applies new output settings (also called once at start-up with the stored settings).</summary>
     Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default);

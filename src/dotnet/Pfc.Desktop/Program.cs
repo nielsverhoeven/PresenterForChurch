@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Avalonia;
 using Pfc.Desktop.Hosting;
+using Pfc.Desktop.Services;
 
 namespace Pfc.Desktop;
 
@@ -11,6 +12,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        AppLog.Start();
         App.Options = DesktopBootstrap.ParseArguments(args);
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

@@ -22,6 +22,9 @@ public sealed partial class OutputViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasAlpha;
 
+    [ObservableProperty]
+    private bool _isStale;
+
     /// <summary>Creates the view for a profile.</summary>
     public OutputViewViewModel(PreviewProfile profile) => Profile = profile;
 
@@ -40,6 +43,13 @@ public sealed partial class OutputViewViewModel : ObservableObject
     /// <summary>Copies a newer frame into the bitmap when there is one. Returns true when the picture changed.</summary>
     public bool Update(IPreviewSource source)
     {
+        bool stale = source.HeartbeatAge(Profile) > IPreviewSource.StaleAfter;
+        if (stale != IsStale)
+        {
+            IsStale = stale;
+            FrameChanged?.Invoke();
+        }
+
         if (!source.TryGetSize(Profile, out int w, out int h) || w <= 0 || h <= 0)
         {
             if (HasSignal)
@@ -90,6 +100,7 @@ public sealed partial class LivePanelViewModel : ObservableObject
 {
     private readonly IPreviewSource _source;
     private readonly TimeProvider _time;
+    private bool _stopped;
 
     [ObservableProperty]
     private string _nextText = string.Empty;
@@ -116,6 +127,11 @@ public sealed partial class LivePanelViewModel : ObservableObject
     /// <summary>Pulls new preview frames (called by a 10 Hz UI timer) and updates the clock.</summary>
     public void Tick()
     {
+        if (Volatile.Read(ref _stopped))
+        {
+            return;
+        }
+
         foreach (OutputViewViewModel v in Views)
         {
             v.Update(_source);
@@ -123,6 +139,12 @@ public sealed partial class LivePanelViewModel : ObservableObject
 
         Clock = FormatClock();
     }
+
+    /// <summary>
+    /// Stops reading the preview source for good (shutdown). Called on the UI thread before the host disposes the preview rings,
+    /// so that no tick can still be copying from a mapping that is being closed.
+    /// </summary>
+    public void Stop() => Volatile.Write(ref _stopped, true);
 
     /// <summary>Renders the state (UI thread).</summary>
     public void Update(ShowState state)

@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.App;
+
+namespace Pfc.App.Tests;
+
+public class LogAndSettingsTests
+{
+    [Fact]
+    public void The_audience_screen_is_off_and_has_no_monitor_by_default()
+    {
+        var d = new AppOutputSettings();
+        Assert.False(d.AudienceScreenEnabled);
+        Assert.Null(d.AudienceMonitorIndex);
+        Assert.Null(d.AudienceMonitorRect);
+    }
+
+    [Theory]
+    [InlineData("1920,0,1920,1080", 1920, 0, 1920, 1080)]
+    [InlineData("-1280,-200,1280,720", -1280, -200, 1280, 720)]
+    public void A_monitor_rectangle_round_trips(string text, int x, int y, int w, int h)
+    {
+        Pfc.Engine.Client.MonitorRect? r = AppSettings.ParseRect(text);
+        Assert.Equal(new Pfc.Engine.Client.MonitorRect(x, y, w, h), r);
+        Assert.Equal(text, AppSettings.FormatRect(r!.Value));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1,2,3")]
+    [InlineData("a,b,c,d")]
+    [InlineData("0,0,0,10")]
+    public void A_bad_rectangle_is_ignored(string text) => Assert.Null(AppSettings.ParseRect(text));
+
+    [Fact]
+    public void The_log_keeps_the_last_runs_and_writes_every_line()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "pfc-log-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var time = new FixedClock(new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero));
+            for (int run = 0; run < 14; run++)
+            {
+                time.Advance(TimeSpan.FromMinutes(1));
+                using var log = new RollingLog(dir, keep: 10, time);
+                log.Write("engine: line " + run);
+            }
+
+            IReadOnlyList<string> files = RollingLog.Files(dir);
+            Assert.Equal(10, files.Count);
+            string newest = File.ReadAllText(files[0]);
+            Assert.Contains("engine: line 13", newest, StringComparison.Ordinal);
+            Assert.DoesNotContain(files, f => File.ReadAllText(f).Contains("engine: line 0", StringComparison.Ordinal)); // the oldest runs are gone
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_log_that_cannot_be_created_does_not_throw()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "pfc-not-a-folder-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(file, "x");
+        try
+        {
+            using var log = new RollingLog(Path.Combine(file, "logs")); // a folder below a file
+            log.Write("still fine");
+            Assert.Equal(string.Empty, log.CurrentFile);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private sealed class FixedClock(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+
+        public void Advance(TimeSpan by) => _now += by;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+}

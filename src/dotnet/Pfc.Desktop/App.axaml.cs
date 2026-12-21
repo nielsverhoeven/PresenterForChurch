@@ -66,7 +66,7 @@ public sealed class App : Application
         {
             Avalonia.Platform.Screen s = screens.All[i];
             string name = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"#{i}{(s.IsPrimary ? " (primary)" : string.Empty)}");
-            list.Add(new MonitorInfo(i.ToString(System.Globalization.CultureInfo.InvariantCulture), name, s.Bounds.Width, s.Bounds.Height, s.IsPrimary));
+            list.Add(new MonitorInfo(i.ToString(System.Globalization.CultureInfo.InvariantCulture), name, s.Bounds.Width, s.Bounds.Height, s.IsPrimary, s.Bounds.X, s.Bounds.Y));
         }
 
         return list;
@@ -98,6 +98,7 @@ public sealed class App : Application
             window.Closing += (_, _) => vm.FlushAsync().GetAwaiter().GetResult();
             desktop.Exit += (_, _) =>
             {
+                window.StopTimer();
                 vm.Dispose();
                 // Off the UI thread, so that nothing in the shutdown can wait for it; bounded so that a stuck part cannot keep the app alive.
                 Task.Run(() => host.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(15));

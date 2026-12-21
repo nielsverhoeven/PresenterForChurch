@@ -20,7 +20,9 @@ fn dir() -> PathBuf {
 }
 
 fn render(path: &Path, profile: Profile) -> image::RgbaImage {
-    let json = std::fs::read_to_string(path).unwrap();
+    let json = std::fs::read_to_string(path)
+        .unwrap()
+        .replace("@GOLDEN@", dir().to_str().unwrap());
     let scene = load_scene_json(&json).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let mut c = CpuCompositor::new(Resources::new(false), profile, W, H);
     let ctx = RenderCtx {
@@ -64,7 +66,7 @@ fn cases() -> Vec<(String, PathBuf, Profile)> {
 fn golden_frames_match() {
     let update = std::env::var_os("PFC_UPDATE_GOLDEN").is_some();
     let cases = cases();
-    assert!(cases.len() >= 9, "golden scenes missing: {}", cases.len());
+    assert!(cases.len() >= 11, "golden scenes missing: {}", cases.len());
     let mut failures = Vec::new();
     for (name, scene, profile) in cases {
         let got = render(&scene, profile);

@@ -18,22 +18,49 @@ use tiny_skia::{Color, Paint, Pixmap, PixmapPaint, Rect, Transform};
 /// process so that the same slide is rasterised once for all outputs of the same size.
 pub struct Resources {
     pub(crate) text: Arc<Mutex<TextEngine>>,
-    pub(crate) images: Mutex<ImageCache>,
+    pub(crate) images: Arc<ImageCache>,
     system_fonts: bool,
     font_dirs: Mutex<Vec<std::path::PathBuf>>,
     /// Lazily created resources of the prewarm thread (own font system, shared text cache).
     prewarm: Mutex<Option<Arc<Resources>>>,
+    /// System font faces scanned by `load_system_fonts`, for engines created afterwards.
+    system_faces: Mutex<Option<Arc<Vec<cosmic_text::fontdb::FaceInfo>>>>,
 }
 
 impl Resources {
+    /// Resources with the bundled font only, ready at once. Call [`Resources::load_system_fonts`]
+    /// on a background thread to add the system fonts without delaying the first scene.
+    pub fn new_deferred() -> Arc<Self> {
+        Self::new(false)
+    }
+
+    /// Scans the system fonts (slow, outside every lock) and adds them to the text engines.
+    /// Returns the number of faces. Text rasterised before is dropped from the cache, because
+    /// a family that was missing may exist now.
+    pub fn load_system_fonts(&self) -> usize {
+        let faces = Arc::new(crate::fonts::scan_system_faces());
+        *self.system_faces.lock().unwrap_or_else(|e| e.into_inner()) = Some(faces.clone());
+        self.text().add_faces(&faces);
+        if let Some(p) = self
+            .prewarm
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            p.text().add_faces(&faces);
+        }
+        faces.len()
+    }
+
     /// `system_fonts = false` gives the deterministic bundled-font-only setup of golden frames.
     pub fn new(system_fonts: bool) -> Arc<Self> {
         Arc::new(Self {
             text: Arc::new(Mutex::new(TextEngine::new(system_fonts))),
-            images: Mutex::new(ImageCache::default()),
+            images: Arc::new(ImageCache::default()),
             system_fonts,
             font_dirs: Mutex::new(Vec::new()),
             prewarm: Mutex::new(None),
+            system_faces: Mutex::new(None),
         })
     }
 
@@ -94,11 +121,20 @@ impl Resources {
         }
         let r = Arc::new(Resources {
             text: Arc::new(Mutex::new(engine)),
-            images: Mutex::new(ImageCache::default()),
+            images: self.images.clone(),
             system_fonts: self.system_fonts,
             font_dirs: Mutex::new(Vec::new()),
             prewarm: Mutex::new(None),
+            system_faces: Mutex::new(None),
         });
+        if let Some(faces) = self
+            .system_faces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            r.text().add_faces(faces);
+        }
         *slot = Some(r.clone());
         r
     }
@@ -107,8 +143,22 @@ impl Resources {
         self.text.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub(crate) fn images(&self) -> MutexGuard<'_, ImageCache> {
-        self.images.lock().unwrap_or_else(|e| e.into_inner())
+    pub(crate) fn images(&self) -> &ImageCache {
+        &self.images
+    }
+
+    /// (decodes, scaled copies made, bytes held) of the image cache.
+    pub fn image_stats(&self) -> (u64, u64, usize) {
+        (
+            self.images.decodes(),
+            self.images.scales(),
+            self.images.bytes(),
+        )
+    }
+
+    /// Image cache statistics (decodes of source files so far); for tests and diagnostics.
+    pub fn image_decodes(&self) -> u64 {
+        self.images.decodes()
     }
 
     /// Text rasterisations performed so far (cache misses).
@@ -162,23 +212,22 @@ impl CpuCompositor {
         c
     }
 
-    /// Rasterises the text of `scene` into the shared cache without showing anything. Images
-    /// are left out (they have their own cache). Meant for a compositor built on
+    /// Rasterises the text of `scene` into the shared cache and decodes/scales its images into
+    /// the shared image cache, without showing anything. Meant for a compositor built on
     /// `Resources::prewarm_resources`.
     pub fn prewarm(&self, scene: &pb::Scene, wall_unix_ms: i64) {
         let mut s = scene.clone();
-        if let Some(b) = s.background.as_mut() {
-            b.image_path.clear();
+        // A logo screen is drawn for real only when the Logo button is on; warm its image too.
+        if let Some(o) = s.overlay.as_ref() {
+            if !o.logo_path.is_empty() {
+                let (ax, ay, aw, ah) = self.logo_area();
+                let _ = (ax, ay);
+                self.res
+                    .images()
+                    .prewarm(Path::new(&o.logo_path), Some((aw, ah, ImageFit::Contain)));
+            }
         }
-        if s.announcement
-            .as_ref()
-            .is_some_and(|a| !a.image_path.is_empty())
-        {
-            s.announcement = None;
-        }
-        if let Some(o) = s.overlay.as_mut() {
-            o.logo_path.clear();
-        }
+        s.overlay = None;
         let ctx = RenderCtx {
             now: Instant::now(),
             wall_unix_ms,
@@ -224,6 +273,21 @@ impl CpuCompositor {
                     return pm; // black (Audience) or transparent (Stream)
                 }
                 let audience = self.profile == Profile::Audience;
+                if scene.overlay.as_ref().is_some_and(|o| o.logo_visible) {
+                    // Logo screen: Stream is transparent; Audience shows the background
+                    // colour and the logo only (plus a Message, which is an operator notice).
+                    if audience {
+                        let bg = scene.background.as_ref().and_then(|b| b.color);
+                        fill_rect(&mut pm, self.full(), color_of(&bg, [0, 0, 0, 255]));
+                        if let Some(o) = &scene.overlay {
+                            self.draw_logo_screen(&mut pm, o, warnings);
+                        }
+                        if let Some(m) = &scene.message {
+                            self.draw_message(&mut pm, m);
+                        }
+                    }
+                    return pm;
+                }
                 if audience {
                     if let Some(bg) = &scene.background {
                         self.draw_background(&mut pm, bg, warnings);
@@ -237,11 +301,6 @@ impl CpuCompositor {
                 }
                 if let Some(a) = &scene.announcement {
                     self.draw_announcement(&mut pm, a, audience, warnings);
-                }
-                if audience {
-                    if let Some(o) = &scene.overlay {
-                        self.draw_overlay(&mut pm, o, warnings);
-                    }
                 }
                 if let Some(m) = &scene.message {
                     self.draw_message(&mut pm, m);
@@ -396,28 +455,35 @@ impl CpuCompositor {
         }
     }
 
-    fn draw_overlay(&self, pm: &mut Pixmap, o: &pb::Overlay, warnings: &mut Vec<Warning>) {
-        if !o.logo_visible || o.logo_path.is_empty() {
+    /// The area (x, y, w, h) the logo is fitted into: the output minus a 10 % margin.
+    fn logo_area(&self) -> (i32, i32, u32, u32) {
+        let mx = (self.w as f32 * 0.10).round() as u32;
+        let my = (self.h as f32 * 0.10).round() as u32;
+        (
+            mx as i32,
+            my as i32,
+            self.w.saturating_sub(2 * mx).max(1),
+            self.h.saturating_sub(2 * my).max(1),
+        )
+    }
+
+    fn draw_logo_screen(&self, pm: &mut Pixmap, o: &pb::Overlay, warnings: &mut Vec<Warning>) {
+        if o.logo_path.is_empty() {
             return;
         }
-        let width = ((self.w as f32) * 0.12).round() as u32;
-        let logo = self
+        match self
             .res
             .images()
-            .scaled_to_width(Path::new(&o.logo_path), width);
-        match logo {
-            Ok(l) => {
-                let margin = (0.03 * self.h as f32) as i32;
-                let x = self.w as i32 - l.pixmap.width() as i32 - margin;
-                pm.draw_pixmap(
-                    x,
-                    margin,
-                    l.pixmap.as_ref(),
-                    &PixmapPaint::default(),
-                    Transform::identity(),
-                    None,
-                );
-            }
+            .contained_in(Path::new(&o.logo_path), self.logo_area())
+        {
+            Ok(l) => pm.draw_pixmap(
+                l.x,
+                l.y,
+                l.pixmap.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            ),
             Err(message) => warnings.push(Warning {
                 code: "image_load_failed",
                 message,

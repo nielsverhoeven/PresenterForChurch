@@ -198,6 +198,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         }
     }
 
+    /// <summary>
+    /// The CSV separator: Dutch (the app's own language choice, which does not depend on the OS culture data) and every OS UI
+    /// culture with a decimal comma use <c>;</c>.
+    /// </summary>
+    internal static char CsvSeparator => Loc.Language == "nl" ? ';' : UsageRepository.SeparatorFor(CultureInfo.CurrentUICulture);
+
+    /// <summary>Tells which separator the export will use (it follows the UI culture), shown under the export button.</summary>
+#pragma warning disable CA1822 // bound from XAML: must be instance members
+    public string CsvNote => Loc.Get(CsvSeparator == ';' ? "Settings.CsvSemicolon" : "Settings.CsvComma");
+
     /// <summary>Exports the CCLI usage report of the period as CSV.</summary>
     [RelayCommand]
     private async Task ExportReportAsync()
@@ -217,13 +227,29 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         {
             var start = new DateTimeOffset(from.Date, TimeSpan.Zero);
             var end = new DateTimeOffset(to.Date.AddDays(1), TimeSpan.Zero);
-            await using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(false));
-            await _main.Host.Library.Usage.WriteCsvAsync(start, end, writer).ConfigureAwait(false);
-            ReportStatus = Loc.Format("Settings.ReportSaved", path);
+            // A spreadsheet in a decimal-comma culture splits on ';' and needs the BOM to read UTF-8; elsewhere ',' without BOM.
+            char separator = CsvSeparator;
+            await using var writer = new StreamWriter(path, false, new System.Text.UTF8Encoding(separator == ';'));
+            await _main.Host.Library.Usage.WriteCsvAsync(start, end, writer, separator).ConfigureAwait(false);
+            ReportStatus = Loc.Format("Settings.ReportSaved", path) + " " + Loc.Get(separator == ';' ? "Settings.CsvSemicolon" : "Settings.CsvComma");
         }
         catch (Exception ex) when (ex is IOException or StorageException or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException)
         {
             ReportStatus = Loc.Format("Settings.ImportFailed", ex.Message);
+        }
+    }
+
+    /// <summary>The folder with the log files (shown in Settings; send the newest file when something went wrong).</summary>
+    public string LogFolder => AppLog.Directory;
+#pragma warning restore CA1822
+
+    /// <summary>Opens the log folder in the file manager.</summary>
+    [RelayCommand]
+    private void OpenLogFolder()
+    {
+        if (!AppLog.OpenFolder())
+        {
+            ReportStatus = Loc.Format("Settings.LogFolderFailed", LogFolder);
         }
     }
 

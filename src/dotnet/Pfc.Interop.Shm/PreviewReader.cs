@@ -45,6 +45,12 @@ public sealed class PreviewReader : IDisposable
     /// <summary>Tries to open the ring; false while it does not exist yet or its header is not valid.</summary>
     public static bool TryOpen(string path, out PreviewReader? reader)
     {
+        if (!File.Exists(path))
+        {
+            reader = null;
+            return false;
+        }
+
         try
         {
             reader = Open(path);

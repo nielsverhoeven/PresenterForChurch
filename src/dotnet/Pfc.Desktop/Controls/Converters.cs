@@ -46,6 +46,9 @@ public static class Converters
     /// <summary>True when an integer is zero.</summary>
     public static FuncValueConverter<int, bool> IsZero { get; } = new(n => n == 0);
 
+    /// <summary>True when the number is not zero.</summary>
+    public static FuncValueConverter<int, bool> IsNotZero { get; } = new(n => n != 0);
+
     /// <summary>True when a string is not empty.</summary>
     public static FuncValueConverter<string?, bool> NotEmpty { get; } = new(s => !string.IsNullOrEmpty(s));
 }

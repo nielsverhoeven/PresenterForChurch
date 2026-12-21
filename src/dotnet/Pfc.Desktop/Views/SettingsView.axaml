@@ -89,6 +89,17 @@
 
         <Border Classes="card">
           <StackPanel Spacing="4">
+            <TextBlock Classes="header" Text="{res:T Settings.Logs}" />
+            <TextBlock Text="{res:T Settings.LogsHelp}" Classes="muted" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <TextBox Text="{Binding LogFolder}" IsReadOnly="True" />
+              <Button Grid.Column="2" Content="{res:T Settings.OpenLogFolder}" Command="{Binding OpenLogFolderCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="4">
             <TextBlock Classes="header" Text="{res:T Settings.CcliReport}" />
             <Grid ColumnDefinitions="Auto,8,Auto,16,Auto,8,Auto,16,Auto">
               <TextBlock Text="{res:T Settings.From}" VerticalAlignment="Center" />
@@ -97,6 +108,7 @@
               <CalendarDatePicker Grid.Column="6" SelectedDate="{Binding ReportTo}" />
               <Button Grid.Column="8" Content="{res:T Settings.ExportCsv}" Command="{Binding ExportReportCommand}" />
             </Grid>
+            <TextBlock Text="{Binding CsvNote}" Classes="muted" TextWrapping="Wrap" />
             <TextBlock Text="{Binding ReportStatus}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>

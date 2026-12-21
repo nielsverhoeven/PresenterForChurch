@@ -79,7 +79,7 @@ public sealed class IntegratedAppHost : IAppHost, IThemeAwareHost
                     BindAddress = System.Net.IPAddress.TryParse(options.Bind, out System.Net.IPAddress? bind) ? bind : null,
                     Port = options.Port,
                     PairingApprover = remote.ApproveAsync,
-                    Log = line => System.Diagnostics.Trace.WriteLine(line),
+                    Log = Services.AppLog.Write,
                 },
                 cancellationToken).ConfigureAwait(false);
             remote.Attach(app);
@@ -117,6 +117,8 @@ internal sealed class AppPreviewSource(PfcApplication app) : IPreviewSource
         return ok;
     }
 
+    public TimeSpan HeartbeatAge(PreviewProfile profile) => app.Preview.SinceHeartbeat(Map(profile));
+
     private static PreviewKind Map(PreviewProfile p) => p switch
     {
         PreviewProfile.Stream => PreviewKind.Stream,
@@ -133,7 +135,13 @@ internal sealed class AppOutputHost : IOutputHost
     {
         _app = app;
         app.StatusChanged += () => Changed?.Invoke();
+        app.MonitorsChanged += () => Changed?.Invoke();
+        app.AudienceScreenClosed += () => AudienceScreenClosed?.Invoke();
     }
+
+    public event Action? AudienceScreenClosed;
+
+    public void RestartEngine() => _app.RestartEngine();
 
     public Func<IReadOnlyList<MonitorInfo>>? MonitorProvider { get; set; }
 
@@ -153,14 +161,30 @@ internal sealed class AppOutputHost : IOutputHost
         }
     }
 
-    public IReadOnlyList<MonitorInfo> GetMonitors() => MonitorProvider?.Invoke() ?? [];
+    public IReadOnlyList<MonitorInfo> GetMonitors()
+    {
+        // The engine's own list is the truth (its index and rectangle are what the audience window is matched with);
+        // before it reported (or without an engine) the screens of the main window are the best guess.
+        IReadOnlyList<EngineMonitor> engine = _app.EngineMonitors;
+        if (engine.Count > 0)
+        {
+            return engine
+                .Select(m => new MonitorInfo(
+                    m.Index.ToString(CultureInfo.InvariantCulture),
+                    string.IsNullOrWhiteSpace(m.Name) ? $"#{m.Index}" : $"#{m.Index} {m.Name}" + (m.Primary ? " (primary)" : string.Empty),
+                    m.Width, m.Height, m.Primary, m.X, m.Y))
+                .ToList();
+        }
+
+        return MonitorProvider?.Invoke() ?? [];
+    }
 
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         int? monitor = int.TryParse(settings.AudienceMonitorId, NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
         return _app.ApplyOutputSettingsAsync(
-            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath),
+            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, AppSettings.ParseRect(settings.AudienceMonitorRect)),
             cancellationToken);
     }
 
@@ -187,6 +211,9 @@ internal sealed class AppRemoteHost : IRemoteHost, IDisposable
     {
         get { lock (_gate) { return _pending; } }
     }
+
+    public IReadOnlyList<RemotePairingAttempt> PairingAttempts =>
+        _app?.Server?.PairingAttempts.Select(a => new RemotePairingAttempt(a.Address, a.Requests, a.WrongCodes, a.Blocked)).ToList() ?? [];
 
     public string? StatusMessage => _app?.Status.Remote.Message;
 
@@ -258,7 +285,7 @@ internal sealed class AppRemoteHost : IRemoteHost, IDisposable
         tcs?.TrySetResult(allow);
     }
 
-    /// <summary>The server's approval hook: shows the request to the operator and waits (denies after the timeout).</summary>
+    /// <summary>The server's approval hook: shows the request to the operator and waits (throws TimeoutException after the timeout).</summary>
     public async ValueTask<bool> ApproveAsync(PairingRequest request, CancellationToken cancellationToken)
     {
         await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -268,17 +295,15 @@ internal sealed class AppRemoteHost : IRemoteHost, IDisposable
             lock (_gate)
             {
                 _answer = tcs;
-                _pending = new PairingRequestInfo(request.DeviceName, request.Platform, request.Role, DateTimeOffset.UtcNow + IntegratedAppHost.PairingPromptTimeout);
+                _pending = new PairingRequestInfo(request.DeviceName, request.Platform, request.Role, DateTimeOffset.UtcNow + IntegratedAppHost.PairingPromptTimeout,
+                    request.RemoteAddress, request.CheckCode, request.RequestsForCode);
             }
 
             Raise();
             try
             {
+                // No answer in time throws TimeoutException: the server tells the phone "nobody answered", which is not a refusal.
                 return await tcs.Task.WaitAsync(IntegratedAppHost.PairingPromptTimeout, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
-            {
-                return false;
             }
             finally
             {

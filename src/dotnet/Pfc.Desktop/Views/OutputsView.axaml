@@ -53,7 +53,8 @@
         <TextBlock Classes="section" Text="{res:T Outputs.AudienceScreen}" />
         <Border Classes="card">
           <StackPanel Spacing="4">
-            <CheckBox Content="{res:T Outputs.AudienceEnabled}" IsChecked="{Binding Prefs.AudienceScreenEnabled}" />
+            <CheckBox Content="{res:T Outputs.AudienceEnabled}" IsChecked="{Binding Prefs.AudienceScreenEnabled}" IsEnabled="{Binding HasMonitor}" />
+            <TextBlock Text="{res:T Outputs.ChooseMonitorFirst}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasMonitor}" />
             <TextBlock Classes="label" Text="{res:T Outputs.Monitor}" />
             <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" MinWidth="320" HorizontalAlignment="Left">
               <ComboBox.ItemTemplate>
@@ -62,8 +63,29 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSuggestion}">
+              <TextBlock Text="{Binding SuggestionText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <Button Content="{res:T Outputs.UseSuggested}" Command="{Binding UseSuggestedMonitorCommand}" />
+            </StackPanel>
             <TextBlock Text="{res:T Outputs.NoMonitors}" Classes="muted" IsVisible="{Binding Monitors.Count, Converter={x:Static c:Converters.IsZero}}" />
             <TextBlock Text="{res:T Outputs.MonitorHint}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.Logo}" />
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Prefs.LogoImagePath}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !NoLogo}" />
+            <TextBlock Text="{res:T Outputs.NoLogo}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding NoLogo}" />
+            <Button Content="{res:T Common.Browse}" Command="{Binding PickLogoCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.Engine}" />
+        <Border Classes="card">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="{res:T Outputs.RestartEngine}" Command="{Binding RestartEngineCommand}" />
+            <TextBlock Text="{res:T Outputs.RestartEngineHint}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 

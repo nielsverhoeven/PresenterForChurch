@@ -42,10 +42,14 @@ public sealed partial class UiPreferences : ObservableObject
     private string _logoImagePath = string.Empty;
 
     [ObservableProperty]
-    private bool _audienceScreenEnabled = true;
+    private bool _audienceScreenEnabled;
 
     [ObservableProperty]
     private string _audienceMonitorId = string.Empty;
+
+    /// <summary>The chosen monitor's rectangle (<c>x,y,width,height</c>); empty until the operator chose a monitor.</summary>
+    [ObservableProperty]
+    private string _audienceMonitorRect = string.Empty;
 
     [ObservableProperty]
     private string _audienceNdiName = "PfC Audience";
@@ -72,7 +76,8 @@ public sealed partial class UiPreferences : ObservableObject
         StageNdiName,
         DefaultTransition,
         TransitionMilliseconds,
-        string.IsNullOrWhiteSpace(LogoImagePath) ? null : LogoImagePath);
+        string.IsNullOrWhiteSpace(LogoImagePath) ? null : LogoImagePath,
+        string.IsNullOrWhiteSpace(AudienceMonitorRect) ? null : AudienceMonitorRect);
 
     /// <summary>Reads the stored values.</summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -90,8 +95,10 @@ public sealed partial class UiPreferences : ObservableObject
             DefaultTransition = Get(SettingNames.Transition, "cut") == "fade" ? "fade" : "cut";
             TransitionMilliseconds = int.TryParse(Get(SettingNames.TransitionMs, "400"), out int ms) ? Math.Clamp(ms, 50, 5000) : 400;
             LogoImagePath = Get(SettingNames.LogoPath, string.Empty);
-            AudienceScreenEnabled = Get(SettingNames.AudienceEnabled, "1") != "0";
+            // Off until the operator chose a monitor: a window on the wrong screen cannot be dealt with during a service.
+            AudienceScreenEnabled = Get(SettingNames.AudienceEnabled, "0") == "1";
             AudienceMonitorId = Get(SettingNames.AudienceMonitor, string.Empty);
+            AudienceMonitorRect = Get(SettingNames.AudienceMonitorRect, string.Empty);
             AudienceNdiName = Get(SettingNames.NdiAudience, "PfC Audience");
             StreamNdiName = Get(SettingNames.NdiStream, "PfC Stream");
             StageNdiName = Get(SettingNames.NdiStage, "PfC Stage");
@@ -132,6 +139,7 @@ public sealed partial class UiPreferences : ObservableObject
             nameof(LogoImagePath) => (SettingNames.LogoPath, LogoImagePath),
             nameof(AudienceScreenEnabled) => (SettingNames.AudienceEnabled, AudienceScreenEnabled ? "1" : "0"),
             nameof(AudienceMonitorId) => (SettingNames.AudienceMonitor, AudienceMonitorId),
+            nameof(AudienceMonitorRect) => (SettingNames.AudienceMonitorRect, AudienceMonitorRect),
             nameof(AudienceNdiName) => (SettingNames.NdiAudience, AudienceNdiName),
             nameof(StreamNdiName) => (SettingNames.NdiStream, StreamNdiName),
             nameof(StageNdiName) => (SettingNames.NdiStage, StageNdiName),
@@ -153,7 +161,7 @@ public sealed partial class UiPreferences : ObservableObject
                 {
                     try
                     {
-                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingKeys.CcliLicenceNumber)
+                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingKeys.CcliLicenceNumber)
                         {
                             await _db.Settings.DeleteAsync(key).ConfigureAwait(false);
                         }

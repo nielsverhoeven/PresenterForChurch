@@ -63,10 +63,15 @@ public sealed record PfcApplicationOptions
     public string ServerName { get; init; } = "Presenter for Church";
 
     /// <summary>
-    /// Operator confirmation for every new device (see <c>PairingManager</c>). Null = no confirmation; the desktop app and
-    /// the headless host always set it.
+    /// Operator confirmation for every new device (see <c>PairingManager</c>). Mandatory: without it the server refuses to open
+    /// pairing unless <see cref="AllowUnapprovedPairing"/> is set. The desktop app and the headless host always set it.
     /// </summary>
     public Func<PairingRequest, CancellationToken, ValueTask<bool>>? PairingApprover { get; init; }
+
+    /// <summary>
+    /// Explicit opt-in to pair without any operator confirmation (<c>pfc-host --approve-all</c>, tests). Never set by the desktop app.
+    /// </summary>
+    public bool AllowUnapprovedPairing { get; init; }
 
     /// <summary>TESTING ONLY: a fixed pairing code (see <see cref="RemoteServerOptions.FixedPairingCode"/>).</summary>
     public string? FixedPairingCode { get; init; }

@@ -38,7 +38,8 @@ public sealed partial class MainWindow : Window
         SizeM.Click += (_, _) => SetGridSize("M");
         SizeL.Click += (_, _) => SetGridSize("L");
         Opened += (_, _) => StartTimer();
-        Closed += (_, _) => _timer?.Stop();
+        Closed += (_, _) => StopTimer();
+        Closing += (_, _) => StopTimer();
         DataContextChanged += (_, _) => Attach();
     }
 
@@ -107,6 +108,13 @@ public sealed partial class MainWindow : Window
         {
             _vm.IsNarrow = width < NarrowWidth;
         }
+    }
+
+    /// <summary>Stops the 10 Hz preview timer (window closing, application exit) before the host disposes the preview rings.</summary>
+    public void StopTimer()
+    {
+        _timer?.Stop();
+        _vm?.Live.Stop();
     }
 
     private void StartTimer()

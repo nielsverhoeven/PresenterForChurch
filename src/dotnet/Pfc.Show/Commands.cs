@@ -111,9 +111,10 @@ public readonly record struct CommandResult(CommandStatus Status, long Seq, stri
     public bool Succeeded => Status is CommandStatus.Ok or CommandStatus.Unchanged;
 }
 
-/// <summary>Behaviour settings of the controller.</summary>
+/// <summary>Behaviour options of the controller.</summary>
 /// <param name="StopAtEndOfItem">When true, next stops at the last slide of an item and prev at the first.</param>
-public sealed record ShowOptions(bool StopAtEndOfItem = false);
+/// <param name="ThemeResolver">Resolves a theme id (null = default theme) to the theme as it is now. Called under the controller's lock when a slide goes live; it must be memory-only and fast. Null: no snapshot, the scene builder resolves themes itself.</param>
+public sealed record ShowOptions(bool StopAtEndOfItem = false, Func<long?, Theme>? ThemeResolver = null);
 
 /// <summary>Called (from a background thread, never from the cue path) when a song first goes live in a service.</summary>
 public interface IShowUsageSink

@@ -27,6 +27,6 @@ Rules
 - No church-specific names or addresses: examples use `192.0.2.x` and `discovery.example`.
 
 - `Pfc.App` degrades per part (engine missing, NDI runtime missing, port in use, no network) and reports it in `PfcApplication.Status`; never let one part's failure stop another.
-- The remote server binds one address (first operational LAN IPv4 by default, never all interfaces); every new device must be confirmed by the operator (`PairingApprover`).
+- The remote server binds one address (first operational LAN IPv4 by default, never all interfaces); every new device must be confirmed by the operator (`PairingApprover`, comparing the check code) unless a test/simulator host sets `AllowUnapprovedPairing` explicitly.
 
 Test: `dotnet test Pfc.sln`. Set `PFC_ENGINE_BIN` to a built `pfc-engine` to run the cross-language test.

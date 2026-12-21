@@ -2,7 +2,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Description>Presenter for Church operator desktop app (Avalonia)</Description>
-    <OutputType>Exe</OutputType>
+    <!-- WinExe: no console window behind the operator app on Windows (a no-op elsewhere). Diagnostics go to the log file (Services/AppLog). -->
+    <OutputType>WinExe</OutputType>
     <AssemblyName>pfc-desktop</AssemblyName>
     <RootNamespace>Pfc.Desktop</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

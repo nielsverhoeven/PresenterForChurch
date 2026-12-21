@@ -37,4 +37,14 @@ public interface IPreviewSource
     /// newer frame, or when the destination is too small.
     /// </summary>
     bool TryCopyNewest(PreviewProfile profile, long afterFrameId, Span<byte> destination, out PreviewFrameInfo info);
+
+    /// <summary>
+    /// How long the engine has shown no sign of life on this profile (its ring heartbeat did not change). Above
+    /// <see cref="StaleAfter"/> the Live panel dims the last picture and says "No signal" (a hung engine must not look healthy).
+    /// Zero when the source has no such notion.
+    /// </summary>
+    TimeSpan HeartbeatAge(PreviewProfile profile) => TimeSpan.Zero;
+
+    /// <summary>Heartbeat age above which the picture is no longer trusted.</summary>
+    public static TimeSpan StaleAfter => TimeSpan.FromSeconds(2);
 }

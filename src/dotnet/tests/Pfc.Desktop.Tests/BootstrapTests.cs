@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Desktop.Hosting;
+using Pfc.Desktop.Services;
+using Pfc.Desktop.ViewModels;
 using Pfc.Domain;
 using Pfc.Storage;
 
@@ -135,5 +137,39 @@ public class IntegrationOptionTests
         remote.PendingPairing = null;
         remote.Raise();
         Assert.Null(env.Main.PairingPrompt);
+    }
+
+    [Fact]
+    public async Task Pairing_prompt_shows_check_code_address_and_warns_about_repeated_requests()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        var remote = (FakeRemoteHost)env.Host.Remote;
+        remote.PendingPairing = new PairingRequestInfo("Test phone", "android", "remote", DateTimeOffset.UtcNow.AddMinutes(1), "192.0.2.7", "123 456");
+        remote.Raise();
+        Assert.Equal("123 456", env.Main.PairingCheckCode);
+        Assert.Contains("192.0.2.7", env.Main.PairingDetail, StringComparison.Ordinal);
+        Assert.False(env.Main.PairingWarn);
+
+        remote.PendingPairing = new PairingRequestInfo("Test phone", "android", "remote", DateTimeOffset.UtcNow.AddMinutes(1), "192.0.2.7", "123 456", 2);
+        remote.Raise();
+        Assert.True(env.Main.PairingWarn);
+        Assert.Contains("2", env.Main.PairingDetail, StringComparison.Ordinal);
+
+        remote.PendingPairing = null;
+        remote.Raise();
+        Assert.Null(env.Main.PairingCheckCode);
+        Assert.Null(env.Main.PairingDetail);
+    }
+
+    [Fact]
+    public async Task Remote_screen_lists_pairing_attempts_per_address()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        var remote = (FakeRemoteHost)env.Host.Remote;
+        remote.PairingAttempts = [new RemotePairingAttempt("192.0.2.9", 4, 6, true)];
+        var vm = new RemoteViewModel(remote, TimeProvider.System, new ImmediateUiDispatcher(), _ => { });
+        await vm.RefreshAsync();
+        string line = Assert.Single(vm.Attempts);
+        Assert.Contains("192.0.2.9", line, StringComparison.Ordinal);
     }
 }

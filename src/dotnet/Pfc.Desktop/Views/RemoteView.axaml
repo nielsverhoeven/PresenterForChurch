@@ -73,6 +73,17 @@
             <TextBlock Text="{res:T Remote.NoneConnected}" Classes="muted" IsVisible="{Binding Connected.Count, Converter={x:Static c:Converters.IsZero}}" />
           </StackPanel>
         </Border>
+
+        <StackPanel IsVisible="{Binding Attempts.Count, Converter={x:Static c:Converters.IsNotZero}}">
+          <TextBlock Classes="header" Text="{res:T Remote.AttemptsTitle}" Margin="0,14,0,4" />
+          <Border Classes="card" Padding="10">
+            <ItemsControl ItemsSource="{Binding Attempts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="0,2" TextWrapping="Wrap" /></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
 

@@ -29,3 +29,11 @@ pub fn build_font_system(system_fonts: bool) -> FontSystem {
     db.set_fantasy_family(BUNDLED_FAMILY);
     FontSystem::new_with_locale_and_db("en-US".to_string(), db)
 }
+
+/// Scans the system fonts (slow: up to seconds on a PC with thousands of fonts) into a
+/// stand-alone list of faces that can be added to a font system later, off any lock.
+pub fn scan_system_faces() -> Vec<fontdb::FaceInfo> {
+    let mut db = fontdb::Database::new();
+    db.load_system_fonts();
+    db.faces().cloned().collect()
+}

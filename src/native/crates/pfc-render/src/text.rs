@@ -9,6 +9,7 @@
 
 use crate::fonts::{build_font_system, BUNDLED_FAMILY};
 use crate::geom::IRect;
+use cosmic_text::fontdb::FaceInfo;
 use cosmic_text::{
     Align, Attrs, Buffer, CacheKeyFlags, Family, FontSystem, Metrics, Shaping, Style, SwashCache,
     Weight, Wrap,
@@ -170,6 +171,17 @@ impl TextEngine {
             self.clear_cache();
         }
         added
+    }
+
+    /// Adds faces that were scanned elsewhere (system fonts, loaded in the background).
+    pub fn add_faces(&mut self, faces: &[FaceInfo]) {
+        for f in faces {
+            self.fs.db_mut().push_face_info(f.clone());
+        }
+        if !faces.is_empty() {
+            self.refresh_families();
+            self.clear_cache();
+        }
     }
 
     pub fn clear_cache(&mut self) {

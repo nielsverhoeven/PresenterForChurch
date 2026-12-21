@@ -28,8 +28,24 @@ last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio t
   before a deadline belong to the pacer).
 - `Prewarm` goes to `pfc-render::Prewarmer` (one thread, newest request wins). It rasterises with its **own** font system
   (`Resources::prewarm_resources`) and takes the shared raster cache lock only for a lookup and an insert, never while
-  rasterising, so a live `SetScene` is never delayed. The cache is LRU-bounded (96 entries, 160 MB). Images are not prewarmed.
-- `Resources::warm_up` runs on a thread at start-up (fonts, shaping state) while the client is still sending `Configure`.
+  rasterising, so a live `SetScene` is never delayed. The cache is LRU-bounded (96 entries, 160 MB).
+- **Images** (`pfc-render::ImageCache`, shared by the live and the prewarm resources): decoded once per path (key path +
+  mtime + size, metadata re-checked at most once a second), decoded outside the cache lock (a per-key once-cell, so two
+  threads never decode the same file), scaled copies per target size derived from the source, byte-bounded (384 MiB,
+  scaled copies evicted first). Prewarm covers background, announcement and logo images. A missing or corrupt file is
+  "no image" with one `Error` event, never a panic or a stall.
+- `Resources::new_deferred` + a warm-up thread run at start-up: `Ready` is sent **first**, system fonts are scanned and
+  added in the background afterwards (a first scene before that uses the bundled Inter).
+- **Idle rings:** a ring worker keeps composing, but while an NDI ring has a gateway heartbeat and zero receivers it
+  converts, copies and publishes nothing; a slot that already holds the current composite generation is published
+  without a payload copy (`schema/shm/v1.md`, "Slot reuse and idle"). The NDI deadline wait spins only the last 0.5 ms
+  (the preview ring none): the grid position comes from the deadline, not from the wake-up time.
+- **Monitors:** `Monitors` is sent after `Ready` and on `ListMonitors`. A display output matches its monitor by rectangle
+  first, index second, and **never falls back** to another one (`OutputStatus FAILED "monitor N not present"`; retried
+  every 2 s). On the primary monitor the window shows the cursor and Esc/Alt+F4 stops it (`Stopped`, message
+  `window closed`); elsewhere it is cursor-less and not closable.
+- **Logo screen** (`Overlay.logo`): Audience = background colour (no background image) + logo contained in the frame with a
+  10 % margin, no slide/lower third/announcement (message stays); Stream = fully transparent; Stage unaffected.
 - Version: `PFC_VERSION` at build time, else the Cargo package version (`Ready.engine_version`, `--version`).
 
 ## Rules

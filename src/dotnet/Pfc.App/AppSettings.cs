@@ -19,6 +19,9 @@ public static class AppSettings
     /// <summary>Monitor index of the audience screen (engine numbering, 0 = first).</summary>
     public const string AudienceMonitor = "outputs.audience_monitor";
 
+    /// <summary>Position and size of the audience monitor as "x,y,width,height" in physical pixels (matched first by the engine).</summary>
+    public const string AudienceMonitorRect = "outputs.audience_monitor_rect";
+
     /// <summary>NDI name of the audience output.</summary>
     public const string NdiAudience = "outputs.ndi_audience";
 
@@ -51,15 +54,39 @@ public static class AppSettings
         string Get(string key, string fallback) => all.TryGetValue(key, out string? v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
         int? monitor = int.TryParse(Get(AudienceMonitor, string.Empty), NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
         return new AppOutputSettings(
-            Get(AudienceEnabled, "1") != "0",
+            Get(AudienceEnabled, "0") == "1", // off until the operator chose a monitor and switched it on
             monitor,
             Get(NdiAudience, "PfC Audience"),
             Get(NdiStream, "PfC Stream"),
             Get(NdiStage, "PfC Stage"),
             Get(Transition, "cut") == "fade" ? "fade" : "cut",
             int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
-            Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null);
+            Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
+            ParseRect(Get(AudienceMonitorRect, string.Empty)));
     }
+
+    /// <summary>Parses "x,y,width,height"; null when it is not that.</summary>
+    public static Pfc.Engine.Client.MonitorRect? ParseRect(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        string[] p = text.Split(',');
+        return p.Length == 4
+            && int.TryParse(p[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int x)
+            && int.TryParse(p[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int y)
+            && int.TryParse(p[2], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
+            && int.TryParse(p[3], NumberStyles.None, CultureInfo.InvariantCulture, out int h)
+            && w > 0 && h > 0
+            ? new Pfc.Engine.Client.MonitorRect(x, y, w, h)
+            : null;
+    }
+
+    /// <summary>The text form of a rectangle, "x,y,width,height".</summary>
+    public static string FormatRect(Pfc.Engine.Client.MonitorRect r) =>
+        string.Create(CultureInfo.InvariantCulture, $"{r.X},{r.Y},{r.Width},{r.Height}");
 
     /// <summary>Loads the remote-server settings (bind address text, port).</summary>
     public static async Task<(string? BindAddress, int Port)> LoadRemoteSettingsAsync(LibraryDatabase db, CancellationToken cancellationToken = default)
@@ -73,20 +100,22 @@ public static class AppSettings
 }
 
 /// <summary>The output settings the application applies.</summary>
-/// <param name="AudienceScreenEnabled">Whether the audience screen window is open.</param>
-/// <param name="AudienceMonitorIndex">Monitor of the audience screen in the engine's numbering (0 = first), or null for the first.</param>
+/// <param name="AudienceScreenEnabled">Whether the audience screen window is open. Off by default: the window opens only after the operator chose a monitor.</param>
+/// <param name="AudienceMonitorIndex">Monitor of the audience screen in the engine's numbering (0 = first), or null when none was chosen (then no window opens).</param>
 /// <param name="AudienceNdiName">NDI source name of the audience output.</param>
 /// <param name="StreamNdiName">NDI source name of the stream output (with alpha).</param>
 /// <param name="StageNdiName">NDI source name of the stage output.</param>
 /// <param name="DefaultTransition">"cut" or "fade".</param>
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo, or null.</param>
+/// <param name="AudienceMonitorRect">Position and size of the chosen monitor; the engine matches it before the index.</param>
 public sealed record AppOutputSettings(
-    bool AudienceScreenEnabled = true,
+    bool AudienceScreenEnabled = false,
     int? AudienceMonitorIndex = null,
     string AudienceNdiName = "PfC Audience",
     string StreamNdiName = "PfC Stream",
     string StageNdiName = "PfC Stage",
     string DefaultTransition = "cut",
     int TransitionMilliseconds = 400,
-    string? LogoImagePath = null);
+    string? LogoImagePath = null,
+    Pfc.Engine.Client.MonitorRect? AudienceMonitorRect = null);

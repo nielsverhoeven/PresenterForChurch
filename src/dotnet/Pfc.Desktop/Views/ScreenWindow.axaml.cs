@@ -12,10 +12,12 @@ namespace Pfc.Desktop.Views;
 public sealed partial class ScreenWindow : Window
 {
     private DispatcherTimer? _timer;
+    private readonly MainViewModel? _main;
 
-    /// <summary>Creates the window for a screen view model.</summary>
-    public ScreenWindow(object viewModel, string title)
+    /// <summary>Creates the window for a screen view model. <paramref name="main"/> receives the live shortcuts that are pressed in this window.</summary>
+    public ScreenWindow(object viewModel, string title, MainViewModel? main = null)
     {
+        _main = main;
         InitializeComponent();
         Title = title;
         if (viewModel is SettingsViewModel)
@@ -37,6 +39,9 @@ public sealed partial class ScreenWindow : Window
             _timer.Start();
         }
 
+        // The live shortcuts (F1-F4, page keys, ...) keep working while this window has focus: the operator has the song editor or
+        // the themes open during a service and still has to be able to blank the screen. Same key map and same text-focus rule as the main window.
+        AddHandler(KeyDownEvent, OnKeyDownTunnel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape && !e.Handled)
@@ -45,6 +50,30 @@ public sealed partial class ScreenWindow : Window
                 e.Handled = true;
             }
         };
+    }
+
+    private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
+    {
+        if (_main is null || e.Handled)
+        {
+            return;
+        }
+
+        FocusKind kind = KeyMap.Classify(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement());
+        KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, kind, _main.PreviewMode);
+        if (action.Command == KeyCommand.None)
+        {
+            return;
+        }
+
+        if (action.Command is KeyCommand.FocusSearch or KeyCommand.LowerThirdInput or KeyCommand.StageMessageInput)
+        {
+            // These act on the main window's own controls: bring it forward first.
+            (Owner as Window)?.Activate();
+        }
+
+        _main.Handle(action);
+        e.Handled = true;
     }
 
     /// <summary>Required by the XAML loader.</summary>
@@ -95,7 +124,7 @@ public sealed class WindowScreenService : IScreenService
             return;
         }
 
-        var window = new ScreenWindow(viewModel, title);
+        var window = new ScreenWindow(viewModel, title, _owner.DataContext as MainViewModel);
         if (viewModel is not SongEditorViewModel)
         {
             _open[key] = window;

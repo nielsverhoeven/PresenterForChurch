@@ -118,6 +118,9 @@ public sealed partial class RemoteViewModel : ObservableObject, IScreenViewModel
     /// <summary>Clients connected right now.</summary>
     public ObservableCollection<string> Connected { get; } = [];
 
+    /// <summary>Pairing attempts per address ("pairing attempts from 192.0.2.7: ...").</summary>
+    public ObservableCollection<string> Attempts { get; } = [];
+
     /// <summary>The code with a space in the middle ("123 456").</summary>
     public string CodeDisplay => Code.Length == 6 ? Code[..3] + " " + Code[3..] : Code;
 
@@ -130,6 +133,7 @@ public sealed partial class RemoteViewModel : ObservableObject, IScreenViewModel
         {
             IReadOnlyList<RemoteDevice> devices = await _host.GetPairedDevicesAsync().ConfigureAwait(false);
             IReadOnlyList<ConnectedClient> clients = _host.ConnectedClients;
+            IReadOnlyList<RemotePairingAttempt> attempts = _host.PairingAttempts;
             string serverLine = _host.ListeningOn is { Length: > 0 } on ? Loc.Format("Remote.Listening", on) : _host.StatusMessage ?? Loc.Get("Remote.NoServer");
             _ui.Post(() =>
             {
@@ -144,6 +148,12 @@ public sealed partial class RemoteViewModel : ObservableObject, IScreenViewModel
                 foreach (ConnectedClient c in clients)
                 {
                     Connected.Add(Loc.Format("Remote.ClientLine", c.Name, Loc.Get("Role." + c.Role)));
+                }
+
+                Attempts.Clear();
+                foreach (RemotePairingAttempt a in attempts)
+                {
+                    Attempts.Add(Loc.Format("Remote.AttemptLine", a.Address, a.Requests, a.WrongCodes, a.Blocked ? Loc.Get("Remote.AttemptBlocked") : string.Empty));
                 }
             });
         }

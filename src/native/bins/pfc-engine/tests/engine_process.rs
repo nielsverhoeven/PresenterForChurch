@@ -19,7 +19,14 @@ struct Engine {
 
 impl Engine {
     fn start(env_remove: &[&str]) -> Self {
+        Self::start_with(env_remove, &[])
+    }
+
+    fn start_with(env_remove: &[&str], env: &[(&str, &str)]) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_pfc-engine"));
+        for (k, v) in env {
+            cmd.env(k, v);
+        }
         cmd.arg("run")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -454,6 +461,7 @@ fn screen_output_without_a_display_reports_failure_and_keeps_running() {
                     monitor_index: 0,
                     fullscreen: true,
                     windowed_debug: false,
+                    monitor_rect: None,
                 }),
             ),
             out("ring", 64, 36, 30, pb::Profile::Audience, ndi(&path, false)),
@@ -566,5 +574,147 @@ fn ready_reports_the_build_version() {
         .output()
         .unwrap();
     assert!(String::from_utf8_lossy(&out.stdout).contains(&v));
+    e.shutdown();
+}
+
+fn monitors_of(e: &mut Engine, nth: usize) -> Vec<pb::MonitorInfo> {
+    let mut count = 0;
+    e.wait("Monitors", |m| match m {
+        from_engine::Msg::Monitors(list) => {
+            count += 1;
+            (count > nth).then(|| list.monitors.clone())
+        }
+        _ => None,
+    })
+}
+
+/// The engine reports its monitor list after Ready and again on request, also without a display.
+#[cfg(all(unix, not(target_os = "macos")))]
+#[test]
+fn monitors_are_reported_after_ready_and_on_request_even_without_a_display() {
+    let mut e = Engine::start(&["DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET"]);
+    e.wait_ready();
+    assert!(monitors_of(&mut e, 0).is_empty());
+    e.send(to_engine::Msg::ListMonitors(pb::ListMonitors {}));
+    assert!(monitors_of(&mut e, 1).is_empty());
+    e.shutdown();
+}
+
+/// A private X server for tests that need windows. `None` when Xvfb is not installed.
+#[cfg(all(unix, not(target_os = "macos")))]
+struct XServer {
+    child: Child,
+    display: String,
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+impl XServer {
+    fn start() -> Option<Self> {
+        let num = 600 + (std::process::id() % 300);
+        let display = format!(":{num}");
+        let child = Command::new("Xvfb")
+            .args([&display, "-screen", "0", "1280x720x24", "-nolisten", "tcp"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let sock = format!("/tmp/.X11-unix/X{num}");
+        let end = Instant::now() + Duration::from_secs(10);
+        while !std::path::Path::new(&sock).exists() {
+            if Instant::now() > end {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        Some(Self { child, display })
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+impl Drop for XServer {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// An audience screen never falls back to another monitor: a missing one is FAILED "monitor N
+/// not present"; the right rectangle (or index) of the real monitor opens the window.
+#[cfg(all(unix, not(target_os = "macos")))]
+#[test]
+fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
+    let Some(x) = XServer::start() else {
+        eprintln!("skipped: Xvfb not installed");
+        return;
+    };
+    let mut e = Engine::start_with(
+        &["WAYLAND_DISPLAY", "WAYLAND_SOCKET"],
+        &[("DISPLAY", &x.display)],
+    );
+    e.wait_ready();
+    let monitors = monitors_of(&mut e, 0);
+    assert_eq!(monitors.len(), 1, "{monitors:?}");
+    let m = monitors[0].clone();
+    assert!(m.primary && m.width == 1280 && m.height == 720, "{m:?}");
+
+    let screen = |monitor_index: i32, rect: Option<pb::MonitorRect>| {
+        out(
+            "screen",
+            640,
+            360,
+            30,
+            pb::Profile::Audience,
+            pb::output::Target::Display(pb::Display {
+                monitor_index,
+                fullscreen: false,
+                windowed_debug: false,
+                monitor_rect: rect,
+            }),
+        )
+    };
+    // Monitor 3 and an unknown rectangle: nothing to open on.
+    e.send(to_engine::Msg::Configure(pb::Configure {
+        outputs: vec![screen(
+            3,
+            Some(pb::MonitorRect {
+                x: 5000,
+                y: 0,
+                width: 1920,
+                height: 1080,
+            }),
+        )],
+        font_dirs: vec![],
+    }));
+    let message = e.wait("FAILED monitor not present", |m| match m {
+        from_engine::Msg::OutputStatus(s)
+            if s.output_id == "screen" && s.state == pb::OutputState::Failed as i32 =>
+        {
+            Some(s.message.clone())
+        }
+        _ => None,
+    });
+    assert_eq!(message, "monitor 3 not present");
+
+    // The monitor's own rectangle matches even with a wrong index.
+    e.send(to_engine::Msg::Configure(pb::Configure {
+        outputs: vec![screen(
+            7,
+            Some(pb::MonitorRect {
+                x: m.x,
+                y: m.y,
+                width: m.width,
+                height: m.height,
+            }),
+        )],
+        font_dirs: vec![],
+    }));
+    e.wait("RUNNING by rectangle", |msg| match msg {
+        from_engine::Msg::OutputStatus(s)
+            if s.output_id == "screen" && s.state == pb::OutputState::Running as i32 =>
+        {
+            Some(())
+        }
+        _ => None,
+    });
     e.shutdown();
 }

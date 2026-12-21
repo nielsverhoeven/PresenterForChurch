@@ -53,6 +53,8 @@ pub enum Event {
         code: &'static str,
         message: String,
     },
+    /// The monitors of this machine, as the engine sees them.
+    Monitors(Vec<display::MonitorInfo>),
 }
 
 /// Where sinks send their [`Event`]s.

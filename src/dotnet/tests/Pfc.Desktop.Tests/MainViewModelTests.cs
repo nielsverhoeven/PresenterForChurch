@@ -551,6 +551,36 @@ public class MainViewModelTests
         Assert.False(live.Views[0].Update(env.Host.PreviewSource));
     }
 
+    [AvaloniaFact]
+    public async Task A_dead_engine_dims_the_live_panel_and_a_beating_one_does_not()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        LivePanelViewModel live = env.Main.Live;
+        env.Host.PreviewSource.NewFrame();
+        live.Tick();
+        Assert.All(live.Views, v => Assert.False(v.IsStale));
+
+        env.Host.PreviewSource.Age = TimeSpan.FromSeconds(1.5);
+        live.Tick();
+        Assert.All(live.Views, v => Assert.False(v.IsStale));
+
+        env.Host.PreviewSource.Age = TimeSpan.FromSeconds(2.5);
+        live.Tick();
+        Assert.All(live.Views, v => Assert.True(v.IsStale));
+        Assert.All(live.Views, v => Assert.True(v.HasSignal)); // the last picture is still there, under the "No signal" overlay
+
+        env.Host.PreviewSource.Age = TimeSpan.Zero;
+        live.Tick();
+        Assert.All(live.Views, v => Assert.False(v.IsStale));
+
+        // After Stop nothing is read any more.
+        live.Stop();
+        env.Host.PreviewSource.Age = TimeSpan.FromSeconds(30);
+        live.Tick();
+        Assert.All(live.Views, v => Assert.False(v.IsStale));
+        Assert.Equal("Geen signaal", Pfc.Desktop.Resources.Loc.Get("Live.NoSignal", "nl"));
+    }
+
     [Fact]
     public async Task Stop_at_end_preference_reaches_the_controller()
     {

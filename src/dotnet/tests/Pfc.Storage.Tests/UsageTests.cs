@@ -56,6 +56,32 @@ public class UsageTests
     }
 
     [Fact]
+    public async Task CsvUsesSemicolonsWhenAskedAndQuotesThem()
+    {
+        await using var t = await TestDb.CreateAsync();
+        await t.Db.Usage.LogAsync(new SongUsage(10, "Song; with semicolon, and comma", "111", 1, D(11, 1)));
+        using var sw = new StringWriter(CultureInfo.InvariantCulture);
+        await t.Db.Usage.WriteCsvAsync(D(11, 1).AddDays(-1), D(11, 30), sw, ';');
+        string[] lines = sw.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("Title;CCLI song number;Uses;First used (UTC);Last used (UTC)", lines[0]);
+        Assert.Equal("\"Song; with semicolon, and comma\";111;1;2026-11-01;2026-11-01", lines[1]);
+    }
+
+    [Theory]
+    [InlineData("nl-NL", ';')]
+    [InlineData("de-DE", ';')]
+    [InlineData("en-US", ',')]
+    [InlineData("en-GB", ',')]
+    public void The_separator_follows_the_decimal_separator_of_the_culture(string name, char expected)
+    {
+        // With invariant globalization every culture formats like the invariant one: build the format by hand so that the test is independent of that.
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NumberDecimalSeparator = expected == ';' ? "," : ".";
+        Assert.Equal(expected, UsageRepository.SeparatorFor(culture));
+        Assert.NotEmpty(name);
+    }
+
+    [Fact]
     public async Task ReportMatchesTheServicesPlayed()
     {
         // End to end with Pfc.Show-like usage: 3 services, song 1 in all three, song 2 in two.

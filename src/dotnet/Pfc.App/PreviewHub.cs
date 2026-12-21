@@ -81,6 +81,27 @@ public sealed class PreviewHub : IDisposable
         ];
     }
 
+    /// <summary>
+    /// How long a preview has had no sign of life from the engine (its ring heartbeat did not change). Greater than
+    /// <see cref="StaleAfter"/> = show "No signal". <see cref="TimeSpan.Zero"/> when previews do not exist at all.
+    /// </summary>
+    public TimeSpan SinceHeartbeat(PreviewKind kind)
+    {
+        if (_channels.Length == 0)
+        {
+            return TimeSpan.Zero;
+        }
+
+        Channel c = _channels[(int)kind];
+        lock (c.Gate)
+        {
+            return c.Disposed ? TimeSpan.Zero : c.Feed.SinceHeartbeat;
+        }
+    }
+
+    /// <summary>The heartbeat age after which the picture is no longer trusted (the ring is refreshed at least once per second).</summary>
+    public static TimeSpan StaleAfter { get; } = TimeSpan.FromSeconds(2);
+
     /// <summary>The size of the frames of a profile, or false when it has none yet.</summary>
     public bool TryGetSize(PreviewKind kind, out int width, out int height)
     {
@@ -132,11 +153,23 @@ public sealed class PreviewHub : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        // The feeds are owned (and disposed) by PresentationOutputs.
+        // The feeds are owned (and disposed) by PresentationOutputs. Take every channel's lock once: a UI tick that is
+        // reading right now finishes first, and every later call finds the hub disposed and touches no ring.
+        foreach (Channel c in _channels)
+        {
+            lock (c.Gate)
+            {
+                c.Disposed = true;
+            }
+        }
     }
 
     private sealed class Channel(PreviewFeed feed, bool hasAlpha)
     {
+        private long _lastPoll;
+
+        public PreviewFeed Feed => feed;
+
         public object Gate { get; } = new();
 
         public int Width { get; private set; }
@@ -149,8 +182,24 @@ public sealed class PreviewHub : IDisposable
 
         public byte[] Pixels { get; private set; } = [];
 
+        public bool Disposed { get; set; }
+
         public void Poll()
         {
+            // The ring is written at most 10 times per second and the UI asks for size and pixels in the same
+            // tick: look once per tick (not more often than every 30 ms).
+            if (Disposed)
+            {
+                return;
+            }
+
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_lastPoll != 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_lastPoll, now) < TimeSpan.FromMilliseconds(30))
+            {
+                return;
+            }
+
+            _lastPoll = now;
             if (!feed.TryRead())
             {
                 return;

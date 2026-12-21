@@ -43,6 +43,7 @@ public sealed class ShowEngineBridge : IDisposable
     private readonly Task _prewarmTask;
     private Pb.Scene? _last;
     private ShowState? _prewarmState;
+    private long _lastSeq = long.MinValue;
     private long _sent;
     private long _suppressed;
     private bool _started;
@@ -87,32 +88,44 @@ public sealed class ShowEngineBridge : IDisposable
         OnStateChanged(_show.State);
     }
 
-    /// <summary>Forgets the last scene, so the next state change is sent even if unchanged (after the sink was replaced).</summary>
+    /// <summary>Forgets the last scene, so the current state is sent even if unchanged (after the sink was replaced).</summary>
     public void ForceResend()
     {
-        lock (_gate)
-        {
-            _last = null;
-        }
-
-        OnStateChanged(_show.State);
+        // The state is read inside the gate, in the same ordering as every other send: a newer state that arrives
+        // meanwhile can never be overwritten by this older one.
+        Send(null, force: true);
     }
 
-    private void OnStateChanged(ShowState state)
+    private void OnStateChanged(ShowState state) => Send(state, force: false);
+
+    /// <summary>
+    /// The only path to the sink. Under one lock: drop a state older than the last one sent, build the scene, skip an
+    /// unchanged one, send. Building inside the lock costs microseconds and gives the guarantee that scenes reach the
+    /// sink in <see cref="ShowState.Seq"/> order.
+    /// </summary>
+    private void Send(ShowState? stateOrNull, bool force)
     {
-        Pb.Scene scene = SceneMapper.Map(SceneBuilder.Build(state, _themes, _sceneOptions));
-        Pb.Transition transition;
+        ShowState state;
         lock (_gate)
         {
-            if (_last is not null && _last.Equals(scene))
+            state = stateOrNull ?? _show.State;
+            if (state.Seq < _lastSeq)
             {
                 Interlocked.Increment(ref _suppressed);
                 return;
             }
 
-            transition = ChooseTransition(_last, scene);
+            Pb.Scene scene = SceneMapper.Map(SceneBuilder.Build(state, _themes, _sceneOptions));
+            if (!force && _last is not null && _last.Equals(scene))
+            {
+                _lastSeq = state.Seq;
+                Interlocked.Increment(ref _suppressed);
+                return;
+            }
+
+            Pb.Transition transition = force ? new Pb.Transition { Kind = Pb.Transition.Types.Kind.Cut } : ChooseTransition(_last, scene);
             _last = scene;
-            // Sent under the lock so that two concurrent changes cannot reach the sink out of order.
+            _lastSeq = state.Seq;
             _sink.SetScene(scene, transition);
             Interlocked.Increment(ref _sent);
         }
@@ -217,7 +230,8 @@ public sealed class ShowEngineBridge : IDisposable
         {
             SlideRef liveRef = Ref(flat[t]);
             SlideRef? nextRef = t + 1 < flat.Count ? Ref(flat[t + 1]) : null;
-            ShowState hypothetical = state with { Live = liveRef, Next = nextRef, Blank = false };
+            // LiveTheme = null: a slide that goes live next is snapshotted with the theme as it is then.
+            ShowState hypothetical = state with { Live = liveRef, LiveTheme = null, Next = nextRef, Blank = false };
             scenes.Add(SceneMapper.Map(SceneBuilder.Build(hypothetical, _themes, _sceneOptions)));
         }
 

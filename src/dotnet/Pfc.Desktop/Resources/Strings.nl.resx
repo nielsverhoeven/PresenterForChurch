@@ -74,7 +74,7 @@
   <data name="Live.Next" xml:space="preserve"><value>Volgende: {0}</value></data>
   <data name="Live.NextItem" xml:space="preserve"><value>Volgende: {0} ({1})</value></data>
   <data name="Live.NextNone" xml:space="preserve"><value>Volgende: —</value></data>
-  <data name="Live.NoSignal" xml:space="preserve"><value>Geen beeld</value></data>
+  <data name="Live.NoSignal" xml:space="preserve"><value>Geen signaal</value></data>
   <data name="Live.NothingLive" xml:space="preserve"><value>Niets live</value></data>
   <data name="Live.Now" xml:space="preserve"><value>Live: {0} · {1}</value></data>
   <data name="Output.Audience" xml:space="preserve"><value>Zaal</value></data>
@@ -100,7 +100,7 @@
   <data name="Outputs.NdiMissingGuidance" xml:space="preserve"><value>Installeer de NDI-runtime (NDI Tools of de NDI SDK-runtime) op deze computer en start Presenter for Church opnieuw. Zonder runtime wordt er niets over het netwerk verzonden.</value></data>
   <data name="Outputs.NdiMissingTitle" xml:space="preserve"><value>De NDI-runtime is niet gevonden</value></data>
   <data name="Outputs.NdiNames" xml:space="preserve"><value>NDI-bronnamen</value></data>
-  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Geen monitoren gemeld; het standaardscherm wordt gebruikt.</value></data>
+  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Nog geen monitoren gemeld. Het publiekscherm blijft uit tot je er een kiest.</value></data>
   <data name="Outputs.Profile" xml:space="preserve"><value>Profiel</value></data>
   <data name="Outputs.State" xml:space="preserve"><value>Status</value></data>
   <data name="Panel.Library" xml:space="preserve"><value>BIBLIOTHEEK</value></data>
@@ -283,6 +283,30 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>“{0}” ({1}) toestaan Presenter for Church te bedienen als {2}?</value></data>
   <data name="Pairing.Allow" xml:space="preserve"><value>Toestaan</value></data>
   <data name="Pairing.Deny" xml:space="preserve"><value>Weigeren</value></data>
+  <data name="Pairing.Detail" xml:space="preserve"><value>Verzoek van {0}.</value></data>
+  <data name="Pairing.UnknownAddress" xml:space="preserve"><value>een onbekend adres</value></data>
+  <data name="Pairing.MultipleRequests" xml:space="preserve"><value>Let op: {0} apparaten vroegen om met deze code te koppelen.</value></data>
+  <data name="Pairing.CheckInstruction" xml:space="preserve"><value>Sta alleen toe als de telefoon dezelfde controlecode toont.</value></data>
+  <data name="Pairing.CheckCode" xml:space="preserve"><value>Controlecode</value></data>
+  <data name="Remote.AttemptsTitle" xml:space="preserve"><value>Koppelpogingen</value></data>
+  <data name="Remote.AttemptLine" xml:space="preserve"><value>Koppelpogingen vanaf {0}: {1} verzoeken, {2} foute codes{3}</value></data>
+  <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (tijdelijk geblokkeerd)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>Luistert op {0}</value></data>
-  <data name="Outputs.MonitorHint" xml:space="preserve"><value>Het nummer is de plaats in de monitorlijst van de engine (0 = eerste). Verschijnt het beeld op het verkeerde scherm, kies dan een andere regel en pas toe.</value></data>
+  <data name="Outputs.MonitorHint" xml:space="preserve"><value>Het nummer is de plaats van de monitor in de lijst van de engine (0 = eerste). Positie en grootte worden ook bewaard, dus de keuze blijft goed als de volgorde van monitoren verandert. Verschijnt het beeld op het verkeerde scherm, kies dan een andere regel en pas toe.</value></data>
+  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestie: {0} ({1}×{2}) is niet je hoofdscherm. Gebruiken voor het publiek?</value></data>
+  <data name="Outputs.UseSuggested" xml:space="preserve"><value>Gebruik deze monitor</value></data>
+  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Kies eerst de monitor van het publiekscherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
+  <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Engine wordt herstart…</value></data>
+  <data name="Outputs.Logo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Outputs.NoLogo" xml:space="preserve"><value>Geen logo-afbeelding ingesteld. De Logo-knop toont dan alleen de achtergrond. Kies een afbeelding (PNG of JPEG).</value></data>
+  <data name="Outputs.Engine" xml:space="preserve"><value>Engine</value></data>
+  <data name="Outputs.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>
+  <data name="Outputs.RestartEngineHint" xml:space="preserve"><value>Start meteen een nieuwe engine. De dia die live staat blijft zoals hij is.</value></data>
+  <data name="Status.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>
+  <data name="Settings.Logs" xml:space="preserve"><value>Logbestanden</value></data>
+  <data name="Settings.LogsHelp" xml:space="preserve"><value>Diagnose van de applicatie, de engine en de NDI-gateways wordt hier opgeslagen (de laatste tien keer opstarten blijven bewaard). Stuur het nieuwste bestand mee als er iets misging.</value></data>
+  <data name="Settings.OpenLogFolder" xml:space="preserve"><value>Logmap openen</value></data>
+  <data name="Settings.LogFolderFailed" xml:space="preserve"><value>De map kon niet worden geopend. Hij staat hier: {0}</value></data>
+  <data name="Settings.CsvSemicolon" xml:space="preserve"><value>Het bestand gebruikt puntkomma’s tussen de kolommen en UTF-8 met BOM, zoals spreadsheets in jouw taal verwachten.</value></data>
+  <data name="Settings.CsvComma" xml:space="preserve"><value>Het bestand gebruikt komma’s tussen de kolommen (UTF-8).</value></data>
 </root>

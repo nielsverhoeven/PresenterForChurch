@@ -104,4 +104,44 @@ public class RtfReaderTests
         Assert.True(sw.ElapsedMilliseconds < 1000);
         Assert.Equal(5000, text.Split('\n').Length);
     }
+
+    [Fact]
+    public void AFontCharsetChoosesTheCodePageOfItsText()
+    {
+        // \ansicpg1252 document, but the font declares Central European (238): 0xE8 is 'č' there, 'è' in 1252.
+        const string rtf = @"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fswiss\fcharset238 Placeholder Sans;}}\f0 \'e8ek\par}";
+        Assert.Equal("ček", RtfReader.ToPlainText(rtf));
+    }
+
+    [Theory]
+    [InlineData(238, @"\'e8\'9a", "čš")] // Central European (1250)
+    [InlineData(204, @"\'ef\'f0", "пр")] // Cyrillic (1251)
+    [InlineData(161, @"\'e1\'e2", "αβ")] // Greek (1253)
+    [InlineData(162, @"\'f0\'fd", "ğı")] // Turkish (1254)
+    [InlineData(186, @"\'e0\'e8", "ąč")] // Baltic (1257)
+    [InlineData(0, @"\'e9", "é")] // ANSI: the document's own code page
+    public void CharsetsMapToTheirCodePages(int charset, string escaped, string expected)
+    {
+        string rtf = @"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil\fcharset" + charset + @" Placeholder;}}\f0 " + escaped + "}";
+        Assert.Equal(expected, RtfReader.ToPlainText(rtf));
+    }
+
+    [Fact]
+    public void FontsOfOneDocumentKeepTheirOwnCodePages()
+    {
+        const string rtf = @"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil\fcharset0 Plain;}{\f1\fnil\fcharset204 Cyr;}{\f2\fnil\fcharset238 Cee;}}"
+            + @"\f0 caf\'e9\par \f1 \'ef\'f0\par \f2 \'e8\par \f0 \'e8\par}";
+        Assert.Equal("café\nпр\nč\nè", RtfReader.ToPlainText(rtf));
+    }
+
+    [Fact]
+    public void TheCodePageOfACharsetIsKnownForTheCommonOnes()
+    {
+        Assert.Equal(1250, RtfReader.CodePageOfCharset(238));
+        Assert.Equal(1251, RtfReader.CodePageOfCharset(204));
+        Assert.Equal(0, RtfReader.CodePageOfCharset(0));
+        Assert.Equal(0, RtfReader.CodePageOfCharset(2)); // symbol: nothing to convert
+        Assert.Equal(0, RtfReader.CodePageOfCharset(12345));
+    }
 }
+

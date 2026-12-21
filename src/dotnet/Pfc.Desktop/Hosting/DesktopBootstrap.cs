@@ -129,6 +129,9 @@ public static class SettingNames
     /// <summary>Monitor id of the audience screen.</summary>
     public const string AudienceMonitor = "outputs.audience_monitor";
 
+    /// <summary>Rectangle (<c>x,y,width,height</c>, physical pixels) of the audience monitor.</summary>
+    public const string AudienceMonitorRect = "outputs.audience_monitor_rect";
+
     /// <summary>NDI name of the audience output.</summary>
     public const string NdiAudience = "outputs.ndi_audience";
 

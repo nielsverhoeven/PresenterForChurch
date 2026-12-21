@@ -100,7 +100,7 @@
   <data name="Outputs.NdiMissingGuidance" xml:space="preserve"><value>Install the NDI runtime (NDI Tools or the NDI SDK runtime) on this computer and restart Presenter for Church. Without it nothing is sent over the network.</value></data>
   <data name="Outputs.NdiMissingTitle" xml:space="preserve"><value>The NDI runtime was not found</value></data>
   <data name="Outputs.NdiNames" xml:space="preserve"><value>NDI source names</value></data>
-  <data name="Outputs.NoMonitors" xml:space="preserve"><value>No monitors reported; the default screen is used.</value></data>
+  <data name="Outputs.NoMonitors" xml:space="preserve"><value>No monitors reported yet. The audience screen stays off until you choose one.</value></data>
   <data name="Outputs.Profile" xml:space="preserve"><value>Profile</value></data>
   <data name="Outputs.State" xml:space="preserve"><value>State</value></data>
   <data name="Panel.Library" xml:space="preserve"><value>LIBRARY</value></data>
@@ -283,6 +283,30 @@ Second line of the sample slide</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>Allow “{0}” ({1}) to control Presenter for Church as {2}?</value></data>
   <data name="Pairing.Allow" xml:space="preserve"><value>Allow</value></data>
   <data name="Pairing.Deny" xml:space="preserve"><value>Deny</value></data>
+  <data name="Pairing.Detail" xml:space="preserve"><value>Request from {0}.</value></data>
+  <data name="Pairing.UnknownAddress" xml:space="preserve"><value>an unknown address</value></data>
+  <data name="Pairing.MultipleRequests" xml:space="preserve"><value>Warning: {0} devices asked to pair with this code.</value></data>
+  <data name="Pairing.CheckInstruction" xml:space="preserve"><value>Allow only if the phone shows the same check code.</value></data>
+  <data name="Pairing.CheckCode" xml:space="preserve"><value>Check code</value></data>
+  <data name="Remote.AttemptsTitle" xml:space="preserve"><value>Pairing attempts</value></data>
+  <data name="Remote.AttemptLine" xml:space="preserve"><value>Pairing attempts from {0}: {1} requests, {2} wrong codes{3}</value></data>
+  <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (blocked for now)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>Listening on {0}</value></data>
-  <data name="Outputs.MonitorHint" xml:space="preserve"><value>The number is the position in the engine’s monitor list (0 = first). If the picture shows up on the wrong screen, choose another entry and apply.</value></data>
+  <data name="Outputs.MonitorHint" xml:space="preserve"><value>The number is the monitor’s position in the engine’s list (0 = first). Its position and size are stored too, so the choice survives a changed order of monitors. If the picture shows up on the wrong screen, choose another entry and apply.</value></data>
+  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion: {0} ({1}×{2}) is not your main screen. Use it for the audience?</value></data>
+  <data name="Outputs.UseSuggested" xml:space="preserve"><value>Use this monitor</value></data>
+  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choose the monitor of the audience screen first. Nothing opens on a screen you did not choose.</value></data>
+  <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Restarting the engine…</value></data>
+  <data name="Outputs.Logo" xml:space="preserve"><value>Logo</value></data>
+  <data name="Outputs.NoLogo" xml:space="preserve"><value>No logo image set. The Logo button then shows the plain background. Choose an image (PNG or JPEG).</value></data>
+  <data name="Outputs.Engine" xml:space="preserve"><value>Engine</value></data>
+  <data name="Outputs.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>
+  <data name="Outputs.RestartEngineHint" xml:space="preserve"><value>Starts a new engine at once. The slide that is live stays as it is.</value></data>
+  <data name="Status.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>
+  <data name="Settings.Logs" xml:space="preserve"><value>Log files</value></data>
+  <data name="Settings.LogsHelp" xml:space="preserve"><value>Diagnostics of the application, the engine and the NDI gateways are written here (the last ten runs are kept). Send the newest file when something went wrong.</value></data>
+  <data name="Settings.OpenLogFolder" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Settings.LogFolderFailed" xml:space="preserve"><value>Could not open the folder. It is {0}</value></data>
+  <data name="Settings.CsvSemicolon" xml:space="preserve"><value>The file uses semicolons between the columns and UTF-8 with a byte order mark, as spreadsheets in your language expect.</value></data>
+  <data name="Settings.CsvComma" xml:space="preserve"><value>The file uses commas between the columns (UTF-8).</value></data>
 </root>

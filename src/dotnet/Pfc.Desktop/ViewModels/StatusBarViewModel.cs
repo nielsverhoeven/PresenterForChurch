@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
@@ -50,6 +51,10 @@ public sealed partial class StatusBarViewModel : ObservableObject
     private readonly IOutputStatusSource _outputs;
     private readonly IRemoteHost _remote;
     private readonly UiPreferences _prefs;
+    private readonly Action? _restartEngine;
+
+    [ObservableProperty]
+    private bool _hasOutputProblem;
 
     [ObservableProperty]
     private string _ndiText = string.Empty;
@@ -70,8 +75,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
     private string _ccliText = string.Empty;
 
     /// <summary>Creates the status bar.</summary>
-    public StatusBarViewModel(IOutputStatusSource outputs, IRemoteHost remote, UiPreferences prefs)
+    public StatusBarViewModel(IOutputStatusSource outputs, IRemoteHost remote, UiPreferences prefs, Action? restartEngine = null)
     {
+        _restartEngine = restartEngine;
         _outputs = outputs;
         _remote = remote;
         _prefs = prefs;
@@ -89,9 +95,14 @@ public sealed partial class StatusBarViewModel : ObservableObject
     /// <summary>The Audience, Stream and Stage dots.</summary>
     public ObservableCollection<StatusItemViewModel> Outputs { get; }
 
+    /// <summary>Starts a new engine at once (shown next to a red output).</summary>
+    [RelayCommand]
+    private void RestartEngine() => _restartEngine?.Invoke();
+
     /// <summary>Reads the sources again (UI thread).</summary>
     public void Refresh()
     {
+        HasOutputProblem = _restartEngine is not null && _outputs.Outputs.Any(o => o.State == OutputState.Error);
         string[] profiles = ["Audience", "Stream", "Stage"];
         for (int i = 0; i < profiles.Length; i++)
         {

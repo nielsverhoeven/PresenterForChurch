@@ -12,7 +12,7 @@ use pfc_core::FrameRate;
 use pfc_ipc::v1 as pb;
 use pfc_ipc::v1::{from_engine, to_engine};
 use pfc_ipc::{read_message, write_message, FrameError, PROTOCOL_VERSION};
-use pfc_out::display::{self, DisplayCfg, DisplayCommand, DisplayProxy};
+use pfc_out::display::{self, DisplayCfg, DisplayCommand, DisplayProxy, MonitorInfo, MonitorRect};
 use pfc_out::ring::{RingConfig, RingKind, RingOutput};
 use pfc_out::{Event, EventSink, SceneCmd, State};
 use pfc_render::{PrewarmTarget, Prewarmer, Profile, Resources};
@@ -46,10 +46,12 @@ where
     R: Read + Send + 'static,
     W: Write + Send + 'static,
 {
-    let res = Resources::new(true);
+    // Ready goes out first: the engine starts with the bundled font only, and the system fonts
+    // (seconds on a PC with thousands of fonts) are scanned on a background thread. A slide
+    // that uses a system font before the scan finished is drawn in the bundled font once and
+    // redrawn on the next scene.
+    let res = Resources::new_deferred();
     {
-        // Font loading and shaping state take hundreds of ms with system fonts; do it while the
-        // client is still sending Configure.
         let res = res.clone();
         let _ = std::thread::Builder::new()
             .name("warm-up".into())
@@ -57,6 +59,9 @@ where
                 let t = std::time::Instant::now();
                 res.warm_up();
                 eprintln!("pfc-engine: warm-up took {:?}", t.elapsed());
+                let t = std::time::Instant::now();
+                let n = res.load_system_fonts();
+                eprintln!("pfc-engine: {n} system font faces in {:?}", t.elapsed());
             });
     }
     let (tx, rx) = mpsc::channel::<Input>();
@@ -193,6 +198,7 @@ impl<W: Write> Controller<W> {
         if !self.send(ready) {
             return Ok(());
         }
+        self.request_monitors();
         while let Ok(input) = rx.recv() {
             let keep_going = match input {
                 Input::Message(m) => self.handle(*m),
@@ -209,6 +215,31 @@ impl<W: Write> Controller<W> {
         }
         self.shutdown();
         Ok(())
+    }
+
+    /// Asks the window loop for the monitor list; without a display the list is empty.
+    fn request_monitors(&mut self) -> bool {
+        match &self.proxy {
+            Some(p) if p.send_event(DisplayCommand::ListMonitors).is_ok() => true,
+            _ => self.send_monitors(&[]),
+        }
+    }
+
+    fn send_monitors(&mut self, list: &[MonitorInfo]) -> bool {
+        let monitors = list
+            .iter()
+            .map(|m| pb::MonitorInfo {
+                index: m.index,
+                name: m.name.clone(),
+                x: m.rect.x,
+                y: m.rect.y,
+                width: m.rect.width,
+                height: m.rect.height,
+                scale: m.scale,
+                primary: m.primary,
+            })
+            .collect();
+        self.send(from_engine::Msg::Monitors(pb::Monitors { monitors }))
     }
 
     fn shutdown(&mut self) {
@@ -229,6 +260,10 @@ impl<W: Write> Controller<W> {
             }
             Some(to_engine::Msg::Prewarm(p)) => {
                 self.prewarm(p);
+                true
+            }
+            Some(to_engine::Msg::ListMonitors(_)) => {
+                self.request_monitors();
                 true
             }
             Some(to_engine::Msg::Shutdown(_)) => false,
@@ -353,6 +388,12 @@ impl<W: Write> Controller<W> {
                 height: o.height,
                 fps,
                 monitor_index: d.monitor_index,
+                monitor_rect: d.monitor_rect.as_ref().map(|r| MonitorRect {
+                    x: r.x,
+                    y: r.y,
+                    width: r.width,
+                    height: r.height,
+                }),
                 fullscreen: d.fullscreen,
                 windowed_debug: d.windowed_debug,
             })),
@@ -473,7 +514,8 @@ impl<W: Write> Controller<W> {
                 receivers,
                 message,
             } => {
-                if state == State::Failed {
+                let closed = state == State::Stopped && !message.is_empty();
+                if state == State::Failed || closed {
                     self.active.remove(&output_id);
                     for p in self.pending.values_mut() {
                         p.waiting.remove(&output_id);
@@ -505,6 +547,7 @@ impl<W: Write> Controller<W> {
                 }
                 self.flush_pending()
             }
+            Event::Monitors(list) => self.send_monitors(&list),
             Event::Warning {
                 output_id,
                 code,

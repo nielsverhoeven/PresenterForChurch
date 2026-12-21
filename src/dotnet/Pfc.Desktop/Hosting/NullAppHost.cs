@@ -75,7 +75,19 @@ public sealed class NullOutputHost : IOutputHost
     }
 
     /// <inheritdoc />
+    public event Action? AudienceScreenClosed
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<MonitorInfo> GetMonitors() => [];
+
+    /// <inheritdoc />
+    public void RestartEngine()
+    {
+    }
 
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default) => Task.CompletedTask;

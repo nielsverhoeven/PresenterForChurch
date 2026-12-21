@@ -62,6 +62,7 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
     private long _nonce;
     private long _scenesSent;
     private long _scenesSkipped;
+    private long _lastPong = Stopwatch.GetTimestamp();
     private bool _closing;
     private int _disposed;
 
@@ -95,6 +96,9 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
 
     /// <summary>An output changed state or reported its statistics (about once per second). Raised on the reader thread.</summary>
     public event Action<OutputStatus>? OutputStatusChanged;
+
+    /// <summary>The engine reported its monitors (after Ready, and on request). Raised on the reader thread.</summary>
+    public event Action<Monitors>? MonitorsReported;
 
     /// <summary>The engine reported an error. Raised on the reader thread.</summary>
     public event Action<Engine.V1.Error>? Error;
@@ -211,6 +215,19 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
         p.Scenes.AddRange(scenes);
         _ = EnqueueLatest(new ToEngine { Prewarm = p }, ToEngine.MsgOneofCase.Prewarm);
     }
+
+    /// <summary>The monitors the engine reported last, or null before the first report.</summary>
+    public Monitors? LastMonitors { get; private set; }
+
+    /// <summary>Time since the engine last answered a ping (or since it reported Ready).</summary>
+    public TimeSpan SinceLastPong => Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastPong));
+
+    /// <summary>Sends a ping without waiting for the answer (the supervisor's watchdog looks at <see cref="SinceLastPong"/>).</summary>
+    public void SendPing() =>
+        _ = Enqueue(new ToEngine { Ping = new Ping { Nonce = (ulong)Interlocked.Increment(ref _nonce) } }, tracked: false);
+
+    /// <summary>Asks the engine for a fresh <see cref="MonitorsReported"/>.</summary>
+    public void RequestMonitors() => _ = Enqueue(new ToEngine { ListMonitors = new ListMonitors() }, tracked: false);
 
     /// <summary>Round trip to the engine; returns the time it took.</summary>
     public async Task<TimeSpan> PingAsync(CancellationToken cancellationToken = default)
@@ -443,7 +460,12 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
             switch (m.MsgCase)
             {
                 case FromEngine.MsgOneofCase.Ready:
+                    Interlocked.Exchange(ref _lastPong, Stopwatch.GetTimestamp());
                     _ready.TrySetResult(m.Ready);
+                    break;
+                case FromEngine.MsgOneofCase.Monitors:
+                    LastMonitors = m.Monitors;
+                    MonitorsReported?.Invoke(m.Monitors);
                     break;
                 case FromEngine.MsgOneofCase.SceneApplied:
                     SceneApplied?.Invoke(m.SceneApplied);
@@ -455,6 +477,7 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
                     Error?.Invoke(m.Error);
                     break;
                 case FromEngine.MsgOneofCase.Pong:
+                    Interlocked.Exchange(ref _lastPong, Stopwatch.GetTimestamp());
                     if (_pings.TryGetValue(m.Pong.Nonce, out TaskCompletionSource<DateTime>? tcs))
                     {
                         tcs.TrySetResult(DateTime.UtcNow);

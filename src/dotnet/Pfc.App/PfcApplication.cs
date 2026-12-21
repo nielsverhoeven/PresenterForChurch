@@ -9,6 +9,9 @@ using Pfc.Storage;
 
 namespace Pfc.App;
 
+/// <summary>A monitor as the engine reports it (physical pixels in the virtual desktop).</summary>
+public sealed record EngineMonitor(int Index, string Name, int X, int Y, int Width, int Height, double Scale, bool Primary);
+
 /// <summary>
 /// The composition root: library, show controller, themes in memory, the engine with its NDI gateways and preview rings, and
 /// the remote-control server. Every part degrades on its own (no engine binary, no NDI runtime, port in use, no network)
@@ -43,8 +46,10 @@ public sealed class PfcApplication : IAsyncDisposable
         Library = library;
         _ownsLibrary = ownsLibrary;
         _settings = settings;
-        Show = new ShowController(new ShowOptions(), new LibraryUsageSink(library));
         Themes = new ThemeStore(library);
+        // The theme is copied into the live state when a slide goes live: editing or deleting a theme during the
+        // service never changes what the audience sees; it takes effect at the next navigation.
+        Show = new ShowController(new ShowOptions(ThemeResolver: Themes.Get), new LibraryUsageSink(library));
         _serverDataDirectory = options.ServerDataDirectory ?? Path.Combine(Path.GetDirectoryName(library.Path) ?? ".", "server");
         _status = new AppStatus(new AppEngineStatus(SupervisorState.Stopped, null, null), [], new AppNdiStatus(true, 0, 0, null), new AppRemoteStatus(false, null, null, 0));
     }
@@ -155,10 +160,16 @@ public sealed class PfcApplication : IAsyncDisposable
 
     // ------------------------------------------------------------------ engine and outputs
 
+    /// <summary>
+    /// The audience window opens only when the operator switched it on AND chose a monitor (explicitly: there is no
+    /// default monitor, the engine never substitutes one). <c>--audience-windowed</c> is the developer switch that
+    /// opens a normal window on the first monitor without any setting.
+    /// </summary>
     private OutputPlanOptions PlanOptions(AppOutputSettings s) => new()
     {
-        AudienceScreen = s.AudienceScreenEnabled,
+        AudienceScreen = _options.AudienceScreenWindowed || (s.AudienceScreenEnabled && s.AudienceMonitorIndex is not null),
         AudienceMonitorIndex = s.AudienceMonitorIndex ?? 0,
+        AudienceMonitorRect = s.AudienceMonitorRect,
         AudienceScreenWindowed = _options.AudienceScreenWindowed,
         Ndi = true,
         Previews = true,
@@ -214,14 +225,63 @@ public sealed class PfcApplication : IAsyncDisposable
         _preview = new PreviewHub(_outputs);
         _bridge = _outputs.Connect(Show, Themes.Get, SceneOptionsFor(_settings), BridgeOptionsFor(_settings));
         _outputs.Engine.StateChanged += _ => RefreshStatus();
-        _outputs.Engine.OutputStatusChanged += _ => RefreshStatus();
+        _outputs.Engine.OutputStatusChanged += OnEngineOutputStatus;
+        _outputs.Engine.MonitorsChanged += _ => MonitorsChanged?.Invoke();
         _outputs.GatewaysReplaced += () =>
         {
             HookGateways();
             RefreshStatus();
         };
         HookGateways();
-        Themes.Changed += OnThemesChanged;
+    }
+
+    /// <summary>The monitors the engine itself sees (what <c>monitor_index</c> and the rectangle refer to), or empty while it did not report.</summary>
+    public IReadOnlyList<EngineMonitor> EngineMonitors =>
+        _outputs?.Engine.Monitors is { } m
+            ? m.Monitors_.Select(x => new EngineMonitor(x.Index, x.Name, x.X, x.Y, (int)x.Width, (int)x.Height, x.Scale, x.Primary)).ToList()
+            : [];
+
+    /// <summary>Raised when the engine reported its monitors (after every start and on request).</summary>
+    public event Action? MonitorsChanged;
+
+    /// <summary>Raised after the operator closed the audience window with Esc/Alt+F4: the setting was switched off.</summary>
+    public event Action? AudienceScreenClosed;
+
+    /// <summary>Starts a new engine at once (Outputs screen, red status item); also leaves the slow retry of a failed engine.</summary>
+    public void RestartEngine()
+    {
+        _engineProblem = null;
+        if (_outputs is not null)
+        {
+            _outputs.Engine.RestartNow();
+        }
+
+        RefreshStatus();
+    }
+
+    private void OnEngineOutputStatus(OutputStatusInfo info)
+    {
+        RefreshStatus();
+        // The operator closed the audience window (primary monitor: Esc or Alt+F4): it is off now, like a switch that was
+        // turned off, so the UI shows it as off and one click brings it back.
+        if (info.OutputId == OutputPlan.Ids.AudienceScreen
+            && info.State == Pfc.Engine.V1.OutputState.Stopped
+            && info.Message == "window closed"
+            && !_options.AudienceScreenWindowed)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await ApplyOutputSettingsAsync(_settings with { AudienceScreenEnabled = false }).ConfigureAwait(false);
+                    AudienceScreenClosed?.Invoke();
+                }
+                catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException or IOException)
+                {
+                    _options.Log?.Invoke($"could not switch the audience screen off: {ex.Message}");
+                }
+            });
+        }
     }
 
     private void HookGateways()
@@ -236,13 +296,7 @@ public sealed class PfcApplication : IAsyncDisposable
         g.StatusChanged += _ => RefreshStatus();
     }
 
-    private void OnThemesChanged()
-    {
-        // The scene may look different now: send it again (unchanged scenes are suppressed by the bridge).
-        _bridge?.ForceResend();
-    }
-
-    /// <summary>Re-reads the themes from the library (after the operator saved or deleted one) and re-sends the live scene.</summary>
+    /// <summary>Re-reads the themes from the library (after the operator saved or deleted one). What is live does not change; the new theme applies from the next slide that goes live.</summary>
     public Task ReloadThemesAsync(CancellationToken cancellationToken = default) => Themes.ReloadAsync(cancellationToken);
 
     /// <summary>
@@ -266,6 +320,7 @@ public sealed class PfcApplication : IAsyncDisposable
             {
                 bool plan = old.AudienceScreenEnabled != settings.AudienceScreenEnabled
                     || old.AudienceMonitorIndex != settings.AudienceMonitorIndex
+                    || old.AudienceMonitorRect != settings.AudienceMonitorRect
                     || old.AudienceNdiName != settings.AudienceNdiName
                     || old.StreamNdiName != settings.StreamNdiName
                     || old.StageNdiName != settings.StageNdiName;
@@ -319,12 +374,14 @@ public sealed class PfcApplication : IAsyncDisposable
             ServerName = _options.ServerName,
             DataDirectory = _serverDataDirectory,
             PairingApprover = _options.PairingApprover,
+            AllowUnapprovedPairing = _options.AllowUnapprovedPairing,
             FixedPairingCode = _options.FixedPairingCode,
             Advertiser = _options.AdvertiseMdns ? new MdnsServiceAdvertiser() : NullServiceAdvertiser.Instance,
         };
         var server = new RemoteServer(options, Show, new StorageRemoteDeviceStore(Library.Devices));
         server.ConnectedClientsChanged += OnRemoteChanged;
         server.DevicePaired += _ => OnRemoteChanged();
+        server.PairingAttemptsChanged += OnRemoteChanged;
         try
         {
             await server.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -515,6 +572,8 @@ public sealed class PfcApplication : IAsyncDisposable
 
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkDebounce?.Dispose();
+        // First: no UI tick may read a preview ring while the rings are unmapped below.
+        _preview.Dispose();
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -537,7 +596,6 @@ public sealed class PfcApplication : IAsyncDisposable
             _gate.Release();
         }
 
-        _preview.Dispose();
         Show.Dispose();
         if (_ownsLibrary)
         {

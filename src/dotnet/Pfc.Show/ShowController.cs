@@ -16,6 +16,8 @@ namespace Pfc.Show;
 /// <item>Putting a slide live (next, prev, goto, jump, take) clears Blank and Logo: the operator expects the audience to see the slide they just chose.</item>
 /// <item><see cref="OutputClear"/> of the slide layer keeps the navigation position, so the next <see cref="SlideNext"/> continues after it.</item>
 /// <item>Clear <see cref="ClearLayer.All"/> clears slide, lower third, announcement, message and logo; Blank and the stage message are explicit states and stay.</item>
+/// <item>The theme of the live slide is snapshotted into <see cref="ShowState.LiveTheme"/> when the slide goes live (see <see cref="ShowOptions.ThemeResolver"/>). Editing or deleting a theme never changes what is live, "Clear text" keeps the background of the last slide, Clear All resets it.</item>
+/// <item>Section jumps (1–9, R, B) act on the item selected in the grid; jumping makes that item live.</item>
 /// <item><see cref="ServiceLoad"/> and <see cref="ServiceUpdate"/> never change the live slide; after loading, next starts at the selected (first) item.</item>
 /// <item>When the live item is removed by an update, next continues with the item that followed it, prev with the one before that position.</item>
 /// <item>Items without slides are skipped by next/prev.</item>
@@ -29,6 +31,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
     private readonly Channel<SongUsage>? _usage;
     private readonly Task? _usageTask;
     private readonly Action<Exception>? _onHandlerError;
+    private readonly Func<long?, Theme>? _themes;
     private readonly ConcurrentQueue<ShowState> _pending = new();
     private int _draining;
     private bool _disposed;
@@ -52,6 +55,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
     {
         _time = timeProvider ?? TimeProvider.System;
         _stopAtEnd = options?.StopAtEndOfItem ?? false;
+        _themes = options?.ThemeResolver;
         _state = _state with { StopAtEndOfItem = _stopAtEnd };
         _usageSink = usageSink;
         _onHandlerError = onHandlerError;
@@ -245,11 +249,11 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
     private static ShowState ClearLayerOf(ShowState s, ClearLayer layer) => layer switch
     {
-        ClearLayer.Slide => s with { Live = null },
+        ClearLayer.Slide => s with { Live = null }, // LiveTheme stays: the background does not jump.
         ClearLayer.LowerThird => s with { LowerThird = null },
         ClearLayer.Announcement => s with { Announcement = null },
         ClearLayer.Message => s with { Message = null },
-        ClearLayer.All => s with { Live = null, LowerThird = null, Announcement = null, Message = null, Logo = false },
+        ClearLayer.All => s with { Live = null, LiveTheme = null, LiveThemeId = null, LowerThird = null, Announcement = null, Message = null, Logo = false },
         _ => s,
     };
 
@@ -261,14 +265,16 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
     private Outcome SectionJumpHandler(SectionJump j)
     {
+        // The item shown in the grid (selected) wins over the live item behind it: the operator sees section
+        // buttons of the grid, and jumping makes that item live. Without a selection the live item is used.
         int ord = -1;
-        if (_cursorItem is not null && _ordinals.TryGetValue(_cursorItem, out int c))
-        {
-            ord = c;
-        }
-        else if (_state.SelectedItemId is not null && _ordinals.TryGetValue(_state.SelectedItemId, out int s))
+        if (_state.SelectedItemId is not null && _ordinals.TryGetValue(_state.SelectedItemId, out int s))
         {
             ord = s;
+        }
+        else if (_cursorItem is not null && _ordinals.TryGetValue(_cursorItem, out int c))
+        {
+            ord = c;
         }
 
         if (ord < 0)
@@ -304,7 +310,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         }
 
         // The item was removed meanwhile: show the previewed copy, leave the navigation position alone.
-        return Changed(_state with { Live = p, Preview = null, Blank = false, Logo = false });
+        return Changed(_state with { Live = p, LiveTheme = ResolveTheme(p.ThemeId) ?? _state.LiveTheme, LiveThemeId = p.ThemeId, Preview = null, Blank = false, Logo = false });
     }
 
     private Outcome GoLive(int ordinal, int index)
@@ -314,8 +320,19 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         _cursorSlide = index;
         _orphanAnchor = null;
         LogUsage(item);
-        return Changed(_state with { Live = MakeRef(item, index), SelectedItemId = item.ItemId, Blank = false, Logo = false });
+        return Changed(_state with
+        {
+            Live = MakeRef(item, index),
+            LiveTheme = ResolveTheme(item.ThemeId) ?? _state.LiveTheme,
+            LiveThemeId = item.ThemeId,
+            SelectedItemId = item.ItemId,
+            Blank = false,
+            Logo = false,
+        });
     }
+
+    /// <summary>The theme as it is right now, copied into the state when a slide goes live; null without a resolver.</summary>
+    private Theme? ResolveTheme(long? themeId) => _themes?.Invoke(themeId);
 
     private static SlideRef MakeRef(CompiledServiceItem item, int index) =>
         new(item.ItemId, item.Title, item.Kind, index, item.Slides.Count, item.Slides[index], item.ThemeId);

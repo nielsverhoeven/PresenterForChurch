@@ -70,7 +70,9 @@ public static class SceneBuilder
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(themes);
         options ??= new SceneOptions();
-        Theme baseTheme = themes(state.Live?.ThemeId);
+        // The theme snapshotted when the slide went live (edits and deletes do not change what is live); the resolver
+        // only serves before anything went live and for controllers without a theme resolver.
+        Theme baseTheme = state.LiveTheme ?? themes(state.Live is { } l0 ? l0.ThemeId : state.LiveThemeId);
 
         SlideScene? slide = null;
         BackgroundScene background = new(baseTheme.BackgroundColor, baseTheme.BackgroundImagePath);

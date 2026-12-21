@@ -227,14 +227,16 @@ internal sealed class AppFixture : IAsyncDisposable
     {
         Pfc.Server.PairingOffer offer = App.BeginPairing(role);
         string nonce = PairingProof.NewNonce();
+        string sasNonce = PairingProof.NewSasNonce();
+        PairingProof.TryDecode(sasNonce, out byte[] sasBytes);
         using var capture = new PinnedHttp(BaseUri, null);
-        (HttpStatusCode startStatus, string startBody) = await capture.PostAsync(ApiPaths.PairStart, new PairStartRequest(deviceName, Platforms.Android, nonce), PfcJsonContext.Default.PairStartRequest);
+        (HttpStatusCode startStatus, string startBody) = await capture.PostAsync(ApiPaths.PairStart, new PairStartRequest(deviceName, Platforms.Android, nonce, PairingProof.ComputeSasCommitment(sasBytes)), PfcJsonContext.Default.PairStartRequest);
         Assert.Equal(HttpStatusCode.OK, startStatus);
         PairStartResponse sr = JsonSerializer.Deserialize(startBody, PfcJsonContext.Default.PairStartResponse)!;
         Assert.True(PairingProof.Verify(offer.Code, nonce, sr.SpkiHash, sr.Proof), "the proof must verify with the code");
         Assert.True(PairingProof.HashesEqual(sr.SpkiHash, capture.ObservedSpki!), "the announced SPKI must be the presented certificate");
         using var pinned = new PinnedHttp(BaseUri, sr.SpkiHash);
-        (HttpStatusCode status, string body) = await pinned.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code), PfcJsonContext.Default.PairCompleteRequest);
+        (HttpStatusCode status, string body) = await pinned.PostAsync(ApiPaths.PairComplete, new PairCompleteRequest(sr.PairingId, offer.Code, sasNonce), PfcJsonContext.Default.PairCompleteRequest);
         if (status != HttpStatusCode.OK)
         {
             return (status, string.Empty, string.Empty);
