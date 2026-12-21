@@ -14,7 +14,8 @@ phone page through the slides. This guide describes what the app does today.
    On Linux the audience screen needs the X11 keyboard library (`libxkbcommon-x11-0` on Debian and Ubuntu); without
    it the engine reports the screen output as failed and the other outputs keep working.
 3. Start `pfc-desktop` (`pfc-desktop.exe` on Windows). Windows asks once whether the remote server may use the private
-   network: allow it, otherwise phones cannot connect.
+   network: allow it, otherwise phones cannot connect. It asks the same for `Pfc.NdiGateway`: allow that too, otherwise
+   other computers cannot receive the NDI sources. Windows remembers the answer per folder, so keep the app in one place.
 
 From source: `tools/run-dev.sh` (Linux/macOS) or `tools\run-dev.ps1` (Windows) builds the engine and the gateway and
 starts the app. Useful options: `--library <file.db>`, `--demo` (invented demo songs, Bible and service), `--no-engine`

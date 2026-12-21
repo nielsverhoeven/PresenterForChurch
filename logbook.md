@@ -138,3 +138,20 @@
   import on the real library, mDNS discovery on the LAN. The iOS app is compiled in CI only.
 - Not in v0.1 (see the scope file): video and audio (B06), `Pfc.Probe` (B03), installer (B11), per-NIC NDI groups,
   measured latency norms on the production PC.
+- First run on a Windows PC (the development desktop, through a separate git worktree, nothing installed): Rust
+  and .NET build and all tests pass there, the NativeAOT gateway publishes (1.6 MB), `pfc-host --demo` and the
+  desktop app run with the real NDI runtime (three sources, the Stream source 1080p60 with alpha), keys and Blank
+  work, the app closes cleanly, and a ready-to-run folder can be built with `tools/ci/publish-app.sh`. Found and
+  fixed there and in CI on Windows, Linux and macOS:
+  - the CCLI report export threw on a computer that is not on UTC (the period is now whole local days; CI runs
+    the .NET tests in a zone with daylight saving);
+  - an NDI source without a receiver repeated its last frame at the full frame rate (8–20 % of a core per
+    source); it now repeats once per second until a receiver connects (1–1.5 %);
+  - ring folders were judged stale by process name, so two test runs side by side deleted each other's rings; a
+    ring folder now carries the start moment of its process and is stale only when that process is gone;
+  - tests that only failed on Windows (a path with backslashes inside JSON), on a busy runner (timing of single
+    calls, a view model read while it was being updated) or without the X11 keyboard library on Linux;
+  - the iOS app had never been compiled: one wrong event name, and the CI job now asks the iOS workload which
+    versions it can target and picks the matching Xcode on the runner.
+- Still open on that PC: Windows asks per program path whether the NDI gateway may use the network (answer once
+  for the installed folder); a real NDI receiver through the whole app; a second monitor; phones.
