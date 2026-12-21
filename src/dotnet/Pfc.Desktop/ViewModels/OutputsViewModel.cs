@@ -74,13 +74,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         _transition = TransitionOptions.First(o => o.Value == prefs.DefaultTransition);
         _changed = () => _ui.Post(Refresh);
         host.Changed += _changed;
-        _prefsChanged = (_, e) =>
-        {
-            if (e.PropertyName == nameof(UiPreferences.LogoImagePath))
-            {
-                OnPropertyChanged(nameof(NoLogo));
-            }
-        };
+        _prefsChanged = (_, e) => OnPrefsChanged(e.PropertyName);
         prefs.PropertyChanged += _prefsChanged;
         ReloadMonitors();
         Refresh();
@@ -126,6 +120,123 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
 
     /// <summary>True when no logo image is configured (the Logo button then shows the plain background).</summary>
     public bool NoLogo => string.IsNullOrWhiteSpace(Prefs.LogoImagePath);
+
+    // ------------------------------------------------------------------ what waits for Apply
+
+    // The output settings as they were before the first edit on this page that is not applied yet; null when nothing waits.
+    private OutputSettings? _beforeEdits;
+    private bool _editing;
+
+    /// <summary>
+    /// True while an edit on this page (audience screen on or off, its monitor, an NDI name) waits for Apply. The preferences
+    /// hold the new values at once, as in version 0.1; the engine gets them on Apply (or at the next start).
+    /// </summary>
+    public bool HasPendingChanges => _beforeEdits is { } before && OutputPart(before) != OutputPart(Prefs.ToOutputSettings());
+
+    /// <summary>Whether the audience screen is on (waits for Apply).</summary>
+    public bool AudienceEnabled
+    {
+        get => Prefs.AudienceScreenEnabled;
+        set => Edit(() => Prefs.AudienceScreenEnabled = value);
+    }
+
+    /// <summary>NDI name of the audience output (waits for Apply).</summary>
+    public string AudienceNdiName
+    {
+        get => Prefs.AudienceNdiName;
+        set => Edit(() => Prefs.AudienceNdiName = value ?? string.Empty);
+    }
+
+    /// <summary>NDI name of the stream output (waits for Apply).</summary>
+    public string StreamNdiName
+    {
+        get => Prefs.StreamNdiName;
+        set => Edit(() => Prefs.StreamNdiName = value ?? string.Empty);
+    }
+
+    /// <summary>NDI name of the stage output (waits for Apply).</summary>
+    public string StageNdiName
+    {
+        get => Prefs.StageNdiName;
+        set => Edit(() => Prefs.StageNdiName = value ?? string.Empty);
+    }
+
+    /// <summary>
+    /// The settings to hand to the host when something that applies at once changed (transition, logo): the current
+    /// preferences, but with the output part as it was before the edits that still wait for Apply. So a new fade duration
+    /// never switches the audience screen on behind the operator's back.
+    /// </summary>
+    public OutputSettings SettingsWithoutPendingEdits()
+    {
+        OutputSettings now = Prefs.ToOutputSettings();
+        return _beforeEdits is { } before
+            ? before with { DefaultTransition = now.DefaultTransition, TransitionMilliseconds = now.TransitionMilliseconds, LogoImagePath = now.LogoImagePath }
+            : now;
+    }
+
+    // An edit made on this page: remember what the outputs were before the first one.
+    private void Edit(Action change)
+    {
+        _beforeEdits ??= Prefs.ToOutputSettings();
+        _editing = true;
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _editing = false;
+        }
+
+        OnPropertyChanged(nameof(HasPendingChanges));
+    }
+
+    private static OutputSettings OutputPart(OutputSettings s) => s with { DefaultTransition = string.Empty, TransitionMilliseconds = 0, LogoImagePath = null };
+
+    private void OnPrefsChanged(string? property)
+    {
+        switch (property)
+        {
+            case nameof(UiPreferences.LogoImagePath):
+                OnPropertyChanged(nameof(NoLogo));
+                return;
+            case nameof(UiPreferences.AudienceScreenEnabled):
+                OnPropertyChanged(nameof(AudienceEnabled));
+                break;
+            case nameof(UiPreferences.AudienceNdiName):
+                OnPropertyChanged(nameof(AudienceNdiName));
+                break;
+            case nameof(UiPreferences.StreamNdiName):
+                OnPropertyChanged(nameof(StreamNdiName));
+                break;
+            case nameof(UiPreferences.StageNdiName):
+                OnPropertyChanged(nameof(StageNdiName));
+                break;
+            case nameof(UiPreferences.AudienceMonitorId):
+            case nameof(UiPreferences.AudienceMonitorRect):
+                break;
+            default:
+                return;
+        }
+
+        // An output preference that changed outside this page (the engine closed the audience window, a button elsewhere)
+        // is not an edit that waits here: what "before the edits" means moves along for that one value.
+        if (!_editing && _beforeEdits is { } before)
+        {
+            OutputSettings now = Prefs.ToOutputSettings();
+            _beforeEdits = property switch
+            {
+                nameof(UiPreferences.AudienceScreenEnabled) => before with { AudienceScreenEnabled = now.AudienceScreenEnabled },
+                nameof(UiPreferences.AudienceMonitorId) => before with { AudienceMonitorId = now.AudienceMonitorId },
+                nameof(UiPreferences.AudienceMonitorRect) => before with { AudienceMonitorRect = now.AudienceMonitorRect },
+                nameof(UiPreferences.AudienceNdiName) => before with { AudienceNdiName = now.AudienceNdiName },
+                nameof(UiPreferences.StreamNdiName) => before with { StreamNdiName = now.StreamNdiName },
+                _ => before with { StageNdiName = now.StageNdiName },
+            };
+        }
+
+        OnPropertyChanged(nameof(HasPendingChanges));
+    }
 
     /// <summary>Reads the monitor list of the host again, keeping the chosen monitor (matched by rectangle, then index).</summary>
     private void ReloadMonitors()
@@ -212,12 +323,15 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             return;
         }
 
-        Prefs.AudienceMonitorId = value?.Id ?? string.Empty;
-        Prefs.AudienceMonitorRect = value?.Rect ?? string.Empty;
-        if (value is null)
+        Edit(() =>
         {
-            Prefs.AudienceScreenEnabled = false;
-        }
+            Prefs.AudienceMonitorId = value?.Id ?? string.Empty;
+            Prefs.AudienceMonitorRect = value?.Rect ?? string.Empty;
+            if (value is null)
+            {
+                Prefs.AudienceScreenEnabled = false;
+            }
+        });
     }
 
     partial void OnTransitionChanged(Choice<string> value) => Prefs.DefaultTransition = value.Value;
@@ -236,8 +350,15 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             }
 
             await Prefs.FlushAsync().ConfigureAwait(false);
-            await _host.ApplyAsync(Prefs.ToOutputSettings()).ConfigureAwait(false);
-            _ui.Post(() => ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : "Outputs.Applied"));
+            OutputSettings applied = Prefs.ToOutputSettings();
+            await _host.ApplyAsync(applied).ConfigureAwait(false);
+            _ui.Post(() =>
+            {
+                // Edits made while the host was busy still wait.
+                _beforeEdits = OutputPart(applied) == OutputPart(Prefs.ToOutputSettings()) ? null : applied;
+                OnPropertyChanged(nameof(HasPendingChanges));
+                ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : "Outputs.Applied");
+            });
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {

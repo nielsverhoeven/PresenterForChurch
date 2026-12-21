@@ -26,4 +26,72 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Settings.Search" xml:space="preserve"><value>Zoeken in instellingen</value></data>
+  <data name="Settings.SearchClear" xml:space="preserve"><value>Zoekveld wissen</value></data>
+  <data name="Settings.SearchNone" xml:space="preserve"><value>Niets gevonden voor ‘{0}’.</value></data>
+  <data name="Settings.Pages" xml:space="preserve"><value>Pagina's</value></data>
+  <data name="Settings.Page.General" xml:space="preserve"><value>Algemeen</value></data>
+  <data name="Settings.Page.Slides" xml:space="preserve"><value>Dia's</value></data>
+  <data name="Settings.Page.Phones" xml:space="preserve"><value>Telefoons</value></data>
+  <data name="Settings.Page.Import" xml:space="preserve"><value>Importeren</value></data>
+  <data name="Settings.Page.Ccli" xml:space="preserve"><value>CCLI</value></data>
+  <data name="Settings.Page.Logs" xml:space="preserve"><value>Logbestanden</value></data>
+  <data name="Settings.Keywords.General" xml:space="preserve"><value>taal, vertaling, voorvertoning, volgende onderdeel</value></data>
+  <data name="Settings.Keywords.Slides" xml:space="preserve"><value>overvloeien, tegel, raster, kleur, couplet, refrein, logo</value></data>
+  <data name="Settings.Keywords.Outputs" xml:space="preserve"><value>NDI, scherm, monitor, beamer, projector, stream, podium, engine</value></data>
+  <data name="Settings.Keywords.Phones" xml:space="preserve"><value>telefoon, tablet, afstandsbediening, koppelen, QR-code, intrekken</value></data>
+  <data name="Settings.Keywords.Import" xml:space="preserve"><value>importeren, liederen, diensten, liturgieën, oude systeem, Bijbel, Zefania, SongSelect</value></data>
+  <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, licentie, auteursrecht, gebruiksrapport, CSV</value></data>
+  <data name="Settings.Keywords.Logs" xml:space="preserve"><value>log, diagnose, fout, probleem</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>De taal van deze app. Die verandert als de app opnieuw start.</value></data>
+  <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Stoppen aan het einde van een onderdeel</value></data>
+  <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Volgende gaat niet vanzelf door naar het volgende onderdeel van de dienst.</value></data>
+  <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Hoe een dia op de vorige volgt: direct, of met een overvloeiing.</value></data>
+  <data name="Settings.Row.TransitionMs" xml:space="preserve"><value>Duur van de overvloeiing</value></data>
+  <data name="Settings.Row.TransitionMsHelp" xml:space="preserve"><value>In milliseconden, van 50 tot 5000.</value></data>
+  <data name="Settings.Row.GridSizeHelp" xml:space="preserve"><value>Kleine, middelgrote of grote tegels in het dia-raster.</value></data>
+  <data name="Settings.Row.LogoRemove" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Settings.Group.SectionColors" xml:space="preserve"><value>KLEUREN VAN SECTIES</value></data>
+  <data name="Settings.Row.SectionColors" xml:space="preserve"><value>Kleur per soort sectie</value></data>
+  <data name="Settings.Row.SectionColorsHelp" xml:space="preserve"><value>De kleur van de balk onder een dia. Schrijf een kleur als # en zes cijfers of letters A tot F (rood, groen, blauw).</value></data>
+  <data name="Settings.Row.SectionIntroEnding" xml:space="preserve"><value>Intro en slot</value></data>
+  <data name="Settings.Row.ColorCodeOf" xml:space="preserve"><value>{0}: kleurcode</value></data>
+  <data name="Settings.Row.ColorReset" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Settings.Row.ColorInvalid" xml:space="preserve"><value>Nog geen kleur.</value></data>
+  <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>Witte tekst is slecht leesbaar op deze kleur.</value></data>
+  <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATUS PER UITVOER</value></data>
+  <data name="Settings.Group.Audience" xml:space="preserve"><value>ZAALSCHERM</value></data>
+  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opent schermvullend op de gekozen monitor zodra u op Toepassen drukt.</value></data>
+  <data name="Settings.Group.Ndi" xml:space="preserve"><value>NAMEN VAN DE NDI-BRONNEN</value></data>
+  <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI-naam van de zaaluitvoer</value></data>
+  <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>De naam waaronder ontvangers in het netwerk hetzelfde beeld als het zaalscherm vinden.</value></data>
+  <data name="Settings.Row.NdiStream" xml:space="preserve"><value>NDI-naam van de streamuitvoer</value></data>
+  <data name="Settings.Row.NdiStreamHelp" xml:space="preserve"><value>De tekst met een doorzichtige achtergrond, om over het camerabeeld te leggen.</value></data>
+  <data name="Settings.Row.NdiStage" xml:space="preserve"><value>NDI-naam van de podiumuitvoer</value></data>
+  <data name="Settings.Row.NdiStageHelp" xml:space="preserve"><value>Het beeld voor de mensen op het podium: de huidige en de volgende tekst, de klok en berichten.</value></data>
+  <data name="Settings.Group.Engine" xml:space="preserve"><value>ENGINE</value></data>
+  <data name="Settings.Row.Pending" xml:space="preserve"><value>Nog niet toegepast. Druk op Toepassen om deze wijzigingen naar de uitvoer te sturen.</value></data>
+  <data name="Settings.Group.Paired" xml:space="preserve"><value>GEKOPPELDE APPARATEN</value></data>
+  <data name="Settings.Group.ConnectedNow" xml:space="preserve"><value>NU VERBONDEN</value></data>
+  <data name="Settings.Group.Attempts" xml:space="preserve"><value>KOPPELPOGINGEN</value></data>
+  <data name="Settings.Group.ImportLegacy" xml:space="preserve"><value>LIEDEREN EN DIENSTEN UIT HET OUDE SYSTEEM</value></data>
+  <data name="Settings.Row.ImportServices" xml:space="preserve"><value>Ook diensten importeren</value></data>
+  <data name="Settings.Row.ImportServicesHelp" xml:space="preserve"><value>Leest ook de liturgieën in deze map en de mappen daaronder. Bestanden die alleen online staan, worden eerst gedownload.</value></data>
+  <data name="Settings.Row.ImportLegacy" xml:space="preserve"><value>Importeren starten</value></data>
+  <data name="Settings.Row.ImportLegacyHelp" xml:space="preserve"><value>U kunt dit venster ondertussen sluiten. Het resultaat verschijnt in het hoofdvenster.</value></data>
+  <data name="Settings.Group.SongSelect" xml:space="preserve"><value>SONGSELECT</value></data>
+  <data name="Settings.Row.SongSelect" xml:space="preserve"><value>Liederen uit SongSelect</value></data>
+  <data name="Settings.Row.SongSelectHelp" xml:space="preserve"><value>Opent SongSelect naast de liederen die u daar hebt gedownload.</value></data>
+  <data name="Settings.Row.Open" xml:space="preserve"><value>Openen…</value></data>
+  <data name="Settings.Group.ImportBible" xml:space="preserve"><value>BIJBEL</value></data>
+  <data name="Settings.Row.BibleDetails" xml:space="preserve"><value>Vertaling</value></data>
+  <data name="Settings.Row.BibleDetailsHelp" xml:space="preserve"><value>Een korte id (bijvoorbeeld de afkorting), een naam en de taalcode.</value></data>
+  <data name="Settings.Row.ImportBible" xml:space="preserve"><value>Deze Bijbel importeren</value></data>
+  <data name="Settings.Group.UsageReport" xml:space="preserve"><value>GEBRUIKSRAPPORT</value></data>
+  <data name="Settings.Row.ReportPeriod" xml:space="preserve"><value>Periode</value></data>
+  <data name="Settings.Row.ReportPeriodHelp" xml:space="preserve"><value>Hele dagen, van de eerste tot en met de laatste.</value></data>
+  <data name="Settings.Row.ReportExport" xml:space="preserve"><value>Gebruiksrapport exporteren</value></data>
+  <data name="Settings.Row.ReportExportHelp" xml:space="preserve"><value>Een CSV-bestand met de liederen die in de periode zijn getoond.</value></data>
+  <data name="Settings.Row.LogFolder" xml:space="preserve"><value>Logmap</value></data>
+  <data name="Settings.Notice.Show" xml:space="preserve"><value>Tonen</value></data>
 </root>

@@ -1,92 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The Phones page of the settings window: pair a phone or tablet, see the paired devices, revoke one. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pfc.Desktop.ViewModels"
              xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.RemoteView"
              x:DataType="vm:RemoteViewModel">
-  <Grid Margin="16" RowDefinitions="Auto,*,Auto" ColumnDefinitions="380,16,*" RowSpacing="10">
-    <TextBlock Grid.ColumnSpan="3" Classes="title" Text="{res:T Screen.Remote}" />
-
-    <!-- Pairing -->
-    <Border Grid.Row="1" Classes="card" VerticalAlignment="Top">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="header" Text="{res:T Remote.PairTitle}" />
-        <TextBlock Text="{res:T Remote.PairHelp}" Classes="muted" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding ServerLine}" Classes="muted" TextWrapping="Wrap" AutomationProperties.Name="{res:T Remote.Code}" />
-        <Grid ColumnDefinitions="*,8,Auto">
-          <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Remote.Role}" />
-          <Button Grid.Column="2" Classes="primary" Content="{res:T Remote.Pair}" Command="{Binding PairCommand}" />
-        </Grid>
-        <StackPanel Spacing="8" IsVisible="{Binding Pairing}">
-          <TextBlock Text="{Binding CodeDisplay}" FontSize="44" FontWeight="Bold" FontFamily="monospace" LetterSpacing="4" HorizontalAlignment="Center" Foreground="{StaticResource TextStrongBrush}"
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <s:SettingRow Title="{res:T Remote.Pair}" Help="{res:T Remote.PairHelp}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" Width="160" AutomationProperties.Name="{res:T Remote.Role}" />
+          <Button Classes="primary" Content="{res:T Remote.Pair}" Command="{Binding PairCommand}" />
+        </StackPanel>
+      </s:SettingRow>
+      <TextBlock Classes="settingsStatus muted" Text="{Binding ServerLine}" />
+      <StackPanel Orientation="Horizontal" Spacing="24" Margin="20,12,20,4" IsVisible="{Binding Pairing}">
+        <Border Classes="paper" Padding="6">
+          <Image Source="{Binding Qr}" Width="168" Height="168" />
+        </Border>
+        <StackPanel Spacing="8" VerticalAlignment="Center">
+          <TextBlock Classes="header" Text="{res:T Remote.Code}" />
+          <TextBlock Text="{Binding CodeDisplay}" FontSize="44" FontWeight="Bold" FontFamily="monospace" LetterSpacing="4" Classes="strong"
                      AutomationProperties.Name="{res:T Remote.Code}" />
-          <Border Classes="paper" Padding="6" HorizontalAlignment="Center">
-            <Image Source="{Binding Qr}" Width="208" Height="208" />
-          </Border>
-          <TextBlock Text="{Binding Countdown}" HorizontalAlignment="Center" Foreground="{StaticResource AccentTextBrush}" />
-          <Button Content="{res:T Remote.CancelPairing}" Command="{Binding CancelPairingCommand}" HorizontalAlignment="Center" />
-        </StackPanel>
-        <TextBlock Text="{Binding Countdown}" HorizontalAlignment="Center" Classes="muted" IsVisible="{Binding !Pairing}" />
-      </StackPanel>
-    </Border>
-
-    <!-- Devices -->
-    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="4" Margin="0,0,10,0">
-        <TextBlock Classes="header" Text="{res:T Remote.Paired}" Margin="0,0,0,4" />
-        <Border Classes="card" Padding="6">
-          <StackPanel>
-            <Grid ColumnDefinitions="*,100,140,110,90" Margin="8,2">
-              <TextBlock Classes="header" Text="{res:T Remote.Device}" />
-              <TextBlock Grid.Column="1" Classes="header" Text="{res:T Remote.Role}" />
-              <TextBlock Grid.Column="2" Classes="header" Text="{res:T Remote.LastSeen}" />
-              <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.State}" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding Devices}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:DeviceRowViewModel">
-                  <Grid ColumnDefinitions="*,100,140,110,90" Margin="8,5">
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding RoleText}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding LastSeen}" Classes="muted" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Text="{Binding StatusText}" VerticalAlignment="Center" />
-                    <Button Grid.Column="4" Classes="danger" Content="{res:T Remote.Revoke}" Command="{Binding RevokeCommand}" IsEnabled="{Binding IsActive}" MinHeight="28" Padding="10,2" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="{res:T Remote.NoDevices}" Classes="muted" Margin="8" IsVisible="{Binding Devices.Count, Converter={x:Static c:Converters.IsZero}}" />
-          </StackPanel>
-        </Border>
-
-        <TextBlock Classes="header" Text="{res:T Remote.ConnectedNow}" Margin="0,14,0,4" />
-        <Border Classes="card" Padding="10">
-          <StackPanel>
-            <ItemsControl ItemsSource="{Binding Connected}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="0,2" /></DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="{res:T Remote.NoneConnected}" Classes="muted" IsVisible="{Binding Connected.Count, Converter={x:Static c:Converters.IsZero}}" />
-          </StackPanel>
-        </Border>
-
-        <StackPanel IsVisible="{Binding Attempts.Count, Converter={x:Static c:Converters.IsNotZero}}">
-          <TextBlock Classes="header" Text="{res:T Remote.AttemptsTitle}" Margin="0,14,0,4" />
-          <Border Classes="card" Padding="10">
-            <ItemsControl ItemsSource="{Binding Attempts}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="0,2" TextWrapping="Wrap" /></DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Border>
+          <TextBlock Text="{Binding Countdown}" Foreground="{DynamicResource AccentTextBrush}" />
+          <Button Content="{res:T Remote.CancelPairing}" Command="{Binding CancelPairingCommand}" HorizontalAlignment="Left" />
         </StackPanel>
       </StackPanel>
-    </ScrollViewer>
+      <TextBlock Classes="settingsStatus muted" Text="{Binding Countdown}" IsVisible="{Binding !Pairing}" />
 
-    <Button Grid.Row="2" Grid.Column="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />
-  </Grid>
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Paired}" />
+      <StackPanel Margin="20,0">
+        <Grid ColumnDefinitions="*,110,140,110,Auto" Margin="0,2">
+          <TextBlock Classes="header" Text="{res:T Remote.Device}" />
+          <TextBlock Grid.Column="1" Classes="header" Text="{res:T Remote.Role}" />
+          <TextBlock Grid.Column="2" Classes="header" Text="{res:T Remote.LastSeen}" />
+          <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.State}" />
+          <Border Grid.Column="4" Width="110" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Devices}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DeviceRowViewModel">
+              <Grid ColumnDefinitions="*,110,140,110,110" Margin="0,4">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding RoleText}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding LastSeen}" Classes="muted" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding StatusText}" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Classes="danger" Content="{res:T Remote.Revoke}" Command="{Binding RevokeCommand}" IsEnabled="{Binding IsActive}" HorizontalAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{res:T Remote.NoDevices}" Classes="muted" Margin="0,6" IsVisible="{Binding Devices.Count, Converter={x:Static c:Converters.IsZero}}" />
+      </StackPanel>
+
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.ConnectedNow}" />
+      <StackPanel Margin="20,0">
+        <ItemsControl ItemsSource="{Binding Connected}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="0,2" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{res:T Remote.NoneConnected}" Classes="muted" IsVisible="{Binding Connected.Count, Converter={x:Static c:Converters.IsZero}}" />
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding Attempts.Count, Converter={x:Static c:Converters.IsNotZero}}">
+        <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Attempts}" />
+        <ItemsControl ItemsSource="{Binding Attempts}" Margin="20,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Margin="0,2" TextWrapping="Wrap" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>
