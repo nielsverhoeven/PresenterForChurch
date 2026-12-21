@@ -5,8 +5,214 @@
              xmlns:vm="using:Pfc.Desktop.ViewModels"
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:dom="using:Pfc.Domain"
              x:Class="Pfc.Desktop.Views.Bible.BibleWorkspaceView"
              x:DataType="vm:MainViewModel">
-  <!-- The Bible workspace. Empty until work package UX7 builds it; it is not reachable before BibleWorkspaceViewModel.IsAvailable is true. -->
-  <Panel />
+  <!--
+    The Bible workspace. A bar with translation, reference and previous / next; below it books, chapters and verses to click, and
+    right of that the passage as slides in the current theme. The same place holds the "Download free Bibles" page.
+  -->
+  <Grid RowDefinitions="Auto,*,Auto" Background="{StaticResource Bg0Brush}">
+
+    <!-- Bar -->
+    <Border Classes="strip" Padding="8,5" IsVisible="{Binding Bible.ShowLookup}">
+      <!-- The bar wraps: on a narrow window the two buttons go to a second line instead of out of sight. -->
+      <StackPanel>
+        <WrapPanel x:Name="Bar">
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1,10,1">
+            <ComboBox x:Name="TranslationBox" ItemsSource="{Binding Bible.Translations}" SelectedItem="{Binding Bible.SelectedTranslation}"
+                      MinWidth="150" MaxWidth="230" VerticalAlignment="Center" AutomationProperties.Name="{res:T Bible.Translation}" ToolTip.Tip="{res:T Bible.Translation}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="dom:Bible"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox x:Name="ReferenceBox" Width="190" Text="{Binding Bible.ReferenceText}" PlaceholderText="{res:T Bible.ReferenceHint}"
+                     VerticalAlignment="Center" AutomationProperties.Name="{res:T Bible.Reference}" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Classes="icon" Command="{Binding Bible.PreviousPassageCommand}" ToolTip.Tip="{res:T Bible.Previous}" AutomationProperties.Name="{res:T Bible.Previous}"><c:Icon Data="{StaticResource IconLeft}" /></Button>
+              <Button Classes="icon" Command="{Binding Bible.NextPassageCommand}" ToolTip.Tip="{res:T Bible.Next}" AutomationProperties.Name="{res:T Bible.Next}"><c:Icon Data="{StaticResource IconRight}" /></Button>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+            <Button x:Name="AddButton" Content="{res:T Bible.AddToService}" Command="{Binding Bible.AddToServiceCommand}" ToolTip.Tip="{res:T Bible.AddToServiceTip}" />
+            <Button x:Name="ShowNowButton" Classes="primary" Content="{res:T Bible.ShowNow}" Command="{Binding Bible.ShowNowCommand}" ToolTip.Tip="{res:T Bible.ShowNowTip}" />
+          </StackPanel>
+        </WrapPanel>
+        <Panel Margin="2,4,2,1" IsVisible="{Binding Bible.Feedback, Converter={x:Static c:Converters.NotEmpty}}">
+          <TextBlock x:Name="FeedbackText" Text="{Binding Bible.Feedback}" Classes.error="{Binding Bible.FeedbackIsError}" TextWrapping="Wrap" />
+        </Panel>
+      </StackPanel>
+    </Border>
+
+    <!-- Books | chapters | verses | slides -->
+    <Grid Grid.Row="1" ColumnDefinitions="150,Auto,120,Auto,1.1*,Auto,2*" IsVisible="{Binding Bible.ShowLookup}">
+      <DockPanel Background="{StaticResource Bg1Brush}">
+        <TextBlock DockPanel.Dock="Top" Classes="header" Text="{res:T Bible.Books}" Margin="10,7,10,4" />
+        <ListBox x:Name="BookList" ItemsSource="{Binding Bible.Books}" SelectedItem="{Binding Bible.SelectedBook}" AutomationProperties.Name="{res:T Bible.Books}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:BibleBookRow"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <Border Grid.Column="1" Classes="sep" Width="1" />
+
+      <DockPanel Grid.Column="2" Background="{StaticResource Bg1Brush}">
+        <TextBlock DockPanel.Dock="Top" Classes="header" Text="{res:T Bible.Chapters}" Margin="8,7,8,4" TextTrimming="CharacterEllipsis" />
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="ChapterList" ItemsSource="{Binding Bible.Chapters}" Margin="6,0,2,6">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BibleChapterRow">
+                <Button Classes="bibleChapter" Classes.selected="{Binding IsSelected}" Content="{Binding Text}" CommandParameter="{Binding}"
+                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Bible.SelectChapterCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <Border Grid.Column="3" Classes="sep" Width="1" />
+
+      <DockPanel Grid.Column="4" Background="{StaticResource Bg1Brush}">
+        <TextBlock DockPanel.Dock="Top" Classes="header" Text="{res:T Bible.Verses}" Margin="10,7,10,4" />
+        <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="{res:T Bible.VersesHint}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" Margin="10,5,10,6" />
+        <ScrollViewer x:Name="VerseScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="VerseList" ItemsSource="{Binding Bible.Verses}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BibleVerseRow">
+                <Button Classes="bibleVerse" Classes.selected="{Binding IsSelected}" Click="OnVerseClick" AutomationProperties.Name="{Binding Description}">
+                  <Grid ColumnDefinitions="26,*" ColumnSpacing="8">
+                    <TextBlock Text="{Binding NumberText}" Classes="muted" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+      <Border Grid.Column="5" Classes="sep" Width="1" />
+
+      <!-- The passage as slides -->
+      <Grid Grid.Column="6" RowDefinitions="Auto,*">
+        <Border Classes="strip" Padding="12,4,8,4" MinHeight="36">
+          <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+            <Run Text="{Binding Bible.PassageTitle}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+            <Run Text="  " />
+            <Run Text="{Binding Bible.PassageSubtitle}" Foreground="{StaticResource TextMutedBrush}" />
+          </TextBlock>
+        </Border>
+        <Panel Grid.Row="1">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="SlideList" ItemsSource="{Binding Bible.Slides}" Margin="14,14,2,2">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BibleSlideViewModel">
+                  <!-- The reference of the slide stands below it, so that it never covers the first line of the text. -->
+                  <StackPanel Margin="0,0,12,10" Spacing="3" Width="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Bible.TileWidth}">
+                    <c:SlideThumbnail Text="{Binding Slide.Text}" Footer="{Binding Slide.Footer}" SlideTheme="{Binding Theme}" HideLabel="True"
+                                      Height="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Bible.TileHeight}"
+                                      AutomationProperties.Name="{Binding Description}" />
+                    <TextBlock Text="{Binding Slide.Label}" Classes="muted" FontSize="{StaticResource FontSecondary}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock Text="{res:T Bible.Hint}" Classes="muted" FontSize="{StaticResource FontItemTitle}" TextWrapping="Wrap" TextAlignment="Center" Margin="24"
+                     VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding !Bible.HasPassage}" />
+        </Panel>
+      </Grid>
+    </Grid>
+
+    <!-- Without a Bible: one sentence and the two ways to get one -->
+    <StackPanel x:Name="EmptyPanel" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Margin="24" IsVisible="{Binding Bible.ShowEmpty}">
+      <TextBlock Text="{res:T Bible.Empty}" FontSize="{StaticResource FontItemTitle}" TextWrapping="Wrap" TextAlignment="Center" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+        <Button x:Name="EmptyImportButton" Content="{res:T Bible.OpenImport}" Command="{Binding Bible.OpenImportCommand}" />
+        <Button x:Name="EmptyDownloadButton" Classes="primary" Content="{res:T Bible.OpenDownloads}" Command="{Binding Bible.OpenDownloadsCommand}" />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Download free Bibles -->
+    <Grid x:Name="DownloadsPage" Grid.Row="0" Grid.RowSpan="3" RowDefinitions="Auto,*" Background="{StaticResource Bg0Brush}" IsVisible="{Binding Bible.IsDownloadsOpen}">
+      <Border Classes="strip" Padding="12,6,8,6">
+        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="4">
+          <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+            <Run Text="{res:T Bible.Download.Title}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+            <Run Text="  " />
+            <Run Text="{Binding Bible.Downloads.Summary}" Foreground="{StaticResource TextMutedBrush}" />
+          </TextBlock>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <Button x:Name="InstallCheckedButton" Classes="primary" Content="{res:T Bible.Download.InstallChecked}" Command="{Binding Bible.Downloads.InstallCheckedCommand}" />
+            <Button x:Name="CancelDownloadButton" Content="{res:T Common.Cancel}" Command="{Binding Bible.Downloads.CancelCommand}" />
+            <Button x:Name="CloseDownloadsButton" Content="{res:T Bible.Download.Back}" Command="{Binding Bible.CloseDownloadsCommand}" />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="muted" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}">
+            <Run Text="{res:T Bible.Download.Intro}" />
+            <Run Text="{Binding Bible.Downloads.SourceLine}" />
+          </TextBlock>
+          <TextBlock x:Name="DownloadResult" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Bible.Downloads.Result}" Classes.error="{Binding Bible.Downloads.ResultIsError}"
+                     TextWrapping="Wrap" IsVisible="{Binding Bible.Downloads.Result, Converter={x:Static c:Converters.NotEmpty}}" />
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="DownloadGroups" ItemsSource="{Binding Bible.Downloads.Groups}" MaxWidth="980" HorizontalAlignment="Left" Margin="0,0,0,12"
+                      AutomationProperties.Name="{res:T Bible.Download.Languages}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BibleLanguageGroup">
+              <StackPanel>
+                <TextBlock Classes="header" Text="{Binding LanguageName}" Margin="12,12,12,4" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BibleDownloadRowViewModel">
+                      <Border Classes="bibleDownload">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                          <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanInstall}" VerticalAlignment="Top" AutomationProperties.Name="{Binding CheckName}" />
+                          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Classes="strong" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{Binding Details}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{Binding Note}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                            <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasInstalledNote}">
+                              <Run Text="{res:T Bible.LicenceLabel}" Foreground="{StaticResource TextMutedBrush}" />
+                              <Run Text="{Binding InstalledLicenceNote}" />
+                            </TextBlock>
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsDownloading}" IsVisible="{Binding IsBusy}" Height="4" Margin="0,3,0,1" />
+                            <TextBlock Text="{Binding Status}" Classes.error="{Binding HasError}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasStatus}" />
+                          </StackPanel>
+                          <Panel Grid.Column="2" VerticalAlignment="Top" MinWidth="118">
+                            <Button Content="{res:T Bible.Download.Install}" HorizontalAlignment="Right" IsVisible="{Binding CanInstall}" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl;1].((vm:MainViewModel)DataContext).Bible.Downloads.InstallCommand}" />
+                            <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" Margin="0,5,2,0" IsVisible="{Binding IsInstalled}">
+                              <c:Icon Classes="ok" Data="{StaticResource BibleIconCheck}" Width="16" Height="16" />
+                              <TextBlock Text="{res:T Bible.Download.Installed}" />
+                            </StackPanel>
+                          </Panel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Licence of the chosen translation (Creative Commons texts must show their attribution), and the way to more translations -->
+    <Border Grid.Row="2" Classes="strip bibleFoot" Padding="10,4,8,4" IsVisible="{Binding Bible.ShowLookup}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBlock x:Name="LicenceText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding Bible.HasLicenceNote}">
+          <Run Text="{res:T Bible.LicenceLabel}" Foreground="{StaticResource TextMutedBrush}" />
+          <Run Text="{Binding Bible.LicenceNote}" />
+        </TextBlock>
+        <Button x:Name="DownloadsButton" Grid.Column="1" Command="{Binding Bible.OpenDownloadsCommand}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:Icon Data="{StaticResource BibleIconDownload}" Width="15" Height="15" />
+            <TextBlock Text="{res:T Bible.OpenDownloads}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
 </UserControl>

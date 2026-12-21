@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.CcliPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <s:SettingRow Title="{res:T Settings.CcliLicence}" Help="{res:T Settings.CcliHelp}">
+        <TextBox Classes="field" Text="{Binding Prefs.CcliLicenceNumber}" AutomationProperties.Name="{res:T Settings.CcliLicence}" />
+      </s:SettingRow>
+
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.UsageReport}" />
+      <s:SettingRow Title="{res:T Settings.Row.ReportPeriod}" Help="{res:T Settings.Row.ReportPeriodHelp}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <CalendarDatePicker SelectedDate="{Binding ReportFrom}" AutomationProperties.Name="{res:T Settings.From}" />
+          <TextBlock Text="{res:T Settings.To}" VerticalAlignment="Center" />
+          <CalendarDatePicker SelectedDate="{Binding ReportTo}" AutomationProperties.Name="{res:T Settings.To}" />
+        </StackPanel>
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.ReportExport}" Help="{Binding CsvNote}">
+        <Button Content="{res:T Settings.ExportCsv}" Command="{Binding ExportReportCommand}" />
+      </s:SettingRow>
+      <SelectableTextBlock Classes="settingsStatus" Text="{Binding ReportStatus}" IsVisible="{Binding ReportStatus, Converter={x:Static c:Converters.NotEmpty}}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

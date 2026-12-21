@@ -60,7 +60,9 @@ jobs:
     # No packaging here: the zips and the Windows installer are built and tested by release.yml after a merge to main.
 
   ci-gate:
-    # The single required check: green only when every job above passed or was skipped.
+    # The single required check: green only when every job above passed or was skipped. Every other result blocks,
+    # including "abandoned": that is what the build reports when no runner picked up one of its jobs, and it hides
+    # failures of the other jobs.
     name: ci-gate
     if: always()
     needs: [hygiene, build]
@@ -69,8 +71,7 @@ jobs:
       - name: Check the results
         shell: bash
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS"
-          [ "$FAILED" = false ]
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS"

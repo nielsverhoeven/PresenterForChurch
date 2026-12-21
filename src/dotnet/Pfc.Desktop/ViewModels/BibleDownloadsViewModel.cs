@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Pfc.Bibles;
+using Pfc.Desktop.Resources;
+using Pfc.Desktop.Services;
+using Pfc.Domain;
+using Pfc.Storage;
+
+namespace Pfc.Desktop.ViewModels;
+
+/// <summary>One translation of the catalogue in the "Download free Bibles" list.</summary>
+public sealed partial class BibleDownloadRowViewModel : ObservableObject
+{
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInstall), nameof(HasInstalledNote))]
+    private bool _isInstalled;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInstalledNote))]
+    private string _installedLicenceNote = string.Empty;
+
+    [ObservableProperty]
+    private bool _isChecked;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private bool _isDownloading;
+
+    [ObservableProperty]
+    private double _progress;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private string _status = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasError;
+
+    /// <summary>Creates the row.</summary>
+    public BibleDownloadRowViewModel(BibleCatalogEntry entry)
+    {
+        Entry = entry;
+        string scope = entry.Scope switch
+        {
+            "Bible" => Loc.Get("Bible.Scope.Bible"),
+            "New Testament" => Loc.Get("Bible.Scope.NewTestament"),
+            "Part of the Bible" => Loc.Get("Bible.Scope.Part"),
+            _ => entry.Scope,
+        };
+        string licence = entry.IsPublicDomain ? Loc.Get("Bible.Licence.PublicDomain") : entry.Licence;
+        Details = string.Join(" · ", scope, BibleDownloadsViewModel.Megabytes(entry.Bytes), licence);
+    }
+
+    /// <summary>The catalogue entry.</summary>
+    public BibleCatalogEntry Entry { get; }
+
+    /// <summary>Name of the translation.</summary>
+    public string Name => Entry.Name;
+
+    /// <summary>Scope, size and licence on one line.</summary>
+    public string Details { get; }
+
+    /// <summary>What the operator should know about this file (numbering, completeness), or empty.</summary>
+    public string Note => Entry.Note?.Trim() ?? string.Empty;
+
+    /// <summary>True when the entry has a note.</summary>
+    public bool HasNote => Note.Length > 0;
+
+    /// <summary>True when the installed translation has a licence note to show.</summary>
+    public bool HasInstalledNote => IsInstalled && InstalledLicenceNote.Length > 0;
+
+    /// <summary>True when there is a status line to show.</summary>
+    public bool HasStatus => Status.Length > 0;
+
+    /// <summary>True when the translation can be chosen for download.</summary>
+    public bool CanInstall => !IsInstalled && !IsBusy;
+
+    /// <summary>Accessible name of the row's check box.</summary>
+    public string CheckName => Loc.Format("Bible.Download.Choose", Name);
+}
+
+/// <summary>The translations of one language.</summary>
+public sealed record BibleLanguageGroup(string LanguageName, IReadOnlyList<BibleDownloadRowViewModel> Rows);
+
+/// <summary>
+/// The "Download free Bibles" page of the Bible workspace: the catalogue of <c>Pfc.Bibles</c> grouped by language, with what is
+/// installed, and installing with progress and cancel. Downloading is network and disk work on background threads; nothing here
+/// is called from the live path, and a failed or cancelled download leaves the library as it was.
+/// </summary>
+public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposable
+{
+    private readonly LibraryDatabase _db;
+    private readonly IUiDispatcher _ui;
+    private readonly Action<Exception> _onError;
+    private HttpClient? _http;
+    private CancellationTokenSource? _cancel;
+    private Dictionary<string, BibleDownloadRowViewModel> _rows = new(StringComparer.Ordinal);
+    private bool _disposed;
+
+    [ObservableProperty]
+    private IReadOnlyList<BibleLanguageGroup> _groups = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallCheckedCommand), nameof(CancelCommand))]
+    private bool _isInstalling;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCheckedCommand))]
+    private int _checkedCount;
+
+    [ObservableProperty]
+    private string _summary = string.Empty;
+
+    [ObservableProperty]
+    private string _result = string.Empty;
+
+    [ObservableProperty]
+    private bool _resultIsError;
+
+    /// <summary>Creates the page. Nothing is read until <see cref="LoadAsync"/>.</summary>
+    public BibleDownloadsViewModel(LibraryDatabase db, IUiDispatcher ui, Action<Exception> onError)
+    {
+        _db = db;
+        _ui = ui;
+        _onError = onError;
+    }
+
+    /// <summary>Raised (from a background thread) when at least one translation was installed.</summary>
+    public event Action? BiblesChanged;
+
+    /// <summary>Makes the HTTP client for the downloads; tests put a fake server here.</summary>
+    internal Func<HttpClient> HttpFactory { get; set; } = BibleDownloader.CreateHttpClient;
+
+    /// <summary>The catalogue; null is the one that ships with the application.</summary>
+    internal BibleCatalog? Catalog { get; set; }
+
+    /// <summary>Where the files come from, for the line under the title.</summary>
+    public string SourceLine
+    {
+        get
+        {
+            BibleCatalogSource source = (Catalog ?? BibleCatalog.Default).Source;
+            return Loc.Format("Bible.Download.Source", source.Name, source.LicencesCheckedOn);
+        }
+    }
+
+    /// <summary>A size in megabytes, in the notation of the interface language.</summary>
+    public static string Megabytes(long bytes) =>
+        Loc.Format("Bible.Download.Megabytes", (bytes / 1048576.0).ToString("0.0", CultureInfo.GetCultureInfo(Loc.Language)));
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed = true;
+        _cancel?.Cancel();
+        _http?.Dispose();
+        _http = null;
+    }
+
+    private BibleDownloader Downloader() => new(_db.Bibles, _http ??= HttpFactory());
+
+    /// <summary>Reads the catalogue and what is installed. While a download runs the list is left alone.</summary>
+    public async Task LoadAsync()
+    {
+        try
+        {
+            // The list of installed translations comes from the library only; no network is touched here.
+            IReadOnlyList<Bible> installed = await _db.Bibles.ListAsync().ConfigureAwait(false);
+            BibleCatalog catalog = Catalog ?? BibleCatalog.Default;
+            _ui.Post(() => ApplyStatus(catalog, installed));
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
+        }
+    }
+
+    private void ApplyStatus(BibleCatalog catalog, IReadOnlyList<Bible> installed)
+    {
+        var byId = installed.ToDictionary(b => b.TranslationId, StringComparer.Ordinal);
+        if (_rows.Count != catalog.Translations.Count || catalog.Translations.Any(e => !_rows.TryGetValue(e.Id, out BibleDownloadRowViewModel? r) || !ReferenceEquals(r.Entry, e)))
+        {
+            foreach (BibleDownloadRowViewModel old in _rows.Values)
+            {
+                old.PropertyChanged -= OnRowChanged;
+            }
+
+            _rows = catalog.Translations.ToDictionary(e => e.Id, e => new BibleDownloadRowViewModel(e), StringComparer.Ordinal);
+            foreach (BibleDownloadRowViewModel row in _rows.Values)
+            {
+                row.PropertyChanged += OnRowChanged;
+            }
+
+            // Catalogue order, which puts Dutch and English first; a language keeps the place of its first translation.
+            Groups = [.. catalog.Translations.GroupBy(e => e.LanguageName, StringComparer.Ordinal)
+                .Select(g => new BibleLanguageGroup(g.Key, [.. g.Select(e => _rows[e.Id])]))];
+            OnPropertyChanged(nameof(SourceLine));
+        }
+
+        foreach (BibleDownloadRowViewModel row in _rows.Values)
+        {
+            Bible? bible = byId.GetValueOrDefault(row.Entry.Id);
+            row.IsInstalled = bible is not null;
+            row.InstalledLicenceNote = bible?.LicenceNote?.Trim() ?? string.Empty;
+            if (row.IsInstalled)
+            {
+                row.IsChecked = false;
+                if (!row.HasError && !row.IsBusy)
+                {
+                    row.Status = string.Empty;
+                }
+            }
+        }
+
+        UpdateCounts();
+    }
+
+    private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(BibleDownloadRowViewModel.IsChecked) or nameof(BibleDownloadRowViewModel.IsInstalled))
+        {
+            UpdateCounts();
+        }
+    }
+
+    private void UpdateCounts()
+    {
+        CheckedCount = _rows.Values.Count(r => r.IsChecked && !r.IsInstalled);
+        Summary = Loc.Format("Bible.Download.Summary", _rows.Values.Count(r => r.IsInstalled), _rows.Count);
+    }
+
+    private bool CanStart() => !IsInstalling;
+
+    private bool CanStartChecked() => !IsInstalling && CheckedCount > 0;
+
+    /// <summary>Downloads one translation.</summary>
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    private Task InstallAsync(BibleDownloadRowViewModel? row) =>
+        row is null || row.IsInstalled ? Task.CompletedTask : RunAsync([row]);
+
+    /// <summary>Downloads the translations that are ticked, one after another.</summary>
+    [RelayCommand(CanExecute = nameof(CanStartChecked))]
+    private Task InstallCheckedAsync() =>
+        RunAsync([.. Groups.SelectMany(g => g.Rows).Where(r => r.IsChecked && !r.IsInstalled)]);
+
+    /// <summary>Stops the running download; translations that are already installed stay.</summary>
+    [RelayCommand(CanExecute = nameof(IsInstalling))]
+    private void Cancel() => _cancel?.Cancel();
+
+    private async Task RunAsync(IReadOnlyList<BibleDownloadRowViewModel> rows)
+    {
+        if (IsInstalling || rows.Count == 0 || _disposed)
+        {
+            return;
+        }
+
+        IsInstalling = true;
+        Result = string.Empty;
+        ResultIsError = false;
+        foreach (BibleDownloadRowViewModel row in rows)
+        {
+            row.IsBusy = true;
+            row.IsDownloading = false;
+            row.HasError = false;
+            row.Progress = 0;
+            row.Status = Loc.Get("Bible.Download.Waiting");
+        }
+
+        var cancel = new CancellationTokenSource();
+        _cancel = cancel;
+        IReadOnlyList<BibleInstallResult> results = [];
+        bool cancelled = false;
+        string? failure = null;
+        try
+        {
+            var progress = new UiProgress(this);
+            // Task.Run: also the first, synchronous part of the download stays off the UI thread.
+            results = await Task.Run(() => Downloader().InstallManyAsync(rows.Select(r => r.Entry), skipInstalled: true, progress, cancel.Token), cancel.Token)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+        }
+        catch (BibleDownloadException ex)
+        {
+            failure = ex.Message;
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException or HttpRequestException or IOException)
+        {
+            failure = ex.Message;
+        }
+
+        IReadOnlyList<Bible> installed = [];
+        try
+        {
+            installed = await _db.Bibles.ListAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
+        }
+
+        var have = installed.Select(b => b.TranslationId).ToHashSet(StringComparer.Ordinal);
+        int done = rows.Count(r => have.Contains(r.Entry.Id));
+        _ui.Post(() =>
+        {
+            var errors = results.Where(r => !r.Succeeded).ToDictionary(r => r.Entry.Id, r => r.Error ?? string.Empty, StringComparer.Ordinal);
+            foreach (BibleDownloadRowViewModel row in rows)
+            {
+                row.IsBusy = false;
+                row.IsDownloading = false;
+                if (have.Contains(row.Entry.Id))
+                {
+                    row.HasError = false;
+                    row.Status = string.Empty;
+                }
+                else if (errors.TryGetValue(row.Entry.Id, out string? error))
+                {
+                    row.HasError = true;
+                    row.Status = error;
+                }
+                else if (failure is not null)
+                {
+                    row.HasError = true;
+                    row.Status = failure;
+                }
+                else
+                {
+                    row.Status = cancelled ? Loc.Get("Bible.Download.Cancelled") : string.Empty;
+                }
+            }
+
+            ApplyStatus(Catalog ?? BibleCatalog.Default, installed);
+            int failed = rows.Count(r => r.HasError);
+            ResultIsError = failed > 0;
+            Result = cancelled ? Loc.Format("Bible.Download.ResultCancelled", done)
+                : failed > 0 ? Loc.Format("Bible.Download.ResultFailed", done, failed)
+                : Loc.Format("Bible.Download.ResultDone", done);
+            IsInstalling = false;
+            if (ReferenceEquals(_cancel, cancel))
+            {
+                _cancel = null;
+            }
+
+            cancel.Dispose();
+        });
+
+        if (done > 0)
+        {
+            BiblesChanged?.Invoke();
+        }
+    }
+
+    private void Report(BibleInstallProgress p)
+    {
+        if (!_rows.TryGetValue(p.TranslationId, out BibleDownloadRowViewModel? row) || !row.IsBusy)
+        {
+            return;
+        }
+
+        row.IsDownloading = p.Stage == BibleInstallStage.Downloading;
+        switch (p.Stage)
+        {
+            case BibleInstallStage.Downloading:
+                row.Progress = p.BytesTotal > 0 ? Math.Clamp(100.0 * p.BytesDone / p.BytesTotal, 0, 100) : 0;
+                row.Status = Loc.Format("Bible.Download.Downloading", Megabytes(p.BytesDone), Megabytes(p.BytesTotal));
+                break;
+            case BibleInstallStage.Verifying:
+                row.Progress = 100;
+                row.Status = Loc.Get("Bible.Download.Verifying");
+                break;
+            case BibleInstallStage.Importing:
+                row.Progress = 100;
+                row.Status = Loc.Get("Bible.Download.Importing");
+                break;
+            case BibleInstallStage.Done:
+                row.Progress = 100;
+                row.Status = Loc.Get("Bible.Download.Done");
+                break;
+            case BibleInstallStage.Failed:
+                row.HasError = true;
+                row.Status = Loc.Get("Bible.Download.Failed");
+                break;
+        }
+    }
+
+    /// <summary>Brings the downloader's progress, which is reported on background threads, to the UI thread.</summary>
+    private sealed class UiProgress(BibleDownloadsViewModel owner) : IProgress<BibleInstallProgress>
+    {
+        public void Report(BibleInstallProgress value) => owner._ui.Post(() => owner.Report(value));
+    }
+}

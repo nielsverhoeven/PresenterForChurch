@@ -9,7 +9,10 @@ using Pfc.Desktop.ViewModels;
 
 namespace Pfc.Desktop.Controls;
 
-/// <summary>A small, read-only view of one output: the preview bitmap (over a checkerboard when it has alpha) or "no signal".</summary>
+/// <summary>
+/// A read-only picture of one output: the preview bitmap (over a checkerboard when it has alpha) or "no signal". While the
+/// control is on screen it tells its view model that somebody is watching, so that only pictures that are shown are copied.
+/// </summary>
 public sealed class OutputView : Control
 {
     /// <summary>The view model that owns the bitmap.</summary>
@@ -31,14 +34,19 @@ public sealed class OutputView : Control
         if (_attached is not null)
         {
             _attached.FrameChanged -= InvalidateVisual;
+            _attached.RemoveWatcher(IsOnScreen);
         }
 
         _attached = vm;
         if (vm is not null)
         {
             vm.FrameChanged += InvalidateVisual;
+            vm.AddWatcher(IsOnScreen);
         }
     }
+
+    // Asked by the view model on every tick of the preview timer: is this picture on screen now?
+    private bool IsOnScreen() => IsEffectivelyVisible && TopLevel.GetTopLevel(this) is not null;
 
     /// <summary>Without a fixed size the view takes the width it gets and keeps 16:9.</summary>
     protected override Size MeasureOverride(Size availableSize) =>

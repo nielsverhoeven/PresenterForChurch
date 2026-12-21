@@ -114,15 +114,15 @@ public class WindowLayoutTests
             ];
             Assert.Empty(expected.Where(e => !sourceCommands.Any(c => ReferenceEquals(c, e.Command))).Select(e => e.Name));
 
-            // Slides: one tile per slide, the sizes, edit song, the arrangement.
+            // Slides: one tile per slide, the size, edit song, the arrangement bar (its menus and gestures: SlidesViewTests).
             Assert.Equal(6, window.Slides.GetVisualDescendants().OfType<SlideThumbnail>().Count());
-            Assert.True(Named<ToggleButton>(window.Slides, "SizeM").IsChecked);
-            Assert.NotNull(Named<ListBox>(window.Slides, "SequenceList"));
+            Assert.Equal(UiPreferences.TileWidthMedium, Named<Slider>(window.Slides, "TileSize").Value);
+            Assert.Same(vm.Grid.Arrangement!.Sequence, Named<ListBox>(window.Slides, "SequenceList").ItemsSource);
             Button[] slideButtons = [.. window.Slides.GetVisualDescendants().OfType<Button>()];
             Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.EditSelectedSongCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.SaveCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.MoveLeftCommand));
-            Assert.Contains(slideButtons, b => ReferenceEquals(b.Command, vm.Grid.Arrangement!.RemoveEntryCommand));
+            Assert.NotNull(Named<Button>(window.Slides, "ArrangementPicker").Flyout);
+            Assert.NotNull(Named<Button>(window.Slides, "AddButton").Flyout);
+            Assert.NotNull(Named<Button>(window.Slides, "SaveButton").Flyout);
 
             // Live: the three outputs and the four output buttons, next to the picture they change.
             Assert.Equal(3, window.LiveColumn.GetVisualDescendants().OfType<OutputView>().Count());
@@ -211,10 +211,10 @@ public class WindowLayoutTests
             Press(window, Key.F2);
             Assert.True(env.Show.State.Logo);
 
-            // Ctrl+M opens the prompt in the banners view with the cursor in it; Escape closes it.
+            // Ctrl+M opens the stage message tab of the Live column with the cursor in it; Escape gives the keys back.
             Press(window, Key.M, KeyModifiers.Control);
             Assert.NotNull(env.Main.Prompt);
-            Assert.True(Named<TextBox>(window.Banners, "PromptText").IsFocused);
+            Assert.True(Named<TextBox>(window.LiveColumn, "PromptText").IsFocused);
             Press(window, Key.Escape);
             Assert.Null(env.Main.Prompt);
             Assert.Equal(song, env.Show.State.Live!.ItemId);
@@ -293,7 +293,7 @@ public class WindowLayoutTests
                 Shots.Settle();
                 return env.Main.Grid.Tiles.Count == 1;
             });
-            ToggleButton large = Named<ToggleButton>(window.Slides, "SizeL");
+            Slider large = Named<Slider>(window.Slides, "TileSize");
             Avalonia.Point? translated = large.TranslatePoint(new Avalonia.Point(large.Bounds.Width, 0), window.Slides);
             Assert.True(translated.HasValue, "The size buttons are not inside the slide area");
             Avalonia.Point right = translated.GetValueOrDefault();
@@ -397,7 +397,7 @@ public class WindowLayoutTests
             env.Prefs.LiveColumnWidth = 480;
             Shots.Settle();
             OutputView first = window.LiveColumn.GetVisualDescendants().OfType<OutputView>().First();
-            Assert.InRange(first.Bounds.Width, 460, 480);
+            Assert.InRange(first.Bounds.Width, 400, 480); // the layer rail stands beside it
             Assert.Equal(Math.Round(first.Bounds.Width * 9 / 16), first.Bounds.Height);
             window.Close();
         }

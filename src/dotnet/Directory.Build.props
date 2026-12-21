@@ -15,6 +15,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Pinned so that every machine and CI runner applies the same analyzer rules, whatever SDK patch it has. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.405" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" PrivateAssets="all" />
   </ItemGroup>
 </Project>

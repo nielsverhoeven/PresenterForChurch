@@ -26,4 +26,29 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Slides.Arrangement.Add" xml:space="preserve"><value>Ajouter une section</value></data>
+  <data name="Slides.Arrangement.Choose" xml:space="preserve"><value>Ordre : choisissez l’ordre des sections à utiliser</value></data>
+  <data name="Slides.Arrangement.MoveEarlier" xml:space="preserve"><value>Placer plus tôt</value></data>
+  <data name="Slides.Arrangement.MoveLater" xml:space="preserve"><value>Placer plus tard</value></data>
+  <data name="Slides.Arrangement.Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Slides.Arrangement.NotSaved" xml:space="preserve"><value>Non enregistré</value></data>
+  <data name="Slides.Arrangement.Remove" xml:space="preserve"><value>Retirer de l’ordre</value></data>
+  <data name="Slides.Arrangement.Revert" xml:space="preserve"><value>Annuler les modifications</value></data>
+  <data name="Slides.Arrangement.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Slides.Arrangement.SaveAs" xml:space="preserve"><value>Enregistrer sous…</value></data>
+  <data name="Slides.Arrangement.SaveHint" xml:space="preserve"><value>Enregistrer cet ordre avec le chant, sous un nom</value></data>
+  <data name="Slides.Arrangement.Sequence" xml:space="preserve"><value>Ordre des sections</value></data>
+  <data name="Slides.ArrangementBar" xml:space="preserve"><value>Afficher ou masquer la barre d’ordre</value></data>
+  <data name="Slides.EditSong" xml:space="preserve"><value>Modifier ce chant</value></data>
+  <data name="Slides.Live" xml:space="preserve"><value>EN DIRECT</value></data>
+  <data name="Slides.Menu.CopyText" xml:space="preserve"><value>Copier le texte</value></data>
+  <data name="Slides.Menu.EditSection" xml:space="preserve"><value>Modifier cette section</value></data>
+  <data name="Slides.Menu.Preview" xml:space="preserve"><value>Placer dans l’aperçu</value></data>
+  <data name="Slides.Menu.PutLive" xml:space="preserve"><value>Passer en direct</value></data>
+  <data name="Slides.Next" xml:space="preserve"><value>Suivante</value></data>
+  <data name="Slides.Preview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="Slides.TileSize" xml:space="preserve"><value>Taille des diapos</value></data>
+  <data name="Slides.View.Grid" xml:space="preserve"><value>Diapos en grille</value></data>
+  <data name="Slides.View.List" xml:space="preserve"><value>Diapos en liste</value></data>
+  <data name="Slides.View.Text" xml:space="preserve"><value>Diapos en texte seul</value></data>
 </root>

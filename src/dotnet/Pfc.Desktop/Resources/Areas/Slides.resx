@@ -26,4 +26,29 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Slides.Arrangement.Add" xml:space="preserve"><value>Add a section</value></data>
+  <data name="Slides.Arrangement.Choose" xml:space="preserve"><value>Arrangement: choose which order of sections to use</value></data>
+  <data name="Slides.Arrangement.MoveEarlier" xml:space="preserve"><value>Move earlier</value></data>
+  <data name="Slides.Arrangement.MoveLater" xml:space="preserve"><value>Move later</value></data>
+  <data name="Slides.Arrangement.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Slides.Arrangement.NotSaved" xml:space="preserve"><value>Not saved</value></data>
+  <data name="Slides.Arrangement.Remove" xml:space="preserve"><value>Remove from the order</value></data>
+  <data name="Slides.Arrangement.Revert" xml:space="preserve"><value>Undo the changes</value></data>
+  <data name="Slides.Arrangement.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Slides.Arrangement.SaveAs" xml:space="preserve"><value>Save as…</value></data>
+  <data name="Slides.Arrangement.SaveHint" xml:space="preserve"><value>Save this order with the song, under a name</value></data>
+  <data name="Slides.Arrangement.Sequence" xml:space="preserve"><value>Order of the sections</value></data>
+  <data name="Slides.ArrangementBar" xml:space="preserve"><value>Show or hide the arrangement bar</value></data>
+  <data name="Slides.EditSong" xml:space="preserve"><value>Edit this song</value></data>
+  <data name="Slides.Live" xml:space="preserve"><value>LIVE</value></data>
+  <data name="Slides.Menu.CopyText" xml:space="preserve"><value>Copy text</value></data>
+  <data name="Slides.Menu.EditSection" xml:space="preserve"><value>Edit this section</value></data>
+  <data name="Slides.Menu.Preview" xml:space="preserve"><value>Put in the preview</value></data>
+  <data name="Slides.Menu.PutLive" xml:space="preserve"><value>Put live</value></data>
+  <data name="Slides.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Slides.Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Slides.TileSize" xml:space="preserve"><value>Size of the slides</value></data>
+  <data name="Slides.View.Grid" xml:space="preserve"><value>Slides as a grid</value></data>
+  <data name="Slides.View.List" xml:space="preserve"><value>Slides as a list</value></data>
+  <data name="Slides.View.Text" xml:space="preserve"><value>Slides as text only</value></data>
 </root>

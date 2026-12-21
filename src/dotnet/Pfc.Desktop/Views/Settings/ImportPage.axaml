@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.ImportPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.ImportLegacy}" />
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.LegacyFolder}" Help="{res:T Settings.ImportSongsHelp}">
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Text="{Binding LegacyFolder}" PlaceholderText="{res:T Settings.LegacyFolder}" AutomationProperties.Name="{res:T Settings.LegacyFolder}" />
+          <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickLegacyFolderCommand}" />
+        </Grid>
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.ImportServices}" Help="{res:T Settings.Row.ImportServicesHelp}">
+        <ToggleSwitch IsChecked="{Binding ImportSchedules}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.ImportServices}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.ImportLegacy}" Help="{res:T Settings.Row.ImportLegacyHelp}">
+        <Button Classes="primary" Content="{res:T Settings.Import}" Command="{Binding ImportLegacyCommand}" IsEnabled="{Binding !ImportBusy}" />
+      </s:SettingRow>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding ImportBusy}" Margin="20,8,20,0" />
+      <SelectableTextBlock x:Name="ImportSummary" Classes="settingsStatus" Text="{Binding ImportSummary}" IsVisible="{Binding ImportSummary, Converter={x:Static c:Converters.NotEmpty}}" />
+
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.SongSelect}" />
+      <s:SettingRow Title="{res:T Settings.Row.SongSelect}" Help="{res:T Settings.Row.SongSelectHelp}">
+        <Button Content="{res:T Settings.Row.Open}" Command="{Binding OpenSongSelectCommand}" />
+      </s:SettingRow>
+
+      <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.ImportBible}" />
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.BibleFile}" Help="{res:T Settings.ImportBibleHelp}">
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Text="{Binding BibleFile}" PlaceholderText="{res:T Settings.BibleFile}" AutomationProperties.Name="{res:T Settings.BibleFile}" />
+          <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickBibleFileCommand}" />
+        </Grid>
+      </s:SettingRow>
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.BibleDetails}" Help="{res:T Settings.Row.BibleDetailsHelp}">
+        <Grid ColumnDefinitions="160,8,*,8,120">
+          <TextBox Text="{Binding BibleId}" PlaceholderText="{res:T Settings.BibleId}" AutomationProperties.Name="{res:T Settings.BibleId}" />
+          <TextBox Grid.Column="2" Text="{Binding BibleName}" PlaceholderText="{res:T Settings.BibleName}" AutomationProperties.Name="{res:T Settings.BibleName}" />
+          <TextBox Grid.Column="4" Text="{Binding BibleLanguage}" PlaceholderText="{res:T Settings.BibleLanguage}" AutomationProperties.Name="{res:T Settings.BibleLanguage}" />
+        </Grid>
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.ImportBible}">
+        <Button Classes="primary" Content="{res:T Settings.Import}" Command="{Binding ImportBibleCommand}" />
+      </s:SettingRow>
+      <SelectableTextBlock Classes="settingsStatus" Text="{Binding BibleStatus}" IsVisible="{Binding BibleStatus, Converter={x:Static c:Converters.NotEmpty}}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

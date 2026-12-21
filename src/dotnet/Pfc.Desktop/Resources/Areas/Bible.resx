@@ -26,4 +26,59 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Bible.AddToService" xml:space="preserve"><value>Add to service</value></data>
+  <data name="Bible.AddToServiceTip" xml:space="preserve"><value>Adds the passage at the end of the service. What is live stays live.</value></data>
+  <data name="Bible.Added" xml:space="preserve"><value>{0} was added to the service.</value></data>
+  <data name="Bible.BookMissing" xml:space="preserve"><value>{0} is not in this translation.</value></data>
+  <data name="Bible.Books" xml:space="preserve"><value>BOOKS</value></data>
+  <data name="Bible.ChapterMissing" xml:space="preserve"><value>That chapter does not exist: the last chapter of {0} in this translation is {1}.</value></data>
+  <data name="Bible.Chapters" xml:space="preserve"><value>CHAPTERS</value></data>
+  <data name="Bible.Counts" xml:space="preserve"><value>verses: {0}, slides: {1}</value></data>
+  <data name="Bible.Download.Back" xml:space="preserve"><value>Back to the Bible</value></data>
+  <data name="Bible.Download.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Bible.Download.Choose" xml:space="preserve"><value>Choose {0}</value></data>
+  <data name="Bible.Download.Done" xml:space="preserve"><value>Installed</value></data>
+  <data name="Bible.Download.Downloading" xml:space="preserve"><value>Downloading: {0} of {1}</value></data>
+  <data name="Bible.Download.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Bible.Download.Importing" xml:space="preserve"><value>Adding to the library</value></data>
+  <data name="Bible.Download.Install" xml:space="preserve"><value>Download</value></data>
+  <data name="Bible.Download.InstallChecked" xml:space="preserve"><value>Download selected</value></data>
+  <data name="Bible.Download.Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Bible.Download.Intro" xml:space="preserve"><value>These translations are in the public domain or under a Creative Commons licence: everyone may use them. A translation for which you have a licence from the publisher is imported from a file in Settings.</value></data>
+  <data name="Bible.Download.Languages" xml:space="preserve"><value>Translations by language</value></data>
+  <data name="Bible.Download.Megabytes" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Bible.Download.ResultCancelled" xml:space="preserve"><value>Cancelled. Installed: {0}.</value></data>
+  <data name="Bible.Download.ResultDone" xml:space="preserve"><value>Done. Installed: {0}.</value></data>
+  <data name="Bible.Download.ResultFailed" xml:space="preserve"><value>Installed: {0}. Failed: {1}. The library is unchanged for the failed ones.</value></data>
+  <data name="Bible.Download.Source" xml:space="preserve"><value>Source: {0}. Licences checked on {1}.</value></data>
+  <data name="Bible.Download.Summary" xml:space="preserve"><value>{0} of {1} installed</value></data>
+  <data name="Bible.Download.Title" xml:space="preserve"><value>Download free Bibles</value></data>
+  <data name="Bible.Download.Verifying" xml:space="preserve"><value>Checking the file</value></data>
+  <data name="Bible.Download.Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Bible.Empty" xml:space="preserve"><value>There is no Bible translation in the library yet.</value></data>
+  <data name="Bible.Hint" xml:space="preserve"><value>Type a reference and press Enter, or choose a book.</value></data>
+  <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Public domain</value></data>
+  <data name="Bible.LicenceLabel" xml:space="preserve"><value>Licence of this translation:</value></data>
+  <data name="Bible.Next" xml:space="preserve"><value>Next passage</value></data>
+  <data name="Bible.NoNext" xml:space="preserve"><value>This is the last passage of this translation.</value></data>
+  <data name="Bible.NoPrevious" xml:space="preserve"><value>This is the first passage of this translation.</value></data>
+  <data name="Bible.NoText" xml:space="preserve"><value>This translation has no text for {0}.</value></data>
+  <data name="Bible.NoTranslation" xml:space="preserve"><value>Choose a translation first.</value></data>
+  <data name="Bible.OpenDownloads" xml:space="preserve"><value>Download free Bibles…</value></data>
+  <data name="Bible.OpenImport" xml:space="preserve"><value>Import a Bible file…</value></data>
+  <data name="Bible.Previous" xml:space="preserve"><value>Previous passage</value></data>
+  <data name="Bible.Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="Bible.ReferenceHint" xml:space="preserve"><value>John 3:16-21</value></data>
+  <data name="Bible.ReferenceInvalid" xml:space="preserve"><value>This is not a Bible reference. Type for example: John 3:16-21</value></data>
+  <data name="Bible.Scope.Bible" xml:space="preserve"><value>Whole Bible</value></data>
+  <data name="Bible.Scope.NewTestament" xml:space="preserve"><value>New Testament</value></data>
+  <data name="Bible.Scope.Part" xml:space="preserve"><value>Part of the Bible</value></data>
+  <data name="Bible.ShowFailed" xml:space="preserve"><value>The passage could not be shown.</value></data>
+  <data name="Bible.ShowNow" xml:space="preserve"><value>Show now</value></data>
+  <data name="Bible.ShowNowTip" xml:space="preserve"><value>Adds the passage after the live item and shows its first slide at once.</value></data>
+  <data name="Bible.TooLong" xml:space="preserve"><value>This passage has {0} verses. Choose at most {1} verses at a time.</value></data>
+  <data name="Bible.Translation" xml:space="preserve"><value>Translation</value></data>
+  <data name="Bible.VerseMissing" xml:space="preserve"><value>That verse does not exist: the last verse of {0} {1} in this translation is {2}.</value></data>
+  <data name="Bible.Verses" xml:space="preserve"><value>VERSES</value></data>
+  <data name="Bible.VersesHint" xml:space="preserve"><value>Click a verse. Shift+click selects up to that verse.</value></data>
 </root>
