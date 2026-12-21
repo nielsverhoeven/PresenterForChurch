@@ -235,33 +235,36 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/dotnet/global.json
-      # .NET for iOS builds against the iOS SDK of one exact Xcode version, and the newest release is
-      # usually ahead of the runner image. Pick the newest Xcode on the image for which an SDK pack
-      # is published and build for that iOS version (for example net10.0-ios26.5).
-      - name: Select an Xcode that .NET for iOS has an SDK pack for
+      - name: Install the MAUI iOS workload
+        run: dotnet workload install maui-ios
+      # .NET for iOS builds against the iOS SDK of one exact Xcode version, and its newest release is
+      # usually ahead of the runner image. Ask the installed workload which iOS versions it can
+      # target and take the newest one that has its Xcode on this image (for example net10.0-ios26.0).
+      - name: Select an Xcode that the iOS workload can build for
         shell: bash
         env:
           PROJECT: ${{ needs.detect.outputs.maui-project }}
         run: |
           set -euo pipefail
           base=$(grep -oE 'net[0-9.]+-ios' "$PROJECT" | head -1)
-          net=${base%-ios}
+          versions=$(dotnet msbuild "$PROJECT" -getItem:SdkSupportedTargetPlatformVersion -p:TargetFramework="$base" \
+            | python3 -c 'import json, sys; print("\n".join(i["Identity"] for i in json.load(sys.stdin)["Items"]["SdkSupportedTargetPlatformVersion"] if i.get("DefineConstantsOnly", "").lower() != "true"))' \
+            | sort -rV || true)
+          echo "iOS versions the workload can target: $(echo "$versions" | tr '\n' ' ')"
+          ls -d /Applications/Xcode_*.app
           target=$base
-          while IFS= read -r app; do
-            version=$(basename "$app" .app)
-            version=${version#Xcode_}
-            short=$(echo "$version" | cut -d. -f1,2)
-            if curl -fsS -o /dev/null "https://api.nuget.org/v3-flatcontainer/microsoft.ios.sdk.${net}_${short}/index.json"; then
+          while IFS= read -r version; do
+            [ -n "$version" ] || continue
+            app=$(find /Applications -maxdepth 1 -name "Xcode_${version}*.app" ! -name '*beta*' | sort -rV | head -1)
+            if [ -n "$app" ]; then
               sudo xcode-select -s "$app"
-              target="${base}${short}"
+              target="${base}${version}"
               break
             fi
-          done < <(find /Applications -maxdepth 1 -name 'Xcode_*.app' ! -name '*beta*' | sort -rV)
+          done <<< "$versions"
           xcodebuild -version
           echo "iOS target: $target"
           echo "IOS_TARGET=$target" >> "$GITHUB_ENV"
-      - name: Install the MAUI iOS workload
-        run: dotnet workload install maui-ios
       - name: Build the iOS app for the simulator (no signing)
         shell: bash
         env:
