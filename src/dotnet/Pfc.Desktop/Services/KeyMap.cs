@@ -12,6 +12,12 @@ public enum FocusKind
 
     /// <summary>A control that consumes typing and arrow keys (text box, combo box, number box).</summary>
     TextInput,
+
+    /// <summary>
+    /// A list that moves its own selection with the up and down arrows (a list box with the class <see cref="KeyMap.ArrowListClass"/>).
+    /// Only those two keys stay with the list; the paging keys keep working.
+    /// </summary>
+    List,
 }
 
 /// <summary>The action a key press maps to.</summary>
@@ -122,9 +128,9 @@ public static class KeyMap
             case Key.Left:
             case Key.PageUp:
                 return new KeyAction(KeyCommand.Previous);
-            case Key.Down:
+            case Key.Down when focus != FocusKind.List:
                 return new KeyAction(KeyCommand.NextItem);
-            case Key.Up:
+            case Key.Up when focus != FocusKind.List:
                 return new KeyAction(KeyCommand.PreviousItem);
             case Key.R:
                 return new KeyAction(KeyCommand.JumpSection, SectionKind.Chorus, 0);
@@ -150,7 +156,15 @@ public static class KeyMap
         focused is Avalonia.Controls.TextBox or Avalonia.Controls.ComboBox or Avalonia.Controls.NumericUpDown or Avalonia.Controls.Slider
         || IsOpenMenu(focused)
             ? FocusKind.TextInput
-            : FocusKind.Other;
+            : IsArrowList(focused) ? FocusKind.List : FocusKind.Other;
+
+    /// <summary>The class of a list box whose rows are not service items: up and down move in that list, not in the service.</summary>
+    public const string ArrowListClass = "arrows";
+
+    private static bool IsArrowList(object? focused) =>
+        focused is Avalonia.Visual visual
+        && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<Avalonia.Controls.ListBox>(visual, true) is { } list
+        && list.Classes.Contains(ArrowListClass);
 
     /// <summary>
     /// True for a shortcut that only makes sense in the main window (new service, edit song, settings, workspaces). A secondary

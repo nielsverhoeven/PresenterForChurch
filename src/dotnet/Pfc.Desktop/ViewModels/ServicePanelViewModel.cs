@@ -22,6 +22,21 @@ public sealed partial class ServiceRowViewModel : ObservableObject
     [ObservableProperty]
     private string _title = string.Empty;
 
+    /// <summary>False while the filter of the panel hides this row.</summary>
+    [ObservableProperty]
+    private bool _matchesFilter = true;
+
+    /// <summary>True while the title is being typed in the row.</summary>
+    [ObservableProperty]
+    private bool _isRenaming;
+
+    /// <summary>The title as it is being typed.</summary>
+    [ObservableProperty]
+    private string _editTitle = string.Empty;
+
+    /// <summary>True for a text or picture item: its title is its own, so it can be renamed here.</summary>
+    public bool CanRename => Kind is ServiceItemKind.TextSlides or ServiceItemKind.Image;
+
     /// <summary>Id of the service item.</summary>
     public required string ItemId { get; init; }
 
@@ -41,7 +56,10 @@ public sealed partial class ServiceRowViewModel : ObservableObject
     public string Tooltip => Options.ProblemText(Problem) ?? Loc.Format("Service.SlideCount", SlideCount);
 }
 
-/// <summary>The SERVICE panel: the items of the open service, and the service picker of the top bar.</summary>
+/// <summary>
+/// The services of the library and the items of the open one: opening, creating, renaming and deleting services; selecting,
+/// moving, renaming and removing items. Removing asks no question: it can be undone for <see cref="UndoDuration"/>.
+/// </summary>
 public sealed partial class ServicePanelViewModel : ObservableObject
 {
     private readonly ServiceWorkspace _workspace;
@@ -50,8 +68,15 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     private readonly IUiDispatcher _ui;
     private ServiceOutline? _outline;
     private bool _applying;
+    private IReadOnlyList<ServiceRowViewModel> _selectedRows = [];
+    private Func<Task>? _undo;
+    private CancellationTokenSource? _undoTimer;
+    private long? _renameWhenListed;
+    private long _refreshRequest;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedIsSong))]
+    [NotifyPropertyChangedFor(nameof(CanRenameSelectedItem))]
     private ServiceRowViewModel? _selectedRow;
 
     [ObservableProperty]
@@ -60,11 +85,18 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     [ObservableProperty]
     private string _nameEdit = string.Empty;
 
+    /// <summary>Text that the items must contain to be shown; empty shows all.</summary>
     [ObservableProperty]
-    private bool _confirmingDelete;
+    private string _filterText = string.Empty;
 
+    /// <summary>Number of items the filter leaves.</summary>
     [ObservableProperty]
-    private bool _isPickerOpen;
+    private int _shownCount;
+
+    /// <summary>What was removed last, while it can still be undone; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUndo))]
+    private string? _undoMessage;
 
     /// <summary>Creates the panel.</summary>
     public ServicePanelViewModel(ServiceWorkspace workspace, ShowController show, IUiDispatcher ui, Action<Exception> onError)
@@ -78,8 +110,39 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// <summary>The items.</summary>
     public ObservableCollection<ServiceRowViewModel> Items { get; } = [];
 
-    /// <summary>All services, for the picker.</summary>
+    /// <summary>All services, newest first.</summary>
     public ObservableCollection<ServiceSummary> Services { get; } = [];
+
+    /// <summary>The services as rows of the source list (the same services as <see cref="Services"/>).</summary>
+    public ObservableCollection<SourceRowViewModel> ServiceRows { get; } = [];
+
+    /// <summary>Id of the open service, or null.</summary>
+    public long? OpenServiceId => _outline?.ServiceId;
+
+    /// <summary>How long a removal can be undone.</summary>
+    public TimeSpan UndoDuration { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>True while the last removal can be undone.</summary>
+    public bool HasUndo => UndoMessage is not null;
+
+    /// <summary>True when the selected item is a song.</summary>
+    public bool SelectedIsSong => SelectedRow?.Kind == ServiceItemKind.Song;
+
+    /// <summary>True when the selected item has a title of its own.</summary>
+    public bool CanRenameSelectedItem => SelectedRow?.CanRename == true;
+
+    /// <summary>
+    /// All selected rows (the list allows several). The view sets it; a selection made from code through
+    /// <see cref="SelectedRow"/> wins when the two differ.
+    /// </summary>
+    public IReadOnlyList<ServiceRowViewModel> SelectedRows
+    {
+        get => SelectedRow is { } one && !_selectedRows.Contains(one) ? [one] : SelectedRow is null ? [] : [.. _selectedRows.Where(Items.Contains)];
+        set => _selectedRows = value ?? [];
+    }
+
+    /// <summary>Raised (UI thread) when the open service is another one than before.</summary>
+    public event Action? OpenServiceChanged;
 
     /// <summary>Renders the state (UI thread).</summary>
     public void Update(ShowState state)
@@ -89,8 +152,14 @@ public sealed partial class ServicePanelViewModel : ObservableObject
         {
             if (!ReferenceEquals(state.Service, _outline))
             {
+                long? before = _outline?.ServiceId;
                 _outline = state.Service;
                 Rebuild(state.Service);
+                if (before != _outline?.ServiceId)
+                {
+                    MarkOpenService();
+                    OpenServiceChanged?.Invoke();
+                }
             }
 
             string? live = state.Live?.ItemId;
@@ -99,7 +168,11 @@ public sealed partial class ServicePanelViewModel : ObservableObject
                 row.IsLive = row.ItemId == live;
             }
 
-            SelectedRow = Items.FirstOrDefault(r => r.ItemId == state.SelectedItemId);
+            ServiceRowViewModel? selected = Items.FirstOrDefault(r => r.ItemId == state.SelectedItemId);
+            if (!ReferenceEquals(selected, SelectedRow))
+            {
+                SelectedRow = selected;
+            }
         }
         finally
         {
@@ -115,23 +188,29 @@ public sealed partial class ServicePanelViewModel : ObservableObject
         }
     }
 
+    partial void OnFilterTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        string filter = FilterText.Trim();
+        int shown = 0;
+        foreach (ServiceRowViewModel row in Items)
+        {
+            row.MatchesFilter = filter.Length == 0 || row.Title.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
+            shown += row.MatchesFilter ? 1 : 0;
+        }
+
+        ShownCount = shown;
+    }
+
     private void Rebuild(ServiceOutline? outline)
     {
         ServiceName = outline?.Name ?? string.Empty;
-        if (NameEdit.Length == 0 || !IsPickerOpen)
-        {
-            NameEdit = ServiceName;
-        }
-
+        NameEdit = ServiceName;
         var existing = Items.ToDictionary(r => r.ItemId);
-        Items.Clear();
-        if (outline is null)
-        {
-            return;
-        }
-
+        var rows = new List<ServiceRowViewModel>();
         int n = 1;
-        foreach (OutlineItem item in outline.Items)
+        foreach (OutlineItem item in outline?.Items ?? [])
         {
             if (!existing.TryGetValue(item.ItemId, out ServiceRowViewModel? row) || row.Kind != item.Kind || row.SlideCount != item.SlideCount || row.Problem != item.Problem)
             {
@@ -140,18 +219,69 @@ public sealed partial class ServicePanelViewModel : ObservableObject
 
             row.Number = n++;
             row.Title = item.Title;
-            Items.Add(row);
+            rows.Add(row);
+        }
+
+        // In place, so that rows that stay keep their place in the list control (selection, scroll position, a drag in progress).
+        for (int i = Items.Count - 1; i >= 0; i--)
+        {
+            if (!rows.Contains(Items[i]))
+            {
+                Items.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            int at = Items.IndexOf(rows[i]);
+            if (at < 0)
+            {
+                Items.Insert(i, rows[i]);
+            }
+            else if (at != i)
+            {
+                Items.Move(at, i);
+            }
+        }
+
+        ApplyFilter();
+        foreach (SourceRowViewModel source in ServiceRows)
+        {
+            if (source.ServiceId == outline?.ServiceId)
+            {
+                source.Title = outline.Name;
+                source.CountText = Count(outline.Items.Count);
+            }
         }
     }
 
-    /// <summary>Reads the list of services for the picker.</summary>
-    public async Task RefreshServicesAsync()
+    private static string Count(int n) => n.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    private void MarkOpenService()
     {
-        IReadOnlyList<ServiceSummary> list = await _workspace.ListAsync().ConfigureAwait(false);
-        _ui.Post(() => ReplaceServices(list));
+        foreach (SourceRowViewModel row in ServiceRows)
+        {
+            row.IsOpen = row.ServiceId == OpenServiceId;
+        }
     }
 
-    /// <summary>Replaces the picker list (UI thread).</summary>
+    /// <summary>Reads the list of services.</summary>
+    public async Task RefreshServicesAsync()
+    {
+        // Refreshes can overlap (a change event and a command both ask for one): only the newest request may fill the list,
+        // so an older answer that arrives late cannot put back a stale list.
+        long request = Interlocked.Increment(ref _refreshRequest);
+        IReadOnlyList<ServiceSummary> list = await _workspace.ListAsync().ConfigureAwait(false);
+        _ui.Post(() =>
+        {
+            if (request == Interlocked.Read(ref _refreshRequest))
+            {
+                ReplaceServices(list);
+            }
+        });
+    }
+
+    /// <summary>Replaces the list of services (UI thread).</summary>
     public void ReplaceServices(IReadOnlyList<ServiceSummary> list)
     {
         Services.Clear();
@@ -159,9 +289,49 @@ public sealed partial class ServicePanelViewModel : ObservableObject
         {
             Services.Add(s);
         }
+
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(Loc.Language);
+        var existing = ServiceRows.ToDictionary(r => r.ServiceId);
+        for (int i = ServiceRows.Count - 1; i >= 0; i--)
+        {
+            if (list.All(s => s.Id != ServiceRows[i].ServiceId))
+            {
+                ServiceRows.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < list.Count; i++)
+        {
+            ServiceSummary s = list[i];
+            if (!existing.TryGetValue(s.Id, out SourceRowViewModel? row))
+            {
+                row = new SourceRowViewModel { Kind = SourceKind.Service, ServiceId = s.Id };
+                ServiceRows.Insert(i, row);
+            }
+            else if (ServiceRows.IndexOf(row) is int at && at != i)
+            {
+                ServiceRows.Move(at, i);
+            }
+
+            row.Title = s.Name;
+            row.Detail = s.Date.ToString("d MMM yyyy", culture);
+            row.CountText = Count(s.Id == OpenServiceId && _outline is not null ? _outline.Items.Count : s.ItemCount);
+        }
+
+        MarkOpenService();
+        if (_renameWhenListed is { } id && ServiceRows.FirstOrDefault(r => r.ServiceId == id) is { } fresh)
+        {
+            _renameWhenListed = null;
+            BeginRenameService(fresh);
+        }
+
+        ServicesListed?.Invoke();
     }
 
-    /// <summary>Opens a service.</summary>
+    /// <summary>Raised (UI thread) after the list of services was read again.</summary>
+    public event Action? ServicesListed;
+
+    /// <summary>Opens a service. What is live stays on screen.</summary>
     public async Task OpenAsync(long id)
     {
         try
@@ -174,24 +344,43 @@ public sealed partial class ServicePanelViewModel : ObservableObject
         }
     }
 
-    /// <summary>Creates a service named after <see cref="NameEdit"/> (or a default name).</summary>
+    // ------------------------------------------------------------------ services
+
+    /// <summary>
+    /// Creates a service and opens it. It is named after <see cref="NameEdit"/> when a name was put there; otherwise it gets a
+    /// default name and its row in the source list starts in rename, so that the name can be typed at once.
+    /// </summary>
     [RelayCommand]
     private async Task NewServiceAsync()
     {
-        string name = string.IsNullOrWhiteSpace(NameEdit) || NameEdit == ServiceName ? Loc.Get("Service.NewName") : NameEdit.Trim();
+        bool named = !string.IsNullOrWhiteSpace(NameEdit) && NameEdit != ServiceName;
+        string name = named ? NameEdit.Trim() : Loc.Get("Service.NewName");
         await RunAsync(async () =>
         {
-            await _workspace.CreateAsync(name).ConfigureAwait(false);
+            long id = await _workspace.CreateAsync(name).ConfigureAwait(false);
+            if (!named)
+            {
+                _renameWhenListed = id;
+            }
+
             await RefreshServicesAsync().ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
-    /// <summary>Renames the open service to <see cref="NameEdit"/>.</summary>
+    /// <summary>
+    /// Renames the open service to <see cref="NameEdit"/> when a name was put there; otherwise its row in the source list
+    /// starts in rename.
+    /// </summary>
     [RelayCommand]
     private async Task RenameServiceAsync()
     {
-        if (string.IsNullOrWhiteSpace(NameEdit))
+        if (string.IsNullOrWhiteSpace(NameEdit) || NameEdit == ServiceName)
         {
+            if (ServiceRows.FirstOrDefault(r => r.ServiceId == OpenServiceId) is { } row)
+            {
+                BeginRenameService(row);
+            }
+
             return;
         }
 
@@ -202,56 +391,222 @@ public sealed partial class ServicePanelViewModel : ObservableObject
         }).ConfigureAwait(false);
     }
 
-    /// <summary>Deletes the open service after a second confirming click.</summary>
+    /// <summary>Starts typing a new name in the row of a service.</summary>
     [RelayCommand]
-    private async Task DeleteServiceAsync()
+    private void BeginRenameService(SourceRowViewModel? row)
     {
-        if (!ConfirmingDelete)
+        if (row is { Kind: SourceKind.Service })
         {
-            ConfirmingDelete = true;
+            foreach (SourceRowViewModel other in ServiceRows)
+            {
+                other.IsRenaming = false;
+            }
+
+            row.EditName = row.Title;
+            row.IsRenaming = true;
+        }
+    }
+
+    /// <summary>Stops typing without renaming.</summary>
+    public static void CancelRename(SourceRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        row.IsRenaming = false;
+    }
+
+    /// <summary>Renames the service of a row to what was typed in it.</summary>
+    public async Task CommitRenameAsync(SourceRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (!row.IsRenaming)
+        {
             return;
         }
 
-        ConfirmingDelete = false;
+        row.IsRenaming = false;
+        string name = row.EditName.Trim();
+        if (name.Length == 0 || name == row.Title)
+        {
+            return;
+        }
+
+        row.Title = name;
         await RunAsync(async () =>
         {
-            await _workspace.DeleteCurrentAsync(Loc.Get("Service.DefaultName")).ConfigureAwait(false);
+            await _workspace.RenameServiceAsync(row.ServiceId, name).ConfigureAwait(false);
             await RefreshServicesAsync().ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
-    /// <summary>Removes the selected item.</summary>
+    /// <summary>Deletes the open service. No question is asked: the bar with Undo brings it back.</summary>
     [RelayCommand]
-    private async Task RemoveSelectedAsync()
+    private Task DeleteServiceAsync() => OpenServiceId is { } id ? DeleteServiceByIdAsync(id) : Task.CompletedTask;
+
+    /// <summary>Deletes the service of a row of the source list. No question is asked: the bar with Undo brings it back.</summary>
+    [RelayCommand]
+    private Task DeleteServiceRowAsync(SourceRowViewModel? row) =>
+        row is { Kind: SourceKind.Service } ? DeleteServiceByIdAsync(row.ServiceId) : Task.CompletedTask;
+
+    private Task DeleteServiceByIdAsync(long id) => RunAsync(async () =>
     {
-        if (SelectedRow is { } row)
+        DeletedService? deleted = await _workspace.DeleteServiceAsync(id, Loc.Get("Service.DefaultName")).ConfigureAwait(false);
+        await RefreshServicesAsync().ConfigureAwait(false);
+        if (deleted is not null)
         {
-            await RunAsync(() => _workspace.RemoveItemAsync(row.ItemId)).ConfigureAwait(false);
+            OfferUndo(Loc.Format("Sources.Undo.ServiceDeleted", deleted.Service.Name), async () =>
+            {
+                await _workspace.RestoreServiceAsync(deleted).ConfigureAwait(false);
+                await RefreshServicesAsync().ConfigureAwait(false);
+            });
         }
+    });
+
+    // ------------------------------------------------------------------ items
+
+    /// <summary>Removes the selected items. No question is asked: the bar with Undo puts them back.</summary>
+    [RelayCommand]
+    private Task RemoveSelectedAsync() => RemoveRowsAsync(SelectedRows);
+
+    /// <summary>Removes rows. What is live stays on screen.</summary>
+    public Task RemoveRowsAsync(IReadOnlyList<ServiceRowViewModel> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        string message = rows.Count == 1 ? Loc.Format("Sources.Undo.Removed", rows[0].Title) : Loc.Format("Sources.Undo.RemovedMany", rows.Count);
+        string[] ids = [.. rows.Select(r => r.ItemId)];
+        return RunAsync(async () =>
+        {
+            RemovedItems? removed = await _workspace.RemoveItemsAsync(ids).ConfigureAwait(false);
+            if (removed is not null)
+            {
+                OfferUndo(message, () => _workspace.RestoreItemsAsync(removed));
+            }
+        });
     }
 
-    /// <summary>Moves the selected item up.</summary>
+    /// <summary>Moves the selected items one place up.</summary>
     [RelayCommand]
-    private async Task MoveUpAsync()
+    private Task MoveUpAsync() => MoveSelectedAsync(-1);
+
+    /// <summary>Moves the selected items one place down.</summary>
+    [RelayCommand]
+    private Task MoveDownAsync() => MoveSelectedAsync(1);
+
+    private Task MoveSelectedAsync(int delta)
     {
-        if (SelectedRow is { } row)
+        IReadOnlyList<ServiceRowViewModel> rows = SelectedRows;
+        if (rows.Count == 0)
         {
-            await RunAsync(() => _workspace.MoveItemAsync(row.ItemId, -1)).ConfigureAwait(false);
+            return Task.CompletedTask;
         }
+
+        int first = rows.Min(Items.IndexOf);
+        int last = rows.Max(Items.IndexOf);
+        return MoveRowsToAsync(rows, delta < 0 ? first - 1 : last + 2);
     }
 
-    /// <summary>Moves the selected item down.</summary>
-    [RelayCommand]
-    private async Task MoveDownAsync()
-    {
-        if (SelectedRow is { } row)
-        {
-            await RunAsync(() => _workspace.MoveItemAsync(row.ItemId, 1)).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Moves an item to a position (drag and drop).</summary>
+    /// <summary>Moves an item to a position (the number of the place it gets).</summary>
     public Task MoveToAsync(string itemId, int index) => RunAsync(() => _workspace.MoveItemToAsync(itemId, index));
+
+    /// <summary>
+    /// Moves rows, in their order, to before the row that is now at <paramref name="insertIndex"/> (the number of rows = to the
+    /// end). What is live stays on screen.
+    /// </summary>
+    public Task MoveRowsToAsync(IReadOnlyList<ServiceRowViewModel> rows, int insertIndex)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        string[] ids = [.. rows.Select(r => r.ItemId)];
+        return ids.Length == 0 ? Task.CompletedTask : RunAsync(() => _workspace.MoveItemsToAsync(ids, insertIndex));
+    }
+
+    /// <summary>Starts typing a new title in the row of the selected text or picture item.</summary>
+    [RelayCommand]
+    private void BeginRenameItem()
+    {
+        if (SelectedRow is { CanRename: true } row)
+        {
+            row.EditTitle = row.Title;
+            row.IsRenaming = true;
+        }
+    }
+
+    /// <summary>Gives the item of a row the title that was typed in it.</summary>
+    public async Task CommitRenameItemAsync(ServiceRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (!row.IsRenaming)
+        {
+            return;
+        }
+
+        row.IsRenaming = false;
+        string title = row.EditTitle.Trim();
+        if (title.Length > 0 && title != row.Title)
+        {
+            await RunAsync(() => _workspace.RenameItemAsync(row.ItemId, title)).ConfigureAwait(false);
+        }
+    }
+
+    // ------------------------------------------------------------------ undo
+
+    /// <summary>Undoes the last removal while the bar is shown.</summary>
+    [RelayCommand]
+    private async Task UndoAsync()
+    {
+        Func<Task>? undo = _undo;
+        ClearUndo();
+        if (undo is not null)
+        {
+            await RunAsync(undo).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Hides the bar; the removal stays.</summary>
+    [RelayCommand]
+    private void DismissUndo() => ClearUndo();
+
+    private void ClearUndo()
+    {
+        CancellationTokenSource? timer = Interlocked.Exchange(ref _undoTimer, null);
+        timer?.Cancel();
+        timer?.Dispose();
+        _undo = null;
+        _ui.Post(() => UndoMessage = null);
+    }
+
+    private void OfferUndo(string message, Func<Task> undo)
+    {
+        var timer = new CancellationTokenSource();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _undoTimer, timer);
+        previous?.Cancel();
+        previous?.Dispose();
+        _undo = undo;
+        _ui.Post(() => UndoMessage = message);
+        CancellationToken ct = timer.Token;
+        TimeSpan wait = UndoDuration;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(wait, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _undoTimer, null, timer), timer))
+            {
+                timer.Dispose();
+                _undo = null;
+                _ui.Post(() => UndoMessage = null);
+            }
+        }, CancellationToken.None);
+    }
 
     private async Task RunAsync(Func<Task> work)
     {

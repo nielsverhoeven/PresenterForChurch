@@ -26,4 +26,31 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sources.Add.Passage" xml:space="preserve"><value>Passage biblique…</value></data>
+  <data name="Sources.Add.Picture" xml:space="preserve"><value>Image…</value></data>
+  <data name="Sources.Add.Song" xml:space="preserve"><value>Chant…</value></data>
+  <data name="Sources.Add.Text" xml:space="preserve"><value>Texte…</value></data>
+  <data name="Sources.Add.Tip" xml:space="preserve"><value>Ajouter à ce culte</value></data>
+  <data name="Sources.AddSongs" xml:space="preserve"><value>Ajouter au culte (Entrée)</value></data>
+  <data name="Sources.AllSongs" xml:space="preserve"><value>Tous les chants</value></data>
+  <data name="Sources.Contents" xml:space="preserve"><value>Contenu de la source choisie</value></data>
+  <data name="Sources.CountOf" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="Sources.DeleteService" xml:space="preserve"><value>Supprimer le culte</value></data>
+  <data name="Sources.Empty.Service" xml:space="preserve"><value>Ce culte est vide. Choisissez un chant dans la bibliothèque et appuyez sur Entrée, ou faites-le glisser sur le culte.</value></data>
+  <data name="Sources.Empty.Songs" xml:space="preserve"><value>Aucun chant trouvé.</value></data>
+  <data name="Sources.Filter" xml:space="preserve"><value>Filtre</value></data>
+  <data name="Sources.Filter.Service" xml:space="preserve"><value>Filtrer ce culte</value></data>
+  <data name="Sources.Filter.Songs" xml:space="preserve"><value>Rechercher un chant…  (Ctrl+F)</value></data>
+  <data name="Sources.NewService.Tip" xml:space="preserve"><value>Nouveau culte (Ctrl+N)</value></data>
+  <data name="Sources.Open.Mark" xml:space="preserve"><value>Culte ouvert</value></data>
+  <data name="Sources.Pictures" xml:space="preserve"><value>Images</value></data>
+  <data name="Sources.Rename.Box" xml:space="preserve"><value>Nouveau nom ; Entrée confirme, Échap annule</value></data>
+  <data name="Sources.Services" xml:space="preserve"><value>CULTES</value></data>
+  <data name="Sources.SourceList" xml:space="preserve"><value>Sources</value></data>
+  <data name="Sources.Texts" xml:space="preserve"><value>Textes</value></data>
+  <data name="Sources.Undo" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Sources.Undo.Dismiss" xml:space="preserve"><value>Masquer cette barre</value></data>
+  <data name="Sources.Undo.Removed" xml:space="preserve"><value>« {0} » a été retiré</value></data>
+  <data name="Sources.Undo.RemovedMany" xml:space="preserve"><value>{0} éléments retirés</value></data>
+  <data name="Sources.Undo.ServiceDeleted" xml:space="preserve"><value>Le culte « {0} » a été supprimé</value></data>
 </root>

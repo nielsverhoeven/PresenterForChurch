@@ -2,5 +2,95 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Styles of the Sources area. Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <Styles.Resources>
+    <!-- Icons of this area, drawn for this project on the 24 x 24 grid (see Icons.axaml). -->
+    <StreamGeometry x:Key="IconSongbook">M6 4.5h12.5v15H6.5a1.75 1.75 0 0 1 0-3.5h12 M6 4.5a1.5 1.5 0 0 0-1.5 1.5v11.75</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- A header above a list: capitals on the left, a count or a small + on the right. -->
+  <Style Selector="Grid.srchead">
+    <Setter Property="Margin" Value="10,5,4,1" />
+    <Setter Property="MinHeight" Value="24" />
+  </Style>
+  <Style Selector="Button.mini">
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="MinWidth" Value="22" />
+  </Style>
+
+  <!-- The open service is the one in the grid and on the remotes: bold, with a mark that does not depend on colour alone. -->
+  <Style Selector="TextBlock.open">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Ellipse.openmark">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="7" />
+    <Setter Property="Fill" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Ellipse.openmark">
+    <Setter Property="Fill" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- Songs dragged over a service: the row gets an outline. -->
+  <Style Selector="ListBox.sources ListBoxItem.drop /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+  </Style>
+
+  <Style Selector="TextBlock.songno">
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="TextAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="Margin" Value="10,6" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+
+  <!-- Typing a name in a row. -->
+  <Style Selector="TextBox.rename">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="5,1" />
+    <Setter Property="Margin" Value="-6,1,0,1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+
+  <Style Selector="Border.undo">
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="10,4,4,4" />
+  </Style>
+  <Style Selector="Border.undo TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="Border.filter">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="6,5" />
+  </Style>
+
+  <Style Selector="Border.dropline">
+    <Setter Property="Height" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="Border.dragbadge">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="MaxWidth" Value="240" />
+  </Style>
+  <Style Selector="Border.dragbadge TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
 </Styles>

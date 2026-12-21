@@ -9,29 +9,47 @@ using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
 
-/// <summary>A song in the library list.</summary>
-public sealed record SongRowViewModel(long Id, string Title, string Detail)
+/// <summary>A song in the contents list: number and title on one line.</summary>
+/// <param name="Id">Song id.</param>
+/// <param name="Title">Title.</param>
+/// <param name="Detail">Songbook and number, shown after the title when the list holds songs of several songbooks.</param>
+/// <param name="Number">Number in the songbook, shown before the title when the list holds one songbook.</param>
+/// <param name="FirstLine">First line of the song when a search found it (tooltip).</param>
+public sealed record SongRowViewModel(long Id, string Title, string Detail, string Number = "", string? FirstLine = null)
 {
-    /// <summary>Builds the row from a search result.</summary>
-    public static SongRowViewModel From(SongSummary s)
+    /// <summary>Builds the row from a search result, for a list of all songs.</summary>
+    public static SongRowViewModel From(SongSummary s) => From(s, false);
+
+    /// <summary>Builds the row; <paramref name="inSongbook"/> says that the list holds one songbook only.</summary>
+    public static SongRowViewModel From(SongSummary s, bool inSongbook)
     {
-        string book = s.Songbook is { Length: > 0 } b && s.SongbookNumber is { } n ? $"{b} {n}" : string.Empty;
-        string detail = string.Join(" · ", new[] { book, s.FirstLine ?? string.Empty }.Where(x => x.Length > 0));
-        return new SongRowViewModel(s.Id, s.Title, detail);
+        ArgumentNullException.ThrowIfNull(s);
+        string number = s.SongbookNumber is { } n ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        string book = s.Songbook is { Length: > 0 } b ? $"{b} {number}".Trim() : string.Empty;
+        return new SongRowViewModel(s.Id, s.Title, inSongbook ? string.Empty : book, inSongbook ? number : string.Empty, string.IsNullOrWhiteSpace(s.FirstLine) ? null : s.FirstLine);
     }
 }
 
-/// <summary>The LIBRARY panel: songs, Bible, text and media.</summary>
+/// <summary>
+/// The library: its sources (all songs, one per songbook, texts, pictures, Bible), the songs of the chosen source with the
+/// search, and the actions that add something to the service.
+/// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 {
+    /// <summary>The most songs a search shows; the count says when there are more.</summary>
+    public const int MaxSearchResults = 500;
+
     private readonly LibraryDatabase _db;
     private readonly ServiceWorkspace _workspace;
     private readonly IFilePicker _picker;
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
-    private CancellationTokenSource? _debounce;
+    private CancellationTokenSource? _pending;
     private int _searchGeneration;
+    private IReadOnlyList<SongRowViewModel> _selectedSongs = [];
+    private bool _quiet;
 
+    /// <summary>The kind of library source that is shown: 0 songs, 1 Bible, 2 text, 3 pictures.</summary>
     [ObservableProperty]
     private int _selectedTab;
 
@@ -40,6 +58,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private SongRowViewModel? _selectedSong;
+
+    /// <summary>The songs of the chosen source, or what the search found in it. Replaced as a whole.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<SongRowViewModel> _songs = [];
+
+    /// <summary>The songbook whose songs are listed; null lists all songs.</summary>
+    [ObservableProperty]
+    private string? _songbook;
+
+    /// <summary>The number of songs listed, as text; ends in + when the search found more than it shows.</summary>
+    [ObservableProperty]
+    private string _songCountText = string.Empty;
 
     [ObservableProperty]
     private Bible? _selectedBible;
@@ -67,6 +97,13 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         _picker = picker;
         _ui = ui;
         _onError = onError;
+        Sources =
+        [
+            new SourceRowViewModel { Kind = SourceKind.AllSongs, Title = Loc.Get("Sources.AllSongs") },
+            new SourceRowViewModel { Kind = SourceKind.Texts, Title = Loc.Get("Sources.Texts") },
+            new SourceRowViewModel { Kind = SourceKind.Pictures, Title = Loc.Get("Sources.Pictures") },
+            new SourceRowViewModel { Kind = SourceKind.Bible, Title = Loc.Get("Library.Bible") },
+        ];
     }
 
     /// <summary>Raised when the search box should take focus (Ctrl+F).</summary>
@@ -75,56 +112,99 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     /// <summary>Raised when the song editor should open for a song id (null = new song).</summary>
     public event Action<long?>? EditSongRequested;
 
-    /// <summary>Search results (or the first songs when the box is empty).</summary>
-    public ObservableCollection<SongRowViewModel> Songs { get; } = [];
+    /// <summary>The sources of the library: all songs, one per songbook, texts, pictures and Bible.</summary>
+    public ObservableCollection<SourceRowViewModel> Sources { get; }
 
     /// <summary>Installed Bible translations.</summary>
     public ObservableCollection<Bible> Bibles { get; } = [];
 
+    /// <summary>
+    /// All selected songs (the list allows several). The view sets it; a selection made from code through
+    /// <see cref="SelectedSong"/> wins when the two differ.
+    /// </summary>
+    public IReadOnlyList<SongRowViewModel> SelectedSongs
+    {
+        get => SelectedSong is { } one && !_selectedSongs.Contains(one) ? [one] : SelectedSong is null ? [] : _selectedSongs;
+        set => _selectedSongs = value ?? [];
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
-        _debounce?.Cancel();
-        _debounce?.Dispose();
+        _pending?.Cancel();
+        _pending?.Dispose();
     }
 
-    /// <summary>Moves focus to the search box on the Songs tab.</summary>
+    /// <summary>Ctrl+F: the search covers the whole library, whatever source was chosen, and the search box takes focus.</summary>
     public void FocusSearch()
     {
         SelectedTab = 0;
+        if (Songbook is not null)
+        {
+            _ = ShowSongsAsync(null);
+        }
+
         SearchFocusRequested?.Invoke();
     }
 
-    partial void OnSearchTextChanged(string value) => ScheduleSearch(value);
-
-    private void ScheduleSearch(string text)
+    /// <summary>Lists the songs of a songbook, or all songs (null), with an empty search box.</summary>
+    public Task ShowSongsAsync(string? songbook, CancellationToken ct = default)
     {
-        _debounce?.Cancel();
-        _debounce = new CancellationTokenSource();
-        CancellationToken ct = _debounce.Token;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await Task.Delay(120, ct).ConfigureAwait(false);
-                await SearchNowAsync(text, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                // A newer keystroke replaced this search.
-            }
-        }, ct);
-    }
-
-    /// <summary>Runs a search immediately (the debounce calls this).</summary>
-    public async Task SearchNowAsync(string text, CancellationToken ct = default)
-    {
-        int generation = Interlocked.Increment(ref _searchGeneration);
+        _quiet = true;
         try
         {
-            IReadOnlyList<SongSummary> found = string.IsNullOrWhiteSpace(text)
-                ? await _db.Songs.ListAsync(0, 50, ct).ConfigureAwait(false)
-                : await _db.Songs.SearchAsync(text, 50, ct).ConfigureAwait(false);
+            Songbook = songbook;
+            SearchText = string.Empty;
+        }
+        finally
+        {
+            _quiet = false;
+        }
+
+        return SearchNowAsync(string.Empty, ct);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        if (_quiet)
+        {
+            return;
+        }
+
+        // No waiting for the typist to pause: a search takes a few milliseconds, and a newer keystroke cancels the older search.
+        CancellationTokenSource next = new();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _pending, next);
+        previous?.Cancel();
+        previous?.Dispose();
+        CancellationToken ct = next.Token;
+        // The turn is taken here, in the order of the keystrokes; the searches themselves may start in any order.
+        int generation = Interlocked.Increment(ref _searchGeneration);
+        _ = Task.Run(() => SearchCoreAsync(value, false, generation, ct), CancellationToken.None);
+    }
+
+    /// <summary>Lists or searches the songs of the chosen source immediately, and reads the sources and their counts again.</summary>
+    public Task SearchNowAsync(string text, CancellationToken ct = default) =>
+        SearchCoreAsync(text, true, Interlocked.Increment(ref _searchGeneration), ct);
+
+    private async Task SearchCoreAsync(string text, bool refreshSources, int generation, CancellationToken ct)
+    {
+        string? songbook = Songbook;
+        try
+        {
+            bool searching = !string.IsNullOrWhiteSpace(text);
+            IReadOnlyList<SongSummary> found = searching
+                ? await _db.Songs.SearchInSongbookAsync(text, songbook, MaxSearchResults + 1, ct).ConfigureAwait(false)
+                : songbook is null
+                    ? await _db.Songs.ListAsync(0, int.MaxValue, ct).ConfigureAwait(false)
+                    : await _db.Songs.ListBySongbookAsync(songbook, 0, int.MaxValue, ct).ConfigureAwait(false);
+            bool more = searching && found.Count > MaxSearchResults;
+            var rows = new SongRowViewModel[more ? MaxSearchResults : found.Count];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = SongRowViewModel.From(found[i], songbook is not null);
+            }
+
+            string count = rows.Length.ToString(System.Globalization.CultureInfo.CurrentCulture) + (more ? "+" : string.Empty);
             _ui.Post(() =>
             {
                 if (generation != _searchGeneration)
@@ -132,20 +212,75 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
                     return;
                 }
 
-                Songs.Clear();
-                foreach (SongSummary s in found)
-                {
-                    Songs.Add(SongRowViewModel.From(s));
-                }
-
-                SelectedSong = Songs.FirstOrDefault();
+                Songs = rows;
+                SongCountText = count;
+                SelectedSong = rows.Length > 0 ? rows[0] : null;
             });
+            if (refreshSources)
+            {
+                await RefreshSourcesAsync(ct).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer keystroke replaced this search.
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             _onError(ex);
         }
     }
+
+    /// <summary>Reads the songbooks and the number of songs of each source.</summary>
+    public async Task RefreshSourcesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            long all = await _db.Songs.CountAsync(ct).ConfigureAwait(false);
+            IReadOnlyList<SongbookSummary> books = await _db.Songs.ListSongbooksAsync(ct).ConfigureAwait(false);
+            _ui.Post(() => ReplaceSources(all, books));
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
+        }
+    }
+
+    private void ReplaceSources(long all, IReadOnlyList<SongbookSummary> books)
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        Sources[0].CountText = all.ToString(culture);
+        for (int i = Sources.Count - 1; i >= 0; i--)
+        {
+            if (Sources[i].Kind == SourceKind.Songbook && books.All(b => !SameBook(b.Name, Sources[i].Songbook)))
+            {
+                Sources.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < books.Count; i++)
+        {
+            SourceRowViewModel? row = Sources.FirstOrDefault(r => r.Kind == SourceKind.Songbook && SameBook(books[i].Name, r.Songbook));
+            if (row is null)
+            {
+                row = new SourceRowViewModel { Kind = SourceKind.Songbook, Songbook = books[i].Name, Title = books[i].Name };
+                Sources.Insert(1 + i, row);
+            }
+            else if (Sources.IndexOf(row) != 1 + i)
+            {
+                Sources.Move(Sources.IndexOf(row), 1 + i);
+            }
+
+            row.CountText = books[i].Count.ToString(culture);
+        }
+
+        SourcesListed?.Invoke();
+    }
+
+    /// <summary>Raised (UI thread) after the sources were read again.</summary>
+    public event Action? SourcesListed;
+
+    private static bool SameBook(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads the Bible translations.</summary>
     public async Task RefreshBiblesAsync()
@@ -196,14 +331,32 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
         AddPassageCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Adds a song to the service.</summary>
+    /// <summary>Adds a song to the open service; without a parameter all selected songs, in the order of the list.</summary>
     [RelayCommand]
-    private async Task AddSongAsync(SongRowViewModel? row)
+    private Task AddSongAsync(SongRowViewModel? row) => AddSongsAsync(row is not null ? [row] : SelectedSongs);
+
+    /// <summary>
+    /// Adds songs at the end of a service: the open one, or the one with <paramref name="serviceId"/>, which is then changed in
+    /// the library without being opened.
+    /// </summary>
+    public async Task AddSongsAsync(IReadOnlyList<SongRowViewModel> rows, long? serviceId = null)
     {
-        row ??= SelectedSong;
-        if (row is not null)
+        ArgumentNullException.ThrowIfNull(rows);
+        ServiceItem[] items = [.. rows.Select(r => new SongItem(r.Id))];
+        try
         {
-            await AddAsync(new SongItem(row.Id)).ConfigureAwait(false);
+            if (serviceId is { } id)
+            {
+                await _workspace.AddItemsToServiceAsync(id, items).ConfigureAwait(false);
+            }
+            else
+            {
+                await _workspace.AddItemsAsync(items).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
         }
     }
 

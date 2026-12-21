@@ -78,19 +78,41 @@ public class WindowLayoutTests
             await Shots.BuildDemoServiceAsync(env);
             MainViewModel vm = env.Main;
 
-            // Sources: service picker, service list with move and remove, library search and the four tabs.
-            Assert.NotNull(Named<Button>(window.Sources, "ServiceButton").Flyout);
+            // Sources: the source list (services and library), the items of the open service, the songs, the filter, and every
+            // action of 0.1 on a button or in a context menu.
+            Assert.Same(vm.ServicePanel.ServiceRows, Named<ListBox>(window.Sources, "ServiceSourceList").ItemsSource);
+            Assert.Same(vm.Library.Sources, Named<ListBox>(window.Sources, "LibrarySourceList").ItemsSource);
             Assert.Same(vm.ServicePanel.Items, Named<ListBox>(window.Sources, "ServiceList").ItemsSource);
             Assert.NotNull(Named<TextBox>(window.Sources, "SearchBox"));
             Assert.Same(vm.Library.Songs, Named<ListBox>(window.Sources, "SongList").ItemsSource);
-            Assert.Equal(4, window.Sources.GetVisualDescendants().OfType<TabControl>().Single().ItemCount);
-            Button[] sourceButtons = [.. window.Sources.GetVisualDescendants().OfType<Button>()];
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.ServicePanel.MoveUpCommand));
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.ServicePanel.MoveDownCommand));
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.ServicePanel.RemoveSelectedCommand));
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.Library.AddSongCommand));
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.Library.EditSongCommand));
-            Assert.Contains(sourceButtons, b => ReferenceEquals(b.Command, vm.Library.NewSongCommand));
+            var sourceCommands = new List<System.Windows.Input.ICommand?>();
+            foreach (SourceRowViewModel source in vm.Library.Sources.Reverse().Append(vm.Sources.SelectedService!))
+            {
+                // Texts, pictures and Bible are "add" actions: their fields show when that source is chosen.
+                vm.Sources.Choose(source);
+                Shots.Settle();
+                sourceCommands.AddRange(window.Sources.GetVisualDescendants().OfType<Button>().Select(b => b.Command));
+            }
+
+            foreach (ListBox list in window.Sources.GetVisualDescendants().OfType<ListBox>().Where(l => l.ContextMenu is not null))
+            {
+                // The items of a context menu get their commands when the menu opens.
+                list.ContextMenu!.Open(list);
+                Shots.Settle();
+                sourceCommands.AddRange(list.ContextMenu.Items.OfType<MenuItem>().Select(m => m.Command));
+                list.ContextMenu.Close();
+                Shots.Settle();
+            }
+
+            (string Name, System.Windows.Input.ICommand Command)[] expected =
+            [
+                ("new service", vm.ServicePanel.NewServiceCommand), ("rename service", vm.ServicePanel.BeginRenameServiceCommand),
+                ("delete service", vm.ServicePanel.DeleteServiceRowCommand), ("move up", vm.ServicePanel.MoveUpCommand),
+                ("move down", vm.ServicePanel.MoveDownCommand), ("remove", vm.ServicePanel.RemoveSelectedCommand),
+                ("add song", vm.Library.AddSongCommand), ("edit song", vm.Library.EditSongCommand), ("new song", vm.Library.NewSongCommand),
+                ("add text", vm.Library.AddTextCommand), ("add picture", vm.Library.AddImageCommand), ("add passage", vm.Library.AddPassageCommand),
+            ];
+            Assert.Empty(expected.Where(e => !sourceCommands.Any(c => ReferenceEquals(c, e.Command))).Select(e => e.Name));
 
             // Slides: one tile per slide, the sizes, edit song, the arrangement.
             Assert.Equal(6, window.Slides.GetVisualDescendants().OfType<SlideThumbnail>().Count());
