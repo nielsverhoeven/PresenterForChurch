@@ -1,0 +1,31 @@
+{
+  "type": "event",
+  "seq": 42,
+  "state": {
+    "itemId": "item-2",
+    "itemTitle": "Sample song",
+    "slideIndex": 0,
+    "label": "V1",
+    "text": "First line of the slide\nSecond line of the slide",
+    "next": {
+      "itemId": "item-2",
+      "slideIndex": 1,
+      "label": "Chorus",
+      "text": "Placeholder chorus line"
+    },
+    "slides": [
+      {
+        "index": 0,
+        "label": "V1",
+        "text": "First line of the slide\nSecond line of the slide"
+      },
+      {
+        "index": 1,
+        "label": "Chorus",
+        "text": "Placeholder chorus line"
+      }
+    ],
+    "blank": false,
+    "logo": false
+  }
+}

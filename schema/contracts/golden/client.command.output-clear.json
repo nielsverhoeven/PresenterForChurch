@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "requestId": "req-7",
+  "name": "output.clear",
+  "args": {
+    "layer": "lowerThird"
+  }
+}

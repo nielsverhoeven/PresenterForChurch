@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "requestId": "req-4",
+  "name": "item.goto",
+  "args": {
+    "itemId": "item-3"
+  }
+}

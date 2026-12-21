@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "requestId": "req-9",
+  "name": "ping",
+  "args": {
+    "clientTime": 1766313600000
+  }
+}

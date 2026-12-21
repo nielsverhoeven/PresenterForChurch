@@ -1,0 +1,5 @@
+{
+  "type": "hello",
+  "apiVersion": 1,
+  "deviceName": "Sample phone"
+}

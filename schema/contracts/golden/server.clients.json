@@ -1,0 +1,13 @@
+{
+  "type": "clients",
+  "connected": [
+    {
+      "deviceName": "Sample phone",
+      "role": "remote"
+    },
+    {
+      "deviceName": "Sample tablet",
+      "role": "stage-viewer"
+    }
+  ]
+}

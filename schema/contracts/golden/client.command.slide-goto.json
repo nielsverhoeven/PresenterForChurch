@@ -1,0 +1,9 @@
+{
+  "type": "command",
+  "requestId": "req-3",
+  "name": "slide.goto",
+  "args": {
+    "itemId": "item-2",
+    "slideIndex": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "event",
+  "seq": 43,
+  "state": {
+    "slideIndex": 0,
+    "slides": [],
+    "blank": true,
+    "logo": false
+  }
+}

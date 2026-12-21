@@ -1,0 +1,7 @@
+{
+  "type": "result",
+  "requestId": "req-4",
+  "status": "error",
+  "seq": 42,
+  "error": "not_found"
+}
