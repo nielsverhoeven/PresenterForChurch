@@ -47,6 +47,7 @@ writes the setup code to the console.
 Test: `dotnet test src/dotnet/tests/Pfc.Central.Tests`. To run the store and API tests on PostgreSQL as well:
 `docker run -d --rm -e POSTGRES_PASSWORD=test -p 54329:5432 postgres:17-alpine`, then set
 `PFC_CENTRAL_TEST_POSTGRES='Host=127.0.0.1;Port=54329;Username=postgres;Password=test'`. Each test makes and drops its own database.
+End to end in a browser: `tests/central-e2e/run-local.sh` (Playwright); it finds controls by role, label and text, so keep it in step when those change.
 
 ## Pages
 - `Components/Pages/Library/` (songs, Bibles, themes, media, devices, activity) with plain, tested models in `Editing/`; `Components/Pages/Services/` + `Components/Services/` (the service editor) with its logic in `Services/ServiceEditing/` and `Services/ServiceChecker.cs`. Keep logic out of the `.razor` files.

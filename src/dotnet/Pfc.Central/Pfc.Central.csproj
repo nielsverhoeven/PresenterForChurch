@@ -6,6 +6,9 @@
     <RootNamespace>Pfc.Central</RootNamespace>
     <IsPackable>false</IsPackable>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- The Dockerfile restores from the project files alone, before the components are copied: without this the
+         restore would not see that the Blazor script (_framework/blazor.web.js) is needed, and the pages would not react. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />

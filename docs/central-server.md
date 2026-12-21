@@ -191,6 +191,35 @@ provider settings go in `extraSettings` (a secure parameter). The database accep
 only and is protected by its password; use a virtual network when you need more. Do not scale out to more than one instance. This template was validated
 with the Bicep compiler; it has not been deployed by this project.
 
+## End-to-end tests
+
+`tests/central-e2e` drives the web pages and the sync API in a real browser (Playwright, Node 22) and leaves a report
+and numbered screenshots. Its [`README.md`](../tests/central-e2e/README.md) has the details.
+
+Against a server built from the source tree (empty temporary data, stopped afterwards):
+
+```
+cd tests/central-e2e
+npm ci && npx playwright install chromium
+./run-local.sh
+```
+
+Against a deployed server:
+
+```
+PFC_E2E_BASE_URL=https://central.example.org PFC_E2E_ADMIN_EMAIL=you@example.org PFC_E2E_ADMIN_PASSWORD='...' \
+  npx playwright test
+```
+
+The account is a local administrator of that server. Optional, to sign in through the identity provider as well:
+`PFC_E2E_SSO_USER`, `PFC_E2E_SSO_PASSWORD`, `PFC_E2E_SSO_KIND=authentik`. `PFC_E2E_EVIDENCE_DIR` sets where the
+screenshots go (`evidence/`).
+
+Everything the suite makes starts with `E2E <run id>` (accounts: `e2e-<run id>-...@e2e.example.org`) and is removed at
+the end, also after failures; it changes and deletes nothing else. Devices cannot be deleted, so the test device stays
+in the list as revoked, and the actions stay in the activity log. The report of a failed test holds traces with
+passwords and session cookies: do not pass it on.
+
 ## Licences
 
 Song texts and Bible translations are usually under licence. The server gives them only to signed-in people and
