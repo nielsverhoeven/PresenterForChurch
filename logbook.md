@@ -164,3 +164,30 @@
   connections); Logo shows a black screen when no logo image is set (the demo has none).
 - Still open on that PC: a second monitor for the audience screen; phones (pairing, paging); the legacy import on
   the real library; the stream PC's streaming software reading the alpha (V-NDI-2).
+
+## 2026-12-21 (session 11: README with screenshots, first run of the remote app)
+
+- Niels asked for a README with concrete information about the tool, screenshots and a PayPal donation button.
+  `README.md` now describes what the application does, the three outputs, the remote app, how to get and run it,
+  the status and what is not in 0.1, and how it is built. The donation button waits for the PayPal link.
+- Screenshots are in `docs/images/`. They were made in the cloud build environment on Linux with the real desktop
+  app and engine on a virtual display, with an invented sample library (songs written for the purpose, the demo
+  Bible). Two things were stand-ins and are named here so that nobody reads more into the pictures: the NDI runtime
+  cannot be installed there, so a local stub library that sends nothing and reports one receiver per source took its
+  place for the status bar; and the three output pictures were drawn by `pfc-engine render` from scenes written by
+  hand to match what the app sends, with the transparent Stream frame laid over a checkerboard.
+- To get pictures of the remote app, the Android app ran for the first time, on an emulator (no hardware
+  acceleration, see `src/mobile/AGENTS.md`). Found and fixed: **the app crashed at start on Android.** Keep-screen-on
+  was applied while the app was still being constructed, before Android had an Activity. It is now skipped until
+  there is one and applied again whenever the window becomes active. Every Android build before this fix has the
+  crash, including the nightly APKs.
+- A second symptom, blank pages, turned out to be the emulator: its software-emulated CPU converts NaN to the
+  largest integer, which MAUI then uses as the minimum size of a view. Real phones are not affected; the screenshots
+  were made with a local workaround that is not in the repository.
+- With that, on the emulator: pairing by address and code, the check code on both sides and Allow on the computer,
+  the connection, Next from the phone (the computer and all three outputs followed), the service list and the slide
+  list all work. Seen there and not changed: the first pairing request timed out after 10 s on the slow emulator
+  and worked on the second try; the Remote devices screen shows "never" under *Last seen* for a device that is
+  connected.
+- Still open: the remote app on a real Android phone and on an iPhone (volume keys, QR scan, discovery on the LAN).
+
