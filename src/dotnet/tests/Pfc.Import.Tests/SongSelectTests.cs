@@ -330,11 +330,12 @@ public class SongSelectTests
     [Fact]
     public async Task A_missing_folder_is_not_watched_and_looking_again_does_not_throw()
     {
-        var watcher = new SongSelectDownloadWatcher(Path.Combine(Path.GetTempPath(), "pfc-none-" + Guid.NewGuid().ToString("N")));
+        using var watcher = new SongSelectDownloadWatcher(Path.Combine(Path.GetTempPath(), "pfc-none-" + Guid.NewGuid().ToString("N")));
         Assert.False(watcher.Start());
         Assert.False(watcher.IsWatching);
         Assert.False(await watcher.ScanAsync());
-        watcher.Dispose();
+
+        // Disposing twice (here and at the end of the test) is harmless, and so is looking again afterwards.
         watcher.Dispose();
         Assert.False(await watcher.ScanAsync());
     }
