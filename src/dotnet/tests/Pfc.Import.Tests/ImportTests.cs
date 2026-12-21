@@ -16,7 +16,7 @@ public class ImportTests
             Author: "Writer One; Writer Two", Copyright: "2001 Example Publishing", Reference: "123456", Vendor: 123456, Administrator: "Some Admin"),
         new(2, "Gezang 7", ["only block line one", "only block line two"], Reference: "0"),
         new(3, "Psalm 150", ["unlabelled one", "", "unlabelled two"]),
-        new(4, "Song with € sign and ü", ["Intro", "delta intro", "", "Verse 1", "epsilon", "", "Slot", "zeta ending"], Reference: "777", Vendor: 999),
+        new(4, "Song with € sign and ü", ["Intro", "delta intro", "", "Verse 1", "epsilon", "", "Slot", "zeta ending"], Reference: "777", Vendor: 99999),
         new(5, "No lyrics here", []),
         new(6, null, []),
         new(7, "Hallelujah 1", ["a"]),
@@ -111,7 +111,7 @@ public class ImportTests
         Assert.Contains("legacy row 6", md);                          // not imported
         Assert.Contains("Empty record", md);
         Assert.Contains("No lyrics text", md);                        // song 5
-        Assert.Contains("vendor_id 999 differs from the CCLI number 777", md); // song 4
+        Assert.Contains("vendor_id 99999 differs from the CCLI number 777", md); // song 4
         Assert.Contains("2 lyric records were joined", md);           // song 3
         Assert.Contains("Psalm: 2 songs", md);
         Assert.Contains("Administrator value present but not imported | 1", md);

@@ -203,3 +203,27 @@
 - After the Windows installer landed on `main`: the README names the installer under *Get it*. The reconnect timing
   test of the remote app failed once on the Windows build machine on `main` (3.3 s against a 2.5 s limit, with the
   server restart inside the measured time); it now takes the best of three restarts, like the other timing tests.
+
+## 2026-12-21 (session 12: legacy import of services)
+
+- Ask from Niels: import everything from the legacy system, not only the songs. The structure of the real library
+  on the development desktop was read with Niels' approval (table and column names, row counts and file types
+  only; no content left the PC and nothing of it is in this repository).
+- Songs on the real library (dry run, then a real run into a temporary library that was deleted afterwards):
+  1394 of 1394 songs import, none are refused. 218 warnings were false: the vendor field holds a one-digit vendor
+  code, not a song number; that warning now only appears for a number of four digits or more.
+- The data folder is found by itself: the folder chosen may be any folder above the legacy profile layout; the most
+  recently written song database outside backup folders is used, and the report says when there were others.
+- New: legacy schedules become PfC services (`--schedules` in `pfc-import`, a check box in Settings). Songs link
+  to the imported songs; readings become Bible passages when that translation is loaded in PfC, otherwise text
+  slides; custom slides become text slides and images, and a full-slide picture behind text becomes a background
+  theme. Videos and slide-show documents are listed in the report and not imported (no video in v0.1). A re-run
+  replaces the services of the same files and never touches services made by hand. On three real schedules: 20 song
+  items, 11 text slide items, 16 images, nothing refused; the readings stayed text because no licensed Bible is
+  loaded yet.
+- Not imported, on purpose: the legacy Bibles (licensed files of their own; load a licensed Zefania XML instead),
+  the legacy themes (they store only changes from built-in defaults, so there is almost nothing to carry over), the
+  media library as such (pictures come along with the services that use them), schedules in the old format, and the
+  song history.
+- Open for Niels: run the import in the app on the real library and compare a few services side by side; most
+  schedules live in a cloud-synced folder and are downloaded when read (about 7 GB), so pick a subfolder first.

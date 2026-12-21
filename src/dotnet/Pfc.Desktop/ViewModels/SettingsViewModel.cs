@@ -31,6 +31,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     private string _legacyFolder = string.Empty;
 
     [ObservableProperty]
+    private bool _importSchedules;
+
+    [ObservableProperty]
     private bool _importBusy;
 
     [ObservableProperty]
@@ -124,7 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         }
     }
 
-    /// <summary>Imports the legacy song library; the report is saved next to the library.</summary>
+    /// <summary>Imports the legacy song library and, when chosen, the schedules below the same folder; the report is saved next to the library.</summary>
     [RelayCommand]
     private async Task ImportLegacyAsync()
     {
@@ -141,8 +144,21 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
             string dir = Path.GetDirectoryName(Path.GetFullPath(library)) ?? ".";
             string report = Path.Combine(dir, "import-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".md");
             string folder = LegacyFolder;
-            ImportResult result = await Task.Run(() => ImportService.RunAsync(new ImportOptions(folder, library, report))).ConfigureAwait(false);
-            ImportSummary = Loc.Format("Settings.ImportDone", result.Total, result.Created, result.Updated, result.NotImported.Count, report);
+            string? schedules = ImportSchedules ? folder : null;
+            ImportResult result = await Task.Run(() => ImportService.RunAsync(new ImportOptions(folder, library, report, Schedules: schedules))).ConfigureAwait(false);
+            string summary = Loc.Format("Settings.ImportDone", result.Total, result.Created, result.Updated, result.NotImported.Count, report);
+            if (result.Schedules is { } s)
+            {
+                summary += " " + Loc.Format("Settings.ImportServicesDone", s.Files, s.Services.Count(x => x.Created), s.Services.Count(x => !x.Created), s.ItemsSkipped);
+            }
+
+            ImportSummary = summary;
+            if (result.Schedules is not null)
+            {
+                // Imported text slides can bring background themes along.
+                await _main.NotifyThemesChangedAsync().ConfigureAwait(false);
+            }
+
             await _main.Library.SearchNowAsync(string.Empty).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or StorageException or Microsoft.Data.Sqlite.SqliteException or UnauthorizedAccessException)
