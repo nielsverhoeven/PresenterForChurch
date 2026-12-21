@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Bible.BibleWorkspaceView"
+             x:DataType="vm:MainViewModel">
+  <!-- The Bible workspace. Empty until work package UX7 builds it; it is not reachable before BibleWorkspaceViewModel.IsAvailable is true. -->
+  <Panel />
+</UserControl>

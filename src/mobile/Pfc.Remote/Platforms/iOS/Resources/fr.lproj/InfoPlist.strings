@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+"NSLocalNetworkUsageDescription" = "PfC Remote se connecte à Presenter for Church sur le réseau local pour passer à la diapo suivante ou précédente.";
+"NSCameraUsageDescription" = "L’appareil photo sert uniquement à scanner le code QR d’association affiché par Presenter for Church.";

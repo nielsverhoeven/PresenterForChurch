@@ -101,7 +101,7 @@ public static class ServiceCompiler
                 Song? song = content.GetSong(s.SongId);
                 if (song is null)
                 {
-                    return new CompiledServiceItem(item.Id, item.Kind, $"Song #{s.SongId} (missing)", item.ThemeId, [], s.SongId, null, "Song not found");
+                    return new CompiledServiceItem(item.Id, item.Kind, $"Song #{s.SongId} (missing)", item.ThemeId, [], s.SongId, null, ServiceProblems.SongNotFound);
                 }
 
                 return new CompiledServiceItem(item.Id, item.Kind, song.Title, item.ThemeId,
@@ -115,7 +115,7 @@ public static class ServiceCompiler
                 string title = $"{b.Reference.Format(lang)} ({passage?.Bible.Name ?? b.TranslationId})";
                 if (passage is null || passage.Verses.Count == 0)
                 {
-                    return new CompiledServiceItem(item.Id, item.Kind, title, item.ThemeId, [], null, null, "Passage not available");
+                    return new CompiledServiceItem(item.Id, item.Kind, title, item.ThemeId, [], null, null, ServiceProblems.PassageNotAvailable);
                 }
 
                 return new CompiledServiceItem(item.Id, item.Kind, title, item.ThemeId, SlideGenerator.ForPassage(passage, theme));
@@ -129,4 +129,14 @@ public static class ServiceCompiler
                 throw new NotSupportedException(item.GetType().Name);
         }
     }
+}
+
+/// <summary>Why an item of a compiled service has no slides (<see cref="CompiledServiceItem.Problem"/>). The UI translates these.</summary>
+public static class ServiceProblems
+{
+    /// <summary>The song is no longer in the library.</summary>
+    public const string SongNotFound = "Song not found";
+
+    /// <summary>The translation is not in the library, or it does not contain the passage.</summary>
+    public const string PassageNotAvailable = "Passage not available";
 }

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NdiRuntimeHint" xml:space="preserve"><value>The NDI runtime is not installed, so nothing is sent over the network. Download NDI Tools (free) from https://ndi.video/tools/ and restart Presenter for Church.</value></data>
+  <data name="EngineMissing" xml:space="preserve"><value>The engine program (pfc-engine) was not found. Build it with 'cargo build --release -p pfc-engine' in src/native, or reinstall Presenter for Church.</value></data>
+  <data name="EngineDisabled" xml:space="preserve"><value>The engine is disabled (--no-engine).</value></data>
+  <data name="EngineStartFailed" xml:space="preserve"><value>The engine could not be started: {0}</value></data>
+  <data name="EngineNotRunning" xml:space="preserve"><value>The engine is not running.</value></data>
+  <data name="EngineRestarting" xml:space="preserve"><value>The engine is restarting.</value></data>
+  <data name="EngineStarting" xml:space="preserve"><value>The engine is starting.</value></data>
+  <data name="WaitingForEngine" xml:space="preserve"><value>Waiting for the engine.</value></data>
+  <data name="OutputFailed" xml:space="preserve"><value>The output failed.</value></data>
+  <data name="OutputStarting" xml:space="preserve"><value>Starting.</value></data>
+  <data name="GatewayNotStarted" xml:space="preserve"><value>The NDI gateway is not started.</value></data>
+  <data name="NoReceivers" xml:space="preserve"><value>No receivers.</value></data>
+  <data name="NdiRuntimeMissing" xml:space="preserve"><value>NDI runtime not installed</value></data>
+  <data name="GatewayFailed" xml:space="preserve"><value>NDI gateway failed: {0}</value></data>
+  <data name="GatewayRestarting" xml:space="preserve"><value>The NDI gateway is restarting.</value></data>
+  <data name="GatewayStarting" xml:space="preserve"><value>The NDI gateway is starting.</value></data>
+  <data name="RemoteDisabled" xml:space="preserve"><value>The remote server is disabled.</value></data>
+  <data name="RemoteNotRunning" xml:space="preserve"><value>The remote server is not running.</value></data>
+  <data name="NoNetwork" xml:space="preserve"><value>No network connection: the remote app cannot reach this computer. Connect to the church network; the server starts by itself.</value></data>
+  <data name="AddressNotLocal" xml:space="preserve"><value>The configured address {0} does not belong to any network card of this computer.</value></data>
+  <data name="RemoteStartFailed" xml:space="preserve"><value>The remote server could not start on {0}:{1} (is another program using the port?): {2}</value></data>
+  <data name="DefaultServiceName" xml:space="preserve"><value>Sunday service</value></data>
+</root>

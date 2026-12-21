@@ -48,10 +48,6 @@ public sealed record AppStatus(AppEngineStatus Engine, IReadOnlyList<AppOutput> 
 
 internal static class StatusBuilder
 {
-    public const string NdiRuntimeHint = "The NDI runtime is not installed, so nothing is sent over the network. Download NDI Tools (free) from https://ndi.video/tools/ and restart Presenter for Church.";
-
-    public const string EngineMissingHint = "Build it with 'cargo build --release -p pfc-engine' in src/native, or reinstall Presenter for Church.";
-
     public static AppStatus Build(
         OutputPlan plan,
         EngineSupervisor? engine,
@@ -80,7 +76,7 @@ internal static class StatusBuilder
         }
 
         bool runtimeMissing = gatewayStatuses.Any(g => g.State == GatewayState.RuntimeMissing);
-        string? ndiMessage = runtimeMissing ? NdiRuntimeHint : null;
+        string? ndiMessage = runtimeMissing ? AppText.Get("NdiRuntimeHint") : null;
         int sources = outputs.Count(o => o.IsNdi && (o.State is AppOutputState.Ok or AppOutputState.Off) && gatewayStatuses.Any(g => g.Name == o.Name && g.State == GatewayState.Running));
         int receivers = outputs.Where(o => o.IsNdi && o.State == AppOutputState.Ok).Sum(o => (int)o.Receivers);
         return new AppStatus(new AppEngineStatus(state, engineMessage, engine?.EngineVersion), outputs, new AppNdiStatus(!runtimeMissing, sources, receivers, ndiMessage), remote);
@@ -90,25 +86,25 @@ internal static class StatusBuilder
     {
         if (state == SupervisorState.Failed)
         {
-            return (AppOutputState.Error, engineMessage ?? "The engine is not running.");
+            return (AppOutputState.Error, engineMessage ?? AppText.Get("EngineNotRunning"));
         }
 
         if (state is SupervisorState.Starting or SupervisorState.Restarting)
         {
-            return (AppOutputState.Warning, state == SupervisorState.Restarting ? "The engine is restarting." : "The engine is starting.");
+            return (AppOutputState.Warning, state == SupervisorState.Restarting ? AppText.Get("EngineRestarting") : AppText.Get("EngineStarting"));
         }
 
         if (es is null)
         {
-            return (AppOutputState.Warning, "Waiting for the engine.");
+            return (AppOutputState.Warning, AppText.Get("WaitingForEngine"));
         }
 
         switch (es.State)
         {
             case Pfc.Engine.V1.OutputState.Failed:
-                return (AppOutputState.Error, string.IsNullOrEmpty(es.Message) ? "The output failed." : es.Message);
+                return (AppOutputState.Error, string.IsNullOrEmpty(es.Message) ? AppText.Get("OutputFailed") : es.Message);
             case Pfc.Engine.V1.OutputState.Starting:
-                return (AppOutputState.Warning, "Starting.");
+                return (AppOutputState.Warning, AppText.Get("OutputStarting"));
             case Pfc.Engine.V1.OutputState.Stopped:
                 return (AppOutputState.Off, null);
         }
@@ -120,16 +116,16 @@ internal static class StatusBuilder
 
         if (!hasGateways)
         {
-            return (AppOutputState.Off, "The NDI gateway is not started.");
+            return (AppOutputState.Off, AppText.Get("GatewayNotStarted"));
         }
 
         return gs?.State switch
         {
-            GatewayState.Running => es.Receivers >= 1 ? (AppOutputState.Ok, null) : (AppOutputState.Off, "No receivers."),
-            GatewayState.RuntimeMissing => (AppOutputState.Warning, "NDI runtime not installed"),
-            GatewayState.Failed => (AppOutputState.Error, "NDI gateway failed: " + gs.Message),
-            GatewayState.Restarting => (AppOutputState.Warning, "The NDI gateway is restarting."),
-            _ => (AppOutputState.Warning, "The NDI gateway is starting."),
+            GatewayState.Running => es.Receivers >= 1 ? (AppOutputState.Ok, null) : (AppOutputState.Off, AppText.Get("NoReceivers")),
+            GatewayState.RuntimeMissing => (AppOutputState.Warning, AppText.Get("NdiRuntimeMissing")),
+            GatewayState.Failed => (AppOutputState.Error, AppText.Format("GatewayFailed", gs.Message)),
+            GatewayState.Restarting => (AppOutputState.Warning, AppText.Get("GatewayRestarting")),
+            _ => (AppOutputState.Warning, AppText.Get("GatewayStarting")),
         };
     }
 }

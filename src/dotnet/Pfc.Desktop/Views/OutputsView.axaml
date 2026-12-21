@@ -11,7 +11,7 @@
   <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
     <TextBlock Classes="title" Text="{res:T Screen.Outputs}" />
 
-    <Border Grid.Row="1" Classes="card" Background="#3B2E17" BorderBrush="{StaticResource WarnBrush}" IsVisible="{Binding NdiMissing}">
+    <Border Grid.Row="1" Classes="card warning" IsVisible="{Binding NdiMissing}">
       <StackPanel Spacing="4">
         <TextBlock Text="{res:T Outputs.NdiMissingTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
         <TextBlock Text="{Binding NdiMessage}" TextWrapping="Wrap" Foreground="{StaticResource TextNormalBrush}" />

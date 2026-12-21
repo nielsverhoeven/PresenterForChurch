@@ -16,7 +16,7 @@ Rules
 - The repository uses SHA-256 git object ids: keep `EnableSourceControlManagerQueries=false` and `EnableSourceLink=false`.
 - JSON only through `PfcJsonContext` (source generated); the app is trimmed/AOT-compiled in Release. No reflection bindings: XAML with `x:DataType` (compiled bindings), no `new Binding("Path")` in code.
 - Pinning is never weakened. The single provisional (accept-any) certificate callback is `SpkiPinValidator.Provisional()`, used for `pair/start` of the typed-code flow only, followed by an HMAC proof check *and* a check that the announced key is the presented certificate's key.
-- Strings live in `Pfc.Remote.Core/Resources/AppResources.resx` (+ `.nl.resx`); a test fails when a key is missing in Dutch or the placeholders differ. XAML uses `{app:Translate Key}`. Dutch is selected by the device language; `InvariantGlobalization` is **false** in the app and in the test project for that reason.
+- Strings live in `Pfc.Remote.Core/Resources/AppResources.resx` (+ `.nl`, `.de` and `.fr.resx`); a test fails when a key is missing in a language or the placeholders differ. XAML uses `{app:Translate Key}`. The device language selects the language (English when it is another one); `InvariantGlobalization` is **false** in the app and in the test project for that reason.
 
 ## Structure of `Pfc.Remote.Core`
 | Folder | Contents |
@@ -76,13 +76,13 @@ when the window is active.
 
 ## Needs verification on real devices
 1. **Pinning on both platforms**: `SocketsHttpHandler` and managed `ClientWebSocket` with `RemoteCertificateValidationCallback` against a PfC with a self-signed certificate (B10 AC1). The same code is exercised by the tests on Linux; Android and iOS use the same managed stack, but this must be confirmed once per OS.
-2. **Android**: volume keys consumed in `MainActivity.DispatchKeyEvent` (and volume HUD not shown), Bluetooth clicker keys, `NsdManager` discovery (`AndroidServiceDiscovery`, uses the API-34-deprecated `ResolveService`), camera permission flow and ZXing scan, `SecureStorage`, haptics, keep-awake, Dutch strings following the device language, reconnect within 2 s after Wi-Fi off/on.
+2. **Android**: volume keys consumed in `MainActivity.DispatchKeyEvent` (and volume HUD not shown), Bluetooth clicker keys, `NsdManager` discovery (`AndroidServiceDiscovery`, uses the API-34-deprecated `ResolveService`), camera permission flow and ZXing scan, `SecureStorage`, haptics, keep-awake, the strings following the device language, reconnect within 2 s after Wi-Fi off/on.
 3. **iOS (unverified, never compiled here)**: `Platforms/iOS/PfcApplication.cs` (hardware-keyboard `UIKeyCommand`s on the `UIApplication` subclass), `Platforms/iOS/IosServiceDiscovery.cs` (`NSNetServiceBrowser`), `Info.plist`, `Program.cs`, `AppDelegate.cs`. Check: local-network prompt and Bonjour discovery, manual address when the permission is refused (AC7), clicker keys, QR scan, socket revival after background (the app reconnects on resume), App Store guideline 2.5.9 (no volume handling exists on iOS).
 4. Layout on a tablet (side-by-side threshold: width ≥ 720 and landscape), glare in a dark room, thumb reach of NEXT.
 
 ## Known gaps (v0.1)
 - No Android foreground-service notification controls, no slide thumbnails, stage message, timers, lower thirds, Live Activity (all post-MVP in the design).
-- iOS permission prompts (`NSLocalNetworkUsageDescription`, `NSCameraUsageDescription`) are English only; localising them needs `InfoPlist.strings` per language.
+- iOS permission prompts (`NSLocalNetworkUsageDescription`, `NSCameraUsageDescription`) are translated in `Platforms/iOS/Resources/<language>.lproj/InfoPlist.strings`; not yet seen on a device.
 - Discovery shows the server name and the address from mDNS; the SPKI hash in the TXT record is deliberately not trusted (pairing always proves the key).
 - Needs a real phone: the check-code card, header-token WebSocket upgrade on Android/iOS, 401 detection by message text (`ClientWebSocket.HttpStatusCode` is 0 here), pinning on both OSes, `UiGuard` swallowing handler exceptions, iOS `UIKeyCommand` constants and `NativeHandle` constructor (iOS code was not compiled on Linux).
 - `ClientWebSocket` redirect behaviour is the runtime default (only `SocketsHttpHandler`/`PairingClient` set `AllowAutoRedirect=false`).

@@ -8,15 +8,28 @@ namespace Pfc.Engine.Client.Tests;
 internal sealed class FakeSink : ISceneSink
 {
     private readonly object _gate = new();
-    public List<(Pb.Scene Scene, Pb.Transition Transition)> Scenes { get; } = [];
-    public List<IReadOnlyList<Pb.Scene>> Prewarms { get; } = [];
+    private readonly List<(Pb.Scene Scene, Pb.Transition Transition)> _scenes = [];
+    private readonly List<IReadOnlyList<Pb.Scene>> _prewarms = [];
+
+    /// <summary>A copy: the bridge adds from a background thread while a test looks.</summary>
+    public IReadOnlyList<(Pb.Scene Scene, Pb.Transition Transition)> Scenes
+    {
+        get { lock (_gate) { return [.. _scenes]; } }
+    }
+
+    /// <summary>A copy, see <see cref="Scenes"/>.</summary>
+    public IReadOnlyList<IReadOnlyList<Pb.Scene>> Prewarms
+    {
+        get { lock (_gate) { return [.. _prewarms]; } }
+    }
+
     public int ThreadOfLastCall { get; private set; }
 
     public void SetScene(Pb.Scene scene, Pb.Transition transition)
     {
         lock (_gate)
         {
-            Scenes.Add((scene, transition));
+            _scenes.Add((scene, transition));
             ThreadOfLastCall = Environment.CurrentManagedThreadId;
         }
     }
@@ -25,18 +38,18 @@ internal sealed class FakeSink : ISceneSink
     {
         lock (_gate)
         {
-            Prewarms.Add(scenes);
+            _prewarms.Add(scenes);
         }
     }
 
     public int SceneCount
     {
-        get { lock (_gate) { return Scenes.Count; } }
+        get { lock (_gate) { return _scenes.Count; } }
     }
 
     public int PrewarmCount
     {
-        get { lock (_gate) { return Prewarms.Count; } }
+        get { lock (_gate) { return _prewarms.Count; } }
     }
 }
 

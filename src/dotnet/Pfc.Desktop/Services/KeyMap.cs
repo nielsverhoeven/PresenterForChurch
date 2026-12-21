@@ -32,6 +32,24 @@ public enum KeyCommand
     LowerThirdInput,
     StageMessageInput,
     Take,
+
+    /// <summary>Ctrl+N: a new service.</summary>
+    NewService,
+
+    /// <summary>Ctrl+E: edit the song of the selected item.</summary>
+    EditSong,
+
+    /// <summary>Ctrl+, : the settings.</summary>
+    OpenSettings,
+
+    /// <summary>Ctrl+1: the Show workspace.</summary>
+    WorkspaceShow,
+
+    /// <summary>Ctrl+2: the Edit workspace.</summary>
+    WorkspaceEdit,
+
+    /// <summary>Ctrl+3: the Bible workspace.</summary>
+    WorkspaceBible,
 }
 
 /// <summary>A mapped shortcut. <see cref="Kind"/> and <see cref="Number"/> are used for <see cref="KeyCommand.JumpSection"/> only.</summary>
@@ -46,7 +64,8 @@ public static class KeyMap
 {
     /// <summary>
     /// Maps a key press to an action. Live shortcuts (navigation, section jumps, R, B) do nothing while a text input has focus;
-    /// F1–F4 and the Ctrl shortcuts always work. <c>Ctrl+Enter</c> (Take) only exists in preview mode.
+    /// F1–F4 and the Ctrl shortcuts always work. <c>Ctrl+Enter</c> (Take) only exists in preview mode. A shortcut whose
+    /// function is not available (a workspace that is not built yet, no song selected) is mapped here and does nothing in the view model.
     /// </summary>
     public static KeyAction Map(Key key, KeyModifiers modifiers, FocusKind focus, bool previewMode)
     {
@@ -61,6 +80,12 @@ public static class KeyMap
                 Key.L => new KeyAction(KeyCommand.LowerThirdInput),
                 Key.M => new KeyAction(KeyCommand.StageMessageInput),
                 Key.Enter when previewMode => new KeyAction(KeyCommand.Take),
+                Key.N => new KeyAction(KeyCommand.NewService),
+                Key.E => new KeyAction(KeyCommand.EditSong),
+                Key.OemComma => new KeyAction(KeyCommand.OpenSettings),
+                Key.D1 or Key.NumPad1 => new KeyAction(KeyCommand.WorkspaceShow),
+                Key.D2 or Key.NumPad2 => new KeyAction(KeyCommand.WorkspaceEdit),
+                Key.D3 or Key.NumPad3 => new KeyAction(KeyCommand.WorkspaceBible),
                 _ => KeyAction.None,
             };
         }
@@ -117,9 +142,33 @@ public static class KeyMap
         return digit > 0 ? new KeyAction(KeyCommand.JumpSection, SectionKind.Verse, digit) : KeyAction.None;
     }
 
-    /// <summary>Classifies the focused control.</summary>
+    /// <summary>
+    /// Classifies the focused control. An open menu consumes arrows, Space and letters like a text input does. A menu bar
+    /// that is closed again does not, although its item keeps the focus after a click: the paging keys must work again at once.
+    /// </summary>
     public static FocusKind Classify(object? focused) =>
         focused is Avalonia.Controls.TextBox or Avalonia.Controls.ComboBox or Avalonia.Controls.NumericUpDown or Avalonia.Controls.Slider
+        || IsOpenMenu(focused)
             ? FocusKind.TextInput
             : FocusKind.Other;
+
+    /// <summary>
+    /// True for a shortcut that only makes sense in the main window (new service, edit song, settings, workspaces). A secondary
+    /// window does not pass these on: they would change the main window behind it without the operator seeing it.
+    /// </summary>
+    public static bool IsMainWindowOnly(KeyCommand command) =>
+        command is KeyCommand.NewService or KeyCommand.EditSong or KeyCommand.OpenSettings
+            or KeyCommand.WorkspaceShow or KeyCommand.WorkspaceEdit or KeyCommand.WorkspaceBible;
+
+    private static bool IsOpenMenu(object? focused)
+    {
+        if (focused is Avalonia.Controls.MenuItem item)
+        {
+            // An item of the menu bar counts while the bar is open; an item of a context menu or a flyout is only focused while that is open.
+            Avalonia.Controls.Menu? bar = Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<Avalonia.Controls.Menu>(item);
+            return bar is null || bar.IsOpen;
+        }
+
+        return focused is Avalonia.Controls.Menu { IsOpen: true };
+    }
 }
