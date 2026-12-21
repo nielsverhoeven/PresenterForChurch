@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 
 namespace Pfc.Desktop.Views.Shell;
@@ -20,6 +21,8 @@ public sealed partial class MenuBarView : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => Attach();
+        ForwardOutputKeys(Bar);
+        ForwardOutputKeys(ServicePrompt);
         RenameButton.Click += (_, _) => HidePrompt();
         RenameCancel.Click += (_, _) => HidePrompt();
         DeleteButton.Click += (_, _) => HidePrompt();
@@ -34,6 +37,23 @@ public sealed partial class MenuBarView : UserControl
             }
         };
     }
+
+    /// <summary>
+    /// F1 to F4 must work from anywhere. A menu or a popover can be a window of its own, whose keys do not pass the key handler
+    /// of the main window; this passes the four output keys on from there. A key the main window already handled is left alone.
+    /// </summary>
+    internal static void ForwardOutputKeys(Control popupContent) => popupContent.AddHandler(KeyDownEvent, (sender, e) =>
+    {
+        if (!e.Handled && e.Key is Key.F1 or Key.F2 or Key.F3 or Key.F4 && (sender as Control)?.DataContext is MainViewModel vm)
+        {
+            KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, FocusKind.TextInput, vm.PreviewMode);
+            if (action.Command != KeyCommand.None)
+            {
+                vm.Handle(action);
+                e.Handled = true;
+            }
+        }
+    });
 
     private void Attach()
     {

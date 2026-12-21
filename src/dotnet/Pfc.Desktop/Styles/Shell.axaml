@@ -20,6 +20,11 @@
     <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
   </Style>
 
+  <!-- A menu item that cannot be used now says why in its tooltip. -->
+  <Style Selector="Menu.bar MenuItem">
+    <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+  </Style>
+
   <!-- The check mark of a menu item that is on. -->
   <Style Selector="c|Icon.check">
     <Setter Property="Width" Value="14" />
@@ -48,7 +53,7 @@
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
   </Style>
-  <Style Selector="Button.tool TextBlock">
+  <Style Selector="Button.tool > StackPanel > TextBlock">
     <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>

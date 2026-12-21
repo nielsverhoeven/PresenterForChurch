@@ -64,12 +64,12 @@ public class ShellTests
                 {
                     string name = (string)item.Header!;
                     Assert.True(item.Command is not null || item.ItemsSource is not null, name + " does nothing");
-                    if (!item.IsEffectivelyEnabled)
+                    if (!item.IsEnabled)
                     {
                         Assert.False(string.IsNullOrWhiteSpace(ToolTip.GetTip(item) as string), name + " is disabled without a reason");
                         Assert.True(ToolTip.GetShowOnDisabled(item), name + " hides its reason while disabled");
                     }
-                    else if (item.IsEnabled && item.ItemsSource is null)
+                    else if (item.ItemsSource is null)
                     {
                         Assert.True(item.Command!.CanExecute(item.CommandParameter), name + " is enabled but its command refuses");
                     }
@@ -78,10 +78,10 @@ public class ShellTests
 
             // A song is selected, direct live: only Take is off.
             Check();
-            Assert.False(Item(window, "Shell.Menu.Take").IsEffectivelyEnabled);
+            Assert.False(Item(window, "Shell.Menu.Take").IsEnabled);
             Assert.Equal(Loc.Get("Shell.Why.NoPreviewMode"), ToolTip.GetTip(Item(window, "Shell.Menu.Take")));
-            Assert.True(Item(window, "Shell.Menu.EditSong").IsEffectivelyEnabled);
-            Assert.True(Item(window, "Shell.Menu.Arrangement").IsEffectivelyEnabled);
+            Assert.True(Item(window, "Shell.Menu.EditSong").IsEnabled);
+            Assert.True(Item(window, "Shell.Menu.Arrangement").IsEnabled);
 
             // A text item is selected: no song to edit, no arrangement to choose.
             env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[0].ItemId), CommandOrigin.Operator);
@@ -91,16 +91,16 @@ public class ShellTests
                 return env.Main.Grid.Arrangement is null;
             });
             Check();
-            Assert.False(Item(window, "Shell.Menu.EditSong").IsEffectivelyEnabled);
+            Assert.False(Item(window, "Shell.Menu.EditSong").IsEnabled);
             Assert.Equal(Loc.Get("Shell.Why.NoSong"), ToolTip.GetTip(Item(window, "Shell.Menu.EditSong")));
-            Assert.False(Item(window, "Shell.Menu.Arrangement").IsEffectivelyEnabled);
+            Assert.False(Item(window, "Shell.Menu.Arrangement").IsEnabled);
 
             // Preview mode on: Take works. The slides at their largest: "Larger" is off and says so.
             env.Main.TogglePreviewModeCommand.Execute(null);
             env.Prefs.TileWidth = UiPreferences.MaxTileWidth;
             Check();
-            Assert.True(Item(window, "Shell.Menu.Take").IsEffectivelyEnabled);
-            Assert.False(Item(window, "Shell.Menu.LargerSlides").IsEffectivelyEnabled);
+            Assert.True(Item(window, "Shell.Menu.Take").IsEnabled);
+            Assert.False(Item(window, "Shell.Menu.LargerSlides").IsEnabled);
 
             // Items only disappear by design: a workspace that is not built yet.
             Assert.Equal(env.Main.EditWorkspace.IsAvailable, Item(window, "Shell.Menu.WorkspaceEdit").IsVisible);
@@ -421,6 +421,15 @@ public class ShellTests
         await using (env)
         {
             await Shots.BuildDemoServiceAsync(env);
+            // A text item is selected: on a song with a named arrangement the arrangement box of version 0.1 keeps saving the
+            // service after a rename (work package UX3 replaces that box).
+            string text = env.Show.State.Service!.Items[0].ItemId;
+            env.Show.Execute(new SlideGoto(text, 0), CommandOrigin.Operator);
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.Grid.Arrangement is null;
+            });
             env.Main.RenameServiceCommand.Execute(null);
             Shots.Settle();
             TextBox box = Assert.IsType<TextBox>(window.FocusManager?.GetFocusedElement());
@@ -432,7 +441,7 @@ public class ShellTests
             box.Text = "Easter";
             Key(window, Avalonia.Input.Key.Space, PhysicalKey.Space, " ");
             Assert.Equal(index, env.Show.State.Live!.Index);
-            env.Main.Menu.RenameServiceNow.Execute(null);
+            Key(window, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
             await TestEnv.WaitForAsync(() =>
             {
                 Shots.Settle();
