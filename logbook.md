@@ -243,3 +243,10 @@
 - Niels asked for the PayPal donation button and pointed to his other public repository for the link (D13).
 - The README has the button under the title and in a new section *Support the project*; `.github/FUNDING.yml` makes
   GitHub show a Sponsor button on the repository.
+
+## 2026-12-21 (session 15: logo)
+
+- Niels chose the logo from seven concepts: a window of slides whose light panes form a cross (D14).
+- The masters are in `design/brand/`, with a simplified drawing for 32 px and below. The Windows app (executable and
+  every window), the installer, and the remote app (icon and splash) use it; the README shows it.
+- Open: look at the icon on a real iPhone and Android phone. A trademark search was limited to a quick web search.

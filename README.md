@@ -1,4 +1,4 @@
-# Presenter for Church
+# <img src="design/brand/icon.svg" alt="" width="40" height="40" align="top"> Presenter for Church
 
 [![ci](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml)
 [![Licence: GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-blue.svg)](LICENSE)

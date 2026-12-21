@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- App icon for 32 px and below, drawn on a 16 px grid. Original artwork. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" version="1.1">
+  <rect width="512" height="512" rx="96" fill="#16181D" />
+  <path fill="#2A6FDB" d="M88.1 160A203.5 203.5 0 0 1 160 83.2V160Z" />
+  <path fill="#FFE3A1" d="M192 160V67A203.5 203.5 0 0 1 256 52.8A203.5 203.5 0 0 1 320 67V160Z" />
+  <path fill="#D3323A" d="M352 160V83.2A203.5 203.5 0 0 1 423.9 160Z" />
+  <path fill="#FFE3A1" d="M64 288V256A203.5 203.5 0 0 1 74.3 192H160V288Z" />
+  <path fill="#FFFFFF" d="M192 192H320V288H192Z" />
+  <path fill="#FFE3A1" d="M352 192H437.7A203.5 203.5 0 0 1 448 256V288H352Z" />
+  <path fill="#B0232C" d="M64 320H160V480H64Z" />
+  <path fill="#FFE3A1" d="M192 320H320V480H192Z" />
+  <path fill="#1C4FA8" d="M352 320H448V480H352Z" />
+</svg>

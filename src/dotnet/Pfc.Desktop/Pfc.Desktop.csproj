@@ -8,6 +8,7 @@
     <RootNamespace>Pfc.Desktop</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\pfc.ico</ApplicationIcon>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <!-- A desktop app wants real culture data (Dutch dates); the UI strings themselves do not depend on it. -->
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -28,6 +29,7 @@
     <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
     <EmbeddedResource Update="Resources\Strings.resx" ManifestResourceName="Pfc.Desktop.Resources.Strings" />
     <EmbeddedResource Update="Resources\Strings.nl.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.StringsNl" />
     <InternalsVisibleTo Include="Pfc.Desktop.Tests" />
