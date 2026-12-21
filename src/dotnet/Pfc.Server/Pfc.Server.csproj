@@ -1,0 +1,19 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Remote-control server: pairing, WSS snapshot and events, commands, REST subset</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Makaretu.Dns.Multicast.New" Version="0.38.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Contracts\Pfc.Contracts.csproj" />
+    <ProjectReference Include="..\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.Server.Tests" />
+  </ItemGroup>
+</Project>
