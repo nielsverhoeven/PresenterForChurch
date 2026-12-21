@@ -238,7 +238,13 @@
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
 
-## 2026-12-21 (session 14: German and French)
+## 2026-12-21 (session 14: donation button)
+
+- Niels asked for the PayPal donation button and pointed to his other public repository for the link (D13).
+- The README has the button under the title and in a new section *Support the project*; `.github/FUNDING.yml` makes
+  GitHub show a Sponsor button on the repository.
+
+## 2026-12-21 (session 15: German and French)
 
 - Ask from Niels: support German and French next to English and Dutch.
 - The operator app, the remote app and the Windows installer now come in the four languages. The operator app keeps its
