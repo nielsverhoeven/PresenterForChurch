@@ -26,10 +26,11 @@ if [ ! -f "$iscc_unix" ]; then
 fi
 
 mkdir -p "$out"
-"$iscc_unix" -Q \
-  "/DAppVersion=$version" \
-  "/DFileVersion=$file_version" \
-  "/DSourceDir=$(cygpath -w "$(cd "$stage" && pwd)")" \
-  "/DOutputDir=$(cygpath -w "$(cd "$out" && pwd)")" \
+# "-D" rather than "/D", and no MSYS path conversion: Git Bash would rewrite "/D..." into a path.
+MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$iscc_unix" -Q \
+  "-DAppVersion=$version" \
+  "-DFileVersion=$file_version" \
+  "-DSourceDir=$(cygpath -w "$(cd "$stage" && pwd)")" \
+  "-DOutputDir=$(cygpath -w "$(cd "$out" && pwd)")" \
   "$(cygpath -w "$root/installer/windows/pfc.iss")"
 ls -la "$out"/*-setup.exe
