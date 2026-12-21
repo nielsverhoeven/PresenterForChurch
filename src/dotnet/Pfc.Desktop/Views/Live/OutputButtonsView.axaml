@@ -8,9 +8,9 @@
              xmlns:live="using:Pfc.Desktop.Views.Live"
              x:Class="Pfc.Desktop.Views.Live.OutputButtonsView"
              x:DataType="vm:MainViewModel">
-  <!-- Blank, Logo, Clear text and Clear all sit next to the picture they change. A button that is on is filled and carries a dot. -->
+  <!-- Blank, Logo, Clear text and Clear all sit next to the picture they change. Blank and Logo are states: on, the button is filled and carries a dot. The two Clear buttons are actions; the layer rail shows what is on screen. -->
   <UniformGrid Columns="2">
-    <Button Classes="output" Classes.active="{Binding IsBlank}" Command="{Binding BlankCommand}" AutomationProperties.Name="{res:T Top.Blank}" Margin="2">
+    <Button Classes="output" Classes.active="{Binding IsBlank}" Command="{Binding BlankCommand}" AutomationProperties.Name="{res:T Top.Blank}" ToolTip.Tip="{res:T Top.Blank}" Margin="2">
       <StackPanel Spacing="0">
         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
           <Ellipse Width="7" Height="7" Fill="{StaticResource TextOnColorBrush}" IsVisible="{Binding IsBlank}" VerticalAlignment="Center" />
@@ -19,7 +19,7 @@
         <TextBlock Classes="key" Text="F1" />
       </StackPanel>
     </Button>
-    <Button Classes="output" Classes.active="{Binding IsLogo}" Command="{Binding LogoCommand}" AutomationProperties.Name="{res:T Top.Logo}" Margin="2">
+    <Button Classes="output" Classes.active="{Binding IsLogo}" Command="{Binding LogoCommand}" AutomationProperties.Name="{res:T Top.Logo}" ToolTip.Tip="{res:T Top.Logo}" Margin="2">
       <StackPanel Spacing="0">
         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
           <Ellipse Width="7" Height="7" Fill="{StaticResource TextOnColorBrush}" IsVisible="{Binding IsLogo}" VerticalAlignment="Center" />
@@ -28,19 +28,17 @@
         <TextBlock Classes="key" Text="F2" />
       </StackPanel>
     </Button>
-    <Button Classes="output" Classes.active="{Binding IsTextClear}" Command="{Binding ClearTextCommand}" AutomationProperties.Name="{res:T Top.ClearText}" Margin="2">
+    <Button Classes="output" Command="{Binding ClearTextCommand}" AutomationProperties.Name="{res:T Top.ClearText}" ToolTip.Tip="{res:T Top.ClearText}" Margin="2">
       <StackPanel Spacing="0">
         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-          <Ellipse Width="7" Height="7" Fill="{StaticResource TextOnColorBrush}" IsVisible="{Binding IsTextClear}" VerticalAlignment="Center" />
           <TextBlock Text="{res:T Top.ClearText}" FontWeight="SemiBold" FontSize="{StaticResource FontSecondary}" />
         </StackPanel>
         <TextBlock Classes="key" Text="F3" />
       </StackPanel>
     </Button>
-    <Button Classes="output" Classes.active="{Binding IsAllClear}" Command="{Binding ClearAllCommand}" AutomationProperties.Name="{res:T Top.ClearAll}" Margin="2">
+    <Button Classes="output" Command="{Binding ClearAllCommand}" AutomationProperties.Name="{res:T Top.ClearAll}" ToolTip.Tip="{res:T Top.ClearAll}" Margin="2">
       <StackPanel Spacing="0">
         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-          <Ellipse Width="7" Height="7" Fill="{StaticResource TextOnColorBrush}" IsVisible="{Binding IsAllClear}" VerticalAlignment="Center" />
           <TextBlock Text="{res:T Top.ClearAll}" FontWeight="SemiBold" FontSize="{StaticResource FontSecondary}" />
         </StackPanel>
         <TextBlock Classes="key" Text="F4" />
