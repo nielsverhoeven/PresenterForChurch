@@ -41,31 +41,31 @@ The catalogue itself is `src/dotnet/Pfc.Bibles/catalog.json`.
 | `WEB` | English | World English Bible | Bible | Public domain |  |
 | `WEBBE` | English | World English Bible, British Edition | Bible | Public domain |  |
 | `BSB` | English | Berean Standard Bible | Bible | Public domain | Dedicated to the public domain by its publisher. |
-| `ASV` | English | American Standard Version (1901) | Bible | Public domain |  |
-| `DARBY` | English | Darby Bible | Bible | Public domain |  |
+| `ASV` | English | American Standard Version (1901) | Bible | Public domain | In the source file the last verse of each psalm ends with the heading of the next psalm. |
+| `DARBY` | English | Darby Bible | Bible | Public domain | Emphasis is marked with asterisks in the text. |
 | `DRA` | English | Douay-Rheims 1899 American Edition | Bible | Public domain | Vulgate chapter and verse numbering (Psalms differ from most other translations). |
 | `OEBCW` | English | Open English Bible, Commonwealth Edition | Part of the Bible | Public domain | Work in progress: not every book is present. |
 | `OEBUS` | English | Open English Bible, US Edition | Part of the Bible | Public domain | Work in progress: not every book is present. |
 | `LUT1912` | German | Luther Bible 1912 | Bible | Public domain |  |
 | `RV1909` | Spanish | Reina Valera 1909 | Bible | Public domain |  |
 | `SPNBES` | Spanish | La Biblia en Español Sencillo | Bible | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | © 2018 AudioBiblia.org / Irma Flores |
-| `SPAPDT` | Spanish | Palabra de Dios para ti | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2017-2022 Asociacion Biblica Latinoamericana |
+| `SPAPDT` | Spanish | Palabra de Dios para ti | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2017-2022 Asociacion Biblica Latinoamericana A few verses hold only bracket marks. |
 | `SPNVBL` | Spanish | Versión Biblia Libre | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila |
 | `ARC1911` | Portuguese | Almeida Revista e Corrigida (Lisbon, 1911) | Bible | Public domain | Historical spelling. |
 | `BPM` | Portuguese (Brazil) | Bíblia Portuguesa Mundial | Bible | Public domain | The source marks this text as a draft. |
 | `BLIVRE` | Portuguese (Brazil) | Bíblia Livre (Textus Receptus, 2018) | Bible | [CC BY 3.0 BR](https://creativecommons.org/licenses/by/3.0/br/) | © 2018 Diego Santos, Mario Sérgio, and Marco Teles |
-| `BDL` | Portuguese (Brazil) | Bíblia Desbloqueada Literal | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Wycliffe Associates, Brazilian Portuguese Unlocked Literal Bible 6.10 (2022); original work available at Door43 |
+| `BDL` | Portuguese (Brazil) | Bíblia Desbloqueada Literal | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Wycliffe Associates, Brazilian Portuguese Unlocked Literal Bible 6.10 (2022); original work available at Door43 A few verses that the translation omits are stored as a single full stop. |
 | `ONBV` | Portuguese (Brazil) | Biblica Open Nova Bíblia Viva 2007 | Bible | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Biblica® Open Nova Bíblia Viva™, © 2007, 2010 by Biblica, Inc. "Biblica" is a registered trademark of Biblica, Inc., used with permission. |
 | `BLT` | Portuguese (Brazil) | Bíblia Livre Para Todos | New Testament | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2022 Free Bible Ministry, Inc. |
-| `TFTP` | Portuguese (Brazil) | A Bíblia Sagrada, Tradução para Tradutores | New Testament | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2018 Ellis W. Deibler, Jr. Some verses are combined into ranges and stored under the first verse number. |
-| `RIV1924` | Italian | Riveduta (Luzzi, 1924) | Bible | Public domain | The source file lacks the apostrophes of elided articles. |
+| `TFTP` | Portuguese (Brazil) | A Bíblia Sagrada, Tradução para Tradutores | New Testament | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | © 2018 Ellis W. Deibler, Jr. Some verses are combined into ranges and stored under the first verse number. Translators' codes in square brackets and alternatives in braces are part of the text. |
+| `RIV1924` | Italian | Riveduta (Luzzi, 1924) | Bible | Public domain |  |
 | `VULCLEM` | Latin | Clementine Latin Vulgate | Bible | Public domain | Vulgate chapter and verse numbering (Psalms differ from most other translations). |
 | `DAN1931` | Danish | Danish Bible (OT 1931, NT 1907) | Bible | Public domain |  |
 | `NOR1930` | Norwegian | Norwegian Bible (1930) | Bible | Public domain | The source file carries translators' notes inside some verses, marked with an asterisk. |
 | `SWE1917` | Swedish | Swedish Bible (1917) | Bible | Public domain |  |
 | `FIN1938` | Finnish | Finnish Bible (1933/1938) | Bible | Public domain |  |
 | `BKR` | Czech | Bible kralická | Bible | Public domain |  |
-| `PBG` | Polish | Biblia Gdańska | Bible | Public domain |  |
+| `PBG` | Polish | Biblia Gdańska | Bible | Public domain | In the source file about 1,300 verses also hold the next verse, with its number written in the text. |
 | `KAROLI` | Hungarian | Károli Bible | Bible | Public domain | The source file has õ and û where Hungarian writes ő and ű. |
 | `SYNODAL` | Russian | Russian Synodal Translation | Bible | Public domain | Synodal chapter and verse numbering (Psalms differ from most other translations). |
 | `CUV` | Chinese (Traditional) | Chinese Union Version (Traditional) | Bible | Public domain |  |
@@ -75,12 +75,12 @@ The catalogue itself is `src/dotnet/Pfc.Bibles/catalog.json`.
 | `KRV` | Korean | Korean Revised Version (1952/1961) | Bible | Public domain | Korean Revised Version © Korean Bible Society 1961; the society records that economic copyright expired on 31 December 2011. |
 | `VIE1934` | Vietnamese | Vietnamese Cadman Bible (1934) | Bible | Public domain |  |
 | `ADB` | Tagalog | Ang Dating Biblia (1905) | Bible | Public domain |  |
-| `SWAHILI` | Swahili | Swahili New Testament | New Testament | Public domain | The source file carries footnote markers inside some verses. |
+| `SWAHILI` | Swahili | Swahili New Testament | New Testament | Public domain | The source file carries footnote markers inside some verses. Philippians is missing. |
 | `CHR` | Cherokee | Cherokee New Testament | New Testament | Public domain |  |
 
 Only the 66 books of the Protestant canon are stored (the Bible tab knows those); other books in a file are skipped.
 Footnotes, cross-references and headings are left out. Text quality is that of the source files; the remarks name the
-defects that were seen.
+main defects that were seen, and there will be others. Look a translation over before you use it in a service.
 
 ## Left out on purpose
 

@@ -19,7 +19,7 @@ internal static class Fixtures
         <p sfm="r">(Reference line 1:1)</p>
         <p><v id="1" bcv="GEN.1.1"/><w s="H1">alpha</w> <w s="H2">one</w><f caller="+"><fr>1:1 </fr><ft>a footnote</ft></f>, with a note.
         <ve/>
-        <v id="2"/>alpha two<x caller="-"><xo>1:2 </xo><xt>Exod 1:1</xt></x> <add>added</add> text<ve/></p>
+        <v id="2"/>alpha two<x caller="-"><xo>1:2 </xo><xt>Exod 1:1</xt></x> <add>added</add> text <rq>Exod 1:2</rq><ve/></p>
         <q style="q1"><v id="3-4"/>line one of a range</q>
         <q style="q2">line two<ve/></q>
         <c id="2"/>
@@ -27,6 +27,11 @@ internal static class Fixtures
         <p><v id="1"/>beta one
         <s>Heading inside an open verse</s>
         <v id="2"/>beta <w s="H1">two</w> , stray <add>spaces</add> . But not .... here, nor .5 here</p>
+        <c id="3"/>
+        <p><v id="1"/>delta&#146;s one
+        <d>LETTER<ve/></d>
+        <v id="2"/>delta two<ve/></p>
+        <d><v id="3"/>a verse inside a title<ve/></d>
         </book>
         <book id="TOB"><c id="1"/><p><v id="1"/>another book that PfC does not store<ve/></p></book>
         <book id="JHN"><c id="3"/><p><v id="16"/><wj>gamma sixteen</wj><ve/><v id="17a"/>gamma seventeen<ve/></p></book>
@@ -119,9 +124,41 @@ internal sealed class FakeServer : HttpMessageHandler
         HttpResponseMessage response = _routes.TryGetValue(request.RequestUri!.AbsoluteUri, out Func<HttpResponseMessage>? make)
             ? make()
             : new HttpResponseMessage(HttpStatusCode.NotFound);
-        response.RequestMessage = request;
+        response.RequestMessage ??= request;
         return Task.FromResult(response);
     }
+}
+
+/// <summary>A response body that never delivers data until the read is cancelled.</summary>
+internal sealed class NeverEndingStream : Stream
+{
+    public override bool CanRead => true;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => false;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position { get => 0; set => throw new NotSupportedException(); }
+
+    public override void Flush()
+    {
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+        return 0;
+    }
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }
 
 internal sealed class TempLibrary : IAsyncDisposable

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Data.Common;
 using System.Globalization;
 using Pfc.Storage;
 
@@ -42,7 +43,7 @@ public static class BiblesCli
             string a = args[i];
             string? Value()
             {
-                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("--", StringComparison.Ordinal))
                 {
                     error.WriteLine($"Missing value for {a}.");
                     return null;
@@ -90,8 +91,17 @@ public static class BiblesCli
 
         switch (command)
         {
-            case "list" when ids.Count == 0 && !all:
-                return await ListAsync(catalog, language, library, output, cancellationToken).ConfigureAwait(false);
+            case "list" when ids.Count == 0 && !all && !force:
+                try
+                {
+                    return await ListAsync(catalog, language, library, output, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is StorageException or DbException or IOException or UnauthorizedAccessException)
+                {
+                    error.WriteLine("The library could not be read: " + ex.Message);
+                    return 1;
+                }
+
             case "install" when library is not null && (all ? ids.Count == 0 : ids.Count > 0 && language is null):
                 break;
             default:
@@ -153,7 +163,7 @@ public static class BiblesCli
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{entries.Count - failed} of {entries.Count} translations installed."));
             return failed == 0 ? 0 : 1;
         }
-        catch (StorageException ex)
+        catch (Exception ex) when (ex is StorageException or DbException or IOException or UnauthorizedAccessException)
         {
             error.WriteLine("The library could not be opened: " + ex.Message);
             return 1;
@@ -169,7 +179,7 @@ public static class BiblesCli
 
     private static async Task<int> ListAsync(BibleCatalog catalog, string? language, string? library, TextWriter output, CancellationToken ct)
     {
-        var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var installed = new HashSet<string>(StringComparer.Ordinal);
         if (library is not null && File.Exists(library))
         {
             using LibraryDatabase db = await LibraryDatabase.OpenAsync(Path.GetFullPath(library), cancellationToken: ct).ConfigureAwait(false);

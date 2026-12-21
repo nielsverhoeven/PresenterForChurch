@@ -20,6 +20,9 @@ public class ReaderTests
             new BibleVerse(1, 1, 3, "line one of a range line two"),
             new BibleVerse(1, 2, 1, "beta one"),
             new BibleVerse(1, 2, 2, "beta two, stray spaces. But not .... here, nor .5 here"),
+            new BibleVerse(1, 3, 1, "delta’s one"),
+            new BibleVerse(1, 3, 2, "delta two"),
+            new BibleVerse(1, 3, 3, "a verse inside a title"),
             new BibleVerse(43, 3, 16, "gamma sixteen"),
             new BibleVerse(43, 3, 17, "gamma seventeen"),
         ], v);
@@ -59,14 +62,14 @@ public class ReaderTests
     }
 
     [Fact]
-    public void ExternalEntitiesAreNotResolved()
+    public void ExternalEntitiesAreRefused()
     {
         const string xml = """
             <?xml version="1.0"?>
             <!DOCTYPE usfx [<!ENTITY ext SYSTEM "file:///etc/hostname">]>
-            <usfx><book id="GEN"><c id="1"/><v id="1"/>safe text<ve/></book></usfx>
+            <usfx><book id="GEN"><c id="1"/><v id="1"/>safe &ext; text<ve/></book></usfx>
             """;
-        Assert.Equal([new BibleVerse(1, 1, 1, "safe text")], Read(xml, BibleFileFormat.Usfx));
+        Assert.Throws<XmlException>(() => Read(xml, BibleFileFormat.Usfx));
     }
 
     [Theory]

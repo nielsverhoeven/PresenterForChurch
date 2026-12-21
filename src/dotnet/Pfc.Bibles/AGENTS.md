@@ -22,7 +22,7 @@ Boundaries
   keep it in step with `catalog.json`.
 - **No Bible text in this repository** (not even public-domain text): the catalogue holds links and checksums only, and the
   tests use invented text.
-- Downloads: HTTPS only, hosts from `BibleCatalog.AllowedHosts` only, every URL pinned to a revision, and the file must have
+- Downloads: HTTPS only, catalogue URLs on hosts from `BibleCatalog.AllowedHosts` only (a redirect to another host is refused), every URL pinned to a revision, and the file must have
   exactly the recorded size and SHA-256 before it is parsed. XML is read with DTD processing off and no resolver.
 - A failed or cancelled install changes nothing in the library (one transaction; the download goes to a temporary file).
 - Only the 66 books in `Pfc.Domain.BibleBooks` are stored; other books in a file are skipped. Footnotes, cross-references,

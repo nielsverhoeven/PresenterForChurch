@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Data.Common;
 using System.Security.Cryptography;
 using System.Xml;
 using Pfc.Domain;
@@ -89,6 +90,9 @@ public sealed class BibleDownloader
     /// <summary>Folder for the temporary download; the system temp folder by default.</summary>
     internal string TempDirectory { get; init; } = Path.GetTempPath();
 
+    /// <summary>How long the download may stay without receiving any data before it is given up.</summary>
+    internal TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
     /// <summary>Creates a downloader.</summary>
     /// <param name="bibles">The library's Bible store (<c>LibraryDatabase.Bibles</c>).</param>
     /// <param name="http">HTTP client, owned by the caller; <see cref="CreateHttpClient"/> makes a suitable one.</param>
@@ -100,13 +104,13 @@ public sealed class BibleDownloader
         _http = http;
     }
 
-    /// <summary>An HTTP client for Bible downloads: no cookies, at most five redirects, a neutral user agent, generous timeout.</summary>
+    /// <summary>An HTTP client for Bible downloads: no cookies, at most five redirects, a neutral user agent.</summary>
     public static HttpClient CreateHttpClient()
     {
 #pragma warning disable CA2000 // The HttpClient owns and disposes the handler.
         var handler = new SocketsHttpHandler { UseCookies = false, MaxAutomaticRedirections = 5, ConnectTimeout = TimeSpan.FromSeconds(20) };
 #pragma warning restore CA2000
-        var client = new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromMinutes(10) };
+        var client = new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(60) }; // until the headers arrive
         client.DefaultRequestHeaders.UserAgent.ParseAdd("PresenterForChurch-BibleDownload/1");
         return client;
     }
@@ -116,7 +120,8 @@ public sealed class BibleDownloader
     {
         catalog ??= BibleCatalog.Default;
         IReadOnlyList<Bible> installed = await _bibles.ListAsync(cancellationToken).ConfigureAwait(false);
-        var byId = installed.ToDictionary(b => b.TranslationId, StringComparer.OrdinalIgnoreCase);
+        // Ids are compared exactly, as the library does.
+        var byId = installed.ToDictionary(b => b.TranslationId, StringComparer.Ordinal);
         return [.. catalog.Translations.Select(e => new BibleCatalogStatus(e, byId.GetValueOrDefault(e.Id)))];
     }
 
@@ -145,6 +150,8 @@ public sealed class BibleDownloader
                     new BibleDownloadException($"Downloading {entry.Name} failed: {ex.Message}", ex),
                 XmlException or StorageException or InvalidDataException =>
                     new BibleDownloadException($"The file of {entry.Name} could not be converted: {ex.Message}", ex),
+                DbException or UnauthorizedAccessException =>
+                    new BibleDownloadException($"Storing {entry.Name} failed: {ex.Message}", ex),
                 _ => ex,
             };
         }
@@ -223,13 +230,15 @@ public sealed class BibleDownloader
             throw new BibleDownloadException($"Downloading {entry.Name} failed: the server answered {(int)response.StatusCode}.");
         }
 
-        if (response.RequestMessage?.RequestUri is { } final && final.Scheme != Uri.UriSchemeHttps)
+        if (response.RequestMessage?.RequestUri is { } final
+            && (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, entry.Url.Host, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BibleDownloadException($"Downloading {entry.Name} failed: redirected away from HTTPS.");
+            throw new BibleDownloadException($"Downloading {entry.Name} failed: redirected to another server.");
         }
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long total = 0;
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
         Stream body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         await using (body.ConfigureAwait(false))
         {
@@ -238,9 +247,24 @@ public sealed class BibleDownloader
             {
                 byte[] buffer = new byte[1 << 16];
                 long lastReport = 0;
-                int read;
-                while ((read = await body.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                while (true)
                 {
+                    int read;
+                    idle.CancelAfter(IdleTimeout);
+                    try
+                    {
+                        read = await body.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        throw new BibleDownloadException($"Downloading {entry.Name} failed: the server stopped sending data.");
+                    }
+
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
                     total += read;
                     if (total > entry.Bytes || total > MaxFileBytes)
                     {

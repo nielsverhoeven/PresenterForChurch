@@ -251,8 +251,12 @@
   source collection were left out (two with a doubtful public-domain status in the European Union, one unfit for
   projection); the page names them.
 - Checked for real from the build container: all 41 translations downloaded, verified and converted in about half a
-  minute (1.14 million verses, library about 190 MB); spot checks of well-known verses in every translation. Text
-  defects that come from the source files are recorded as remarks in the catalogue.
+  minute (1.14 million verses, library about 190 MB); spot checks of well-known verses in every translation. The
+  main text defects that come from the source files are recorded as remarks in the catalogue.
+- Review (independent, with its own converter compared verse by verse against the result): no verse missing or
+  extra in the 36 OSIS and USFX files. Fixed after it: inline cross-references and acrostic headings that ended up
+  in verse text, punctuation stored as control characters in one source, a download that stalls (now given up after
+  a minute without data), a redirect to another server (refused), and library errors that stopped a whole batch.
 - No Bible text is in the repository: the tests serve invented text through a fake HTTP handler.
 - Not done here, on purpose: the screen in the app. The operator interface is being renewed in parallel, and the new
   Bible screen will call `BibleDownloader` (`GetStatusAsync`, `InstallAsync`, `InstallManyAsync` with progress and

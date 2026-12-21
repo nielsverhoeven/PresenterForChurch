@@ -38,7 +38,7 @@ public class DownloaderTests
 
         Bible installed = await downloader.InstallAsync(a, progress);
         Assert.Equal(new Bible("USFXT", "Synthetic USFXT", "pt", "CC BY 4.0. © Synthetic. https://creativecommons.org/licenses/by/4.0/"), installed);
-        Assert.Equal(7, await lib.Db.Bibles.CountVersesAsync("USFXT"));
+        Assert.Equal(10, await lib.Db.Bibles.CountVersesAsync("USFXT"));
         Assert.Equal("gamma sixteen", (await lib.Db.Bibles.GetPassageAsync("USFXT", BibleReference.Parse("John 3:16")))!.Verses[0].Text);
         Assert.Equal([BibleInstallStage.Downloading, BibleInstallStage.Verifying, BibleInstallStage.Importing, BibleInstallStage.Done],
             progress.Items.Select(p => p.Stage).Distinct());
@@ -84,7 +84,7 @@ public class DownloaderTests
         await Assert.ThrowsAsync<BibleDownloadException>(() => downloader.InstallAsync(entry));
 
         // The translation installed first is still complete.
-        Assert.Equal(7, await lib.Db.Bibles.CountVersesAsync("T"));
+        Assert.Equal(10, await lib.Db.Bibles.CountVersesAsync("T"));
         Assert.Equal(0, TempFiles(lib));
     }
 
@@ -111,6 +111,53 @@ public class DownloaderTests
         Assert.Contains("connection refused", (await Assert.ThrowsAsync<BibleDownloadException>(() => downloader.InstallAsync(failing))).Message, StringComparison.Ordinal);
         Assert.Empty(await lib.Db.Bibles.ListAsync());
         Assert.Equal(0, TempFiles(lib));
+    }
+
+    [Fact]
+    public async Task AStalledDownloadARedirectAndALockedLibraryAreReportedPerTranslation()
+    {
+        await using TempLibrary lib = await TempLibrary.CreateAsync();
+        byte[] good = Fixtures.Bytes(Fixtures.Usfx);
+        BibleCatalogEntry stalled = Fixtures.Entry("STALLED", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry moved = Fixtures.Entry("MOVED", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry ok = Fixtures.Entry("OK", BibleFileFormat.Usfx, good);
+        using var never = new NeverEndingStream();
+        using var server = new FakeServer().Serve(ok, good)
+            .Serve(stalled.Url, () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(never) })
+            .Serve(moved.Url, () => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(good),
+                RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://elsewhere.example/moved.xml"),
+            });
+        using HttpClient http = server.Client();
+        var downloader = new BibleDownloader(lib.Db.Bibles, http) { TempDirectory = Path.GetDirectoryName(lib.Path)!, IdleTimeout = TimeSpan.FromMilliseconds(200) };
+
+        IReadOnlyList<BibleInstallResult> results = await downloader.InstallManyAsync([stalled, moved, ok]);
+        Assert.Equal([false, false, true], results.Select(r => r.Succeeded));
+        Assert.Contains("stopped sending data", results[0].Error, StringComparison.Ordinal);
+        Assert.Contains("another server", results[1].Error, StringComparison.Ordinal);
+        Assert.Equal(0, TempFiles(lib));
+
+        // A library file that is not a database: the failure is reported, not thrown raw.
+        string broken = Path.Combine(Path.GetDirectoryName(lib.Path)!, "not-a-library.db");
+        await File.WriteAllTextAsync(broken, new string('x', 5000));
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        Assert.Equal(1, await BiblesCli.RunAsync(["install", "SV", "--library", broken], output, error, http));
+        Assert.Equal(1, await BiblesCli.RunAsync(["list", "--library", broken], output, error, http));
+        Assert.Contains("could not be", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InstalledIdsAreComparedExactly()
+    {
+        await using TempLibrary lib = await TempLibrary.CreateAsync();
+        await lib.Db.Bibles.ImportVersesAsync(new Bible("kjv", "Lower case", "en", null), [new BibleVerse(1, 1, 1, "synthetic")]);
+        await lib.Db.Bibles.ImportVersesAsync(new Bible("KJV", "Upper case", "en", null), [new BibleVerse(1, 1, 1, "synthetic")]);
+        using var server = new FakeServer();
+        using HttpClient http = server.Client();
+        BibleCatalogStatus kjv = Assert.Single(await new BibleDownloader(lib.Db.Bibles, http).GetStatusAsync(), s => s.IsInstalled);
+        Assert.Equal("Upper case", kjv.Installed!.Name);
     }
 
     [Fact]

@@ -104,7 +104,7 @@ public static class BibleFileReader
                             yield return done;
                         }
                     }
-                    else if (name is "f" or "fe" or "ef" or "x" or "ex")
+                    else if (name is "f" or "fe" or "ef" or "x" or "ex" or "rq")
                     {
                         verse.SkipNote();
                         reader.Skip();
@@ -116,7 +116,16 @@ public static class BibleFileReader
                         reader.Skip();
                         continue;
                     }
-                    else if (name is "p" or "q" or "b" or "d" or "li" or "tr" or "tc" or "th")
+                    else if (name == "d")
+                    {
+                        // A descriptive title (psalm heading, acrostic letter) ends the verse before it; a verse that starts
+                        // inside the title is read as usual.
+                        if (verse.Close() is { } done)
+                        {
+                            yield return done;
+                        }
+                    }
+                    else if (name is "p" or "q" or "b" or "li" or "tr" or "tc" or "th")
                     {
                         verse.Break();
                     }
@@ -305,6 +314,9 @@ public static class BibleFileReader
     /// <summary>Collects the text of the verse that is open, with whitespace collapsed.</summary>
     private sealed class VerseBuilder
     {
+        private const string Windows1252 =
+            "€\0‚ƒ„…†‡ˆ‰Š‹Œ\0Ž\0\0‘’“”•–—˜™š›œ\0žŸ";
+
         private readonly StringBuilder _text = new();
         private int _book;
         private int _chapter;
@@ -344,15 +356,22 @@ public static class BibleFileReader
                 return;
             }
 
-            foreach (char ch in value)
+            foreach (char raw in value)
             {
+                // Windows-1252 punctuation that a source decoded as C1 control characters (U+0080–U+009F).
+                char ch = raw is >= '\u0080' and <= '\u009F' ? Windows1252[raw - 0x80] : raw;
+                if (ch == '\0')
+                {
+                    continue;
+                }
+
                 if (char.IsWhiteSpace(ch))
                 {
                     _space = true;
                     continue;
                 }
 
-                if (_space && _text.Length > 0 && !(_afterNote && ch is ',' or '.' or ';' or ':' or '!' or '?' or ')' or '”' or '’' or '»'))
+                if (_space && _text.Length > 0 && !(_afterNote && ch is ',' or '.' or ';' or ':' or '!' or '?' or ')' or '”'))
                 {
                     _text.Append(' ');
                 }

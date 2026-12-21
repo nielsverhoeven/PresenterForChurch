@@ -39,7 +39,7 @@ public class CliTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         Assert.Equal(0, await BiblesCli.RunAsync(["install", "aaa", "--library", lib.Path], output, error, http, catalog));
-        Assert.Contains("AAA      installed       7 verses", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("AAA      installed      10 verses", output.ToString(), StringComparison.Ordinal);
 
         Assert.Equal(1, await BiblesCli.RunAsync(["install", "--all", "--library", lib.Path], output, error, http, catalog));
         Assert.Contains("GONE     FAILED", error.ToString(), StringComparison.Ordinal);
