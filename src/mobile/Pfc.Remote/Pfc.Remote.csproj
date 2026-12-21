@@ -3,7 +3,10 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <!-- iOS can only be built on macOS. -->
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <!-- On macOS the default is iOS only, so a Mac (and the iOS CI job) needs just the iOS workload.
+         Pass -p:PfcMobileTargets=all to build both from a Mac that has both workloads. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) And '$(PfcMobileTargets)' == 'all'">net10.0-android;net10.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>Pfc.Remote</RootNamespace>
     <UseMaui>true</UseMaui>

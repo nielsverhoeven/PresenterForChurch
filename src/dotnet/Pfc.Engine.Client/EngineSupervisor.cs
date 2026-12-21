@@ -285,7 +285,7 @@ public sealed class EngineSupervisor : ISceneSink, IAsyncDisposable
 
         if (loop is not null)
         {
-            await Task.WhenAny(loop, Task.Delay(TimeSpan.FromSeconds(5))).ConfigureAwait(false);
+            await ((Task)loop).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
 
         SetState(SupervisorState.Stopped, string.Empty);

@@ -171,7 +171,7 @@ internal sealed class ClientConnection
             {
                 // We closed (revoked, too slow): give the client a moment to echo the close frame. Cancelling a
                 // pending receive would abort the socket and the client would see an unclean close.
-                await Task.WhenAny(receive, Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None)).ConfigureAwait(false);
+                await ((Task)receive).WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
 
             await _cts.CancelAsync().ConfigureAwait(false);

@@ -227,7 +227,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
 
             if (_loop is not null)
             {
-                await Task.WhenAny(_loop, Task.Delay(TimeSpan.FromSeconds(5))).ConfigureAwait(false);
+                await ((Task)_loop).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
 
             Set(GatewayState.Stopped, string.Empty);

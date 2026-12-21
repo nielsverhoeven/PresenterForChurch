@@ -248,10 +248,11 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
 
     wait:
         Task done = _exited.Task;
-        if (await Task.WhenAny(done, Task.Delay(timeout)).ConfigureAwait(false) != done)
+        await ((Task)done).WaitAsync(timeout).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!done.IsCompleted)
         {
             Kill();
-            await Task.WhenAny(done, Task.Delay(TimeSpan.FromSeconds(2))).ConfigureAwait(false);
+            await ((Task)done).WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
