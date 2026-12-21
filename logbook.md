@@ -237,3 +237,10 @@
   structure and nine work packages. UX0 cuts the shared files and goes first; UX1 to UX7 can then run in parallel; UX8
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
+
+## 2026-12-21 (session 15: logo)
+
+- Niels chose the logo from seven concepts: a window of slides whose light panes form a cross (D14).
+- The masters are in `design/brand/`, with a simplified drawing for 32 px and below. The Windows app (executable and
+  every window), the installer, and the remote app (icon and splash) use it; the README shows it.
+- Open: look at the icon on a real iPhone and Android phone. A trademark search was limited to a quick web search.

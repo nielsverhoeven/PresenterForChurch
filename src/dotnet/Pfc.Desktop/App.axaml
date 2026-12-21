@@ -7,5 +7,9 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://pfc-desktop/Styles/Styles.axaml" />
+    <!-- The app icon on every window (title bar, taskbar); masters in design/brand. -->
+    <Style Selector=":is(Window)">
+      <Setter Property="Icon" Value="avares://pfc-desktop/Assets/pfc.ico" />
+    </Style>
   </Application.Styles>
 </Application>
