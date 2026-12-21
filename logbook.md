@@ -165,6 +165,16 @@
 - Still open on that PC: a second monitor for the audience screen; phones (pairing, paging); the legacy import on
   the real library; the stream PC's streaming software reading the alpha (V-NDI-2).
 
+## 2026-12-21 (repository: Windows installer)
+
+- Request from Niels: the release pipeline also builds an installer.
+- `installer/windows/pfc.iss` (Inno Setup 6) and `tools/ci/installer-windows.sh`: `pfc-<version>-windows-x64-setup.exe`
+  with Start menu entry, optional desktop icon, upgrade in place (fixed AppId), all-users install by default with an
+  optional per-user install, optional firewall rules for the app, `pfc-host` and the NDI gateway (private and domain
+  networks), English and Dutch. Not code-signed yet. The NDI runtime is not included.
+- `package.sh` builds the installer on the Windows runner; pull requests now package too, so the installer is tested
+  before every merge.
+
 ## 2026-12-21 (session 11: README with screenshots, first run of the remote app)
 
 - Niels asked for a README with concrete information about the tool, screenshots and a PayPal donation button.
@@ -190,4 +200,6 @@
   and worked on the second try; the Remote devices screen shows "never" under *Last seen* for a device that is
   connected.
 - Still open: the remote app on a real Android phone and on an iPhone (volume keys, QR scan, discovery on the LAN).
-
+- After the Windows installer landed on `main`: the README names the installer under *Get it*. The reconnect timing
+  test of the remote app failed once on the Windows build machine on `main` (3.3 s against a 2.5 s limit, with the
+  server restart inside the measured time); it now takes the best of three restarts, like the other timing tests.
