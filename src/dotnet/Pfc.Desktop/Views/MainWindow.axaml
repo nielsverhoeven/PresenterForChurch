@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pfc.Desktop.ViewModels"
+        xmlns:c="using:Pfc.Desktop.Controls"
+        xmlns:res="using:Pfc.Desktop.Resources"
+        xmlns:st="using:Pfc.Storage"
+        xmlns:dom="using:Pfc.Domain"
+        x:Class="Pfc.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Presenter for Church"
+        Width="1600" Height="900" MinWidth="760" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10" RowSpacing="8">
+
+    <!-- Top bar -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,12,*,12,Auto,Auto,Auto,Auto,12,Auto" ColumnSpacing="6">
+      <Button x:Name="ServiceButton" Grid.Column="0" MinWidth="220" HorizontalContentAlignment="Left"
+              AutomationProperties.Name="{res:T Top.Service}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{StaticResource IconService}" Width="14" Height="14" />
+          <TextBlock Text="{Binding ServicePanel.ServiceName}" MaxWidth="260" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+          <PathIcon Data="{StaticResource IconDown}" Width="12" Height="12" />
+        </StackPanel>
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedLeft">
+            <StackPanel x:Name="ServiceFlyout" Width="340" Spacing="8" x:DataType="vm:MainViewModel">
+              <TextBlock Classes="header" Text="{res:T Service.Open}" />
+              <ListBox ItemsSource="{Binding ServicePanel.Services}" MaxHeight="240" SelectionChanged="OnServicePicked">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="st:ServiceSummary">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Text="{Binding Date, StringFormat=yyyy-MM-dd}" Classes="muted" Margin="12,0,0,0" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Classes="label" Text="{res:T Service.Name}" />
+              <TextBox x:Name="ServiceNameBox" Text="{Binding ServicePanel.NameEdit}" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Classes="primary" Content="{res:T Service.New}" Command="{Binding ServicePanel.NewServiceCommand}" />
+                <Button Content="{res:T Service.Rename}" Command="{Binding ServicePanel.RenameServiceCommand}" />
+                <Button Classes="danger" Command="{Binding ServicePanel.DeleteServiceCommand}">
+                  <Grid>
+                    <TextBlock Text="{res:T Service.Delete}" IsVisible="{Binding !ServicePanel.ConfirmingDelete}" />
+                    <TextBlock Text="{res:T Service.ConfirmDelete}" IsVisible="{Binding ServicePanel.ConfirmingDelete}" />
+                  </Grid>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+
+      <Grid Grid.Column="2" MaxWidth="560" HorizontalAlignment="Stretch">
+        <TextBox x:Name="SearchBox" Text="{Binding Library.SearchText}" PlaceholderText="{res:T Top.SearchHint}" Padding="34,6,10,6"
+                 AutomationProperties.Name="{res:T Top.Search}" />
+        <PathIcon Data="{StaticResource IconSearch}" Width="16" Height="16" Margin="10,0,0,0" HorizontalAlignment="Left"
+                  Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False" />
+      </Grid>
+
+      <Button Grid.Column="4" Classes="output" Classes.active="{Binding IsBlank}" Command="{Binding BlankCommand}" AutomationProperties.Name="{res:T Top.Blank}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsBlank}" />
+          <TextBlock Text="{res:T Top.Blank}" FontWeight="SemiBold" />
+          <TextBlock Text="F1" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="5" Classes="output" Classes.active="{Binding IsLogo}" Command="{Binding LogoCommand}" AutomationProperties.Name="{res:T Top.Logo}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsLogo}" />
+          <TextBlock Text="{res:T Top.Logo}" FontWeight="SemiBold" />
+          <TextBlock Text="F2" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="6" Classes="output" Classes.active="{Binding IsTextClear}" Command="{Binding ClearTextCommand}" AutomationProperties.Name="{res:T Top.ClearText}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsTextClear}" />
+          <TextBlock Text="{res:T Top.ClearText}" FontWeight="SemiBold" />
+          <TextBlock Text="F3" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="7" Classes="output" Classes.active="{Binding IsAllClear}" Command="{Binding ClearAllCommand}" AutomationProperties.Name="{res:T Top.ClearAll}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsAllClear}" />
+          <TextBlock Text="{res:T Top.ClearAll}" FontWeight="SemiBold" />
+          <TextBlock Text="F4" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="9" Classes="icon" AutomationProperties.Name="{res:T Top.Menu}" ToolTip.Tip="{res:T Top.Menu}">
+        <PathIcon Data="{StaticResource IconMenu}" Width="18" Height="18" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{res:T Screen.Themes}" Command="{Binding OpenThemesCommand}" />
+            <MenuItem Header="{res:T Screen.Outputs}" Command="{Binding OpenOutputsCommand}" />
+            <MenuItem Header="{res:T Screen.Remote}" Command="{Binding OpenRemoteCommand}" />
+            <MenuItem Header="{res:T Screen.Settings}" Command="{Binding OpenSettingsCommand}" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Spacing="8">
+    <!-- Error banner -->
+    <Border Classes="card" Background="#3A1F22" BorderBrush="{StaticResource BadBrush}" IsVisible="{Binding ErrorMessage, Converter={x:Static c:Converters.NotEmpty}}" Padding="10,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Foreground="{StaticResource TextStrongBrush}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="icon" Command="{Binding DismissErrorCommand}" AutomationProperties.Name="{res:T Common.Close}">
+          <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Lower third / stage message input (inline, never modal) -->
+    <Border Classes="card" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="10,8">
+      <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,*,*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Text="{Binding Prompt.Title}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" VerticalAlignment="Center" />
+        <TextBox x:Name="PromptText" Grid.Column="1" Text="{Binding Prompt.Text}" PlaceholderText="{Binding Prompt.TextLabel}" />
+        <TextBox Grid.Column="2" Text="{Binding Prompt.Subtitle}" PlaceholderText="{res:T Prompt.Role}" IsVisible="{Binding Prompt.HasSubtitle}" />
+        <Button Grid.Column="3" Classes="primary" Content="{res:T Prompt.Show}" Command="{Binding Prompt.SubmitCommand}" />
+        <Button Grid.Column="4" Content="{res:T Prompt.Clear}" Command="{Binding Prompt.ClearOutputCommand}" />
+        <Button Grid.Column="5" Classes="icon" Command="{Binding Prompt.CancelCommand}" AutomationProperties.Name="{res:T Common.Close}">
+          <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- Narrow window: the Live panel collapses into a strip above the grid -->
+    <Border Classes="panel" Padding="8" IsVisible="{Binding IsNarrow}">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="10">
+        <StackPanel Grid.Column="0"><TextBlock Classes="header" Text="{Binding Live.Views[0].Title}" /><c:OutputView Source="{Binding Live.Views[0]}" Width="144" Height="81" /></StackPanel>
+        <StackPanel Grid.Column="1"><TextBlock Classes="header" Text="{Binding Live.Views[1].Title}" /><c:OutputView Source="{Binding Live.Views[1]}" Width="144" Height="81" /></StackPanel>
+        <StackPanel Grid.Column="2"><TextBlock Classes="header" Text="{Binding Live.Views[2].Title}" /><c:OutputView Source="{Binding Live.Views[2]}" Width="144" Height="81" /></StackPanel>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding Live.LiveText}" Foreground="{StaticResource TextStrongBrush}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Live.NextText}" Classes="muted" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <TextBlock Grid.Column="4" Text="{Binding Live.Clock}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextStrongBrush}" />
+      </Grid>
+    </Border>
+
+    </StackPanel>
+
+    <!-- Main area -->
+    <Grid Grid.Row="2" ColumnDefinitions="300,8,*,Auto,Auto" ColumnSpacing="0">
+      <!-- Left: service + library -->
+      <Grid Grid.Column="0" RowDefinitions="*,8,1.25*" >
+        <Border Classes="panel" Padding="10">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="header" Text="{res:T Panel.Service}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding ServicePanel.Items.Count}" Classes="muted" />
+            </Grid>
+            <ListBox x:Name="ServiceList" Grid.Row="1" ItemsSource="{Binding ServicePanel.Items}" SelectedItem="{Binding ServicePanel.SelectedRow, Mode=TwoWay}"
+                     AutomationProperties.Name="{res:T Panel.Service}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ServiceRowViewModel">
+                  <Grid ColumnDefinitions="24,22,*,Auto" ToolTip.Tip="{Binding Tooltip}">
+                    <TextBlock Text="{Binding Number}" Classes="muted" VerticalAlignment="Center" />
+                    <PathIcon Grid.Column="1" Data="{Binding Kind, Converter={x:Static c:Converters.KindIcon}}" Width="14" Height="14" HorizontalAlignment="Left" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <TextBlock Text="!" Foreground="{StaticResource WarnBrush}" FontWeight="Bold" IsVisible="{Binding HasProblem}" />
+                      <Ellipse Width="10" Height="10" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsLive}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="2">
+              <Button Classes="icon" Command="{Binding ServicePanel.MoveUpCommand}" ToolTip.Tip="{res:T Service.MoveUp}" AutomationProperties.Name="{res:T Service.MoveUp}"><PathIcon Data="{StaticResource IconUp}" Width="16" Height="16" /></Button>
+              <Button Classes="icon" Command="{Binding ServicePanel.MoveDownCommand}" ToolTip.Tip="{res:T Service.MoveDown}" AutomationProperties.Name="{res:T Service.MoveDown}"><PathIcon Data="{StaticResource IconDown}" Width="16" Height="16" /></Button>
+              <Button Classes="icon" Command="{Binding ServicePanel.RemoveSelectedCommand}" ToolTip.Tip="{res:T Service.Remove}" AutomationProperties.Name="{res:T Service.Remove}"><PathIcon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Classes="panel" Padding="10">
+          <Grid RowDefinitions="Auto,*" RowSpacing="6">
+            <TextBlock Classes="header" Text="{res:T Panel.Library}" />
+            <TabControl Grid.Row="1" SelectedIndex="{Binding Library.SelectedTab}">
+              <TabItem Header="{res:T Library.Songs}">
+                <Grid RowDefinitions="*,Auto" RowSpacing="6" Margin="0,6,0,0">
+                  <ListBox x:Name="SongList" ItemsSource="{Binding Library.Songs}" SelectedItem="{Binding Library.SelectedSong}" AutomationProperties.Name="{res:T Library.Songs}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SongRowViewModel">
+                        <StackPanel Spacing="0" MinHeight="38" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                    <Button Classes="primary" Content="{res:T Library.AddToService}" Command="{Binding Library.AddSongCommand}" />
+                    <Button Content="{res:T Library.EditSong}" Command="{Binding Library.EditSongCommand}" />
+                    <Button Classes="icon" Command="{Binding Library.NewSongCommand}" ToolTip.Tip="{res:T Library.NewSong}" AutomationProperties.Name="{res:T Library.NewSong}"><PathIcon Data="{StaticResource IconPlus}" Width="16" Height="16" /></Button>
+                  </StackPanel>
+                </Grid>
+              </TabItem>
+              <TabItem Header="{res:T Library.Bible}">
+                <StackPanel Spacing="4" Margin="0,6,0,0">
+                  <TextBlock Classes="label" Text="{res:T Library.Translation}" Margin="0,0,0,3" />
+                  <ComboBox ItemsSource="{Binding Library.Bibles}" SelectedItem="{Binding Library.SelectedBible}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="dom:Bible"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Classes="label" Text="{res:T Library.Reference}" />
+                  <TextBox x:Name="ReferenceBox" Text="{Binding Library.ReferenceText}" PlaceholderText="{res:T Library.ReferenceHint}" />
+                  <TextBlock Text="{Binding Library.ReferenceFeedback}" Classes="muted" Classes.error="{Binding !Library.ReferenceValid}" MinHeight="20" />
+                  <Button Classes="primary" Content="{res:T Library.AddPassage}" Command="{Binding Library.AddPassageCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </TabItem>
+              <TabItem Header="{res:T Library.Text}">
+                <StackPanel Spacing="4" Margin="0,6,0,0">
+                  <TextBox Text="{Binding Library.TextTitle}" PlaceholderText="{res:T Library.TextTitleHint}" />
+                  <TextBox Text="{Binding Library.TextBody}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" PlaceholderText="{res:T Library.TextBodyHint}" />
+                  <Button Classes="primary" Content="{res:T Library.AddText}" Command="{Binding Library.AddTextCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </TabItem>
+              <TabItem Header="{res:T Library.Media}">
+                <StackPanel Spacing="8" Margin="0,10,0,0">
+                  <TextBlock Text="{res:T Library.MediaHelp}" Classes="muted" TextWrapping="Wrap" />
+                  <Button Classes="primary" Content="{res:T Library.AddImage}" Command="{Binding Library.AddImageCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </TabItem>
+            </TabControl>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Centre: slide grid -->
+      <Border Grid.Column="2" Classes="panel" Padding="12" Margin="8,0,0,0">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <StackPanel>
+              <TextBlock Text="{Binding Grid.ItemTitle}" Classes="title" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Grid.ItemSubtitle}" Classes="muted" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
+              <TextBlock Text="{res:T Grid.Size}" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <ToggleButton x:Name="SizeS" Classes="seg" Content="S" AutomationProperties.Name="{res:T Grid.SizeS}" />
+              <ToggleButton x:Name="SizeM" Classes="seg" Content="M" AutomationProperties.Name="{res:T Grid.SizeM}" />
+              <ToggleButton x:Name="SizeL" Classes="seg" Content="L" AutomationProperties.Name="{res:T Grid.SizeL}" />
+            </StackPanel>
+          </Grid>
+          <Panel Grid.Row="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding Grid.Tiles}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SlideTileViewModel">
+                    <Button Classes="flat" Margin="0,0,10,12" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False">
+                      <c:SlideThumbnail Width="{Binding Width}" Height="{Binding Height}" Text="{Binding Text}" Label="{Binding Label}" Footer="{Binding Slide.Footer}"
+                                        SlideTheme="{Binding Theme}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding Grid.Tiles.Count, Converter={x:Static c:Converters.IsZero}}">
+              <TextBlock Text="{res:T Grid.Empty}" Classes="muted" FontSize="15" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding Grid.Problem}" Foreground="{StaticResource WarnBrush}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+
+          <!-- Arrangement (songs) -->
+          <Border Grid.Row="2" Classes="card" IsVisible="{Binding Grid.Arrangement, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="10,8">
+            <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+              <TextBlock Text="{res:T Arrangement.Title}" Classes="header" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Grid.Arrangement.Names}" SelectedItem="{Binding Grid.Arrangement.SelectedArrangement}" MinWidth="170" />
+              <ListBox x:Name="SequenceList" Grid.Column="2" ItemsSource="{Binding Grid.Arrangement.Sequence}" SelectedIndex="{Binding Grid.Arrangement.SelectedIndex}" AutomationProperties.Name="{res:T Arrangement.Title}">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontWeight="SemiBold" /></DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
+                <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveLeftCommand}" ToolTip.Tip="{res:T Arrangement.MoveLeft}" AutomationProperties.Name="{res:T Arrangement.MoveLeft}"><PathIcon Data="{StaticResource IconLeft}" Width="16" Height="16" /></Button>
+                <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveRightCommand}" ToolTip.Tip="{res:T Arrangement.MoveRight}" AutomationProperties.Name="{res:T Arrangement.MoveRight}"><PathIcon Data="{StaticResource IconRight}" Width="16" Height="16" /></Button>
+                <Button Classes="icon" Command="{Binding Grid.Arrangement.RemoveEntryCommand}" ToolTip.Tip="{res:T Arrangement.Remove}" AutomationProperties.Name="{res:T Arrangement.Remove}"><PathIcon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
+              </StackPanel>
+              <TextBlock Grid.Row="1" Text="{res:T Arrangement.Add}" Classes="muted" VerticalAlignment="Center" />
+              <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Grid.Arrangement.AvailableSections}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Button Content="{Binding}" MinHeight="26" Padding="10,2" Margin="0,0,4,0"
+                            Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Grid.Arrangement.AddSectionCommand}" CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" Spacing="6">
+                <TextBox Text="{Binding Grid.Arrangement.NewName}" Width="130" PlaceholderText="{res:T Arrangement.NameHint}" />
+                <Button Classes="primary" Content="{res:T Arrangement.Save}" Command="{Binding Grid.Arrangement.SaveCommand}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- Preview column (preview mode only) -->
+      <Border Grid.Column="3" Classes="panel" Padding="10" Margin="8,0,0,0" Width="270" IsVisible="{Binding PreviewMode}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="header" Text="{res:T Panel.Preview}" />
+          <c:SlideThumbnail Width="248" Height="140" Text="{Binding PreviewTile.Text}" Label="{Binding PreviewTile.Label}" SlideTheme="{Binding PreviewTile.Theme}" IsPreview="{Binding PreviewTile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Classes="primary" Command="{Binding TakeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="40">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{res:T Preview.Take}" FontWeight="SemiBold" />
+              <TextBlock Text="Ctrl+Enter" FontSize="11" VerticalAlignment="Center" Opacity="0.85" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <!-- Right: live panel -->
+      <Border Grid.Column="4" Classes="panel" Padding="12" Margin="8,0,0,0" Width="336" IsVisible="{Binding !IsNarrow}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Ellipse Width="10" Height="10" Fill="{StaticResource LiveRedBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="header" Text="{res:T Panel.Live}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding Live.Clock}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+            </Grid>
+            <Border Classes="card" Padding="10,8">
+              <StackPanel Spacing="3">
+                <TextBlock Text="{Binding Live.LiveText}" Foreground="{StaticResource TextStrongBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource NextBlueBrush}" TextWrapping="Wrap" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{Binding Live.Views[0].Title}" Classes="label" />
+            <c:OutputView Source="{Binding Live.Views[0]}" Width="288" Height="162" HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding Live.Views[1].Title}" Classes="label" />
+            <c:OutputView Source="{Binding Live.Views[1]}" Width="288" Height="162" HorizontalAlignment="Left" />
+            <TextBlock Text="{Binding Live.Views[2].Title}" Classes="label" />
+            <c:OutputView Source="{Binding Live.Views[2]}" Width="288" Height="162" HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <!-- Status bar -->
+    <Border Grid.Row="3" Classes="panel" Padding="10,2">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenOutputsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.Outputs[0].Level, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.Outputs[0].Display}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenOutputsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.Outputs[1].Level, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.Outputs[1].Display}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenOutputsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.Outputs[2].Level, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.Outputs[2].Display}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenOutputsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.NdiLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.NdiText}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenRemoteCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.RemoteLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.RemoteText}" />
+          </StackPanel>
+        </Button>
+        <Button Classes="flat" Padding="8,6" Command="{Binding OpenSettingsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="10" Height="10" Fill="{Binding Status.CcliLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            <TextBlock Text="{Binding Status.CcliText}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

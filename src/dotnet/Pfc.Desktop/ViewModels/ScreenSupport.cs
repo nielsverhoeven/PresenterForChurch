@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Desktop.Resources;
+using Pfc.Domain;
+
+namespace Pfc.Desktop.ViewModels;
+
+/// <summary>A secondary screen that can ask its window to close.</summary>
+public interface IScreenViewModel
+{
+    /// <summary>Raised when the screen wants its window closed.</summary>
+    event Action? CloseRequested;
+}
+
+/// <summary>A value with a localised display name, for combo boxes.</summary>
+public sealed record Choice<T>(T Value, string Name)
+{
+    /// <inheritdoc />
+    public override string ToString() => Name;
+}
+
+/// <summary>Option lists shared by the forms.</summary>
+public static class Options
+{
+    /// <summary>Section kinds with their names.</summary>
+    public static IReadOnlyList<Choice<SectionKind>> SectionKinds() =>
+    [
+        new(SectionKind.Verse, Loc.Get("Section.Verse")),
+        new(SectionKind.Chorus, Loc.Get("Section.Chorus")),
+        new(SectionKind.Bridge, Loc.Get("Section.Bridge")),
+        new(SectionKind.PreChorus, Loc.Get("Section.PreChorus")),
+        new(SectionKind.Ending, Loc.Get("Section.Ending")),
+        new(SectionKind.Intro, Loc.Get("Section.Intro")),
+        new(SectionKind.Other, Loc.Get("Section.Other")),
+    ];
+
+    /// <summary>Horizontal alignments.</summary>
+    public static IReadOnlyList<Choice<TextAlignment>> Alignments() =>
+    [
+        new(TextAlignment.Left, Loc.Get("Align.Left")),
+        new(TextAlignment.Center, Loc.Get("Align.Center")),
+        new(TextAlignment.Right, Loc.Get("Align.Right")),
+    ];
+
+    /// <summary>Vertical alignments.</summary>
+    public static IReadOnlyList<Choice<VerticalAlignment>> VerticalAlignments() =>
+    [
+        new(VerticalAlignment.Top, Loc.Get("Align.Top")),
+        new(VerticalAlignment.Middle, Loc.Get("Align.Middle")),
+        new(VerticalAlignment.Bottom, Loc.Get("Align.Bottom")),
+    ];
+
+    /// <summary>Transitions.</summary>
+    public static IReadOnlyList<Choice<string>> Transitions() =>
+    [
+        new("cut", Loc.Get("Transition.Cut")),
+        new("fade", Loc.Get("Transition.Fade")),
+    ];
+
+    /// <summary>Languages (names are always written in their own language).</summary>
+    public static IReadOnlyList<Choice<string>> Languages() => [new("en", "English"), new("nl", "Nederlands")];
+
+    /// <summary>Grid sizes.</summary>
+    public static IReadOnlyList<Choice<string>> GridSizes() => [new("S", "S"), new("M", "M"), new("L", "L")];
+}
