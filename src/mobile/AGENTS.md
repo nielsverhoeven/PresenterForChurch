@@ -61,7 +61,20 @@ Try it without a phone: `dotnet run --project src/dotnet/Pfc.Server.Simulator --
 ## Packages
 `Microsoft.Maui.Controls` (MIT), `CommunityToolkit.Mvvm` (MIT), `ZXing.Net.Maui.Controls` 0.10.4 (MIT; pulls `ZXing.Net.Maui` MIT and `ZXing.Net` Apache-2.0; AndroidX CameraX on Android). QR scanning was chosen over ML Kit based scanners to stay free of proprietary Google components.
 
-## Needs verification on real devices (nothing here could run: no emulator or device in the build environment)
+## Running on an emulator without hardware acceleration (first done 2026-12-21)
+The Android emulator runs in the cloud build environment without KVM: `sdkmanager "emulator" "system-images;android-30;default;x86_64"`,
+an AVD of that image, and `ANDROID_I_WANT_MY_TCG=yes emulator -avd <name> -no-window -no-audio -accel off -gpu swiftshader_indirect`.
+It is slow (boot about 7 minutes, install about 4, the first HTTPS request can pass the 10 s pairing timeout: press Connect again).
+On this software-emulated CPU a float-to-int conversion of NaN gives the largest integer, and MAUI then gives every view
+without an explicit minimum size an endless minimum: pages are blank. That is the emulator, not the app (real phones and
+emulators with hardware acceleration are not affected). For a screenshot run only, reset the minimum of such views in a
+local, uncommitted `ViewHandler.ViewMapper.AppendToMapping` in `MauiProgram`.
+Verified this way: start, pairing by address and code with the check code and Allow, connect, Next, service list, slide list.
+Rule learned there: services built by the container must not touch Activity-bound platform APIs in their constructor
+(`DeviceDisplay.KeepScreenOn` threw "current Activity cannot be detected" and killed the app at start); apply such state
+when the window is active.
+
+## Needs verification on real devices
 1. **Pinning on both platforms**: `SocketsHttpHandler` and managed `ClientWebSocket` with `RemoteCertificateValidationCallback` against a PfC with a self-signed certificate (B10 AC1). The same code is exercised by the tests on Linux; Android and iOS use the same managed stack, but this must be confirmed once per OS.
 2. **Android**: volume keys consumed in `MainActivity.DispatchKeyEvent` (and volume HUD not shown), Bluetooth clicker keys, `NsdManager` discovery (`AndroidServiceDiscovery`, uses the API-34-deprecated `ResolveService`), camera permission flow and ZXing scan, `SecureStorage`, haptics, keep-awake, Dutch strings following the device language, reconnect within 2 s after Wi-Fi off/on.
 3. **iOS (unverified, never compiled here)**: `Platforms/iOS/PfcApplication.cs` (hardware-keyboard `UIKeyCommand`s on the `UIApplication` subclass), `Platforms/iOS/IosServiceDiscovery.cs` (`NSNetServiceBrowser`), `Info.plist`, `Program.cs`, `AppDelegate.cs`. Check: local-network prompt and Bonjour discovery, manual address when the permission is refused (AC7), clicker keys, QR scan, socket revival after background (the app reconnects on resume), App Store guideline 2.5.9 (no volume handling exists on iOS).

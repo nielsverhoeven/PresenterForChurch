@@ -107,14 +107,18 @@ public sealed class KeepAwakeCoordinator : IDisposable
         _session = session;
         _settings = settings;
         _keepAwake = keepAwake;
-        _handler = _ => Update();
-        _changed = Update;
+        _handler = _ => Apply();
+        _changed = Apply;
         _session.StateChanged += _handler;
         _settings.KeepAwakeChanged += _changed;
-        Update();
+        Apply();
     }
 
-    private void Update() => _keepAwake.SetKeepAwake(_settings.ShouldKeepAwake);
+    /// <summary>
+    /// Applies the current state again. The platform can only keep the screen on while the app has a window, so the
+    /// app calls this whenever its window becomes active (the first call, from the constructor, is before that).
+    /// </summary>
+    public void Apply() => _keepAwake.SetKeepAwake(_settings.ShouldKeepAwake);
 
     /// <inheritdoc />
     public void Dispose()

@@ -1,42 +1,173 @@
 # Presenter for Church
 
-Open-source presentation software for churches, with NDI output and a mobile remote control app for iOS and
-Android. Presenter for Church (PfC) is a **new software package, built from scratch**. The application is
-written in .NET/C#, with a native hot path (Rust/C++) where efficiency and low latency demand it
-(requirement R0).
+[![ci](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nielsverhoeven/PresenterForChurch/actions/workflows/ci.yml)
+[![Licence: GPL-3.0-only](https://img.shields.io/badge/licence-GPL--3.0--only-blue.svg)](LICENSE)
 
-This is a public repository (`PresenterForChurch`) that holds both the documents (requirements, analyses,
-decisions, design and plan) and, later, the code (GPL-3.0-only). Earlier research is archived privately.
-Everything in this repository is in English.
+Open-source presentation software for church services. Presenter for Church (PfC) puts songs, Bible passages and
+text slides on the screen in the room, sends the same show over the network as **NDI sources** for the live stream,
+and lets a **phone or tablet** (Android, iOS) page through the slides. It is a new package, built from scratch, and
+free software under GPL-3.0-only.
+
+![The operator screen: service list and library on the left, the slide grid in the middle, the live panel with the previews of the three outputs on the right](docs/images/operator-main.png)
+
+*The operator screen of version 0.1. All text in the screenshots on this page is invented sample content.*
+
+## What it does
+
+- **Run a service from a slide grid.** Build a service from songs, Bible passages and free text slides. Click an
+  item to see its slides, click a slide and it is live. Next and previous work from the keyboard, as do Blank (F1),
+  Logo (F2), Clear text (F3) and Clear all (F4); the number keys jump to a verse and `R` and `B` to the chorus and
+  the bridge of the live song.
+- **Three outputs from one show.** *Audience* is the full picture for the room, on a monitor or projector and as an
+  NDI source. *Stream* carries only the text on a transparent background (alpha), ready to lay over the camera
+  picture in the streaming software. *Stage* shows the current and the next text and a clock for the people on stage.
+- **NDI over the network.** Each output is an NDI source of its own (`PfC Audience`, `PfC Stream`, `PfC Stage`), in
+  1080p, sent by a small gateway process per source. A source that nobody receives costs no encoding work, and when
+  the render engine restarts the receivers keep the last frame.
+- **Remote control on a phone.** One app for Android and iOS: previous and next, the live and the next text, the
+  service list, Blank and Logo, and the volume keys as slide buttons on Android. A device pairs with a six-digit code
+  or a QR code, and the operator confirms it on the computer before it gets access.
+- **Songs.** A library with full-text search (also by songbook number), a song editor with verses, chorus and
+  bridge, and arrangements that set the order of the sections per song.
+- **Bible.** Import a translation from a Zefania XML file and add a passage to the service by reference. No
+  translation is included; you need a licence for the one you load.
+- **Themes.** Font, size, colours, shadow and outline, margins, lines per slide and a background colour or image,
+  with a preview while you edit.
+- **CCLI.** The licence number in the footer of song slides, a log of every song that went live and a usage report
+  as CSV.
+- **Import from a legacy system.** A command-line tool and a screen in the app bring an existing song library into
+  the PfC library, with a report of what was imported and what was skipped.
+- **Dutch and English** user interface.
+
+## The three outputs
+
+| Audience | Stream (alpha) | Stage |
+|---|---|---|
+| ![Audience output: the text on the theme background with a footer line](docs/images/output-audience.png) | ![Stream output: only the text, the rest is transparent (drawn here as a checkerboard)](docs/images/output-stream.png) | ![Stage output: the current text large, the next text small, the item title and a clock](docs/images/output-stage.png) |
+| Everything, for the room | Text only, the rest is transparent (the checkerboard) | Current and next text, and the clock |
+
+Frames as the render engine draws them. Which monitor shows the audience screen, the names of the NDI sources, the
+transition (cut or fade) and the logo are set on the *Outputs* screen, which also shows the state of every output:
+
+![The Outputs screen: the list of outputs with their profile, resolution and state, the choice of monitor for the audience screen, the logo and the engine](docs/images/outputs-screen.png)
+
+## Remote control
+
+| Control | Service | Slides |
+|---|---|---|
+| ![The remote app: the live text and the next text, large Previous and Next buttons, and Blank, Logo and Service below](docs/images/remote-control.png) | ![The remote app's service list with the live item marked](docs/images/remote-service.png) | ![The remote app's slide list of the live song with the live slide marked](docs/images/remote-slides.png) |
+| Previous and next, with the live and the next text | The service, with the live item marked | The slides of an item, with the live slide marked |
+
+*The remote app on an Android emulator, paired with the application in the first screenshot.*
+
+The remote app talks to the computer over the local network (HTTPS and WebSocket with a pinned certificate). Pairing
+is started on the computer: choose the role of the device (*Remote*, *Operator* or *Stage viewer*), and type the
+code on the phone or scan the QR code. Both screens then show the same check code, and the phone gets access only
+after the operator pressed *Allow*. A device can be revoked at any time.
+
+![The Remote devices screen while pairing: a six-digit code and a QR code that expire after two minutes, next to the list of paired devices](docs/images/remote-pairing.png)
+
+## Songs and themes
+
+| Song editor | Themes |
+|---|---|
+| ![The song editor: title, author, songbook and number on the left, the sections in the middle, the lines of the chosen section on the right, the arrangements below](docs/images/song-editor.png) | ![The theme editor: text, layout and background settings with a preview of a slide](docs/images/themes.png) |
+
+## Get it
+
+Every change on `main` is published as a nightly pre-release on the
+[Releases page](https://github.com/nielsverhoeven/PresenterForChurch/releases):
+
+| File | For |
+|---|---|
+| `pfc-<version>-windows-x64-setup.exe` | The installer for Windows: Start menu entry, upgrade in place, optional firewall rules for the remote app and NDI |
+| `pfc-<version>-windows-x64.zip` | The application for Windows without installing: unpack it and start `pfc-desktop.exe` |
+| `pfc-<version>-linux-x64.zip` | The application for Linux: unpack it and start `pfc-desktop` |
+| `pfc-remote-<version>.apk` | The remote app for Android, to install by hand |
+| `SHA256SUMS.txt` | Checksums of the files above |
+
+The packages are self-contained (no .NET installation needed). The Windows installer is not code-signed yet, so
+Windows shows a warning before it runs. There is no build in the app stores; the iOS app is built from source with
+Xcode.
+
+For NDI output, install the free [NDI Tools](https://ndi.video/tools/): the NDI runtime is not part of Presenter for
+Church and is not shipped with it. Without the runtime everything else works, and the status bar says that it is
+missing.
+
+[`docs/getting-started.md`](docs/getting-started.md) is the user guide: install, import songs and a Bible, build and
+run a service, set up the outputs, pair a phone, and what to do when something does not work. To try the app with
+invented demo content, start it with `--demo`.
+
+From source, `tools/run-dev.sh` (Linux, macOS) or `tools\run-dev.ps1` (Windows) builds the engine and the gateway and
+starts the app. This needs the .NET 10 SDK and a Rust toolchain; `CONTRIBUTING.md` describes the build layout.
+
+## Status
+
+Version 0.1 is the first working version. It is built and tested in CI on Windows and Linux. NDI has been checked
+with a real receiver on a Windows PC: all three sources arrive, the Stream source is transparent outside the text,
+and in two minutes of 1080p60 with alpha no frame was dropped once the receiver was connected (`logbook.md` has the
+measurements). The remote app has paired with the application and paged through a service on an Android emulator;
+it has not yet run on a real phone, and the iOS app has only been compiled. Presenter for Church is **not yet proven
+in weekly use**; treat it as a preview.
+
+Not in version 0.1, and next on the list:
+
+- video and audio playback (still images work as a background);
+- compositing on the GPU (0.1 renders on the CPU, which is enough for text slides);
+- signed builds, and an installer for Linux;
+- a choice of network card per NDI source;
+- a hardware check tool for the production PC.
+
+`design/v0.1-scope.md` lists exactly what 0.1 contains and where it is simpler than the design.
+
+## How it is built
+
+```
+pfc-desktop (.NET, Avalonia)  ──  show logic · library (SQLite) · remote server (HTTPS, WebSocket)
+      │ starts and supervises
+      ├── pfc-engine (Rust)        draws the pixels for every output
+      │       ├── screen window (audience)
+      │       ├── frame rings in shared memory  ──►  Pfc.NdiGateway  ──►  NDI sources
+      │       └── preview ring  ──►  the live panel in the app
+      └── Pfc.NdiGateway (.NET NativeAOT), one process per NDI source
+Pfc.Remote (.NET MAUI, Android and iOS)  ──  WebSocket  ──►  remote server
+```
+
+The application is written in C# on .NET 10. The part that has to be fast and steady, drawing and handing over the
+frames, is a separate Rust program: the app tells it *what* is on screen, the engine makes the pixels (requirement
+R0, efficiency and low latency). The engine and the NDI gateways run as their own processes, so a crash in one of
+them does not take the show down.
+
+## In this repository
 
 | Folder / file | Contents |
 |---|---|
+| `src/` | The code: `native/` (engine, Rust), `dotnet/` (app, server, gateway, import), `mobile/` (remote app) |
+| `schema/` | The contracts between the parts: engine protocol, shared-memory rings, remote protocol |
+| `tests/`, `tools/` | Golden frames for the engine, and the build, run and CI scripts |
+| `docs/getting-started.md` | User guide for version 0.1 |
+| `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |
 | `decisions.md` | Decisions by Niels per session |
 | `analysis/` | The target architecture (`target-architecture.md`) and the development environment (still open) |
-| `design/` | Product and UX design and build specs per building block |
 | `plan/` | The build plan; `plan-v0.3.md` is current (build order) |
 | `logbook.md` | What was done per session |
-| `CLAUDE.md` | Project instructions for Claude: working model, where things are, rules, status |
-| `START-HERE.md` | Setting the project up on another device |
-| `docs/getting-started.md` | User guide for version 0.1: install, import, service, outputs, pairing a phone |
-| `src/` | The code: `native/` (engine, Rust), `dotnet/` (app, server, gateway), `mobile/` (remote app) |
+| `CONTRIBUTING.md` | Pull request rules, commit convention, versions and releases |
+| `CLAUDE.md`, `START-HERE.md` | Project instructions for Claude, and setting the project up on another device |
 
-Note: some documents written before 21-12-2026 assume an earlier plan to start from an existing open-source
-package. That plan was dropped (see `decisions.md`, 21-12-2026); those documents are kept as they were
-written, as a record.
+Everything in this repository is in English. Some documents written before 21-12-2026 assume an earlier plan to
+start from an existing open-source package. That plan was dropped (see `decisions.md`, 21-12-2026); those documents
+are kept as they were written, as a record.
 
-## Status: version 0.1
+## Contributing and working agreements
 
-Version 0.1 is a working application: the operator runs a service (songs, Bible passages, text slides) from a slide
-grid; the picture goes to a screen and over the network as NDI sources (Audience, Stream with alpha, Stage); a phone
-(Android, iOS) pairs with a code and pages through the slides. The desktop app (`pfc-desktop`), the headless host
-(`pfc-host`), the engine and the NDI gateway are built and tested end to end in CI. What is not in 0.1 (video, audio,
-GPU compositing, installer) is listed in `design/v0.1-scope.md`. See [`docs/getting-started.md`](docs/getting-started.md)
-to install and run it; `tools/run-dev.sh` / `tools/run-dev.ps1` run it from source. The NDI runtime is not shipped.
-
-Working agreements:
-
-- No passwords, licence keys, CCLI numbers, song lyrics or personal data in this repository.
+- Changes go through pull requests with a Conventional Commits title; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- No passwords, licence keys, CCLI numbers, song lyrics, licensed Bible text or personal data in this repository.
 - Working model: Niels decides what needs to happen, Claude builds it with agents, Niels reviews the result.
   Plans describe *what* and *in which order*, not hours, money or calendar.
+
+## Licence
+
+Presenter for Church is licensed under [GPL-3.0-only](LICENSE). The NDI gateway and the NDI interop code carry an
+additional permission to link the NDI runtime (`LICENSES/LicenseRef-PfC-NDI-exception.txt`), and the remote protocol
+contracts (`Pfc.Contracts`) are MIT. NDI® is a registered trademark of Vizrt NDI AB.

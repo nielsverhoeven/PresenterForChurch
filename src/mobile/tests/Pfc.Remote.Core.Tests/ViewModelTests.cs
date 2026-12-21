@@ -237,6 +237,21 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public async Task The_screen_state_is_applied_again_on_request_because_the_first_time_is_before_the_app_has_a_window()
+    {
+        await using RemoteSession session = ServerRig.NewSession();
+        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new TestDispatcher());
+        var keepAwake = new RecordingKeepAwake();
+        using var coordinator = new KeepAwakeCoordinator(session, settings, keepAwake);
+        int before = keepAwake.Calls.Count;
+
+        coordinator.Apply();
+
+        Assert.Equal(before + 1, keepAwake.Calls.Count);
+        Assert.Equal(settings.ShouldKeepAwake, keepAwake.Calls[^1]);
+    }
+
+    [Fact]
     public async Task Forgetting_the_server_from_settings_returns_to_the_unpaired_state()
     {
         await using ServerRig rig = await ServerRig.StartAsync();
