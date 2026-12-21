@@ -2,5 +2,71 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Styles of the Bible area. Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <Styles.Resources>
+    <!-- Icons of this area, drawn for this project on the 24 x 24 grid of Icons.axaml. -->
+    <StreamGeometry x:Key="BibleIconDownload">M12 4v11 M7.5 10.5l4.5 4.5 4.5-4.5 M5 19.5h14</StreamGeometry>
+    <StreamGeometry x:Key="BibleIconCheck">M5 12.5l4.5 4.5 9.5-10</StreamGeometry>
+  </Styles.Resources>
+
+  <!-- A chapter to click: a small square with the number. The chosen one is filled with the one blue. -->
+  <Style Selector="Button.bibleChapter">
+    <Setter Property="Width" Value="26" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,2,2" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="Button.bibleChapter.selected">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.bibleChapter.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- A verse to click: a row over the full width with the number and the text. -->
+  <Style Selector="Button.bibleVerse">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="4,4,8,4" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="Button.bibleVerse.selected">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.bibleVerse.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.bibleVerse.selected TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- A translation in the download list: flat rows separated by a line. -->
+  <Style Selector="Border.bibleDownload">
+    <Setter Property="Padding" Value="12,7,10,7" />
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="c|Icon.ok">
+    <Setter Property="Foreground" Value="{DynamicResource OkBrush}" />
+  </Style>
+  <!-- The foot of the workspace has its line above, not below. -->
+  <Style Selector="Border.strip.bibleFoot">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
 </Styles>

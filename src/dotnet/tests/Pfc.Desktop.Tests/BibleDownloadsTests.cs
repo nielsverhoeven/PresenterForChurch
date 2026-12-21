@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Bibles;
+using Pfc.Desktop.Services;
+using Pfc.Desktop.ViewModels;
+using Pfc.Domain;
+using Pfc.Show;
+
+namespace Pfc.Desktop.Tests;
+
+/// <summary>The "Download free Bibles" page of the Bible workspace, on a demo catalogue and a fake server (no network).</summary>
+public class BibleDownloadsTests
+{
+    private static async Task<(TestEnv Env, BibleDownloadsViewModel Downloads, FakeBibleServer Server, BibleCatalog Catalog)> OpenAsync(
+        Func<BibleCatalog, FakeBibleServer>? server = null, bool seed = true)
+    {
+        TestEnv env = await TestEnv.CreateAsync(seed: seed);
+        BibleCatalog catalog = BibleTestData.Catalog();
+        FakeBibleServer fake = server?.Invoke(catalog) ?? FakeBibleServer.For(catalog);
+        BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
+        downloads.Catalog = catalog;
+        downloads.HttpFactory = fake.Client;
+        env.Main.OpenBibleDownloadsCommand.Execute(null);
+        await TestEnv.WaitForAsync(() => downloads.Groups.Count > 0);
+        return (env, downloads, fake, catalog);
+    }
+
+    private static BibleDownloadRowViewModel Row(BibleDownloadsViewModel downloads, string id) =>
+        downloads.Groups.SelectMany(g => g.Rows).Single(r => r.Entry.Id == id);
+
+    [Fact]
+    public async Task The_list_is_grouped_by_language_and_shows_name_scope_size_licence_note_and_what_is_installed()
+    {
+        (TestEnv env, BibleDownloadsViewModel downloads, FakeBibleServer server, _) = await OpenAsync();
+        await using (env)
+        {
+            // The menu and the settings reach the page through one command, which opens the Bible workspace on it.
+            Assert.True(env.Main.IsBibleWorkspace);
+            Assert.True(env.Main.Bible.IsDownloadsOpen);
+
+            Assert.Equal(["Dutch", "English", "German"], downloads.Groups.Select(g => g.LanguageName));
+            Assert.Equal(["BETA", "GAMMA"], downloads.Groups[1].Rows.Select(r => r.Entry.Id));
+            BibleDownloadRowViewModel alpha = Row(downloads, "ALPHA");
+            Assert.Equal("Demo ALPHA", alpha.Name);
+            Assert.Equal("Whole Bible · 0.0 MB · Public domain", alpha.Details);
+            Assert.Equal("A note about the numbering of this demo file.", alpha.Note);
+            Assert.True(alpha.HasNote);
+            Assert.False(alpha.IsInstalled);
+            Assert.True(alpha.CanInstall);
+            Assert.Equal("New Testament · 0.0 MB · Public domain", Row(downloads, "GAMMA").Details);
+            Assert.Equal("Part of the Bible · 0.0 MB · Public domain", Row(downloads, "DELTA").Details);
+            Assert.Equal("Whole Bible · 0.0 MB · CC BY-SA 4.0", Row(downloads, "BETA").Details);
+            Assert.False(Row(downloads, "BETA").HasNote);
+            Assert.Equal("0 of 4 installed", downloads.Summary);
+            Assert.Equal("Source: Demo collection. Licences checked on 2026-12-21.", downloads.SourceLine);
+            Assert.Equal("4.4 MB", BibleDownloadsViewModel.Megabytes(4_613_734));
+
+            // Listing touches the library only, never the network.
+            Assert.Equal(0, server.Requests);
+            Assert.False(downloads.InstallCheckedCommand.CanExecute(null));
+            Assert.False(downloads.CancelCommand.CanExecute(null));
+
+            // A translation that is in the library under a catalogue id shows as installed, with its licence note.
+            await BibleTestData.InstallDemoAsync(env.Db, "BETA", licenceNote: BibleTestData.CcNote);
+            await downloads.LoadAsync();
+            BibleDownloadRowViewModel beta = Row(downloads, "BETA");
+            Assert.True(beta.IsInstalled);
+            Assert.False(beta.CanInstall);
+            Assert.True(beta.HasInstalledNote);
+            Assert.Equal(BibleTestData.CcNote, beta.InstalledLicenceNote);
+            Assert.Equal("1 of 4 installed", downloads.Summary);
+        }
+    }
+
+    [Fact]
+    public async Task Installing_shows_progress_refreshes_the_Bibles_everywhere_and_shows_the_licence_note()
+    {
+        (TestEnv env, BibleDownloadsViewModel downloads, FakeBibleServer server, _) = await OpenAsync();
+        await using (env)
+        {
+            // A passage of a translation that is not there yet waits in the service.
+            await env.Main.Workspace.AddItemAsync(new BiblePassageItem("BETA", BibleReference.Parse("John 3:16-17")));
+            Assert.NotNull(env.Show.State.Service!.Items[^1].Problem);
+            long liveSeqBefore = env.Show.State.Seq;
+
+            BibleDownloadRowViewModel beta = Row(downloads, "BETA");
+            var statuses = new List<string>();
+            beta.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(BibleDownloadRowViewModel.Status))
+                {
+                    statuses.Add(beta.Status);
+                }
+            };
+            int changed = 0;
+            downloads.BiblesChanged += () => Interlocked.Increment(ref changed);
+
+            await downloads.InstallCommand.ExecuteAsync(beta);
+
+            Assert.Equal(1, server.Requests);
+            Assert.Equal(1, changed);
+            Assert.True(beta.IsInstalled);
+            Assert.False(beta.IsBusy);
+            Assert.False(beta.HasError);
+            Assert.False(downloads.IsInstalling);
+            Assert.Equal("Done. Installed: 1.", downloads.Result);
+            Assert.False(downloads.ResultIsError);
+            Assert.Equal("1 of 4 installed", downloads.Summary);
+
+            // Every stage was shown, in order, with the bytes while downloading.
+            Assert.Equal(["Waiting", "Downloading: 0.0 MB of 0.0 MB", "Checking the file", "Adding to the library", "Installed", string.Empty], statuses);
+
+            // The Creative Commons attribution is on screen: in the list and with the chosen translation.
+            const string note = "CC BY-SA 4.0. Copyright Demo Translators. https://creativecommons.org/licenses/by-sa/4.0/";
+            Assert.Equal(note, beta.InstalledLicenceNote);
+            Assert.True(beta.HasInstalledNote);
+
+            // The Bible workspace, the library panel and the open service follow.
+            BibleViewModel bible = env.Main.Bible;
+            await TestEnv.WaitForAsync(() => bible.Translations.Any(b => b.TranslationId == "BETA"));
+            await TestEnv.WaitForAsync(() => env.Main.Library.Bibles.Any(b => b.TranslationId == "BETA"));
+            await TestEnv.WaitForAsync(() => env.Show.State.Service!.Items[^1].Problem is null);
+            Assert.True(env.Show.State.Service!.Items[^1].SlideCount > 0);
+            bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "BETA");
+            Assert.Equal(note, bible.LicenceNote);
+            await TestEnv.WaitForAsync(() => bible.Books.Count == 2);
+            bible.ReferenceText = "John 3:16";
+            await bible.LookupAsync();
+            Assert.Contains("invented sixteen", bible.Slides[0].Slide.Text, StringComparison.Ordinal);
+
+            // Nothing went live because of the download.
+            Assert.Null(env.Show.State.Live);
+            Assert.True(env.Show.State.Seq >= liveSeqBefore);
+        }
+    }
+
+    [Fact]
+    public async Task Several_translations_install_one_after_another_and_a_failure_shows_its_message()
+    {
+        (TestEnv env, BibleDownloadsViewModel downloads, FakeBibleServer server, _) = await OpenAsync(c => FakeBibleServer.For(c, "GAMMA"));
+        await using (env)
+        {
+            Row(downloads, "ALPHA").IsChecked = true;
+            Row(downloads, "GAMMA").IsChecked = true;
+            Row(downloads, "DELTA").IsChecked = true;
+            Assert.Equal(3, downloads.CheckedCount);
+            Assert.True(downloads.InstallCheckedCommand.CanExecute(null));
+
+            await downloads.InstallCheckedCommand.ExecuteAsync(null);
+
+            Assert.Equal(3, server.Requests);
+            Assert.True(Row(downloads, "ALPHA").IsInstalled);
+            Assert.True(Row(downloads, "DELTA").IsInstalled);
+            BibleDownloadRowViewModel gamma = Row(downloads, "GAMMA");
+            Assert.False(gamma.IsInstalled);
+            Assert.True(gamma.HasError);
+            Assert.False(gamma.IsBusy);
+
+            // The message of the downloader's own exception, as it is.
+            Assert.Equal("Downloading Demo GAMMA failed: the server answered 404.", gamma.Status);
+            Assert.Equal("Installed: 2. Failed: 1. The library is unchanged for the failed ones.", downloads.Result);
+            Assert.True(downloads.ResultIsError);
+            Assert.Null(await env.Db.Bibles.GetAsync("GAMMA"));
+            Assert.Equal("nl", (await env.Db.Bibles.GetAsync("ALPHA"))!.Language);
+
+            // The failed one stays ticked and can be tried again; the installed ones are no longer ticked.
+            Assert.Equal(1, downloads.CheckedCount);
+            Assert.True(gamma.CanInstall);
+            Assert.False(Row(downloads, "ALPHA").IsChecked);
+        }
+    }
+
+    [Fact]
+    public async Task A_running_download_can_be_cancelled_and_leaves_the_library_as_it_was()
+    {
+        (TestEnv env, BibleDownloadsViewModel downloads, _, BibleCatalog catalog) =
+            await OpenAsync(c => FakeBibleServer.For(c).Hang(c.Find("BETA")!), seed: false);
+        await using (env)
+        {
+            Row(downloads, "ALPHA").IsChecked = true;
+            Row(downloads, "BETA").IsChecked = true;
+            Row(downloads, "DELTA").IsChecked = true;
+            Task run = downloads.InstallCheckedCommand.ExecuteAsync(null);
+            BibleDownloadRowViewModel beta = Row(downloads, "BETA");
+            await TestEnv.WaitForAsync(() => beta.IsDownloading);
+            Assert.True(downloads.IsInstalling);
+            Assert.True(downloads.CancelCommand.CanExecute(null));
+            Assert.False(downloads.InstallCommand.CanExecute(Row(downloads, "GAMMA")));
+            Assert.Equal("Waiting", Row(downloads, "DELTA").Status);
+
+            // Closing the page does not stop the download; Cancel does.
+            env.Main.Bible.CloseDownloadsCommand.Execute(null);
+            Assert.True(downloads.IsInstalling);
+            downloads.CancelCommand.Execute(null);
+            await run;
+
+            Assert.False(downloads.IsInstalling);
+            Assert.False(beta.IsBusy);
+            Assert.False(beta.IsInstalled);
+            Assert.False(beta.HasError);
+            Assert.Equal("Cancelled", beta.Status);
+            Assert.Equal("Cancelled", Row(downloads, "DELTA").Status);
+            Assert.Equal("Cancelled. Installed: 1.", downloads.Result);
+
+            // What was installed before the cancel stays; the cancelled ones changed nothing.
+            Assert.Equal(["ALPHA"], (await env.Db.Bibles.ListAsync()).Select(b => b.TranslationId));
+            Assert.True(Row(downloads, "ALPHA").IsInstalled);
+            Assert.True(downloads.InstallCommand.CanExecute(beta));
+            _ = catalog;
+        }
+    }
+
+    [Fact]
+    public async Task The_catalogue_that_ships_is_listed_without_the_network()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
+        downloads.HttpFactory = () => throw new InvalidOperationException("Listing must not create an HTTP client.");
+        await downloads.LoadAsync();
+        Assert.Equal(BibleCatalog.Default.Translations.Count, downloads.Groups.Sum(g => g.Rows.Count));
+        Assert.Equal(BibleCatalog.Default.Translations.Select(t => t.LanguageName).Distinct(), downloads.Groups.Select(g => g.LanguageName));
+        Assert.All(downloads.Groups.SelectMany(g => g.Rows), r => Assert.False(string.IsNullOrWhiteSpace(r.Details)));
+    }
+}
