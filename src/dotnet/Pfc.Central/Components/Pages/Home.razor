@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @page "/"
-@attribute [Authorize(Policy = Policies.Viewer)]
+@attribute [Authorize(Policy = Policies.LibraryRead)]
 @implements IDisposable
 @inject LibraryStore Store
 @inject DeviceService Devices

@@ -1,0 +1,80 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/account"
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Security.Claims
+@inject UserService Users
+
+<PageTitle>My account</PageTitle>
+<h1>My account</h1>
+
+@if (Changed == "1")
+{
+    <p role="status">Your password is changed. Other places where you were signed in have to sign in again.</p>
+}
+@if (Error is not null)
+{
+    <p class="error" role="alert">
+        @(Error switch
+        {
+            "current" => "The current password is not right.",
+            "mismatch" => "The two new passwords are not the same.",
+            "length" => $"A password has at least {UserService.MinPasswordLength} and at most {UserService.MaxPasswordLength} characters.",
+            "locked" => "Too many wrong passwords. Try again later.",
+            _ => "The page was open too long. Try again.",
+        })
+    </p>
+}
+@if (_user is not null)
+{
+    <dl>
+        <dt>Name</dt>
+        <dd>@_user.DisplayName</dd>
+        <dt>E-mail</dt>
+        <dd>@_user.Email</dd>
+        <dt>Roles</dt>
+        <dd>@RolePermissions.Describe(_user.Roles)</dd>
+    </dl>
+
+    @if (_user.HasPassword)
+    {
+        <h2>Change password</h2>
+        <form method="post" action="/account/password" class="card account-card">
+            <AntiforgeryToken />
+            <input type="hidden" name="email" value="@_user.Email" autocomplete="username" />
+            <label>Current password <input type="password" name="currentPassword" autocomplete="current-password" required /></label>
+            <label>New password (at least @UserService.MinPasswordLength characters)
+                <input type="password" name="newPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
+            </label>
+            <label>New password again
+                <input type="password" name="repeatPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
+            </label>
+            <button type="submit" class="primary">Change password</button>
+        </form>
+    }
+    else
+    {
+        <p>You sign in through the identity provider; your password is managed there.</p>
+    }
+}
+
+@code {
+    private UserInfo? _user;
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "changed")]
+    private string? Changed { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Guid.TryParse((await State).User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
+        {
+            _user = await Users.GetAsync(id);
+        }
+    }
+}

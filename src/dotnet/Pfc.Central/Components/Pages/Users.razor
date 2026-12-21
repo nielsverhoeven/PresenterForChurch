@@ -1,0 +1,221 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/users"
+@attribute [Authorize(Policy = Policies.ManageUsers)]
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@using Pfc.Central.Persistence
+@inject UserService Accounts
+@inject IOptions<CentralOptions> Options
+@inject NavigationManager Navigation
+
+<PageTitle>Users</PageTitle>
+<h1>Users</h1>
+
+@if (_error is not null)
+{
+    <p class="error" role="alert">@_error</p>
+}
+@if (_notice is not null)
+{
+    <p role="status">@_notice</p>
+}
+@if (Options.Value.Oidc.Enabled && Options.Value.Oidc.SyncsRoles)
+{
+    <p>Roles of people who sign in through the identity provider are set by it: a change made here lasts until their next sign-in.</p>
+}
+
+@if (_users is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <p><button type="button" @onclick="StartNew">New local account</button></p>
+
+    @if (_edit is not null)
+    {
+        <form class="card account-card" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <h2>@(_edit.Id is null ? "New account" : _edit.Email)</h2>
+            @if (_edit.Id is null)
+            {
+                <label>E-mail <input type="email" autocomplete="off" @bind="_edit.Email" required /></label>
+            }
+            <label>Name <input type="text" maxlength="100" autocomplete="off" @bind="_edit.Name" required /></label>
+            <fieldset>
+                <legend>Roles</legend>
+                @foreach (UserRoles role in RolePermissions.Roles)
+                {
+                    <label class="check">
+                        <input type="checkbox" checked="@_edit.Roles.HasFlag(role)" @onchange="e => Toggle(role, e)" />
+                        @RolePermissions.Label(role)
+                    </label>
+                }
+            </fieldset>
+            @if (_edit.Id is not null)
+            {
+                <label class="check"><input type="checkbox" @bind="_edit.Disabled" /> Disabled</label>
+            }
+            @if (_edit.TakesPassword)
+            {
+                <label>@(_edit.Id is null ? "Password" : "New password"), at least @UserService.MinPasswordLength characters@(_edit.Id is null ? "" : " (empty: unchanged)")
+                    <input type="password" autocomplete="new-password" @bind="_edit.Password" />
+                </label>
+            }
+            <div class="actions">
+                <button type="submit" class="primary">Save</button>
+                <button type="button" @onclick="() => _edit = null">Cancel</button>
+            </div>
+        </form>
+    }
+
+    <table>
+        <thead>
+            <tr><th>Name</th><th>E-mail</th><th>Roles</th><th>Sign-in</th><th>State</th><th>Last sign-in (UTC)</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (UserInfo user in _users)
+            {
+                <tr @key="user.Id">
+                    <td>@user.DisplayName</td>
+                    <td>@user.Email</td>
+                    <td>@RolePermissions.Describe(user.Roles)</td>
+                    <td>@Method(user)</td>
+                    <td>@(user.Disabled ? "Disabled" : "Active")</td>
+                    <td>@(user.LastSignInAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "never")</td>
+                    <td>
+                        @if (_delete == user.Id)
+                        {
+                            <span>Delete this account?</span>
+                            <button type="button" @onclick="() => DeleteAsync(user)">Yes, delete</button>
+                            <button type="button" @onclick="() => _delete = null">No</button>
+                        }
+                        else
+                        {
+                            <button type="button" @onclick="() => StartEdit(user)" aria-label="@($"Edit {user.Email}")">Edit</button>
+                            <button type="button" @onclick="() => _delete = user.Id" aria-label="@($"Delete {user.Email}")">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<UserInfo>? _users;
+    private Draft? _edit;
+    private Guid? _delete;
+    private string? _error;
+    private string? _notice;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync() => _users = await Accounts.ListAsync();
+
+    private static string Method(UserInfo user) => (user.HasPassword, user.IsExternal) switch
+    {
+        (true, true) => "Password and identity provider",
+        (false, true) => "Identity provider",
+        _ => "Password",
+    };
+
+    private void StartNew()
+    {
+        (_edit, _error, _notice) = (new Draft { Roles = UserRoles.Viewer, TakesPassword = true }, null, null);
+    }
+
+    private void StartEdit(UserInfo user)
+    {
+        _edit = new Draft
+        {
+            Id = user.Id,
+            Email = user.Email,
+            Name = user.DisplayName,
+            Roles = user.Roles,
+            Disabled = user.Disabled,
+            TakesPassword = user.HasPassword || !user.IsExternal,
+        };
+        (_error, _notice) = (null, null);
+    }
+
+    private void Toggle(UserRoles role, ChangeEventArgs e)
+    {
+        if (_edit is not null)
+        {
+            _edit.Roles = e.Value is true ? _edit.Roles | role : _edit.Roles & ~role;
+        }
+    }
+
+    private Task SaveAsync() => ActAsync(async actor =>
+    {
+        Draft draft = _edit!;
+        if (draft.Id is not { } id)
+        {
+            await Accounts.CreateAsync(draft.Email, draft.Name, draft.Password, draft.Roles, actor);
+            _notice = "The account is made.";
+        }
+        else
+        {
+            // Checked first, so that a refused password does not leave the rest half saved.
+            if (draft.Password.Length is > 0 and < UserService.MinPasswordLength or > UserService.MaxPasswordLength)
+            {
+                throw new CentralException(
+                    ErrorCodes.BadRequest, $"A password has at least {UserService.MinPasswordLength} and at most {UserService.MaxPasswordLength} characters.");
+            }
+
+            await Accounts.UpdateAsync(id, draft.Name, draft.Roles, draft.Disabled, actor);
+            if (draft.Password.Length > 0)
+            {
+                await Accounts.SetPasswordAsync(id, draft.Password, actor);
+            }
+
+            _notice = "Saved.";
+        }
+
+        _edit = null;
+    });
+
+    private Task DeleteAsync(UserInfo user) => ActAsync(async actor =>
+    {
+        _delete = null;
+        await Accounts.DeleteAsync(user.Id, actor);
+        _notice = "The account is deleted.";
+        _edit = null;
+    });
+
+    // The circuit is checked only once a minute: ask again before every change.
+    private async Task ActAsync(Func<string, Task> change)
+    {
+        (_error, _notice) = (null, null);
+        ClaimsPrincipal principal = (await State).User;
+        if (!await CentralClaims.IsStillValidAsync(principal, Accounts))
+        {
+            Navigation.NavigateTo("/users", forceLoad: true);
+            return;
+        }
+
+        try
+        {
+            await change(principal.Identity!.Name!);
+        }
+        catch (CentralException ex)
+        {
+            _error = ex.Message;
+            _delete = null;
+        }
+
+        _users = await Accounts.ListAsync();
+    }
+
+    private sealed class Draft
+    {
+        public Guid? Id { get; set; }
+        public string Email { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public UserRoles Roles { get; set; }
+        public bool Disabled { get; set; }
+        public bool TakesPassword { get; set; }
+        public string Password { get; set; } = string.Empty;
+    }
+}

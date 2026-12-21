@@ -129,3 +129,13 @@ th { color: var(--muted); font-weight: 600; }
     .who { display: none; }
     .content { margin-left: 0; padding: 1rem 1rem 5rem; }
 }
+
+/* Accounts: sign-in, My account, Users */
+.account a.button { display: block; text-align: center; }
+.card.account-card { max-width: 28rem; margin-bottom: 1rem; }
+.card h2 { margin: 0; }
+.card fieldset { border: 1px solid var(--line); border-radius: 6px; }
+.card label.check { flex-direction: row; align-items: center; gap: .5rem; }
+dt { color: var(--muted); }
+dd { margin: 0 0 .5rem; }
+.signout form { display: contents; }

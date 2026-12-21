@@ -44,6 +44,7 @@ public sealed class CentralDbContext(DbContextOptions<CentralDbContext> options)
             e.ToTable("users");
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.Email).IsUnique();
+            e.HasIndex(x => new { x.ExternalIssuer, x.ExternalSubject }).IsUnique();
         });
         modelBuilder.Entity<Device>(e =>
         {

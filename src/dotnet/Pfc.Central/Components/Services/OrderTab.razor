@@ -1,0 +1,164 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@if (Context.State.Entries.Count == 0)
+{
+    <p>Nothing in the order of service yet.</p>
+}
+<ol class="svc-order">
+    @for (int i = 0; i < Context.State.Entries.Count; i++)
+    {
+        int index = i;
+        ServiceEntry entry = Context.State.Entries[index];
+        (string title, string summary) = ServiceText.Describe(entry, Context.References);
+        <li @key="entry.Id" class="svc-row @(_dragging == entry.Id ? "svc-dragging" : null)"
+            @ondragover:preventDefault="Context.CanWrite" @ondrop="() => DropAsync(entry.Id)" @ondrop:preventDefault="true">
+            <div class="svc-row-head">
+                <span class="svc-number">@(index + 1)</span>
+                @if (Context.CanWrite)
+                {
+                    <span class="svc-handle" draggable="true" title="Drag to move" aria-hidden="true"
+                          @ondragstart="() => _dragging = entry.Id" @ondragend="() => _dragging = null">≡</span>
+                }
+                <span class="svc-kind">@KindName(entry.Kind)</span>
+                <span class="svc-what"><strong>@title</strong> <span class="svc-muted">@summary</span></span>
+                @if (Context.CanWrite)
+                {
+                    <span class="svc-actions">
+                        <button type="button" disabled="@(index == 0)" aria-label="@($"Move {title} up")" title="Move up"
+                                @onclick="() => Context.ChangeAsync(s => s.Move(entry.Id, -1))">↑</button>
+                        <button type="button" disabled="@(index == Context.State.Entries.Count - 1)" aria-label="@($"Move {title} down")" title="Move down"
+                                @onclick="() => Context.ChangeAsync(s => s.Move(entry.Id, 1))">↓</button>
+                        <button type="button" aria-label="@($"Remove {title}")" title="Remove"
+                                @onclick="() => Context.ChangeAsync(s => s.Remove(entry.Id))">✕</button>
+                    </span>
+                }
+            </div>
+            <div class="svc-row-fields">
+                @if (Context.CanWrite)
+                {
+                    <label class="svc-field">
+                        <span>Theme</span>
+                        <ThemeSelect Themes="Context.References.Themes" Value="entry.ThemeId" None="Service default"
+                                     ValueChanged="id => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { ThemeId = id }))" />
+                    </label>
+                    <label class="svc-field svc-grow">
+                        <span>Note for the operator</span>
+                        <input @bind:get="entry.Note" @bind:event="oninput"
+                               @bind:set="v => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Note = string.IsNullOrEmpty(v) ? null : v }), false)" />
+                    </label>
+                    @if (entry.Kind == ServiceEntryKind.Text)
+                    {
+                        <button type="button" aria-expanded="@(_editing == entry.Id ? "true" : "false")"
+                                @onclick="() => _editing = _editing == entry.Id ? null : entry.Id">
+                            @(_editing == entry.Id ? "Done" : "Edit text")
+                        </button>
+                    }
+                }
+                else
+                {
+                    <span class="svc-muted">
+                        Theme: @(entry.ThemeId is { } t ? Context.References.Themes.GetValueOrDefault(t)?.Theme.Name ?? "missing" : "service default")
+                    </span>
+                    @if (entry.Note is not null)
+                    {
+                        <span>Note: @entry.Note</span>
+                    }
+                }
+            </div>
+            @if (Context.CanWrite && _editing == entry.Id && entry.Kind == ServiceEntryKind.Text)
+            {
+                <div class="svc-inline">
+                    <TextSlidesEditor Title="@(entry.Title ?? string.Empty)" Slides="entry.Slides"
+                                      TitleChanged="v => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Title = v.Length == 0 ? null : v }), false)"
+                                      OnSlides="v => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Slides = v.Slides }), v.Structural)" />
+                </div>
+            }
+        </li>
+    }
+</ol>
+
+@if (Context.CanWrite)
+{
+    <div class="svc-add">
+        <button type="button" @onclick="() => _adding = Adding.Song">+ Song</button>
+        <button type="button" @onclick="() => _adding = Adding.Reading">+ Reading</button>
+        <button type="button" @onclick="StartText">+ Text</button>
+        <button type="button" @onclick="() => _adding = Adding.Media">+ Media</button>
+    </div>
+
+    @switch (_adding)
+    {
+        case Adding.Song:
+            <SongPicker OnClose="Close" OnPick="AddSongAsync" />
+            break;
+        case Adding.Reading:
+            <Dialog Title="Add a reading" OnClose="Close">
+                <ReadingForm References="Context.References" OnAdd="AddAsync" />
+            </Dialog>
+            break;
+        case Adding.Text:
+            <Dialog Title="Add text slides" OnClose="Close">
+                <TextSlidesEditor @bind-Title="_title" Slides="_slides" OnSlides="v => _slides = v.Slides" />
+                <div class="svc-add">
+                    <button type="button" class="primary" disabled="@(string.IsNullOrWhiteSpace(_title) && _slides.All(string.IsNullOrWhiteSpace))"
+                            @onclick="AddTextAsync">Add to the order</button>
+                </div>
+            </Dialog>
+            break;
+        case Adding.Media:
+            <MediaPicker OnClose="Close" OnPick="AddMediaAsync" />
+            break;
+    }
+}
+
+@code {
+    private enum Adding { Nothing, Song, Reading, Text, Media }
+
+    private Adding _adding;
+    private string? _dragging;
+    private string? _editing;
+    private string _title = string.Empty;
+    private IReadOnlyList<string> _slides = [string.Empty];
+
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    private static string KindName(ServiceEntryKind kind) => kind == ServiceEntryKind.Bible ? "Reading" : kind.ToString();
+
+    private async Task DropAsync(string target)
+    {
+        if (_dragging is { } dragged && dragged != target && Context.CanWrite)
+        {
+            _dragging = null;
+            await Context.ChangeAsync(s => s.MoveTo(dragged, target));
+        }
+
+        _dragging = null;
+    }
+
+    private void Close() => _adding = Adding.Nothing;
+
+    private void StartText()
+    {
+        _title = string.Empty;
+        _slides = [string.Empty];
+        _adding = Adding.Text;
+    }
+
+    private Task AddAsync(ServiceEntry entry)
+    {
+        Close();
+        return Context.ChangeAsync(s => s.Add(entry));
+    }
+
+    private Task AddSongAsync(Guid id) => AddAsync(new ServiceEntry { Kind = ServiceEntryKind.Song, SongId = id });
+
+    private Task AddMediaAsync(MediaRef media) =>
+        AddAsync(new ServiceEntry { Kind = ServiceEntryKind.Media, MediaId = media.Id, Title = media.Payload.FileName });
+
+    private Task AddTextAsync() => AddAsync(new ServiceEntry
+    {
+        Kind = ServiceEntryKind.Text,
+        Title = string.IsNullOrWhiteSpace(_title) ? null : _title.Trim(),
+        Slides = [.. _slides.Where(s => !string.IsNullOrWhiteSpace(s))],
+    });
+}

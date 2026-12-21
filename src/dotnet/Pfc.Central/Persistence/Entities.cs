@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 namespace Pfc.Central.Persistence;
 
-/// <summary>What a person may do. Higher values include the lower ones.</summary>
-public enum UserRole
+/// <summary>The roles of an account; an account has any combination. What each may do: <c>Auth/RolePermissions</c>.</summary>
+[Flags]
+public enum UserRoles
 {
-    /// <summary>Reads.</summary>
-    Viewer,
+    /// <summary>No access yet.</summary>
+    None = 0,
 
-    /// <summary>Also changes songs, themes, Bibles, media and services.</summary>
-    Editor,
+    /// <summary>Reads the library and the services.</summary>
+    Viewer = 1,
 
-    /// <summary>Also manages users and devices.</summary>
-    Admin,
+    /// <summary>Changes songs, themes, Bibles and media.</summary>
+    LibraryEditor = 2,
+
+    /// <summary>Creates and changes services.</summary>
+    ServicePlanner = 4,
+
+    /// <summary>Everything, including accounts, devices and the audit trail.</summary>
+    Admin = 8,
 }
 
 /// <summary>A managed item: its current state, or its tombstone.</summary>
@@ -46,8 +53,17 @@ public sealed class User
     public Guid Id { get; set; }
     public string Email { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
+    /// <summary>Empty for an account that only signs in through the identity provider.</summary>
     public string PasswordHash { get; set; } = string.Empty;
-    public UserRole Role { get; set; }
+
+    public UserRoles Roles { get; set; }
+
+    /// <summary>Issuer of the identity provider this account is linked to; null for a local account.</summary>
+    public string? ExternalIssuer { get; set; }
+
+    /// <summary>The <c>sub</c> claim at <see cref="ExternalIssuer"/>.</summary>
+    public string? ExternalSubject { get; set; }
+
     public bool Disabled { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }

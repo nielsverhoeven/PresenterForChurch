@@ -3,35 +3,72 @@
 @layout AccountLayout
 @attribute [AllowAnonymous]
 @attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.Extensions.Options
 @inject UserService Users
 @inject NavigationManager Navigation
+@inject IOptions<CentralOptions> Options
 
 <PageTitle>Sign in</PageTitle>
 <h1>Sign in</h1>
 @if (Error is not null)
 {
     <p class="error" role="alert">
-        @(Error == "expired" ? "The page was open too long. Try again." : "Sign-in failed. Check the address and password, or try again later.")
+        @(Error switch
+        {
+            "expired" => "The page was open too long. Try again.",
+            "sso" => "Signing in through the identity provider did not work. Try again, or ask an administrator.",
+            "noemail" => "The identity provider gave no e-mail address for you, so there can be no account. Ask an administrator.",
+            "unverified" => "Your e-mail address is not verified at the identity provider. Ask an administrator.",
+            "disabled" => "Your account is disabled. Ask an administrator.",
+            "conflict" => "There is already an account with your e-mail address that cannot be linked automatically. Ask an administrator.",
+            _ => "Sign-in failed. Check the address and password, or try again later.",
+        })
     </p>
 }
-<form method="post" action="/account/login" class="card">
-    <AntiforgeryToken />
-    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-    <label>E-mail <input type="email" name="email" autocomplete="username" required autofocus /></label>
-    <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
-    <button type="submit" class="primary">Sign in</button>
-</form>
+@if (Oidc.Enabled)
+{
+    @* Not an enhanced navigation and not a form: the browser itself has to go to the provider. *@
+    <p><a class="button primary" href="/login/oidc?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? "/")" data-enhance-nav="false">@Oidc.DisplayName</a></p>
+}
+@if (Oidc.LocalSignInOpen || (Local == "1" && Oidc.BreakGlassLocalAdmin))
+{
+    <form method="post" action="/account/login" class="card">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        @if (!Oidc.LocalSignInOpen)
+        {
+            <p>Password sign-in for administrators, for when the identity provider does not work.</p>
+        }
+        <label>E-mail <input type="email" name="email" autocomplete="username" required autofocus /></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
+        <button type="submit" class="@(Oidc.Enabled ? null : "primary")">Sign in</button>
+    </form>
+}
+@if (_needsAdmin)
+{
+    <p>There is no administrator yet. <a href="/setup" data-enhance-nav="false">First-time setup</a> with the code from the server log.</p>
+}
 
 @code {
+    private bool _needsAdmin;
+
     [SupplyParameterFromQuery(Name = "error")]
     private string? Error { get; set; }
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = "local")]
+    private string? Local { get; set; }
+
+    private OidcOptions Oidc => Options.Value.Oidc;
+
     protected override async Task OnInitializedAsync()
     {
-        if (!await Users.HasUsersAsync())
+        _needsAdmin = !await Users.HasAdminAsync();
+
+        // With a provider the first administrator may arrive through it, so the sign-in page stays.
+        if (_needsAdmin && !Oidc.Enabled)
         {
             Navigation.NavigateTo("/setup");
         }

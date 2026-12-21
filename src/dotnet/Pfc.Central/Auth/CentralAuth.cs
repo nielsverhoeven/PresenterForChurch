@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.Extensions.Options;
@@ -13,9 +14,6 @@ namespace Pfc.Central.Auth;
 /// <summary>Names of the authorization policies.</summary>
 public static class Policies
 {
-    public const string Viewer = nameof(Viewer);
-    public const string Editor = nameof(Editor);
-    public const string Admin = nameof(Admin);
 
     /// <summary>May read the library and the services (every signed-in person).</summary>
     public const string LibraryRead = nameof(LibraryRead);
@@ -45,22 +43,31 @@ public static class CentralClaims
     public const string DeviceId = "device_id";
     public const string CanWrite = "can_write";
 
+    /// <summary>Present when this sign-in came through the identity provider; sign-out then ends that session too.</summary>
+    public const string ViaProvider = "pfc_sso";
+
     /// <summary>The principal of a signed-in person. <c>Identity.Name</c> is the e-mail address (the actor in the audit trail).</summary>
-    public static ClaimsPrincipal PrincipalFor(UserInfo user)
+    public static ClaimsPrincipal PrincipalFor(UserInfo user, bool viaProvider = false)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return new ClaimsPrincipal(new ClaimsIdentity(
+        var identity = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Email),
                 new Claim(ClaimTypes.GivenName, user.DisplayName),
-                new Claim(ClaimTypes.Role, user.Role.ToString()),
                 new Claim(Stamp, user.Stamp),
             ],
-            CookieAuthenticationDefaults.AuthenticationScheme));
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        identity.AddClaims(RolePermissions.Names(user.Roles).Select(role => new Claim(ClaimTypes.Role, role)));
+        if (viaProvider)
+        {
+            identity.AddClaim(new Claim(ViaProvider, "true"));
+        }
+
+        return new ClaimsPrincipal(identity);
     }
 
-    /// <summary>True while the account exists, is enabled and has the same role and password as at sign-in.</summary>
+    /// <summary>True while the account exists, is enabled and has the same roles and password as at sign-in.</summary>
     public static async Task<bool> IsStillValidAsync(ClaimsPrincipal principal, UserService users, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
@@ -72,19 +79,22 @@ public static class CentralClaims
 
         UserInfo? user = await users.GetAsync(id, cancellationToken);
         return user is { Disabled: false }
-            && principal.IsInRole(user.Role.ToString())
+            && RolePermissions.Names(user.Roles).ToHashSet(StringComparer.Ordinal)
+                .SetEquals(principal.FindAll(ClaimTypes.Role).Select(c => c.Value))
             && principal.FindFirstValue(Stamp) == user.Stamp;
     }
 }
 
 internal static class CentralAuthSetup
 {
-    public static IServiceCollection AddCentralAuth(this IServiceCollection services)
+    public static IServiceCollection AddCentralAuth(this IServiceCollection services, IConfiguration configuration)
     {
         const string Cookies = CookieAuthenticationDefaults.AuthenticationScheme;
-        services.AddAuthentication(Cookies)
+        AuthenticationBuilder authentication = services.AddAuthentication(Cookies)
             .AddCookie()
             .AddScheme<AuthenticationSchemeOptions, DeviceAuthenticationHandler>(DeviceAuthenticationHandler.SchemeName, null);
+        services.AddSingleton<ExternalSignIn>();
+        services.AddOidcSignIn(authentication, configuration);
 
         services.AddOptions<CookieAuthenticationOptions>(Cookies)
             .Configure<IOptions<CentralOptions>>((cookie, central) =>
@@ -97,7 +107,7 @@ internal static class CentralAuthSetup
                 cookie.SlidingExpiration = true;
                 cookie.LoginPath = "/login";
                 cookie.LogoutPath = "/logout";
-                cookie.AccessDeniedPath = "/";
+                cookie.AccessDeniedPath = "/no-access";
                 cookie.Events.OnValidatePrincipal = async context =>
                 {
                     UserService users = context.HttpContext.RequestServices.GetRequiredService<UserService>();
@@ -109,23 +119,16 @@ internal static class CentralAuthSetup
                 };
             });
 
-        services.AddAuthorizationBuilder()
-            .AddPolicy(Policies.Viewer, p => p.AddAuthenticationSchemes(Cookies)
-                .RequireRole(nameof(UserRole.Viewer), nameof(UserRole.Editor), nameof(UserRole.Admin)))
-            .AddPolicy(Policies.Editor, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Editor), nameof(UserRole.Admin)))
-            .AddPolicy(Policies.Admin, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Admin)))
-            .AddPolicy(Policies.LibraryRead, p => p.AddAuthenticationSchemes(Cookies)
-                .RequireRole(nameof(UserRole.Viewer), nameof(UserRole.Editor), nameof(UserRole.Admin)))
-            .AddPolicy(Policies.LibraryWrite, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Editor), nameof(UserRole.Admin)))
-            .AddPolicy(Policies.ServicesWrite, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Editor), nameof(UserRole.Admin)))
-            .AddPolicy(Policies.ManageDevices, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Admin)))
-            .AddPolicy(Policies.ManageUsers, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Admin)))
-            .AddPolicy(Policies.ViewAudit, p => p.AddAuthenticationSchemes(Cookies).RequireRole(nameof(UserRole.Admin)))
+        AuthorizationBuilder authorization = services.AddAuthorizationBuilder()
             .AddPolicy(Policies.Device, p => p.AddAuthenticationSchemes(DeviceAuthenticationHandler.SchemeName)
                 .RequireClaim(CentralClaims.DeviceId))
             .AddPolicy(Policies.DeviceWrite, p => p.AddAuthenticationSchemes(DeviceAuthenticationHandler.SchemeName)
                 .RequireClaim(CentralClaims.DeviceId)
                 .RequireClaim(CentralClaims.CanWrite, "true"));
+        foreach ((string policy, UserRoles roles) in RolePermissions.Table)
+        {
+            authorization.AddPolicy(policy, p => p.AddAuthenticationSchemes(Cookies).RequireRole(RolePermissions.Names(roles)));
+        }
 
         services.AddCascadingAuthenticationState();
         services.AddScoped<AuthenticationStateProvider, RevalidatingUserStateProvider>();

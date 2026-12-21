@@ -41,7 +41,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (await Users.HasUsersAsync())
+        if (await Users.HasAdminAsync())
         {
             Navigation.NavigateTo("/login");
         }

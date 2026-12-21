@@ -18,7 +18,7 @@ using Pfc.Central.Web;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 builder.Services.AddCentralServices(builder.Configuration);
-builder.Services.AddCentralAuth();
+builder.Services.AddCentralAuth(builder.Configuration);
 builder.Services.AddAntiforgery();
 
 // Secure over HTTPS. "Always" would make every page fail on the plain-HTTP requests that are allowed (from the machine itself).
@@ -93,6 +93,7 @@ app.MapGet("/healthz", async (IDbContextFactory<CentralDbContext> contexts, Canc
 }).AllowAnonymous();
 app.MapSyncApi();
 app.MapAccountEndpoints();
+app.MapBlobEndpoints();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 

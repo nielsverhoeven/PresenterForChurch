@@ -1,0 +1,330 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/bibles"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@inherits LibraryPageBase
+@inject BlobStore Blobs
+@inject BibleFileReader Reader
+
+<PageTitle>Bibles</PageTitle>
+<h1>Bibles</h1>
+
+<Notice Kind="info">
+    The church is responsible for the licence of every translation it puts here. Upload only translations you may use, and
+    write the licence or copyright terms in the licence note.
+</Notice>
+
+@if (_message is not null)
+{
+    <Notice Kind="success">@_message</Notice>
+}
+@if (_problems.Count > 0)
+{
+    <Notice Kind="error">
+        <ul>
+            @foreach (string problem in _problems)
+            {
+                <li>@problem</li>
+            }
+        </ul>
+    </Notice>
+}
+
+@if (CanWrite && _form is null)
+{
+    <div class="block">
+        <label>Add a Bible (Zefania XML file, at most @Format.Size(Blobs.MaxBytes))
+            <InputFile @key="_inputKey" id="bible-file" accept=".xml,text/xml,application/xml" OnChange="UploadAsync" disabled="@_busy" />
+        </label>
+        @if (_busy)
+        {
+            <p role="status">@_progress</p>
+        }
+    </div>
+}
+
+@if (_form is not null)
+{
+    <form class="block" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <h2>@(_editing is null ? "New Bible" : "Edit " + _editing.Name)</h2>
+        <p class="muted">@_verses verses in the file.</p>
+        <div class="form-grid">
+            <label>Translation id (letters, digits, dash)
+                <input id="bible-id" @bind="_form.TranslationId" maxlength="32" readonly="@(_editing is not null)" />
+            </label>
+            <label>Name <input id="bible-name" @bind="_form.Name" maxlength="200" /></label>
+            <label>Language code <input @bind="_form.Language" maxlength="12" /></label>
+            <label class="wide">Licence note <textarea rows="3" @bind="_form.LicenceNote"></textarea></label>
+        </div>
+        @if (_editing is not null)
+        {
+            <p class="muted">Services refer to the translation id, so it cannot be changed. To change it, delete the Bible and upload it again.</p>
+        }
+        <div class="actions">
+            <button type="submit" class="primary" disabled="@_busy">Save</button>
+            <button type="button" @onclick="CancelAsync">Cancel</button>
+        </div>
+    </form>
+}
+
+<SearchBox Label="Search name, translation id or language" Value="@_search" ValueChanged="SearchAsync" />
+@if (_list is null)
+{
+    <p>Loading…</p>
+}
+else if (_list.Total == 0)
+{
+    <p>@(_search.Length == 0 ? "There are no Bibles yet." : "No Bible matches the search.")</p>
+}
+else
+{
+    <table class="rows">
+        <thead><tr><th>Name</th><th>Translation id</th><th>Language</th><th>Verses</th><th>Licence note</th><th>Last changed</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (LibraryEntry entry in _list.Items)
+            {
+                BiblePayload? bible = entry.Payload<BiblePayload>();
+                <tr @key="entry.Id">
+                    <td data-label="Name">@entry.Name</td>
+                    <td data-label="Translation id">@bible?.TranslationId</td>
+                    <td data-label="Language">@bible?.Language</td>
+                    <td data-label="Verses">@bible?.VerseCount</td>
+                    <td data-label="Licence note">@(string.IsNullOrWhiteSpace(bible?.LicenceNote) ? "none" : bible.LicenceNote)</td>
+                    <td data-label="Last changed">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
+                    <td class="row-actions">
+                        @if (CanWrite)
+                        {
+                            <button type="button" disabled="@_busy" aria-label="@("Edit " + entry.Name)" @onclick="() => EditAsync(entry)">Edit</button>
+                            <button type="button" class="danger" disabled="@_busy" aria-label="@("Delete " + entry.Name)" @onclick="() => _deleting = entry">Delete</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Bible" PageChanged="PageAsync" />
+}
+
+@if (_deleting is not null)
+{
+    <ConfirmDialog Title="Delete this Bible?" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
+        <p>"@_deleting.Name" is removed for the whole church. Readings that use it can no longer be shown.</p>
+    </ConfirmDialog>
+}
+
+@code {
+    private const int PageSize = 25;
+
+    private PagedList<LibraryEntry>? _list;
+    private string _search = string.Empty;
+    private int _page;
+    private BibleForm? _form;
+    private LibraryEntry? _editing;
+    private LibraryEntry? _deleting;
+    private string? _blobHash;
+    private bool _blobIsNew;
+    private int _verses;
+    private bool _busy;
+    private int _inputKey;
+    private string _progress = string.Empty;
+    private string? _message;
+    private IReadOnlyList<string> _problems = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    protected override Task OnLibraryChangedAsync(LibraryChangedEventArgs change) =>
+        change.Kind == ItemKinds.Bible ? LoadAsync() : Task.CompletedTask;
+
+    // A file that was uploaded for a form that is never saved goes away again.
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _ = DiscardUploadAsync();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private async Task LoadAsync()
+    {
+        _list = await Store.ListAsync(ItemKinds.Bible, _search, _page, PageSize);
+        if (_list.Items.Count == 0 && _list.Total > 0)
+        {
+            _page = (_list.Total - 1) / PageSize;
+            _list = await Store.ListAsync(ItemKinds.Bible, _search, _page, PageSize);
+        }
+    }
+
+    private Task SearchAsync(string value)
+    {
+        (_search, _page) = (value, 0);
+        return LoadAsync();
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        if (_busy || await ActorForAsync(Policies.LibraryWrite) is null)
+        {
+            return;
+        }
+
+        _message = null;
+        _problems = [];
+        IBrowserFile file = e.File;
+        if (file.Size > Blobs.MaxBytes)
+        {
+            _problems = [$"The file is larger than {Format.Size(Blobs.MaxBytes)}."];
+            _inputKey++;
+            return;
+        }
+
+        _busy = true;
+        _progress = $"Uploading and reading {file.Name}…";
+        try
+        {
+            await using (Stream content = file.OpenReadStream(Blobs.MaxBytes))
+            {
+                BlobSaveResult saved = await Blobs.SaveAsync(content, null, "application/xml", Blobs.MaxBytes);
+                (_blobHash, _blobIsNew) = (saved.Blob.Hash, saved.Created);
+            }
+
+            BibleFileInfo info;
+            await using (FileStream stored = Blobs.OpenRead(_blobHash))
+            {
+                info = await Reader.InspectAsync(stored);
+            }
+
+            _verses = info.VerseCount;
+            _editing = null;
+            _form = new BibleForm { Name = info.Title ?? Path.GetFileNameWithoutExtension(file.Name), Language = info.Language, LicenceNote = info.Rights ?? string.Empty };
+        }
+        catch (Exception ex) when (ex is CentralException or IOException)
+        {
+            _problems = [ex is CentralException ? ex.Message : "The file could not be uploaded. Try again."];
+            await DiscardUploadAsync();
+        }
+        finally
+        {
+            _busy = false;
+            _inputKey++;
+        }
+    }
+
+    private async Task EditAsync(LibraryEntry entry)
+    {
+        if (entry.Payload<BiblePayload>() is not { } bible)
+        {
+            return;
+        }
+
+        await DiscardUploadAsync();
+        _message = null;
+        _problems = [];
+        _editing = entry;
+        _verses = bible.VerseCount;
+        _form = new BibleForm { TranslationId = bible.TranslationId, Name = bible.Name, Language = bible.Language, LicenceNote = bible.LicenceNote ?? string.Empty };
+    }
+
+    private async Task CancelAsync()
+    {
+        _form = null;
+        _editing = null;
+        _problems = [];
+        await DiscardUploadAsync();
+    }
+
+    private async Task DiscardUploadAsync()
+    {
+        if (_blobHash is { } hash)
+        {
+            _blobHash = null;
+            if (_blobIsNew)
+            {
+                await Blobs.DeleteIfUnreferencedAsync(hash);
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || _busy || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _busy = true;
+        _progress = "Saving…";
+        try
+        {
+            string? hash = _editing?.BlobHash ?? _blobHash;
+            UpsertResult? result = null;
+            _problems = await BibleCatalog.SaveAsync(Store, _form, _editing?.Id, async () => result = await Store.UpsertAsync(
+                ItemKinds.Bible, _editing?.Id,
+                new BiblePayload(_form.TranslationId.Trim(), _form.Name.Trim(), _form.Language.Trim(),
+                    string.IsNullOrWhiteSpace(_form.LicenceNote) ? null : _form.LicenceNote.Trim(), _verses),
+                hash, actor, _editing?.Revision));
+            if (_problems.Count > 0)
+            {
+                return;
+            }
+
+            if (result!.Status == UpsertStatus.Conflict)
+            {
+                _problems = ["Not saved: this Bible was changed by someone else. Cancel and open it again."];
+                return;
+            }
+
+            _message = $"\"{result.Item!.Name}\" is saved.";
+            _form = null;
+            _editing = null;
+            _blobHash = null;
+            await LoadAsync();
+        }
+        catch (CentralException ex)
+        {
+            _problems = [ex.Message];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        LibraryEntry? entry = _deleting;
+        _deleting = null;
+        if (entry is null || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _message = null;
+        _problems = [];
+        UpsertResult result = await Store.DeleteAsync(entry.Id, actor, entry.Revision);
+        if (result.Status == UpsertStatus.Conflict)
+        {
+            _problems = ["Not deleted: this Bible was changed by someone else. Look at it again."];
+        }
+        else
+        {
+            _message = $"\"{entry.Name}\" is deleted.";
+            if (_editing?.Id == entry.Id)
+            {
+                await CancelAsync();
+            }
+        }
+
+        await LoadAsync();
+    }
+}

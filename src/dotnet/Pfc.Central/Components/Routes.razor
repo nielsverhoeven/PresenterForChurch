@@ -5,7 +5,7 @@
             <NotAuthorized Context="state">
                 @if (state.User.Identity?.IsAuthenticated == true)
                 {
-                    <p>You do not have access to this page.</p>
+                    <Pfc.Central.Components.Pages.NoAccess />
                 }
                 else
                 {

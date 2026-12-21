@@ -134,17 +134,17 @@ public sealed class AccountTests
         UserInfo admin = Assert.Single(await users.ListAsync());
 
         await Assert.ThrowsAsync<CentralException>(() => users.DeleteAsync(admin.Id, "test"));
-        await Assert.ThrowsAsync<CentralException>(() => users.UpdateAsync(admin.Id, "A", UserRole.Admin, disabled: true, "test"));
-        await Assert.ThrowsAsync<CentralException>(() => users.UpdateAsync(admin.Id, "A", UserRole.Editor, disabled: false, "test"));
-        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync("b@example.org", "B", "short", UserRole.Admin, "test"));
-        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync(" ADMIN@example.org", "B", "long-enough-password", UserRole.Admin, "test"));
-        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync("not-an-address", "B", "long-enough-password", UserRole.Admin, "test"));
+        await Assert.ThrowsAsync<CentralException>(() => users.UpdateAsync(admin.Id, "A", UserRoles.Admin, disabled: true, "test"));
+        await Assert.ThrowsAsync<CentralException>(() => users.UpdateAsync(admin.Id, "A", UserRoles.LibraryEditor, disabled: false, "test"));
+        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync("b@example.org", "B", "short", UserRoles.Admin, "test"));
+        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync(" ADMIN@example.org", "B", "long-enough-password", UserRoles.Admin, "test"));
+        await Assert.ThrowsAsync<CentralException>(() => users.CreateAsync("not-an-address", "B", "long-enough-password", UserRoles.Admin, "test"));
 
-        UserInfo second = await users.CreateAsync("second@example.org", "Second", "long-enough-password", UserRole.Admin, "test");
-        await users.UpdateAsync(second.Id, "Second", UserRole.Admin, disabled: true, "test");
+        UserInfo second = await users.CreateAsync("second@example.org", "Second", "long-enough-password", UserRoles.Admin, "test");
+        await users.UpdateAsync(second.Id, "Second", UserRoles.Admin, disabled: true, "test");
         await Assert.ThrowsAsync<CentralException>(() => users.DeleteAsync(admin.Id, "test"));
-        await users.UpdateAsync(second.Id, "Second", UserRole.Admin, disabled: false, "test");
-        await users.UpdateAsync(admin.Id, "A", UserRole.Viewer, disabled: false, "test");
+        await users.UpdateAsync(second.Id, "Second", UserRoles.Admin, disabled: false, "test");
+        await users.UpdateAsync(admin.Id, "A", UserRoles.Viewer, disabled: false, "test");
         await Assert.ThrowsAsync<CentralException>(() => users.DeleteAsync(second.Id, "test"));
         await users.DeleteAsync(admin.Id, "test");
         Assert.Single(await users.ListAsync());
@@ -155,7 +155,7 @@ public sealed class AccountTests
     {
         await using var server = new CentralFactory();
         UserService users = server.Get<UserService>();
-        UserInfo editor = await users.CreateAsync("editor@example.org", "Editor", "long-enough-password", UserRole.Editor, "test");
+        UserInfo editor = await users.CreateAsync("editor@example.org", "Editor", "long-enough-password", UserRoles.LibraryEditor, "test");
 
         async Task<HttpClient> SignedIn(string password)
         {
@@ -178,11 +178,11 @@ public sealed class AccountTests
         await Ended(first);
 
         HttpClient second = await SignedIn("another-long-password");
-        await users.UpdateAsync(editor.Id, "Editor", UserRole.Viewer, disabled: false, "test");
+        await users.UpdateAsync(editor.Id, "Editor", UserRoles.Viewer, disabled: false, "test");
         await Ended(second);
 
         HttpClient third = await SignedIn("another-long-password");
-        await users.UpdateAsync(editor.Id, "Editor", UserRole.Viewer, disabled: true, "test");
+        await users.UpdateAsync(editor.Id, "Editor", UserRoles.Viewer, disabled: true, "test");
         await Ended(third);
     }
 

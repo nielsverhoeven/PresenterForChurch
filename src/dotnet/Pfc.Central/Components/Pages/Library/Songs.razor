@@ -1,0 +1,444 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/songs"
+@page "/songs/{Id}"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@inherits LibraryPageBase
+@inject NavigationManager Navigation
+
+<PageTitle>Songs</PageTitle>
+
+@if (Id is null)
+{
+    <div class="page-head">
+        <h1>Songs</h1>
+        @if (CanWrite)
+        {
+            <a class="button primary" href="/songs/new">New song</a>
+        }
+    </div>
+    @if (_deletedNotice is not null)
+    {
+        <Notice Kind="success">@_deletedNotice</Notice>
+    }
+    <SearchBox Label="Search title, first line, songbook, number or author" Value="@_search" ValueChanged="SearchAsync" />
+    @if (_list is null)
+    {
+        <p>Loading…</p>
+    }
+    else if (_list.Total == 0)
+    {
+        <p>@(_search.Length == 0 ? "There are no songs yet." : "No song matches the search.")</p>
+    }
+    else
+    {
+        <table class="rows">
+            <thead><tr><th>Title</th><th>Songbook</th><th>First line</th><th>Last changed</th></tr></thead>
+            <tbody>
+                @foreach (LibraryEntry entry in _list.Items)
+                {
+                    SongPayload? song = entry.Payload<SongPayload>();
+                    <tr @key="entry.Id">
+                        <td data-label="Title"><a href="/songs/@entry.Id">@entry.Name</a></td>
+                        <td data-label="Songbook">@song?.Songbook @song?.SongbookNumber</td>
+                        <td data-label="First line">@FirstLine(song)</td>
+                        <td data-label="Last changed">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="song" PageChanged="PageAsync" />
+    }
+}
+else
+{
+    <p><a href="/songs">← All songs</a></p>
+    <h1>@(_revision == 0 ? "New song" : "Edit song")</h1>
+
+    @if (_model is null)
+    {
+        <p>@(_missing ? "This song does not exist (any more)." : "Loading…")</p>
+    }
+    else
+    {
+        <UnsavedGuard IsDirty="IsDirty" />
+        @if (_changedElsewhere && !_conflict)
+        {
+            <Notice Kind="warning">
+                This song was changed by someone else while you had it open.
+                <button type="button" @onclick="ReloadAsync">Reload</button>
+            </Notice>
+        }
+        <fieldset class="plain" disabled="@(!CanWrite || _busy)">
+            <div class="form-grid">
+                <label class="wide">Title <input id="song-title" @bind="_model.Title" /></label>
+                <label class="wide">Authors (one per line) <textarea rows="2" @bind="_model.Authors"></textarea></label>
+                <label class="wide">Copyright <input @bind="_model.Copyright" /></label>
+                <label>CCLI song number <input @bind="_model.CcliNumber" inputmode="numeric" /></label>
+                <label>Songbook <input @bind="_model.Songbook" /></label>
+                <label>Number in songbook <input @bind="_model.SongbookNumber" inputmode="numeric" /></label>
+                <label>Language code <input @bind="_model.Language" placeholder="en" maxlength="12" /></label>
+            </div>
+
+            <h2>Sections</h2>
+            @foreach (SectionEdit part in _model.Sections)
+            {
+                int index = _model.Sections.IndexOf(part);
+                <div class="block song-section" @key="part.Key" role="group" aria-label="@("Section " + part.Label)">
+                    <div class="block-head">
+                        <span class="badge">@part.Label</span>
+                        <label>Kind
+                            <select value="@part.Kind" @onchange="e => SetKind(part, e)">
+                                @foreach (SectionKind kind in Enum.GetValues<SectionKind>())
+                                {
+                                    <option value="@kind">@KindName(kind)</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="narrow">Number <input type="number" min="1" max="999" @bind="part.Number" /></label>
+                        @if (part.Kind == SectionKind.Other)
+                        {
+                            <label>Own name <input @bind="part.CustomName" maxlength="40" /></label>
+                        }
+                        <span class="tools">
+                            <button type="button" disabled="@(index == 0)" aria-label="@($"Move {part.Label} up")" @onclick="() => Move(_model.Sections, index, -1)">↑</button>
+                            <button type="button" disabled="@(index == _model.Sections.Count - 1)" aria-label="@($"Move {part.Label} down")" @onclick="() => Move(_model.Sections, index, 1)">↓</button>
+                            <button type="button" aria-label="@($"Remove {part.Label}")" @onclick="() => _model.RemoveSection(part)">Remove</button>
+                        </span>
+                    </div>
+                    <label>Text of @part.Label <textarea rows="5" @bind="part.Text"></textarea></label>
+                </div>
+            }
+            <div class="actions">
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Verse)">+ Verse</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Chorus)">+ Chorus</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Bridge)">+ Bridge</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Other)">+ Other section</button>
+            </div>
+
+            <h2>Arrangements</h2>
+            <p class="muted">An arrangement is an order in which sections are sung; a section may return.</p>
+            @foreach (ArrangementEdit arrangement in _model.Arrangements)
+            {
+                <div class="block arrangement" @key="arrangement.Key" role="group" aria-label="@("Arrangement " + arrangement.Name)">
+                    <div class="block-head">
+                        <label>Name <input @bind="arrangement.Name" maxlength="60" /></label>
+                        <span class="tools">
+                            <button type="button" @onclick="() => _model.RemoveArrangement(arrangement)">Remove arrangement</button>
+                        </span>
+                    </div>
+                    <ol class="chips">
+                        @for (int i = 0; i < arrangement.Sections.Count; i++)
+                        {
+                            int at = i;
+                            string label = _model.LabelOf(arrangement.Sections[at]);
+                            <li>
+                                <span class="badge">@label</span>
+                                <button type="button" disabled="@(at == 0)" aria-label="@($"Move {label} at position {at + 1} earlier")" @onclick="() => Move(arrangement.Sections, at, -1)">←</button>
+                                <button type="button" disabled="@(at == arrangement.Sections.Count - 1)" aria-label="@($"Move {label} at position {at + 1} later")" @onclick="() => Move(arrangement.Sections, at, 1)">→</button>
+                                <button type="button" aria-label="@($"Remove {label} at position {at + 1}")" @onclick="() => arrangement.Sections.RemoveAt(at)">×</button>
+                            </li>
+                        }
+                    </ol>
+                    <div class="actions">
+                        <span>Add:</span>
+                        @foreach (SectionEdit part in _model.Sections)
+                        {
+                            <button type="button" aria-label="@($"Add {part.Label} to {arrangement.Name}")" @onclick="() => arrangement.Sections.Add(part.Key)">@part.Label</button>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="actions">
+                <button type="button" @onclick="() => _model.AddArrangement()">+ Arrangement</button>
+            </div>
+            <div class="form-grid">
+                <label class="wide">Default arrangement
+                    <select value="@_model.DefaultArrangement?.ToString()" @onchange="SetDefault">
+                        <option value="">Sections in their own order</option>
+                        @foreach (ArrangementEdit arrangement in _model.Arrangements)
+                        {
+                            <option value="@arrangement.Key.ToString()">@arrangement.Name</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="editor-foot">
+            @if (_problems.Count > 0)
+            {
+                <Notice Kind="error">
+                    <ul>
+                        @foreach (string problem in _problems)
+                        {
+                            <li>@problem</li>
+                        }
+                    </ul>
+                </Notice>
+            }
+            @if (_conflict)
+            {
+                <Notice Kind="warning">
+                    <p>Not saved: this song was changed by someone else after you opened it.</p>
+                    <button type="button" @onclick="ReloadAsync">Reload their version</button>
+                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">Overwrite with mine</button>
+                </Notice>
+            }
+            @if (_message is not null)
+            {
+                <Notice Kind="success">@_message</Notice>
+            }
+
+            @if (CanWrite)
+            {
+                <div class="actions">
+                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">Save</button>
+                    @if (_revision != 0)
+                    {
+                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">Delete</button>
+                    }
+                </div>
+            }
+        </div>
+        @if (_confirmDelete)
+        {
+            <ConfirmDialog Title="Delete this song?" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
+                <p>"@_model.Title" is removed for the whole church.</p>
+            </ConfirmDialog>
+        }
+    }
+}
+
+@code {
+    private const int PageSize = 25;
+
+    private PagedList<LibraryEntry>? _list;
+    private string _search = string.Empty;
+    private int _page;
+    private int _query;
+
+    private SongEditModel? _model;
+    private string? _loaded;
+    private Guid? _songId;
+    private long _revision;
+    private string _baseline = string.Empty;
+    private IReadOnlyList<string> _problems = [];
+    private string? _message;
+    private string? _deletedNotice;
+    private bool _busy;
+    private bool _conflict;
+    private bool _changedElsewhere;
+    private bool _confirmDelete;
+    private bool _missing;
+
+    [Parameter]
+    public string? Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Id is null)
+        {
+            _loaded = null;
+            _model = null;
+            await LoadListAsync();
+        }
+        else if (Id != _loaded)
+        {
+            (_message, _deletedNotice) = (null, null);
+            await LoadSongAsync();
+        }
+    }
+
+    protected override async Task OnLibraryChangedAsync(LibraryChangedEventArgs change)
+    {
+        if (change.Kind != ItemKinds.Song)
+        {
+            return;
+        }
+
+        if (Id is null)
+        {
+            await LoadListAsync();
+        }
+        else if (!_busy && change.Id == _songId && change.Revision > _revision)
+        {
+            _changedElsewhere = true;
+        }
+    }
+
+    private static string FirstLine(SongPayload? song) =>
+        song?.Sections.SelectMany(s => s.Lines).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)) ?? string.Empty;
+
+    private static string KindName(SectionKind kind) => kind == SectionKind.PreChorus ? "Pre-chorus" : kind.ToString();
+
+    private static void Move<T>(List<T> list, int index, int by)
+    {
+        int to = index + by;
+        if (index >= 0 && index < list.Count && to >= 0 && to < list.Count)
+        {
+            (list[index], list[to]) = (list[to], list[index]);
+        }
+    }
+
+    private async Task LoadListAsync()
+    {
+        int query = ++_query;
+        PagedList<LibraryEntry> list = await Store.ListAsync(ItemKinds.Song, _search, _page, PageSize);
+        if (list.Items.Count == 0 && list.Total > 0)
+        {
+            _page = (list.Total - 1) / PageSize;
+            list = await Store.ListAsync(ItemKinds.Song, _search, _page, PageSize);
+        }
+
+        if (query == _query)
+        {
+            _list = list;
+        }
+    }
+
+    private Task SearchAsync(string value)
+    {
+        (_search, _page, _deletedNotice) = (value, 0, null);
+        return LoadListAsync();
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadListAsync();
+    }
+
+    private async Task LoadSongAsync()
+    {
+        _loaded = Id;
+        _model = null;
+        _songId = null;
+        _revision = 0;
+        _problems = [];
+        _conflict = _changedElsewhere = _confirmDelete = _missing = false;
+        if (Id == "new")
+        {
+            if (CanWrite)
+            {
+                _model = SongEditModel.New();
+                _baseline = Snapshot();
+            }
+            else
+            {
+                _missing = true;
+            }
+
+            return;
+        }
+
+        LibraryEntry? entry = Guid.TryParse(Id, out Guid id) ? await Store.GetAsync(id) : null;
+        SongPayload? song = entry is { Deleted: false, Kind: ItemKinds.Song } ? entry.Payload<SongPayload>() : null;
+        if (song is null)
+        {
+            _missing = true;
+            return;
+        }
+
+        _songId = entry!.Id;
+        _revision = entry.Revision;
+        _model = SongEditModel.From(song);
+        _baseline = Snapshot();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _message = null;
+        await LoadSongAsync();
+    }
+
+    private string Snapshot() => _model is null ? string.Empty : CentralJson.ToElement(_model.ToPayload()).GetRawText();
+
+    private bool IsDirty() => CanWrite && _model is not null && Snapshot() != _baseline;
+
+    private void SetKind(SectionEdit section, ChangeEventArgs e)
+    {
+        if (Enum.TryParse(e.Value?.ToString(), out SectionKind kind) && Enum.IsDefined(kind))
+        {
+            _model!.SetKind(section, kind);
+        }
+    }
+
+    private void SetDefault(ChangeEventArgs e) =>
+        _model!.DefaultArrangement = Guid.TryParse(e.Value?.ToString(), out Guid key) ? key : null;
+
+    private async Task SaveAsync(bool overwrite)
+    {
+        if (_model is null || _busy || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _message = null;
+        _problems = _model.Validate();
+        if (_problems.Count > 0)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            string snapshot = Snapshot();
+            UpsertResult result = await Store.UpsertAsync(
+                ItemKinds.Song, _songId, _model.ToPayload(), null, actor, overwrite || _songId is null ? null : _revision);
+            if (result.Status == UpsertStatus.Conflict)
+            {
+                _conflict = true;
+                return;
+            }
+
+            _conflict = _changedElsewhere = false;
+            _songId = result.Item!.Id;
+            _revision = result.Item.Revision;
+            _baseline = snapshot;
+            _message = result.Status == UpsertStatus.Unchanged ? "Nothing had changed." : "Saved.";
+            if (Id == "new")
+            {
+                _loaded = _songId.Value.ToString();
+                Navigation.NavigateTo("/songs/" + _loaded, replace: true);
+            }
+        }
+        catch (CentralException ex)
+        {
+            _problems = [ex.Message];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirmDelete = false;
+        if (_songId is not { } id || _busy || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            UpsertResult result = await Store.DeleteAsync(id, actor, _revision);
+            if (result.Status == UpsertStatus.Conflict)
+            {
+                _problems = ["Not deleted: this song was changed by someone else. Reload it first."];
+                _changedElsewhere = true;
+                return;
+            }
+
+            _baseline = Snapshot();
+            _deletedNotice = "The song is deleted.";
+            Navigation.NavigateTo("/songs");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

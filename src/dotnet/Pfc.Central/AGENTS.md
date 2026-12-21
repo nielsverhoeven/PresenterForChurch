@@ -8,9 +8,9 @@ Purpose: `pfc-central`, the shared library of a church: web UI (Blazor, interact
 |---|---|
 | `Persistence/` | `CentralDbContext` (SQLite or PostgreSQL), entities, schema creation and how upgrades are added |
 | `Services/` | What pages and the API call: `LibraryStore`, `BlobStore`, `BibleFileReader`, `UserService`, `DeviceService`, `AuditLog` |
-| `Auth/` | Cookie sign-in of people, bearer tokens of devices, policies `Viewer`, `Editor`, `Admin`, `Device`, `DeviceWrite` |
-| `Api/`, `Web/` | Sync endpoints; sign-in, sign-out and setup posts, security middleware |
-| `Components/` | Blazor shell. `/login` and `/setup` are static forms (`[ExcludeFromInteractiveRouting]`) |
+| `Auth/` | Cookie sign-in of people (password or OpenID Connect), bearer tokens of devices, roles and policies |
+| `Api/`, `Web/` | Sync endpoints; sign-in, sign-out, setup and own-password posts, security middleware |
+| `Components/` | Blazor shell. `/login`, `/setup` and `/account` are static forms (`[ExcludeFromInteractiveRouting]`) |
 
 Invariants
 - **Single writer.** Every write to the database or the blob folder holds `WriteGate` (not re-entrant). One instance only.
@@ -21,10 +21,20 @@ Invariants
   (except the one-time setup code at first start), passwords or lyrics.
 - **No `HttpContext` in services.** The actor is passed in (e-mail address of a person, `device:<name>` for a device).
 - Services do not check roles: every page and endpoint states its policy, and every action of an interactive page that changes
-  something must be behind `Editor` or `Admin`.
+  something must be behind `LibraryWrite`, `ServicesWrite` or one of the `Manage…` policies.
 - Times come from the injected `TimeProvider`.
 - The CSP allows no inline script: no `<ImportMap />`, no inline `<script>`.
 - Search folding has its own table: `string.Normalize` does nothing under invariant globalization.
+
+Accounts
+- An account has any set of `Viewer`, `LibraryEditor`, `ServicePlanner`, `Admin`; `Auth/RolePermissions` is the only table of
+  rights. No role: the person can sign in and sees only `/no-access`. The last enabled `Admin` cannot be removed, disabled,
+  demoted, or lose the role through a sync from the identity provider. Until there is one, `/setup` works.
+- `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
+  `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
+  for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.
+- `AllowLocalSignIn=false` with `BreakGlassLocalAdmin=true`: administrators still sign in with a password at `/login?local=1`.
+- `form-action 'self'` also covers redirects after a form post: going to the provider is a link, or a page that navigates.
 
 Run from source: `dotnet run --project src/dotnet/Pfc.Central` (Development allows plain HTTP; data in `data/` here). The first start
 writes the setup code to the console.
