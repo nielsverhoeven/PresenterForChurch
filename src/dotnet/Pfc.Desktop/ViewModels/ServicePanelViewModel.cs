@@ -81,6 +81,8 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// <summary>All services, for the picker.</summary>
     public ObservableCollection<ServiceSummary> Services { get; } = [];
 
+    private long _refreshRequest;
+
     /// <summary>Renders the state (UI thread).</summary>
     public void Update(ShowState state)
     {
@@ -147,8 +149,17 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// <summary>Reads the list of services for the picker.</summary>
     public async Task RefreshServicesAsync()
     {
+        // Refreshes can overlap (a change event and a command both ask for one): only the newest request may fill the list,
+        // so an older answer that arrives late cannot put back a stale list.
+        long request = Interlocked.Increment(ref _refreshRequest);
         IReadOnlyList<ServiceSummary> list = await _workspace.ListAsync().ConfigureAwait(false);
-        _ui.Post(() => ReplaceServices(list));
+        _ui.Post(() =>
+        {
+            if (request == Interlocked.Read(ref _refreshRequest))
+            {
+                ReplaceServices(list);
+            }
+        });
     }
 
     /// <summary>Replaces the picker list (UI thread).</summary>
