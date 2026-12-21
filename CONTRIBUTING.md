@@ -51,6 +51,12 @@ CI builds whatever exists, and skips the rest:
   packaged, iOS is compile-checked for the simulator (no signing).
 - `tools/ci/e2e-smoke.sh`: end-to-end smoke test, and `tools/ci/package.sh`: release packaging.
 
+## Repository settings as code
+
+The rulesets are in `.github/rulesets/` and are applied, together with the merge, security and Actions
+settings, by `tools/repo/apply-settings.ps1` (GitHub CLI, repository admin). Change the JSON and run the script
+again rather than editing the settings by hand.
+
 ## Licence
 
 All code is GPL-3.0-only with SPDX headers; `reuse lint` must pass. See `REUSE.toml` and `LICENSES/`.

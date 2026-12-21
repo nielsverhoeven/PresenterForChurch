@@ -14,6 +14,9 @@ jobs:
   dependency-review:
     name: dependency-review
     runs-on: ubuntu-latest
+    # Needs the dependency graph (Settings > Code security). Advisory until it is confirmed to work
+    # on this SHA-256 repository; it is not a required check.
+    continue-on-error: true
     steps:
       - uses: actions/dependency-review-action@v5.0.1
         with:
