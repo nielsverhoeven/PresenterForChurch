@@ -328,6 +328,36 @@ public class SongSelectTests
     }
 
     [Fact]
+    public async Task The_watcher_reports_a_download_again_only_when_its_content_changes()
+    {
+        string dir = Directory.CreateTempSubdirectory("pfc-songselect-").FullName;
+        try
+        {
+            using var watcher = new SongSelectDownloadWatcher(dir);
+            int found = 0;
+            watcher.Found += _ => Interlocked.Increment(ref found);
+            Assert.True(watcher.Start());
+
+            string path = Path.Combine(dir, "song.txt");
+            await File.WriteAllTextAsync(path, LyricsText);
+            await watcher.ScanAsync();
+            // A browser gives the finished file the server's date.
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-3));
+            await watcher.ScanAsync();
+            await Task.Delay(500); // the events of the file system come later than the scan
+            Assert.Equal(1, Volatile.Read(ref found));
+
+            await File.WriteAllTextAsync(path, LyricsText.Replace("Placeholder Song Title", "Another Placeholder Title", StringComparison.Ordinal));
+            await watcher.ScanAsync();
+            Assert.Equal(2, Volatile.Read(ref found));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
     public async Task A_missing_folder_is_not_watched_and_looking_again_does_not_throw()
     {
         using var watcher = new SongSelectDownloadWatcher(Path.Combine(Path.GetTempPath(), "pfc-none-" + Guid.NewGuid().ToString("N")));
