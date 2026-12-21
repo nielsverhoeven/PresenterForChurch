@@ -54,7 +54,7 @@ public sealed partial class SongSelectView : UserControl
             return;
         }
 
-        if (!EmbeddedBrowserEnabled)
+        if (!EmbeddedBrowserEnabled || !RuntimePresent())
         {
             vm.BrowserAvailable = false;
             return;
@@ -63,6 +63,13 @@ public sealed partial class SongSelectView : UserControl
         try
         {
             var browser = new NativeWebView();
+            if (OperatingSystem.IsWindows())
+            {
+                // Only the current engine; never the legacy one.
+                browser.AdapterPreference = [WebViewAdapterType.WebView2];
+            }
+
+            browser.AdapterCreated += (_, _) => CheckAdapter(browser);
             browser.EnvironmentRequested += OnEnvironmentRequested;
             browser.NavigationStarted += (_, args) => ShowAddress(args.Request);
             browser.NavigationCompleted += (_, args) => ShowAddress(args.Request);
@@ -97,6 +104,49 @@ public sealed partial class SongSelectView : UserControl
         base.OnDetachedFromVisualTree(e);
         BrowserHost.Content = null;
         _browser = null;
+    }
+
+    /// <summary>On Windows the web view needs the WebView2 runtime (part of Windows 11, installed with Edge on Windows 10).</summary>
+    private static bool RuntimePresent()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
+        const string client = @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+        const string client32 = @"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+        try
+        {
+            return HasVersion(Microsoft.Win32.Registry.LocalMachine, client32)
+                || HasVersion(Microsoft.Win32.Registry.LocalMachine, client)
+                || HasVersion(Microsoft.Win32.Registry.CurrentUser, client);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            // Cannot tell: let the control try.
+            return true;
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static bool HasVersion(Microsoft.Win32.RegistryKey root, string path)
+    {
+        using Microsoft.Win32.RegistryKey? key = root.OpenSubKey(path);
+        return key?.GetValue("pv") is string version && version.Length > 0 && version != "0.0.0.0";
+    }
+
+    // The control creates its engine after it is attached and reports a missing one here instead of throwing.
+    private void CheckAdapter(NativeWebView browser)
+    {
+        if (browser.AdapterInfo is DetailedWebViewAdapterInfo { IsInstalled: false } or DetailedWebViewAdapterInfo { IsSupported: false }
+            && ReferenceEquals(_browser, browser) && DataContext is SongSelectViewModel vm)
+        {
+            AppLog.Write("SongSelect: the embedded browser is not available on this computer.");
+            BrowserHost.Content = null;
+            _browser = null;
+            vm.BrowserAvailable = false;
+        }
     }
 
     private static void OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e)

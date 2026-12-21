@@ -74,6 +74,62 @@ public class SongSelectTests
         Assert.Single(parsed.Song.Sections);
     }
 
+    [Theory]
+    [InlineData("CCLI-Liedlizenznummer: 123456")]
+    [InlineData("CCLI Licence No. 123456")]
+    [InlineData("CCLI-licentienummer 123456")]
+    public void A_licence_line_is_never_the_song_number(string licence)
+    {
+        string text = $"Another Placeholder\n\nVerse 1\nplaceholder line\n\nC. Author\nCCLI-Liednummer 9999002\n© Example Music\n{licence}\n";
+        Assert.True(SongSelectFile.TryParse(text, null, out SongSelectSong? parsed));
+        Assert.Equal("9999002", parsed!.Song.CcliNumber);
+        Assert.Equal(["C. Author"], parsed.Song.Authors);
+        Assert.Single(parsed.Song.Sections);
+    }
+
+    [Fact]
+    public void Authors_below_the_song_number_leave_the_last_line_of_text_alone()
+    {
+        const string text = "Placeholder Three\n\nVerse 1\nline one\n\nChorus\nonly chorus line\n\nCCLI Song # 9999005\nD. Author | E. Author\nCopyright © 2005 Example Music\n";
+        Assert.True(SongSelectFile.TryParse(text, null, out SongSelectSong? parsed));
+        Assert.Equal(["D. Author", "E. Author"], parsed!.Song.Authors);
+        Assert.Equal(["only chorus line"], parsed.Song.Sections[1].Lines);
+        Assert.Equal("2005 Example Music", parsed.Song.Copyright);
+    }
+
+    [Fact]
+    public void Stanzas_repeats_and_label_variants_become_the_right_sections()
+    {
+        const string text = "Placeholder Four\n\nVerse 1a\nline one\n\nline two, second stanza\n\nChorus\nchorus line\n\nStrophe 2\nline three\n\nChorus\nchorus line\n\n" +
+            "Public domain is a phrase in this line\n\nCCLI Song # 9999006\n";
+        Assert.True(SongSelectFile.TryParse(text, null, out SongSelectSong? parsed));
+        Assert.Equal(["V1", "R", "V2"], parsed!.Song.Sections.Select(s => s.Label));
+        Assert.Equal(["line one", "line two, second stanza"], parsed.Song.Sections[0].Lines);
+        Assert.Equal(["line three", "Public domain is a phrase in this line"], parsed.Song.Sections[2].Lines);
+        Assert.Null(parsed.Song.Copyright);
+    }
+
+    [Fact]
+    public void A_line_with_a_long_run_of_spaces_is_parsed_quickly()
+    {
+        string text = "Placeholder Five\n\nTag" + new string(' ', 4000) + "value\nline\n\nCCLI Song # 9999007\n";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(SongSelectFile.TryParse(text, null, out SongSelectSong? parsed));
+        Assert.True(LyricsParser.Parse(text).Sections.Count > 0);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+        Assert.Equal("9999007", parsed!.Song.CcliNumber);
+    }
+
+    [Fact]
+    public void Chordpro_keeps_the_last_line_and_reads_bracket_headings()
+    {
+        const string pro = "{title: Chord Placeholder Two}\n{artist: A. Writer}\n\n[Verse 1]\n[D]first line\n\n[Chorus]\n[G]last line\nCCLI Song # 9999008\n";
+        Assert.True(SongSelectFile.TryParse(pro, "song.pro", out SongSelectSong? parsed));
+        Assert.Equal(["A. Writer"], parsed!.Song.Authors);
+        Assert.Equal(["V1", "R"], parsed.Song.Sections.Select(s => s.Label));
+        Assert.Equal(["last line"], parsed.Song.Sections[1].Lines);
+    }
+
     [Fact]
     public void Text_without_a_song_number_is_a_song_without_source_key()
     {
@@ -221,8 +277,6 @@ public class SongSelectTests
         try
         {
             await File.WriteAllTextAsync(Path.Combine(dir, "older.txt"), LyricsText);
-            File.SetLastWriteTimeUtc(Path.Combine(dir, "older.txt"), DateTime.UtcNow.AddHours(-1));
-            File.SetCreationTimeUtc(Path.Combine(dir, "older.txt"), DateTime.UtcNow.AddHours(-1));
 
             using var watcher = new SongSelectDownloadWatcher(dir);
             var found = new List<SongSelectDownload>();
@@ -244,6 +298,8 @@ public class SongSelectTests
             string partial = Path.Combine(dir, "song.txt.crdownload");
             await File.WriteAllTextAsync(partial, LyricsText);
             File.Move(partial, Path.Combine(dir, "song.txt"));
+            // A download may carry the server's date; it is new all the same.
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "song.txt"), DateTime.UtcNow.AddDays(-3));
 
             // File events can be slow or missing on some file systems; the scan is the fallback the screen offers too.
             try
@@ -272,10 +328,14 @@ public class SongSelectTests
     }
 
     [Fact]
-    public void A_missing_folder_is_not_watched()
+    public async Task A_missing_folder_is_not_watched_and_looking_again_does_not_throw()
     {
-        using var watcher = new SongSelectDownloadWatcher(Path.Combine(Path.GetTempPath(), "pfc-none-" + Guid.NewGuid().ToString("N")));
+        var watcher = new SongSelectDownloadWatcher(Path.Combine(Path.GetTempPath(), "pfc-none-" + Guid.NewGuid().ToString("N")));
         Assert.False(watcher.Start());
         Assert.False(watcher.IsWatching);
+        Assert.False(await watcher.ScanAsync());
+        watcher.Dispose();
+        watcher.Dispose();
+        Assert.False(await watcher.ScanAsync());
     }
 }

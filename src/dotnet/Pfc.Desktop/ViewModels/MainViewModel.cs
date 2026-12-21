@@ -362,13 +362,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Remote")));
     }
 
+    private SongSelectViewModel? _songSelect;
+
     /// <summary>Opens the "Import from SongSelect" screen (a browser next to the songs the user downloaded there).</summary>
     [RelayCommand]
     private async Task OpenSongSelectAsync()
     {
-        var vm = new SongSelectViewModel(Host.Library, Workspace, _picker, _ui, ReportError);
-        vm.SongsChanged += () => _ = OnSongSavedAsync();
-        await vm.StartAsync().ConfigureAwait(false);
+        // One screen at a time: while its window is open the same view model is shown again (and no second folder watcher starts).
+        SongSelectViewModel? vm = _songSelect is { IsDisposed: false } open ? open : null;
+        if (vm is null)
+        {
+            vm = new SongSelectViewModel(Host.Library, Workspace, _picker, _ui, ReportError);
+            vm.SongsChanged += () => _ = OnSongSavedAsync();
+            _songSelect = vm;
+            await vm.StartAsync().ConfigureAwait(false);
+        }
+
         _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongSelect")));
     }
 

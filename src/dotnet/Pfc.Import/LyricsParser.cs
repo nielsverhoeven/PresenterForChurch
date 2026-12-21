@@ -27,7 +27,14 @@ public static partial class LyricsParser
         kind = SectionKind.Verse;
         number = null;
         customName = null;
-        Match m = LabelRegex.Match(line.Trim());
+        // A label is a short line; longer lines are text (and would make the pattern backtrack for a long time).
+        string candidate = line.Trim();
+        if (candidate.Length > 48)
+        {
+            return false;
+        }
+
+        Match m = LabelRegex.Match(candidate);
         if (!m.Success)
         {
             return false;

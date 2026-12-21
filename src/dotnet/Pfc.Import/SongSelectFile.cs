@@ -161,15 +161,17 @@ public static partial class SongSelectFile
                 above--;
             }
 
-            // The authors stand directly above the song number, as a line of their own.
-            if (above > 0 && !IsFooterLine(lines[above]) && !TryLabel(lines[above], out _, out _, out _)
+            // The authors stand next to the song number as a line of their own: directly below it, or else directly above it.
+            // Authors that are already known (a directive, a field) leave the text alone.
+            int below = songNumberLine + 1;
+            if (authors.Count == 0 && below < lines.Count && lines[below].Length > 0 && !IsFooterLine(lines[below]))
+            {
+                authors = SplitAuthors(lines[below]);
+            }
+            else if (authors.Count == 0 && above > 0 && !IsFooterLine(lines[above]) && !TryLabel(lines[above], out _, out _, out _)
                 && (above == songNumberLine - 1 || lines[above - 1].Length == 0))
             {
-                if (authors.Count == 0)
-                {
-                    authors = SplitAuthors(lines[above]);
-                }
-
+                authors = SplitAuthors(lines[above]);
                 bodyEnd = above;
             }
 
@@ -187,7 +189,7 @@ public static partial class SongSelectFile
         for (int i = 0; i < bodyEnd; i++)
         {
             string line = lines[i];
-            if (IsFooterLine(line))
+            if (IsFooterLine(line) && !PublicDomain().IsMatch(line))
             {
                 if (CopyrightLine().IsMatch(line))
                 {
@@ -251,6 +253,19 @@ public static partial class SongSelectFile
 
     private static bool TryLabel(string line, out SectionKind kind, out int? number, out string? custom)
     {
+        kind = SectionKind.Verse;
+        number = null;
+        custom = null;
+
+        // A label is a short line. Runs of white space are collapsed first, which also keeps the patterns from backtracking.
+        line = Spaces().Replace(line.Trim(), " ");
+        if (line.Length is 0 or > 40)
+        {
+            return false;
+        }
+
+        // "Verse 1a" names the same section as "Verse 1".
+        line = LetterSuffix().Replace(line, "$1");
         if (LyricsParser.TryParseLabel(line, out kind, out number, out custom))
         {
             if (kind == SectionKind.Other)
@@ -275,6 +290,10 @@ public static partial class SongSelectFile
                 kind = SectionKind.Chorus;
                 custom = null;
                 break;
+            case "strophe":
+                kind = SectionKind.Verse;
+                custom = null;
+                break;
             default:
                 kind = SectionKind.Other;
                 custom = TitleCase(m.Groups["word"].Value);
@@ -296,6 +315,7 @@ public static partial class SongSelectFile
         var current = new List<string>();
         (SectionKind Kind, int? Number, string? Custom)? pending = null;
         int maxVerse = 0;
+        bool anyLabel = lines.Any(l => l.Length > 0 && TryLabel(l, out _, out _, out _));
 
         void Finish()
         {
@@ -306,10 +326,25 @@ public static partial class SongSelectFile
 
             string[] text = current.ToArray();
             current.Clear();
+            bool labelled = pending is not null;
             SectionKind kind = pending?.Kind ?? SectionKind.Verse;
             int? requested = pending?.Number;
             string? custom = pending?.Custom;
             pending = null;
+
+            // In a text with labels, a block without one is a further stanza of the section above it.
+            if (!labelled && anyLabel && sections.Count > 0)
+            {
+                SongSection last = sections[^1];
+                sections[^1] = last with { Lines = [.. last.Lines, .. text] };
+                return;
+            }
+
+            // A section printed again with the same words (the chorus after every verse) is one section.
+            if (sections.Any(s => s.Kind == kind && s.Lines.SequenceEqual(text)))
+            {
+                return;
+            }
 
             int number = requested ?? (kind == SectionKind.Verse ? maxVerse + 1 : 1);
             while (sections.Any(s => s.Kind == kind && s.Number == number && s.CustomName == NameFor(kind, custom, number)))
@@ -483,6 +518,13 @@ public static partial class SongSelectFile
                 continue;
             }
 
+            if (line.Length > 2 && line[0] == '[' && line[^1] == ']' && TryLabel(line[1..^1], out _, out _, out _))
+            {
+                // A section heading written between brackets is not a chord.
+                body.Append('\n').Append(line[1..^1]).Append('\n');
+                continue;
+            }
+
             bool hadChords = line.Contains('[', StringComparison.Ordinal);
             string words = Spaces().Replace(Chord().Replace(line, string.Empty), " ").Trim();
             if (words.Length == 0 && hadChords)
@@ -514,19 +556,23 @@ public static partial class SongSelectFile
     [GeneratedRegex(@"^CCLI[\s\-]*(song|lied|liednummer|titel|nr|nummer|no|number|#)[\w\s\-.:#]{0,24}?(?<n>\d{1,9})\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CcliSongNumber();
 
-    [GeneratedRegex(@"^CCLI[\s\-]*(licen[cs]e|licentie|lizenz|licence)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // Any CCLI line that speaks of a licence ("License", "Licence", "licentie", "Lizenz") carries the licence number, never the song number.
+    [GeneratedRegex(@"^CCLI\b.{0,40}li[cz]en", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CcliLicenceNumber();
 
     [GeneratedRegex(@"^(©|\(c\)\s|copyright\b|public domain\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CopyrightLine();
 
-    [GeneratedRegex(@"^(©|\(c\)|copyright)\s*:?\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^((©|\(c\)|copyright)\s*:?\s*)+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CopyrightPrefix();
+
+    [GeneratedRegex(@"^public domain\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PublicDomain();
 
     [GeneratedRegex(@"SongSelect|www\.ccli\.com", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NoticeLine();
 
-    [GeneratedRegex(@"^[\[\(]?\s*(?<word>refrain|interlude|instrumental|misc|turnaround|vamp|spoken|post[\s\-]?chorus|rap|descant|tussenspel|instrumentaal)\s*(?<num>\d{1,2})?\s*[:.\-]?\s*[\]\)]?\s*(?:\([^)]*\))?\s*(?:x\d+|\d+x)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^[\[\(]?\s*(?<word>refrain|strophe|interlude|instrumental|misc|turnaround|vamp|spoken|post[\s\-]?chorus|rap|descant|tussenspel|instrumentaal)\s*(?<num>\d{1,2})?\s*[:.\-]?\s*[\]\)]?\s*(?:\([^)]*\))?\s*(?:x\d+|\d+x)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ExtraLabel();
 
     [GeneratedRegex(@"[\[\]\(\):.\d]|x\d+|\d+x", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -546,6 +592,9 @@ public static partial class SongSelectFile
 
     [GeneratedRegex(@"\[[^\]\n]{0,24}\]", RegexOptions.CultureInvariant)]
     private static partial Regex Chord();
+
+    [GeneratedRegex(@"(\d)[a-d]\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LetterSuffix();
 
     [GeneratedRegex(@"\s{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex Spaces();

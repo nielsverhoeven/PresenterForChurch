@@ -18,7 +18,8 @@ themes, outputs, remote devices, settings. Specs: `design/02-operator-ui.md`, `d
 (`Avalonia.Controls.WebView`, WebView2 on Windows, profile in `<LocalApplicationData>/PresenterForChurch/songselect-browser`)
 next to the songs the user downloaded there. The view injects no script and reads no page; songs come from the watched download
 folder, a picked file or the clipboard. Without a web view (Linux, tests, `PFC_NO_EMBEDDED_BROWSER=1`) the screen offers the
-user's own browser. Why it is built this way: `analysis/ccli-integration.md`.
+user's own browser. Known limit: keys pressed inside the web view do not reach the live shortcuts.
+Why it is built this way: `analysis/ccli-integration.md`.
 
 ## Integration
 Implement `IAppHost` (Show, Library, Preview, Outputs, Remote) and set `App.HostFactory`

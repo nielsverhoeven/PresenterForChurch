@@ -167,9 +167,13 @@ public sealed partial class SongSelectViewModel : ObservableObject, IScreenViewM
         Watch(string.IsNullOrWhiteSpace(stored) ? SongSelectDownloadWatcher.DefaultFolder() : stored);
     }
 
+    /// <summary>True once the screen's window closed.</summary>
+    public bool IsDisposed { get; private set; }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        IsDisposed = true;
         _watcher?.Dispose();
         _watcher = null;
     }
@@ -232,22 +236,30 @@ public sealed partial class SongSelectViewModel : ObservableObject, IScreenViewM
         try
         {
             SongSelectImportResult result = await SongSelectImporter.ImportAsync(_db, candidate.Parsed.Song, candidate.ExistingSongId).ConfigureAwait(false);
+
+            // The song is stored from here on: a second press replaces it, also when adding it to the service fails below.
+            _ui.Post(() => candidate.ExistingSongId = result.SongId);
             bool added = false;
-            if (AddToService && _workspace.Current is not null)
+            try
             {
-                await _workspace.AddItemAsync(new SongItem(result.SongId)).ConfigureAwait(false);
-                added = true;
+                if (AddToService && _workspace.Current is not null)
+                {
+                    await _workspace.AddItemAsync(new SongItem(result.SongId)).ConfigureAwait(false);
+                    added = true;
+                }
+            }
+            finally
+            {
+                SongsChanged?.Invoke();
             }
 
             _ui.Post(() =>
             {
-                candidate.ExistingSongId = result.SongId;
                 candidate.Imported = true;
                 OnPropertyChanged(nameof(ImportText));
                 string key = result.Created ? "SongSelect.DoneCreated" : "SongSelect.DoneReplaced";
                 Status = Loc.Format(key, candidate.Title) + (added ? " " + Loc.Get("SongSelect.DoneAdded") : string.Empty);
             });
-            SongsChanged?.Invoke();
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -291,7 +303,16 @@ public sealed partial class SongSelectViewModel : ObservableObject, IScreenViewM
     [RelayCommand]
     private async Task PasteAsync()
     {
-        string? text = ReadClipboard is null ? null : await ReadClipboard().ConfigureAwait(false);
+        string? text = null;
+        try
+        {
+            text = ReadClipboard is null ? null : await ReadClipboard().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or TimeoutException or NotSupportedException)
+        {
+            // The clipboard is held by another program: the same message as an empty one.
+        }
+
         if (SongSelectFile.TryParse(text, null, out SongSelectSong? song) && song is not null)
         {
             await OfferAsync(song, Loc.Get("SongSelect.Clipboard")).ConfigureAwait(false);
@@ -330,7 +351,9 @@ public sealed partial class SongSelectViewModel : ObservableObject, IScreenViewM
     {
         if (_watcher is { } watcher)
         {
-            await watcher.ScanAsync().ConfigureAwait(false);
+            bool ok = await watcher.ScanAsync().ConfigureAwait(false);
+            string folder = watcher.Folder;
+            _ui.Post(() => WatchStatus = ok ? Loc.Format("SongSelect.Watching", folder) : Loc.Format("SongSelect.NotWatching", folder));
         }
     }
 

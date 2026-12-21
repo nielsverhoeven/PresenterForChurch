@@ -78,6 +78,9 @@ arrangements that still fit.
 - Not yet tried with a real SongSelect account: sign-in inside the web view (the site's bot check may refuse an
   embedded browser; then *Open in my own browser* gives the same result through the watched download folder) and the
   exact wording of today's lyrics download. The parser is tolerant, and its tests use invented text.
+- While the keyboard focus is inside the web view, the live shortcuts (F1 to F4, the page keys) do not reach PfC: click
+  in the PfC part of the window or in the main window first. Do not import songs with this screen during a service.
+- On macOS the web view may not save downloads; use *Open in my own browser* there.
 - The embedded browser exists on Windows and macOS. On Linux the screen offers the user's own browser.
 - If CCLI reopens its partner programme, an API integration (search in PfC, automatic reporting) becomes possible and
   would replace the browser. Asking CCLI is an action for Niels as licence holder.
