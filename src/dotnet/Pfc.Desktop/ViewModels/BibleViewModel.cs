@@ -86,6 +86,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     private int _anchorVerse;
     private int _generation;
     private int _refreshRequests;
+    private Task _remembering = Task.CompletedTask; // the last write of the chosen translation (UI thread)
     private int _refreshShown; // the newest refresh whose list is on screen (UI thread)
     private int _refreshPending;
     private int _reloadPending;
@@ -331,14 +332,16 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         if (_wantedTranslationId != value.TranslationId)
         {
             _wantedTranslationId = value.TranslationId;
-            _ = RememberAsync(value.TranslationId);
+            _remembering = RememberAsync(value.TranslationId, _remembering);
         }
 
         _ = LoadTranslationAsync(value);
     }
 
-    private async Task RememberAsync(string translationId)
+    /// <summary>Stores the choice after the previous one: writes that run side by side may finish in another order.</summary>
+    private async Task RememberAsync(string translationId, Task previous)
     {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         try
         {
             await _db.Settings.SetAsync(TranslationSetting, translationId).ConfigureAwait(false);

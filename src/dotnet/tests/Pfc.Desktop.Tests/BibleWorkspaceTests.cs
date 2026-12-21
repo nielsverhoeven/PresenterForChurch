@@ -430,6 +430,28 @@ public class BibleWorkspaceTests
     }
 
     [Fact]
+    public async Task The_last_of_several_quick_choices_is_the_one_that_is_remembered()
+    {
+        (TestEnv env, BibleViewModel bible) = await OpenAsync();
+        await using (env)
+        {
+            Bible demo = bible.Translations.Single(b => b.TranslationId == "DEMO");
+            Bible other = bible.Translations.Single(b => b.TranslationId == "TST");
+            for (int round = 0; round < 10; round++)
+            {
+                foreach (Bible choice in new[] { other, demo, other, demo, other, demo })
+                {
+                    env.Ui.Post(() => bible.SelectedTranslation = choice);
+                }
+
+                await TestEnv.WaitForAsync(() => env.Db.Settings.GetAsync(BibleViewModel.TranslationSetting).Result == "DEMO");
+                await Task.Delay(50); // an older choice must not arrive after it
+                Assert.Equal("DEMO", await env.Db.Settings.GetAsync(BibleViewModel.TranslationSetting));
+            }
+        }
+    }
+
+    [Fact]
     public async Task A_German_translation_shows_German_names_and_takes_the_German_notation()
     {
         (TestEnv env, BibleViewModel bible) = await OpenAsync(language: "nl", bibleLanguage: "de");
