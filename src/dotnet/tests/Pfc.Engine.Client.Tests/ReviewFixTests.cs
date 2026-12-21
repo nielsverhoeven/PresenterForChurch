@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Pfc.Domain;
 using Pfc.Show;
 using Xunit.Abstractions;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client.Tests;
 
@@ -75,7 +75,7 @@ public class ReviewFixTests(ITestOutputHelper output)
         bridge.Start();
         show.Execute(new SlideNext(), CommandOrigin.Operator);
         int sentWhileLive = sink.SceneCount;
-        Pb.Color blue = sink.Scenes[^1].Scene.Background.Color;
+        EngineV1.Color blue = sink.Scenes[^1].Scene.Background.Color;
         Assert.Equal((0x20u, 0x40u, 0xC0u), (blue.R, blue.G, blue.B));
 
         themes[4] = themes[4] with { BackgroundColor = "#AA0000" };
@@ -85,7 +85,7 @@ public class ReviewFixTests(ITestOutputHelper output)
         show.Execute(new OutputBlank(true), CommandOrigin.Operator);
         show.Execute(new OutputBlank(false), CommandOrigin.Operator);
         show.Execute(new OutputClear(ClearLayer.Slide), CommandOrigin.Operator);
-        foreach ((Pb.Scene scene, _) in sink.Scenes.Skip(sentWhileLive - 1))
+        foreach ((EngineV1.Scene scene, _) in sink.Scenes.Skip(sentWhileLive - 1))
         {
             Assert.Equal((0x20u, 0x40u, 0xC0u), (scene.Background.Color.R, scene.Background.Color.G, scene.Background.Color.B));
         }
@@ -105,7 +105,7 @@ public class ReviewFixTests(ITestOutputHelper output)
         bridge.Start();
         show.Execute(new SlideNext(), CommandOrigin.Operator);
         show.Execute(new OutputLogo(true), CommandOrigin.Operator);
-        Pb.Scene s = sink.Scenes[^1].Scene;
+        EngineV1.Scene s = sink.Scenes[^1].Scene;
         Assert.True(s.Overlay.LogoVisible);
         Assert.Equal("/logo.png", s.Overlay.LogoPath);
         Assert.Equal(0x10u, s.Background.Color.R);
@@ -122,7 +122,7 @@ public class ReviewFixTests(ITestOutputHelper output)
             AudienceMonitorIndex = 1,
             AudienceMonitorRect = new MonitorRect(1920, 0, 2560, 1440),
         });
-        Pb.Display d = plan.Find(OutputPlan.Ids.AudienceScreen)!.ToProto().Display;
+        EngineV1.Display d = plan.Find(OutputPlan.Ids.AudienceScreen)!.ToProto().Display;
         Assert.Equal(1, d.MonitorIndex);
         Assert.Equal((1920, 0, 2560u, 1440u), (d.MonitorRect.X, d.MonitorRect.Y, d.MonitorRect.Width, d.MonitorRect.Height));
         OutputPlan without = OutputPlan.CreateDefault(rings, new OutputPlanOptions { AudienceScreen = true });

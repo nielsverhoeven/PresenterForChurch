@@ -10,7 +10,7 @@
     <!-- The Dutch, German and French strings live in satellite assemblies; the neutral (English) resources are embedded in the main one. -->
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\dotnet\Pfc.Contracts\Pfc.Contracts.csproj" />

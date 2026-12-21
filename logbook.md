@@ -309,3 +309,14 @@
   cancel) and show each translation's licence note. Until then the tool is `pfc-bibles`, which ships with the app.
 - Open: a French public-domain translation (the collection has none; it needs a second pinned source); whether the
   catalogue should also be refreshable without a new PfC release.
+
+## 2026-12-21 (session 19: dependency updates)
+
+- Ask from Niels: analyse the Dependabot pull requests and bring them into the code base.
+- Updated: protobuf runtime and `Grpc.Tools`, `Microsoft.Data.Sqlite` 11 with SQLite 3.53 (the package supports .NET 10),
+  the MVVM toolkit in the remote app, the test SDK 18, the xunit runner and the .NET analyzers 11.
+- The new protobuf runtime has a global namespace `Pb`, so the alias for the engine contract is now `EngineV1`.
+- `ci-gate` let failed tests through when no macOS runner was available; only passed or skipped jobs count now. The
+  release no longer waits for the iOS compile check.
+- Two tests that restart the engine could read the state between the old and the new process; they now wait for the new
+  process id.

@@ -2,12 +2,12 @@
 using System.Globalization;
 using Pfc.Domain;
 using Pfc.Show;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client;
 
 /// <summary>
-/// Maps the engine-independent <see cref="SceneModel"/> to the declarative <see cref="Pb.Scene"/> of engine/v1.
+/// Maps the engine-independent <see cref="SceneModel"/> to the declarative <see cref="EngineV1.Scene"/> of engine/v1.
 /// Domain sizes are pixels on a 1920×1080 reference canvas; the engine takes fractions of the output size, so
 /// <c>size = px / 1080</c>, <c>margin_x = px / 1920</c>, <c>margin_y = px / 1080</c>.
 /// </summary>
@@ -33,10 +33,10 @@ public static class SceneMapper
     private const float FooterMarginY = 24f / 1080f;
 
     /// <summary>Maps a scene.</summary>
-    public static Pb.Scene Map(SceneModel scene)
+    public static EngineV1.Scene Map(SceneModel scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        var result = new Pb.Scene
+        var result = new EngineV1.Scene
         {
             Blank = scene.Blank,
             Background = MapBackground(scene.Background, scene.Slide?.ImagePath),
@@ -48,14 +48,14 @@ public static class SceneMapper
 
         if (scene.LowerThird is { } lt)
         {
-            Pb.TextStyle style = MapStyle(lt.TitleStyle, VerticalAlignment.Bottom, LowerThirdMarginX, LowerThirdMarginY);
-            style.Halign = Pb.HAlign.HLeft;
-            result.LowerThird = new Pb.LowerThird { Title = lt.Title, Subtitle = lt.Subtitle ?? string.Empty, Style = style };
+            EngineV1.TextStyle style = MapStyle(lt.TitleStyle, VerticalAlignment.Bottom, LowerThirdMarginX, LowerThirdMarginY);
+            style.Halign = EngineV1.HAlign.HLeft;
+            result.LowerThird = new EngineV1.LowerThird { Title = lt.Title, Subtitle = lt.Subtitle ?? string.Empty, Style = style };
         }
 
         if (scene.Announcement is { } an)
         {
-            result.Announcement = new Pb.Announcement
+            result.Announcement = new EngineV1.Announcement
             {
                 ImagePath = an.ImagePath ?? string.Empty,
                 Text = an.Text ?? string.Empty,
@@ -65,19 +65,19 @@ public static class SceneMapper
 
         if (scene.Overlay is { } ov)
         {
-            result.Overlay = new Pb.Overlay { LogoVisible = ov.LogoVisible, LogoPath = ov.LogoPath ?? string.Empty };
+            result.Overlay = new EngineV1.Overlay { LogoVisible = ov.LogoVisible, LogoPath = ov.LogoPath ?? string.Empty };
         }
 
         if (scene.Message is { } msg)
         {
-            result.Message = new Pb.Message
+            result.Message = new EngineV1.Message
             {
                 Text = msg.Text,
                 Style = MapStyle(msg.Style, VerticalAlignment.Top, AnnouncementMargin, MessageMarginY),
             };
         }
 
-        result.Stage = new Pb.StageContent
+        result.Stage = new EngineV1.StageContent
         {
             CurrentText = scene.Stage.CurrentText,
             NextText = scene.Stage.NextText,
@@ -90,13 +90,13 @@ public static class SceneMapper
     }
 
     /// <summary>Maps a scene with the theme's own margins for the main text.</summary>
-    private static Pb.TextSlide MapSlide(SlideScene slide)
+    private static EngineV1.TextSlide MapSlide(SlideScene slide)
     {
         (float mx, float my) = MarginsFor(slide.Margins, slide.VerticalAlignment);
-        Pb.TextStyle style = MapStyle(slide.Style, slide.VerticalAlignment, mx, my);
+        EngineV1.TextStyle style = MapStyle(slide.Style, slide.VerticalAlignment, mx, my);
         style.AutoShrink = true;
-        Pb.TextStyle footerStyle = MapStyle(slide.FooterStyle, VerticalAlignment.Bottom, mx, FooterMarginY);
-        return new Pb.TextSlide
+        EngineV1.TextStyle footerStyle = MapStyle(slide.FooterStyle, VerticalAlignment.Bottom, mx, FooterMarginY);
+        return new EngineV1.TextSlide
         {
             Text = slide.Text,
             Style = style,
@@ -106,28 +106,28 @@ public static class SceneMapper
         };
     }
 
-    private static Pb.Background MapBackground(BackgroundScene background, string? slideImage)
+    private static EngineV1.Background MapBackground(BackgroundScene background, string? slideImage)
     {
-        var bg = new Pb.Background { Color = ParseColor(background.Color, 0, 0, 0) };
+        var bg = new EngineV1.Background { Color = ParseColor(background.Color, 0, 0, 0) };
         if (!string.IsNullOrEmpty(slideImage))
         {
             bg.ImagePath = slideImage;
-            bg.Fit = Pb.ImageFit.Contain;
+            bg.Fit = EngineV1.ImageFit.Contain;
         }
         else if (!string.IsNullOrEmpty(background.ImagePath))
         {
             bg.ImagePath = background.ImagePath;
-            bg.Fit = Pb.ImageFit.Cover;
+            bg.Fit = EngineV1.ImageFit.Cover;
         }
 
         return bg;
     }
 
     /// <summary>Maps a text style; <paramref name="marginX"/> and <paramref name="marginY"/> are fractions of the output.</summary>
-    public static Pb.TextStyle MapStyle(Domain.TextStyle style, VerticalAlignment vertical, float marginX, float marginY)
+    public static EngineV1.TextStyle MapStyle(Domain.TextStyle style, VerticalAlignment vertical, float marginX, float marginY)
     {
         ArgumentNullException.ThrowIfNull(style);
-        var s = new Pb.TextStyle
+        var s = new EngineV1.TextStyle
         {
             FontFamily = style.FontFamily ?? string.Empty,
             Size = (float)(style.FontSize / ReferenceHeight),
@@ -136,22 +136,22 @@ public static class SceneMapper
             Italic = style.Italic,
             Halign = style.Alignment switch
             {
-                TextAlignment.Left => Pb.HAlign.HLeft,
-                TextAlignment.Right => Pb.HAlign.HRight,
-                _ => Pb.HAlign.HCenter,
+                TextAlignment.Left => EngineV1.HAlign.HLeft,
+                TextAlignment.Right => EngineV1.HAlign.HRight,
+                _ => EngineV1.HAlign.HCenter,
             },
             Valign = vertical switch
             {
-                VerticalAlignment.Top => Pb.VAlign.VTop,
-                VerticalAlignment.Bottom => Pb.VAlign.VBottom,
-                _ => Pb.VAlign.VMiddle,
+                VerticalAlignment.Top => EngineV1.VAlign.VTop,
+                VerticalAlignment.Bottom => EngineV1.VAlign.VBottom,
+                _ => EngineV1.VAlign.VMiddle,
             },
             MarginX = marginX,
             MarginY = marginY,
         };
         if (style.Shadow is { } sh)
         {
-            s.Shadow = new Pb.Shadow
+            s.Shadow = new EngineV1.Shadow
             {
                 Color = ParseColor(sh.Color, 0, 0, 0),
                 Offset = (float)(Math.Max(Math.Abs(sh.OffsetX), Math.Abs(sh.OffsetY)) / ReferenceHeight),
@@ -181,9 +181,9 @@ public static class SceneMapper
     }
 
     /// <summary>Parses <c>#RRGGBB</c> or <c>#AARRGGBB</c>; anything else gives the fallback colour. Alpha 255 is left out (opaque).</summary>
-    public static Pb.Color ParseColor(string? text, byte fallbackR, byte fallbackG, byte fallbackB)
+    public static EngineV1.Color ParseColor(string? text, byte fallbackR, byte fallbackG, byte fallbackB)
     {
-        var fallback = new Pb.Color { R = fallbackR, G = fallbackG, B = fallbackB };
+        var fallback = new EngineV1.Color { R = fallbackR, G = fallbackG, B = fallbackB };
         if (string.IsNullOrWhiteSpace(text) || text[0] != '#')
         {
             return fallback;
@@ -196,7 +196,7 @@ public static class SceneMapper
         }
 
         byte a = hex.Length == 8 ? (byte)(v >> 24) : (byte)255;
-        var c = new Pb.Color { R = (v >> 16) & 0xFF, G = (v >> 8) & 0xFF, B = v & 0xFF };
+        var c = new EngineV1.Color { R = (v >> 16) & 0xFF, G = (v >> 8) & 0xFF, B = v & 0xFF };
         if (a != 255)
         {
             c.A = a;
