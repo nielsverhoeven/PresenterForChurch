@@ -242,7 +242,7 @@ impl TestPattern {
         }
         // Frame number in the lower third.
         let c = self.counter_rect;
-        let x = self.draw_text(c.x0, c.y0, "PFC ALPHA TEST #", [255, 255, 255, 255]);
+        let x = self.draw_text(c.x0, c.y0, "ALPHA #", [255, 255, 255, 255]);
         self.draw_text(
             x,
             c.y0,
@@ -311,6 +311,20 @@ mod tests {
             assert_eq!(a[r.clone()], b[r], "row {y} changed");
         }
         assert_ne!(a, b);
+    }
+
+    #[test]
+    fn frame_counter_fits_inside_the_lower_third_box() {
+        for (w, h) in [(1920, 1080), (1280, 720), (3840, 2160)] {
+            let p = TestPattern::new(w, h);
+            let chars = "ALPHA #".len() + 10;
+            let text_end = p.counter_rect.x0 + chars * 6 * p.scale;
+            assert!(
+                text_end <= p.box_rect.x1,
+                "{w}x{h}: text ends at {text_end}, box at {}",
+                p.box_rect.x1
+            );
+        }
     }
 
     #[test]

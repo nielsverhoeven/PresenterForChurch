@@ -47,6 +47,7 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
     private readonly FrameGrid _grid = new(ring.Layout.FpsNum, ring.Layout.FpsDen);
     private ulong _lastSeq;
     private ulong _lastGridIndex;   // grid index of the last frame sent (new or repeat)
+    private long _lastTimecode;     // timecode of the last frame sent
     private bool _haveFrame;
     private ulong _lastNewIndex;    // grid index of the last new frame from the engine
     private long _lastNewTime;      // gateway clock when that frame arrived
@@ -81,14 +82,17 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
                 Stats.Dropped += gap;
                 TotalDropped += gap;
             }
-            // Timecodes must keep increasing, also when repeats already used grid indices
-            // that a restarted engine now publishes again.
+            // Timecodes must keep increasing, also when a repeat already used the grid index
+            // that a (restarted or late) engine now publishes. Such a frame gets the smallest
+            // larger timecode, and the gateway's position stays on the *engine's* grid, so that
+            // the next engine frame is on time again: an overlap costs one frame, it never
+            // shifts all later frames.
             ulong index = f.Info.GridIndex;
             long timecode = f.Info.Timecode;
-            if (_haveFrame && index <= _lastGridIndex)
+            if (_haveFrame && (index <= _lastGridIndex || timecode <= _lastTimecode))
             {
-                index = _lastGridIndex + 1;
-                timecode = _grid.TimeOf(index);
+                timecode = _lastTimecode + 1;
+                index = _lastGridIndex;
                 Stats.TimecodeAdjusted++;
             }
             long t0 = clock.Now();
@@ -101,8 +105,9 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
             TotalNew++;
             _lastSeq = f.Info.Seq;
             _lastGridIndex = index;
+            _lastTimecode = timecode;
             _haveFrame = true;
-            _lastNewIndex = index;
+            _lastNewIndex = f.Info.GridIndex;
             _lastNewTime = now;
             return StepResult.SentNew;
         }
@@ -125,9 +130,11 @@ internal sealed class SendLoop(ShmRing ring, IFrameSink sink, IGatewayClock cloc
             return StepResult.Idle;
         if (!ring.TryReclaimInflight(out nint data))
             return StepResult.Idle;
-        sink.Send(Describe(data, _grid.TimeOf(idx)));
+        long tc = Math.Max(_grid.TimeOf(idx), _lastTimecode + 1);
+        sink.Send(Describe(data, tc));
         ring.Sent(ring.InflightSlot, clock.Now());
         _lastGridIndex = idx;
+        _lastTimecode = tc;
         Stats.Repeats++;
         TotalRepeats++;
         return StepResult.Repeated;

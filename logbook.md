@@ -85,4 +85,10 @@
   order, clock skew between processes, disk-backed mapping and Windows CI were fixed.
 - Open for Niels: run `tools/ndi-spike/README.md` on a Windows PC with NDI Tools (outside service times) and
   in the streaming software on the stream PC (V-NDI-2, V-NDI-4).
+- First run on Niels' Windows PC (NDI runtime 6.4.0.2, receiver on the same PC): alpha correct in NDI Studio
+  Monitor (V-NDI-4 answered for that receiver: straight alpha), restart without black and `dropped=0`, NIC binding
+  config applied. Idle 1080p60 UYVA: 0 skipped or dropped frames, engine → send p99 ≈ 1.7 ms. Hitches only while
+  screenshots were taken. Fixed afterwards: vswhere.exe not on PATH for the NativeAOT link, argument quoting in
+  `run-spike.ps1`, a frame counter that ran out of its box, and one late frame after a restart shifting all later
+  timecodes by one frame. Still open: stream PC check (V-NDI-2), NIC visibility from a second machine, soak.
 

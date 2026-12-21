@@ -38,8 +38,8 @@ outside service times, announced in advance.
    full source name, for example `MYPC (PFC Stream)`.
 3. Every 5 s both processes print a stats line. Expected on an idle PC: engine `grid_skipped=0`,
    `ring_full=0`; gateway `dropped=0`, `repeats=0`, `receivers` = number of open monitors.
-4. Open **NDI Studio Monitor**, pick `MYPC (PFC Stream)`, and turn on alpha display (checkerboard background,
-   in the settings menu). Check:
+4. Open **NDI Studio Monitor**, pick `MYPC (PFC Stream)`, and turn on the checkerboard (Settings > Video > Show
+   Checkerboard). Check:
    - The **white and yellow ramps** go smoothly from invisible (left) to solid (right). If they look too bright
      or "glow" in the middle, the receiver treats the alpha as premultiplied (see `schema/shm/v1.md` §4).
    - The **disc** and the **blue lower-third box** have soft edges with no dark or coloured rim.
@@ -54,6 +54,15 @@ outside service times, announced in advance.
 
 Report back: the stats lines of steps 3 and 5, a photo or screenshot of step 4 and step 7, and whether step 6
 behaved as expected.
+
+## First run on a Windows PC (2026-12-21)
+
+Windows 11 PC, NDI runtime 6.4.0.2, receiver on the same PC. Alpha arrives and looks right in NDI Studio
+Monitor (ramps smooth without glow, soft edges without rims), so straight alpha is confirmed for that receiver.
+Idle 30 s at 1080p60 UYVA: engine `grid_skipped=0 ring_full=0`, wake-up p99 ≤ 7 µs, work p50 ≈ 2.7 ms; gateway
+`dropped=0`, engine → send p50 ≈ 0.7 ms, p99 ≈ 1.7 ms, send call p99 ≈ 60 µs. Engine restart: last frame stays
+up, `dropped=0`. NIC binding: config written, source visible. Short hitches (send call 12–66 ms, a few skipped
+frames) appeared only while screenshots were taken on the same PC; to be checked separately in the soak (AC3).
 
 ## Limits of this spike
 

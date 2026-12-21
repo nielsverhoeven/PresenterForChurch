@@ -125,8 +125,40 @@ public class SendLoopTests
         loop.Step();
         tr.Publish(1, 2, Grid60.TimeOf(N0 + 5), N0 + 5); // same index again
         loop.Step();
-        Assert.Equal(Grid60.TimeOf(N0 + 6), sink.Sent[1].Timecode);
+        Assert.Equal(Grid60.TimeOf(N0 + 5) + 1, sink.Sent[1].Timecode);
         Assert.Equal(1, loop.Stats.TimecodeAdjusted);
+    }
+
+    [Fact]
+    public void A_late_first_frame_after_a_restart_does_not_shift_all_later_timecodes()
+    {
+        using var tr = new TestRing();
+        using var ring = ShmRing.Open(tr.Path);
+        var sink = new RecordingSink();
+        var clock = new FakeClock(Grid60.TimeOf(N0) + 30_000);
+        var loop = new SendLoop(ring, sink, clock);
+        tr.Publish(0, 1, Grid60.TimeOf(N0), N0);
+        loop.Step();
+        // Engine away; repeats run up to and including index N0 + 20.
+        while (loop.TotalRepeats < 20)
+        {
+            clock.Time += 10_000;
+            loop.Step();
+        }
+        Assert.Equal(Grid60.TimeOf(N0 + 20), sink.Sent[^1].Timecode);
+        // The restarted engine's first frames arrive late and carry indices the repeats already used.
+        int slot = 1;
+        for (ulong n = N0 + 19; n < N0 + 40; n++)
+        {
+            clock.Time = Grid60.TimeOf(n) + 30_000;
+            tr.Publish(slot, 2, Grid60.TimeOf(n), n);
+            slot = slot == 1 ? 2 : 1;
+            Assert.Equal(StepResult.SentNew, loop.Step());
+        }
+        Assert.Equal(2, loop.Stats.TimecodeAdjusted); // N0+19 and N0+20 only
+        Assert.Equal(Grid60.TimeOf(N0 + 39), sink.Sent[^1].Timecode); // back on the engine's grid
+        var tcs = sink.Sent.Select(s => s.Timecode).ToList();
+        Assert.True(tcs.Zip(tcs.Skip(1)).All(p => p.Second > p.First));
     }
 
     [Fact]
