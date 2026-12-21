@@ -197,6 +197,10 @@ public sealed class ServiceWorkspace : IDisposable
             null,
             ct);
 
+    /// <summary>Gives an item a theme (null = follow the default theme). What is live keeps its look until the next slide.</summary>
+    public Task SetThemeAsync(string itemId, long? themeId, CancellationToken ct = default) =>
+        EditAsync(s => s with { Items = s.Items.Select(i => i.Id == itemId ? i with { ThemeId = themeId } : i).ToList() }, null, ct);
+
     /// <summary>Compiles the open service again (after a song or theme was edited).</summary>
     public Task RecompileAsync(CancellationToken ct = default) => EditAsync(s => s, null, ct, save: false);
 

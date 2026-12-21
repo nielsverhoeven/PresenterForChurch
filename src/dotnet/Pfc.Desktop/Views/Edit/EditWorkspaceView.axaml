@@ -5,8 +5,82 @@
              xmlns:vm="using:Pfc.Desktop.ViewModels"
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:edit="using:Pfc.Desktop.Views.Edit"
              x:Class="Pfc.Desktop.Views.Edit.EditWorkspaceView"
              x:DataType="vm:MainViewModel">
-  <!-- The Edit workspace. Empty until work package UX6 builds it; it is not reachable before EditWorkspaceViewModel.IsAvailable is true. -->
-  <Panel />
+  <!--
+    The Edit workspace: the song editor or the theme editor, inside the main window. The Live column of the window stays
+    visible next to it. A title strip says what is open and whether it has unsaved changes.
+  -->
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Border Classes="strip" Padding="10,5">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button x:Name="SongMode" Classes="mode" Classes.active="{Binding EditWorkspace.IsSongMode}" Content="{res:T Edit.Mode.Song}"
+                  Command="{Binding EditWorkspace.ShowSongsCommand}" />
+          <Button x:Name="ThemesMode" Classes="mode" Classes.active="{Binding EditWorkspace.IsThemesMode}" Content="{res:T Edit.Mode.Themes}"
+                  Command="{Binding OpenThemesCommand}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" IsVisible="{Binding EditWorkspace.ShowSong}">
+          <TextBlock x:Name="SongTitle" Classes="title" Text="{Binding EditWorkspace.Song.Title}" TextTrimming="CharacterEllipsis" MaxWidth="420"
+                     IsVisible="{Binding EditWorkspace.Song.Title, Converter={x:Static c:Converters.NotEmpty}}" />
+          <TextBlock Classes="title" Text="{Binding EditWorkspace.Song.Heading}"
+                     IsVisible="{Binding !EditWorkspace.Song.Title.Length}" />
+          <StackPanel x:Name="UnsavedMark" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" IsVisible="{Binding EditWorkspace.Song.IsDirty}">
+            <Ellipse Classes="unsaved" VerticalAlignment="Center" />
+            <TextBlock Classes="warn" Text="{res:T Edit.Unsaved}" FontSize="{StaticResource FontSecondary}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock x:Name="SavedMark" Classes="muted" Text="{res:T Edit.Saved}" FontSize="{StaticResource FontSecondary}" VerticalAlignment="Center"
+                     IsVisible="{Binding EditWorkspace.Song.WasSaved}" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding EditWorkspace.ShowSong}">
+          <Button x:Name="CloseSongButton" Content="{res:T Common.Close}" Command="{Binding EditWorkspace.CloseSongCommand}" />
+          <Button x:Name="SaveSongButton" Classes="primary" Content="{res:T Common.Save}" Command="{Binding EditWorkspace.SaveSongCommand}" ToolTip.Tip="{res:T Edit.SaveHint}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Unsaved changes and something else was asked for: a bar, never a modal dialog. -->
+    <Border x:Name="PendingBar" Grid.Row="1" Classes="editPending" IsVisible="{Binding EditWorkspace.HasPending}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <Panel VerticalAlignment="Center">
+          <TextBlock Classes="strong" Text="{res:T Edit.Pending.OpenSong}" TextWrapping="Wrap"
+                     IsVisible="{Binding EditWorkspace.Pending, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PendingEdit.OpenSong}}" />
+          <TextBlock Classes="strong" Text="{res:T Edit.Pending.Close}" TextWrapping="Wrap"
+                     IsVisible="{Binding EditWorkspace.Pending, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:PendingEdit.Close}}" />
+        </Panel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Classes="primary" Content="{res:T Common.Save}" Command="{Binding EditWorkspace.SavePendingCommand}" />
+          <Button Content="{res:T Edit.Pending.Discard}" Command="{Binding EditWorkspace.DiscardPendingCommand}" />
+          <Button Content="{res:T Edit.Pending.Keep}" Command="{Binding EditWorkspace.KeepEditingCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Panel Grid.Row="2">
+      <!-- Nothing open. -->
+      <Border Classes="editWork" IsVisible="{Binding EditWorkspace.ShowEmpty}">
+        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="420">
+          <c:Icon Classes="muted" Data="{StaticResource IconSong}" Width="40" Height="40" HorizontalAlignment="Center" />
+          <TextBlock Classes="title" Text="{res:T Edit.Empty.Title}" HorizontalAlignment="Center" />
+          <TextBlock Classes="muted" Text="{res:T Edit.Empty.Hint}" TextWrapping="Wrap" TextAlignment="Center" />
+          <Button Classes="primary" Content="{res:T SongEditor.New}" Command="{Binding EditWorkspace.NewSongCommand}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <ContentControl x:Name="SongHost" Content="{Binding EditWorkspace.Song}" IsVisible="{Binding EditWorkspace.ShowSong}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:SongEditorViewModel"><edit:SongEditorView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+
+      <ContentControl x:Name="ThemesHost" Content="{Binding EditWorkspace.Themes}" IsVisible="{Binding EditWorkspace.IsThemesMode}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:ThemesViewModel"><edit:ThemeEditorView /></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </Panel>
+  </Grid>
 </UserControl>

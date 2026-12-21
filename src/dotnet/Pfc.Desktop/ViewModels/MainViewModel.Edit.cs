@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Hosting;
-using Pfc.Desktop.Resources;
-using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
@@ -13,56 +11,42 @@ public sealed partial class MainViewModel
     /// <summary>The Edit workspace.</summary>
     public EditWorkspaceViewModel EditWorkspace { get; } = new();
 
-    partial void OnEditCreated() => Library.EditSongRequested += OnEditSongRequested;
+    partial void OnEditCreated()
+    {
+        EditWorkspace.Attach(this, _ui);
+        Library.EditSongRequested += OnEditSongRequested;
+    }
 
-    partial void DisposeEdit() => Library.EditSongRequested -= OnEditSongRequested;
+    partial void DisposeEdit()
+    {
+        Library.EditSongRequested -= OnEditSongRequested;
+        EditWorkspace.Detach();
+    }
 
     private void OnEditSongRequested(long? songId) => _ = OpenSongEditorAsync(songId);
 
-    /// <summary>Opens the themes screen.</summary>
+    /// <summary>Opens the theme editor in the Edit workspace.</summary>
     [RelayCommand]
-    private async Task OpenThemesAsync()
-    {
-        var vm = new ThemesViewModel(Host.Library, _ui, ReportError);
-        vm.ThemesChanged += () => _ = OnThemesChangedAsync();
-        vm.SavedAsCopy += ReportSavedAsCopy;
-        await vm.LoadAsync().ConfigureAwait(false);
-        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Themes")));
-    }
+    private Task OpenThemesAsync() => EditWorkspace.OpenThemesAsync();
 
     /// <summary>
-    /// Opens the song editor for a song (null = new song). A fixed meeting point for the other areas: until the Edit workspace
-    /// is built it opens the existing window.
+    /// Opens the song editor for a song (null = new song) in the Edit workspace. A fixed meeting point for the other areas.
     /// </summary>
-    public async Task OpenSongEditorAsync(long? songId)
-    {
-        try
-        {
-            Song? song = songId is { } id ? await Host.Library.Songs.GetAsync(id).ConfigureAwait(false) : null;
-            var vm = new SongEditorViewModel(Host.Library, song, _ui, ReportError);
-            vm.Saved += () => _ = OnSongSavedAsync();
-            vm.SavedAsCopy += ReportSavedAsCopy;
-            _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongEditor")));
-        }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            ReportError(ex);
-        }
-    }
+    public Task OpenSongEditorAsync(long? songId) => EditWorkspace.OpenSongAsync(songId);
 
     /// <summary>Opens the song editor for the song of the selected service item.</summary>
     [RelayCommand]
     private async Task EditSelectedSongAsync()
     {
-        string? id = Show.State.SelectedItemId;
-        long? songId = Workspace.Current?.Items.OfType<SongItem>().FirstOrDefault(i => i.Id == id)?.SongId;
-        if (songId is not null)
+        if (EditWorkspace.SelectedSongId() is { } songId)
         {
             await OpenSongEditorAsync(songId).ConfigureAwait(false);
         }
     }
 
-    private async Task OnSongSavedAsync()
+    /// <summary>After a song was saved or deleted: the open service and the library lists follow.</summary>
+    internal async Task OnSongSavedAsync()
+
     {
         try
         {
@@ -88,7 +72,11 @@ public sealed partial class MainViewModel
                 await themeAware.ThemesChangedAsync().ConfigureAwait(false);
             }
 
-            _ui.Post(Grid.Invalidate);
+            _ui.Post(() =>
+            {
+                Grid.Invalidate();
+                EditWorkspace.OnThemesReloaded();
+            });
             await Workspace.RecompileAsync().ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)

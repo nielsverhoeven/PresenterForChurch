@@ -20,8 +20,9 @@ public sealed partial class ThemeRowViewModel : ObservableObject
     private bool _isDefault;
 
     /// <summary>Creates a row.</summary>
-    public ThemeRowViewModel(long id, string name, bool isDefault)
+    public ThemeRowViewModel(long id, string name, bool isDefault, Theme? theme = null)
     {
+        Theme = theme ?? Theme.Default;
         Id = id;
         _name = name;
         _isDefault = isDefault;
@@ -29,9 +30,12 @@ public sealed partial class ThemeRowViewModel : ObservableObject
 
     /// <summary>Database id.</summary>
     public long Id { get; }
+
+    /// <summary>The theme as stored, for the small picture in the list.</summary>
+    public Theme Theme { get; }
 }
 
-/// <summary>The "Themes" screen: a form (no free-form editor) with a live preview.</summary>
+/// <summary>The theme editor of the Edit workspace: a form (no free-form editor) with a live preview.</summary>
 public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 {
     private static readonly HashSet<string> FormProperties =
@@ -180,7 +184,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
                 Themes.Clear();
                 foreach (Theme t in all)
                 {
-                    Themes.Add(new ThemeRowViewModel(t.Id, t.Name, t.Id == _defaultId));
+                    Themes.Add(new ThemeRowViewModel(t.Id, t.Name, t.Id == _defaultId, t));
                 }
 
                 SelectedTheme = Themes.FirstOrDefault(t => t.Id == (select ?? _defaultId)) ?? Themes.FirstOrDefault();
