@@ -22,7 +22,7 @@ public class BibleScreenshotTests
         BibleViewModel bible = env.Main.Bible;
         await bible.RefreshTranslationsAsync();
         Shots.Settle();
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO");
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO"));
         await TestEnv.WaitForAsync(() =>
         {
             Shots.Settle();
@@ -192,7 +192,7 @@ public class BibleScreenshotTests
             BibleViewModel bible = env.Main.Bible;
             await bible.RefreshTranslationsAsync();
             Shots.Settle();
-            bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO");
+            env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO"));
             await WaitAsync(() => bible.Books.Count == 4);
 
             window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.Control);
