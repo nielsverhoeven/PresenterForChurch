@@ -38,6 +38,8 @@ operator UI.
 - [ ] AC5 A client dropping and returning → resync without missed or duplicate steps (scenario test).
 - [ ] AC6 Companion Generic HTTP can drive next/previous/blank with its own token.
 - [ ] AC7 The server listens only on the chosen NIC (verified on a machine with two NICs); firewall rules are limited to it.
+- [ ] AC9 `slide.next`/`slide.prev` step through every item type (song sections, Bible verse groups, presentation slides, media) and across item boundaries; scenario test over a full service (A6).
+- [ ] AC10 Remote button → first frame on the master output measured end to end with `Pfc.Probe` and reported (A7).
 - [ ] AC8 Pairing: SPKI pin and HMAC proof verified; the 6th wrong attempt within a minute is rejected and the code blocked for 1 minute.
 
 ## Review by Niels

@@ -27,6 +27,7 @@ within 2 s without a black frame.
 - [ ] AC4 CI builds and tests on three operating systems.
 - [ ] AC5 PresentMon shows "Hardware: Independent Flip" on the master output (gate).
 - [ ] AC6 L2, L9 and L12 measured and reported.
+- [ ] AC8 The engine tick is a deadline on a rational frame grid (no sleep-for-remainder); a test under load shows no drift of the grid (A2).
 - [ ] AC7 BP21–BP28 and BP33–BP36 are confirmed or adjusted with a measurement report.
 
 ## Review by Niels
