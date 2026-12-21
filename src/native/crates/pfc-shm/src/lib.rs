@@ -64,8 +64,12 @@ pub struct Layout {
     pub slot_count: u32,
 }
 
-const FOURCC_UYVY: u32 = u32::from_le_bytes(*b"UYVY");
-const FOURCC_UYVA: u32 = u32::from_le_bytes(*b"UYVA");
+/// NDI FourCC values of the formats a ring can carry.
+pub const FOURCC_UYVY: u32 = u32::from_le_bytes(*b"UYVY");
+pub const FOURCC_UYVA: u32 = u32::from_le_bytes(*b"UYVA");
+/// 8-bit B, G, R, A bytes per pixel, straight alpha. Used by the preview ring only; an NDI
+/// gateway never opens such a ring (`schema/shm/v1.md` §3).
+pub const FOURCC_BGRA: u32 = u32::from_le_bytes(*b"BGRA");
 
 impl Layout {
     pub fn validate(&self) -> io::Result<()> {
@@ -76,8 +80,8 @@ impl Layout {
         if self.width > 8192 || self.height > 8192 {
             return bad("resolution above 8192");
         }
-        if self.fourcc != FOURCC_UYVY && self.fourcc != FOURCC_UYVA {
-            return bad("fourcc must be UYVY or UYVA");
+        if !matches!(self.fourcc, FOURCC_UYVY | FOURCC_UYVA | FOURCC_BGRA) {
+            return bad("fourcc must be UYVY, UYVA or BGRA");
         }
         if self.fps_num == 0 || self.fps_den == 0 {
             return bad("frame rate must be non-zero");
@@ -89,19 +93,21 @@ impl Layout {
     }
 
     pub fn has_alpha(&self) -> bool {
-        self.fourcc == FOURCC_UYVA
+        matches!(self.fourcc, FOURCC_UYVA | FOURCC_BGRA)
     }
 
+    /// Bytes per line of the first (or only) plane.
     pub fn line_stride(&self) -> usize {
-        self.width as usize * 2
+        let bytes_per_pixel = if self.fourcc == FOURCC_BGRA { 4 } else { 2 };
+        self.width as usize * bytes_per_pixel
     }
 
     pub fn frame_bytes(&self) -> usize {
         let px = self.width as usize * self.height as usize;
-        if self.has_alpha() {
-            px * 3
-        } else {
-            px * 2
+        match self.fourcc {
+            FOURCC_UYVA => px * 3,
+            FOURCC_BGRA => px * 4,
+            _ => px * 2,
         }
     }
 

@@ -1,0 +1,5 @@
+{
+  "background": { "color": { "r": 30, "g": 30, "b": 30 } },
+  "slide": { "text": "Hidden behind the announcement" },
+  "announcement": { "text": "Placeholder announcement:\nsomething happens after the service" }
+}

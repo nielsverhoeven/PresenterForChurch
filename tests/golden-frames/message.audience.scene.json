@@ -1,0 +1,5 @@
+{
+  "background": { "color": { "r": 30, "g": 60, "b": 40 } },
+  "slide": { "text": "Slide text below the notice", "style": { "size": 0.07 } },
+  "message": { "text": "Placeholder notice for the audience" }
+}

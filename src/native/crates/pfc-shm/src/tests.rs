@@ -210,3 +210,30 @@ fn concurrent_writer_and_reader_never_tear() {
     assert!(published >= last);
     std::fs::remove_file(&p).unwrap();
 }
+
+#[test]
+fn bgra_ring_for_the_preview() {
+    let p = temp_path("bgra");
+    let l = Layout {
+        width: 320,
+        height: 180,
+        fourcc: FOURCC_BGRA,
+        fps_num: 10,
+        fps_den: 1,
+        slot_count: 3,
+    };
+    assert_eq!(l.frame_bytes(), 320 * 180 * 4);
+    assert_eq!(l.line_stride(), 320 * 4);
+    assert!(l.has_alpha());
+    // Odd widths are fine for BGRA only in principle, but the ring contract keeps width even.
+    let mut w = Writer::open_or_create(&p, l, 1, NOW).unwrap();
+    let slot = w.acquire().unwrap();
+    w.slot_mut(slot)[..4].copy_from_slice(&[10, 20, 30, 255]);
+    w.publish(slot, 1, 1, NOW);
+    let r = Reader::open(&p).unwrap();
+    assert_eq!(r.layout().fourcc, FOURCC_BGRA);
+    let c = r.try_claim(0).unwrap();
+    assert_eq!(&r.frame(c.slot)[..4], &[10, 20, 30, 255]);
+    assert_eq!(r.frame(c.slot).len(), 320 * 180 * 4);
+    std::fs::remove_file(&p).unwrap();
+}

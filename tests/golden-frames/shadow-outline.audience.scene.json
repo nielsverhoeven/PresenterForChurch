@@ -1,0 +1,11 @@
+{
+  "background": { "color": { "r": 236, "g": 214, "b": 96 } },
+  "slide": {
+    "text": "Legible on a light\nbackground as well",
+    "style": {
+      "size": 0.1, "bold": true,
+      "outlineWidth": 0.012, "outlineColor": { "r": 20, "g": 20, "b": 20 },
+      "shadow": { "offset": 0.008, "blur": 0.012, "color": { "r": 0, "g": 0, "b": 0, "a": 200 } }
+    }
+  }
+}

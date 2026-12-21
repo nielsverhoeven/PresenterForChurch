@@ -1,0 +1,5 @@
+{
+  "blank": true,
+  "background": { "color": { "r": 90, "g": 0, "b": 90 } },
+  "slide": { "text": "Not visible while blanked" }
+}

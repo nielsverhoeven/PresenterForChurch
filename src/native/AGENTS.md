@@ -1,21 +1,49 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # src/native — Rust engine workspace
 
-Purpose: the native frame path (design `05-system.md`, specs B04, B05, B06). Today it holds spike S1:
-a paced test pattern converted to UYVY/UYVA and published in the shared-memory ring.
+Purpose: the native frame path (design `05-system.md`, specs B04, B05, B06). `pfc-engine run` is a separate
+process that receives **declarative scenes** from the C# application (`schema/engine/v1/engine.proto`, length-prefixed
+protobuf over stdin/stdout) and turns them into pixels on screen windows, NDI rings (shared memory for
+`Pfc.NdiGateway`) and a small preview ring. It keeps no show state: after a restart the client sends `Configure` and the
+last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio transport D-3): `design/v0.1-scope.md`.
 
 | Crate | Purpose | `unsafe` |
 |---|---|---|
 | `crates/pfc-core` | Rational frame rates and grid, clocks, deadline pacer, CPU reference of RGBA → UYVY/UYVA | forbidden |
-| `crates/pfc-shm` | Ring of `schema/shm/v1.md` (writer and a test reader) | **designated**; every block has a `SAFETY:` comment |
-| `bins/pfc-engine` | Engine binary; subcommand `test-pattern` for S1 | forbidden |
+| `crates/pfc-shm` | Ring of `schema/shm/v1.md` (writer and a test reader); formats UYVY, UYVA, BGRA (preview) | **designated**; every block has a `SAFETY:` comment |
+| `crates/pfc-ipc` | `engine/v1` messages (prost, compiled by `protox` in `build.rs`, no system `protoc`), proto3 JSON mapping (pbjson), framing | forbidden |
+| `crates/pfc-render` | `Compositor` trait and `CpuCompositor` (`tiny-skia` pixels, `cosmic-text` layout, `image` PNG/JPEG): layers, output profiles, text raster cache, fades, stage layouts; bundled font Inter (OFL) | forbidden |
+| `crates/pfc-out` | Sinks: `ring` (worker thread per NDI/preview ring, paced on the rational grid, conversion cached per composite), `display` (winit + softbuffer windows) | forbidden |
+| `bins/pfc-engine` | Binary. `run` (protocol endpoint), `render` (scene JSON → PNG), `test-pattern` (spike S1) | forbidden |
 
-Rules
+## Threads of `pfc-engine run`
+- **Main thread**: the winit event loop (required on macOS/Windows). Without a display server it is skipped and every
+  screen output reports `OutputStatus FAILED`; ring outputs keep working.
+- **stdin reader** → **controller** (owns the output set, writes all replies to stdout) → one **worker per ring**.
+- stdout carries *only* protocol frames. Logs go to stderr (`eprintln!`). Never `println!` in the engine.
+
+## Rules
 - `unsafe` only in designated crates (`pfc-shm` now; later `pfc-abi`, `pfc-gpu-interop`, `pfc-ffmpeg-sys`).
 - The NDI runtime never loads in the engine (boundary rule G-4); frames leave only through `pfc-shm`.
+- A change to `engine.proto` is additive (new field numbers); a breaking change is a new `schema/engine/v2`. The C#
+  client (`Pfc.Engine.Client`) is generated from the same file.
 - A change to the ring layout or the colour/alpha convention changes `schema/shm/v1.md` first, then both
   implementations (`pfc-shm` and `src/dotnet/Pfc.Interop.Shm`), and the cross-language test.
 - Pacing waits for absolute deadlines on the rational grid (`Pacer`); never "sleep for the rest of the tick".
+- The compositor renders only when the scene changes, while a fade runs, or when the stage clock reaches a new second.
+  A ring worker converts to UYVY/UYVA only when the composite changed, but publishes every grid frame.
 - `pfc_core::color` is the golden reference for the GPU conversion shader; keep its tests exact.
+- Test fixtures use invented placeholder text only. No real lyrics, Bible text or names of sites/products.
+- Fonts: the bundled Inter is the fallback and the only font golden frames use. Another bundled font needs an open
+  licence, a file in `LICENSES/` and a `.license` sidecar.
 
-Test: `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` (in `src/native`).
+## Test
+In `src/native`: `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
+- `pfc-render/tests/golden.rs` compares `tests/golden-frames/*.scene.json` with the PNGs next to them
+  (640x360, tolerance per pixel). After an intended visual change: `PFC_UPDATE_GOLDEN=1 cargo test -p pfc-render --test golden`
+  and look at the images.
+- `bins/pfc-engine/tests/engine_process.rs` starts the real `pfc-engine run` and speaks the protocol (rings, fade,
+  ping, EOF, failed outputs, no display).
+- Timing at 1080p: `cargo run --release -p pfc-out --example timing`.
+- By hand: `pfc-engine render --scene s.json --profile stream --size 1920x1080 --out frame.png`.
+- A real window needs a desktop session: `pfc-engine run` with a `Display { windowed_debug: true }` output.

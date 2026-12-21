@@ -1,0 +1,8 @@
+{
+  "background": { "color": { "r": 12, "g": 28, "b": 84 } },
+  "slide": {
+    "text": "First line of the slide\nSecond line of the slide\nThird line right here",
+    "footer": "Invented placeholder footer line",
+    "style": { "size": 0.08, "bold": true, "shadow": { "offset": 0.004, "blur": 0.008 } }
+  }
+}
