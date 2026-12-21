@@ -1,38 +1,102 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Pfc.Desktop.ViewModels;
 using Pfc.Desktop.Views;
+using Pfc.Desktop.Views.Edit;
 using Pfc.Domain;
 
 namespace Pfc.Desktop.Tests;
 
-/// <summary>The song editor and the themes.</summary>
+/// <summary>The Edit workspace: the song editor, the theme editor and the theme gallery, in every language and at both window sizes.</summary>
 public class EditScreenshotTests
 {
     [AvaloniaTheory]
-    [InlineData("en")]
-    [InlineData("nl")]
-    [InlineData("de")]
-    [InlineData("fr")]
-    public async Task Song_editor_and_themes_render(string language)
+    [InlineData("en", 1600, 900)]
+    [InlineData("nl", 1600, 900)]
+    [InlineData("de", 1600, 900)]
+    [InlineData("fr", 1600, 900)]
+    [InlineData("en", 1000, 700)]
+    [InlineData("de", 1000, 700)]
+    public async Task Song_editor_and_themes_render(string language, int width, int height)
     {
-        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync(language);
+        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync(language, width, height);
         await using (env)
         {
             await Shots.BuildDemoServiceAsync(env);
+            string size = width + "-" + language;
 
-            await env.Main.OpenSongEditorAsync(env.Song1);
+            // Nothing open yet.
+            Assert.True(env.Main.SelectWorkspace(WorkspaceKind.Edit));
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.EditWorkspace.Song is not null;
+            });
+
+            // The song of the selected item opened by itself; type in it so that the unsaved mark shows.
+            SongEditorViewModel editor = env.Main.EditWorkspace.Song!;
+            Assert.Equal(env.Song1, editor.SongId);
+            editor.LyricsText += "\n" + SongLyrics.Heading(SectionKind.Verse, 3, null) + "\nan invented new line\nand another one\n";
             Shots.Settle();
-            Shots.Shot(screens.Last!, "song-editor-" + language);
-            screens.Last!.Close();
+            Assert.True(window.EditWorkspace.IsVisible);
+            Assert.False(window.Slides.IsVisible);
+            Assert.Equal(width >= 1180, window.LiveColumn.IsVisible);
+            Assert.Equal(editor.Slides.Count, window.EditWorkspace.GetVisualDescendants().OfType<ItemsControl>().Single(c => c.Name == "SlideList").ItemCount);
+            Shots.Shot(window, "edit-song-" + size);
 
+            // A second song asked for while this one has unsaved changes: the bar.
+            await env.Main.OpenSongEditorAsync(env.Song2);
+            Shots.Settle();
+            Assert.Equal(PendingEdit.OpenSong, env.Main.EditWorkspace.Pending);
+            Shots.Shot(window, "edit-song-unsaved-bar-" + size);
+            env.Main.EditWorkspace.KeepEditingCommand.Execute(null);
+
+            // The theme editor in the same workspace.
             await env.Main.OpenThemesCommand.ExecuteAsync(null);
-            Shots.Settle();
-            await TestEnv.WaitForAsync(() => ((ThemesViewModel)screens.Last!.ScreenViewModel).SelectedTheme is not null);
-            Shots.Settle();
-            Shots.Shot(screens.Last!, "themes-" + language);
-            screens.Last!.Close();
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.EditWorkspace.Themes?.SelectedTheme is not null && env.Main.EditWorkspace.Themes.PreviewTheme.Id != 0;
+            });
+            Assert.NotEmpty(window.EditWorkspace.GetVisualDescendants().OfType<ThemeEditorView>());
+            Shots.Shot(window, "edit-themes-" + size);
 
+            // Back to the song: the unsaved text is still there.
+            env.Main.SelectWorkspace(WorkspaceKind.Show);
+            env.Main.SelectWorkspace(WorkspaceKind.Edit);
+            env.Main.EditWorkspace.ShowSongsCommand.Execute(null);
+            Shots.Settle();
+            Assert.Same(editor, env.Main.EditWorkspace.Song);
+            Assert.True(editor.IsDirty);
+
+            // The gallery in the popover of the Themes button.
+            env.Main.SelectWorkspace(WorkspaceKind.Show);
+            Button themes = window.Toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ThemesButton");
+            themes.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Shots.Settle();
+            Assert.True(FlyoutBase.GetAttachedFlyout(themes)!.IsOpen);
+            Assert.NotEmpty(env.Main.EditWorkspace.Gallery.Tiles);
+            Shots.Shot(window, "edit-theme-gallery-" + size);
+            FlyoutBase.GetAttachedFlyout(themes)!.Hide();
+
+            Assert.Empty(screens.OpenWindows);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_empty_workspace_offers_a_new_song()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            Assert.True(env.Main.SelectWorkspace(WorkspaceKind.Edit));
+            Shots.Settle();
+            Assert.True(env.Main.EditWorkspace.ShowEmpty);
+            Shots.Shot(window, "edit-empty-1600-en");
             window.Close();
         }
     }

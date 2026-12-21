@@ -40,8 +40,11 @@ public class ScreenViewModelTests
         ed.Arrangements[0].LabelsText = "V1 R R";
         await ed.SaveCommand.ExecuteAsync(null);
 
+        // Saving keeps the editor open: it now edits the stored song.
         Assert.Equal(1, saved);
-        Assert.Equal(1, closed);
+        Assert.Equal(0, closed);
+        Assert.False(ed.IsNew);
+        Assert.False(ed.IsDirty);
         IReadOnlyList<SongSummary> found = await env.Db.Songs.SearchAsync("Invented");
         Song stored = (await env.Db.Songs.GetAsync(found.Single().Id))!;
         Assert.Equal(["A. One", "B. Two"], stored.Authors);
@@ -116,7 +119,7 @@ public class ScreenViewModelTests
         Assert.Equal("Placeholder Song One", env.Show.State.Service!.Items[0].Title);
 
         await env.Main.OpenSongEditorAsync(env.Song1);
-        var ed = (SongEditorViewModel)env.Screens.Shown[^1];
+        SongEditorViewModel ed = env.Main.EditWorkspace.Song!;
         ed.Title = "Renamed Song";
         await ed.SaveCommand.ExecuteAsync(null);
         await TestEnv.WaitForAsync(() => env.Show.State.Service!.Items.First(i => i.ItemId == song).Title == "Renamed Song");
@@ -204,7 +207,7 @@ public class ScreenViewModelTests
         Theme def = await env.Db.Themes.GetDefaultAsync();
         await env.Db.Themes.SaveAsync(def with { MaxLinesPerSlide = 1 });
         await env.Main.OpenThemesCommand.ExecuteAsync(null);
-        var vm = (ThemesViewModel)env.Screens.Shown[^1];
+        ThemesViewModel vm = env.Main.EditWorkspace.Themes!;
         await TestEnv.WaitForAsync(() => vm.SelectedTheme is not null && vm.Name == "Default");
         vm.MaxLines = 1;
         await vm.SaveCommand.ExecuteAsync(null);
