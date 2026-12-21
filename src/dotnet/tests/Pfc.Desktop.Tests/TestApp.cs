@@ -13,7 +13,14 @@ namespace Pfc.Desktop.Tests;
 public static class TestApp
 {
     /// <summary>Builds the headless app.</summary>
-    public static AppBuilder BuildAvaloniaApp() =>
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        // No web view in tests: the SongSelect screen then shows its "open in your own browser" state.
+        Pfc.Desktop.Views.SongSelectView.EmbeddedBrowserEnabled = false;
+        return Build();
+    }
+
+    private static AppBuilder Build() =>
         AppBuilder.Configure<Pfc.Desktop.App>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
