@@ -1,0 +1,69 @@
+
+## 2026-11-03 (session 3, continued)
+
+- Target architecture v1.1 and plan v0.2 delivered and verified.
+- Plan discussion with Niels: BP30, BP31, BP37, BP41, BP29, BP42, BP13, BP20 decided; BP32, BP43,
+  BP44 dropped. Working model recorded: Niels decides, Claude builds with agents, Niels reviews.
+- Wrote `plan/plan-v0.3.md`: build order without hours, money or calendar. v0.2 is obsolete.
+- Next: phase 0 (repo `pfc`, `Pfc.Import`, `Pfc.Probe`, spikes S1/S3).
+
+## 2026-11-04 (session 4: development environment and handover to another device)
+
+- Question from Niels: develop on a home server (Docker, otherwise VM). Trade-off recorded in
+  `analysis/development-environment.md`; still open, server facts missing. Niels continues on another
+  laptop for now.
+- `CLAUDE.md` (project instructions for Claude in this repo) and `START-HERE.md` (starting on another
+  device) added; `README.md` updated.
+- Notes outside this repo updated (work item, analysis notes, working method, logbook, knowledge-base note).
+- No code, no changes to equipment.
+
+## 2026-12-21 (session 5: analysis of established commercial presentation software from public sources)
+
+- Request from Niels (point 3): analyse the leading commercial presentation software thoroughly. Not downloaded or decompiled (rule 3, BP29);
+  public sources instead (release notes, documentation, reviews).
+- Report written (archived privately), with adversarial review (opus) incorporated.
+- Correction from Niels: the remote control app is for **iOS and Android** (not macOS).
+- Aligned with the design decisions of the same day (MAUI remote in the MVP, no existing package as basis, directly live). Open:
+  whether or not to have a third-party-compatible API subset for Companion/Stream Deck (advice: option after the MVP).
+- Notes outside this repo not yet updated.
+
+## 2026-12-21 (session 6: repository in English, README updated)
+
+- Request from Niels: the README still said that PfC is based on a fork of an existing package, which is wrong; update
+  it and make everything in the repository English.
+- `README.md` and `CLAUDE.md` rewritten: PfC is a new package built from scratch, everything in
+  English (also commit messages).
+- All documents translated from Dutch to English by parallel agents (sonnet), with structure checks per file
+  (headings, table rows, code fences). Files and folders renamed: `analyse/` → `analysis/`, `eisen.md` →
+  `requirements.md`, `besluiten.md` → `decisions.md`, `logboek.md` → `logbook.md`, `START-HIER.md` →
+  `START-HERE.md`, `doelarchitectuur.md` → `target-architecture.md`, and others.
+- Number formats converted to English; inline markers are now `[inference]`, `[unknown]`, `[dk]` (domain knowledge).
+- Historical documents translated as written; `plan-v0.3.md` and `requirements.md` got a note that the
+  bridge plan is superseded. Decisions of 21-12-2026 added to `decisions.md`.
+- Notes outside this repo not updated (they stay Dutch; links to renamed repo files may need updating).
+
+## 2026-12-21 (session 7: reference implementation review)
+
+- Request from Niels (item 1): analyse an existing open-source reference implementation for quality and design, make it build, and
+  recommend performance improvements, where rebuilding parts in another language is allowed.
+- Finding: there is no PfC code yet (no code repository created). The reference implementation is only a source of ideas,
+  since it is no longer a basis.
+- The reference implementation builds (all modules) and its NDI, output, show and server test suites pass on
+  Linux. No code change needed.
+- Render benchmark on a 4-core x86 VM: one off-screen frame ~19 ms at 1080p, ~60–77 ms at 4K (p99),
+  readback the largest part.
+- Written an analysis (archived privately): findings Q1–Q12, the NDI frame path, what PfC
+  builds natively, five points for the design, the iOS/Android remote. Notable: the reference implementation's
+  next/previous-slide commands only advance decks, not songs or Bible verses. Reviewed adversarially
+  (opus agent) and corrected.
+- Not done: notes outside this repo.
+
+## 2026-12-21 (session 8: repository cleanup)
+
+- Decision D10: one public repository `PresenterForChurch` holds both documents and code; there is no separate
+  `pfc` repository. Earlier research and analyses are archived privately.
+- The repository history was restarted, and the documents were reworded to remove references to the first
+  congregation and to other presentation products. Technical content, requirement codes (R0–R13), decision codes and
+  the build order are unchanged.
+- Terminology aligned: the per-output layer visibility profile is now called an *output profile*; the layer names
+  are Background colour, Video input, Media, Slide, Announcement, Overlay, Message, Mask.

@@ -1,0 +1,65 @@
+# Decisions by Niels
+
+Recorded per session. Decision point codes (BP…) refer to an earlier draft plan (version 0.1, archived privately).
+
+## 2026-11-03
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Approach | Start from an existing open-source package instead of building from scratch (superseded 21-12-2026) | Superseded: PfC is built from scratch |
+| — | Name | The product and this repository are called **Presenter for Church** (repository `PresenterForChurch`) | Working name for all .NET components |
+| BP1 | Status of R9 (.NET) | **Hard requirement**, with nuance: C# is the main language, but Rust and C++ are allowed where efficiency and low latency demand it (see R0 and R9 in `requirements.md`). Only .NET plus Rust/C++ in the end product | A new build in .NET plus a native core becomes the goal; the earlier bridge plan was superseded on 21-12-2026 |
+| BP2 | Strategy | **D+ direct**: new build in .NET (with native hot path), originally planned to start after a first Sunday on an existing open-source package (bridge superseded 21-12-2026). No full port (A), no strangler fig (C) | All build hours after the first Sunday go to the new build; the plan must tightly limit the scope (MVP) and include usable interim deliveries |
+| BP3 | Capacity | **About 20 hours per week** (S20), one builder with AI agents | The impact analysis estimates D+ at 30–80 person-months AI-assisted; at about 64 net hours per month that is 3.5–9 years. Scope and order must absorb this |
+| BP19 | Location of documents and code | **Separate private repo** `Presenter-for-Church` (superseded by D10, 21-12-2026) | The documents live in the root of this repo |
+| — | Guiding principle | **Efficiency and low latency matter most** (new R0) | Technology choices (render, decode, NDI, IPC) are tested against this; native code is allowed for that purpose |
+
+Not yet discussed: BP4–BP18, BP20. The draft plan will be rewritten on the basis of these decisions
+(version 0.2) with its own target architecture note.
+
+## 2026-11-03 (session 3: plan discussion plan v0.2)
+
+Decision point codes BP21–BP40 refer to `analysis/target-architecture.md` §12, BP41–BP44 to
+an earlier plan version (v0.2, archived privately) §6.4.
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | **Working model** | "This is a project that you and I undertake together. I tell you what has to happen, you build it, and afterwards I review it myself." Niels is client and reviewer; Claude builds with agents | Estimates of hours, money and calendar, stop rules and capacity questions are dropped from the plan. BP3 (20 h/week) counts as Niels' own time for steering and reviewing, not as build capacity. Plan v0.3 is a build order without hours |
+| BP30 | Platform scope MVP | **Windows in production**; macOS (arm64) and Linux are built and smoke-tested; parity and macOS x64 after the MVP | The platform requirement from `requirements.md` is formally covered only after the MVP |
+| BP31 | Goal of the new build | **O4: the complete .NET app** (the MVP). "18 months" is an ambition, not a hard milestone; the calendar follows what has been built and approved | No hard intermediate milestones O1/O2; but building blocks that Niels reviews one by one |
+| BP37 | First delivery / reading of BP2 | **Directly the .NET app**, no Output Node alongside a bridge app | No `Pfc.Node` scaffolding and no coupling to the interim package's follower API (superseded 21-12-2026: no bridge phase) |
+| BP41 | Timing of the spikes | After the first Sunday as a basis; **S1 earlier** if there is waiting time. Minimal S2 before A1 only with an AMD GPU in the production PC | Because the build capacity lies with Claude, S1 and S3 start directly after phase 0 |
+| BP29 | Licence gateway, probe, NDI interop | **GPL-3.0-only with additional permission (§7)** for linking with the NDI and later DeckLink runtime; no third-party application code in those paths | Record per path in `REUSE.toml` before the first commit |
+| BP42 | CCLI copyright line first Sunday | **Route via the interim package's agents** (superseded 21-12-2026); ask CCLI in week 1 whether a working arrangement suffices; own patch as fallback with an end date | Compliance blocks the first Sunday |
+| BP13 | Bible translations | **NBV21, HSV, Statenvertaling (public domain) and English** | Apply for NBV21 and HSV licences independent of the application, for projection and streaming; second language is an MVP requirement (R8, R13) |
+| BP20 | Second technician | No candidate yet; decide later | Not a precondition for the build |
+| BP20 | Ownership of repos | **Niels' personal account**, second technician later as collaborator plus emergency access | No GitHub organisation now |
+| BP43 | Money budget | **Not relevant** as a decision point (working model) | Purchases (test hardware, licences) come up as a concrete question when they are needed |
+| BP32 | Hours budget and stop rule | **Not relevant** | Dropped |
+| BP44 | Deviations register | **Not relevant** as a decision; what the MVP does not cover is listed as "later" in the build order | Dropped |
+
+Still open (technical, addressed at the relevant build step): BP21–BP28 and BP33–BP36
+(to be confirmed during the spikes), BP38 (PowerPoint, after the inventory of current usage), BP39 (signing),
+BP40 (publication of the code), BP4–BP18 where still applicable.
+
+## 2026-12-21 (sessions 5 and 6)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Basis of the product | **No existing open-source package is used as a basis.** PfC is a new software package, built from scratch: no fork, no bridge phase | Replaces the earlier approach decision of 03-11-2026 and the bridge in BP1, BP2, BP37 and plan v0.3 phase 1. Confirmed by Niels: the legacy system keeps running the services until PfC is stable |
+| — | Language of the repository | **Everything in this repository is in English**: documents, file and folder names, commit messages | All documents translated and renamed (session 6); notes outside this repo stay in Dutch |
+
+Design decisions of the same day (codes D1–D9, details in `design/README.md`):
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D1 | Form of the design | **Product and UX design plus build specs per building block** in `design/` | Agents build against `design/specs/B01…B11`; the target architecture remains the rationale |
+| D2 | NDI | **Hard MVP requirement** | `design/03-outputs-and-ndi.md`, spec B05 |
+| D3 | Remote control | **Hard MVP requirement** for **iOS and Android** (next/previous slide) | Remote moves from "Later" into phase 3; R10 becomes MVP |
+| D4 | Remote technology | **One .NET MAUI app** (`Pfc.Remote`) for iOS and Android, no web remote | Spec B10 |
+| D5 | Main screen | **Usual slide-grid layout**: slide grid, click is live, preview optional | `design/02-operator-ui.md`, spec B08 |
+| D6 | Stream source | **One NDI source with alpha** (UYVA); fill+key optional | Spec B05 |
+| D7 | Remote MVP scope | **Browse plus service**: previous/next, live and next text, pick item, Blank/Logo, hardware buttons | Spec B10 |
+| D8 | Basis | No existing package used as a basis (see above); the legacy system keeps running until PfC is stable | Bridge phase dropped |
+| D9 | Licence | **Keep GPL-3.0-only**, with the additional permission for NDI linking (BP29), although no third-party application code is used | `REUSE.toml` per B01 |
+| D10 | Repository | One public repository `PresenterForChurch` for documents and code; no separate `pfc` repo; earlier research and analyses archived privately; history restarted without references to the congregation or other products | Supersedes BP19, BP20 (account part) and BP40 |
