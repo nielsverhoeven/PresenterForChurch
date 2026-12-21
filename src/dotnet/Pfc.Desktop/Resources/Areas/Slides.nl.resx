@@ -50,5 +50,5 @@
   <data name="Slides.TileSize" xml:space="preserve"><value>Grootte van de dia's</value></data>
   <data name="Slides.View.Grid" xml:space="preserve"><value>Dia's als raster</value></data>
   <data name="Slides.View.List" xml:space="preserve"><value>Dia's als lijst</value></data>
-  <data name="Slides.View.Text" xml:space="preserve"><value>Dia's als alleen tekst</value></data>
+  <data name="Slides.View.Text" xml:space="preserve"><value>Dia's alleen als tekst</value></data>
 </root>

@@ -153,14 +153,15 @@
                 </Border>
               </DataTemplate>
             </ListBox.ItemTemplate>
-            <ListBox.ContextMenu>
-              <ContextMenu x:Name="ChipMenu">
+            <!-- A flyout, not a context menu: the click that closes it is not passed on to what lies under it. -->
+            <ListBox.ContextFlyout>
+              <MenuFlyout>
                 <MenuItem Header="{res:T Slides.Arrangement.MoveEarlier}" Command="{Binding MoveLeftCommand}" InputGesture="Alt+Left" />
                 <MenuItem Header="{res:T Slides.Arrangement.MoveLater}" Command="{Binding MoveRightCommand}" InputGesture="Alt+Right" />
                 <Separator />
                 <MenuItem Header="{res:T Slides.Arrangement.Remove}" Command="{Binding RemoveEntryCommand}" InputGesture="Delete" />
-              </ContextMenu>
-            </ListBox.ContextMenu>
+              </MenuFlyout>
+            </ListBox.ContextFlyout>
           </ListBox>
           <Canvas Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
             <Border x:Name="DropMark" Classes="dropmark" IsVisible="False" />
@@ -176,9 +177,9 @@
           <Button x:Name="SaveButton" Grid.Column="4" Classes.primary="{Binding IsModified}" Content="{res:T Slides.Arrangement.Save}" ToolTip.Tip="{res:T Slides.Arrangement.SaveHint}">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel Orientation="Horizontal" Spacing="6">
+                <StackPanel x:Name="SavePanel" Orientation="Horizontal" Spacing="6">
                   <TextBox x:Name="SaveName" Width="190" Text="{Binding NewName}" PlaceholderText="{res:T Slides.Arrangement.Name}" AutomationProperties.Name="{res:T Slides.Arrangement.Name}" />
-                  <Button x:Name="SaveConfirm" Classes="primary" Content="{res:T Slides.Arrangement.Save}" Command="{Binding SaveCommand}" />
+                  <Button x:Name="SaveConfirm" Classes="primary" Content="{res:T Slides.Arrangement.Save}" />
                 </StackPanel>
               </Flyout>
             </Button.Flyout>

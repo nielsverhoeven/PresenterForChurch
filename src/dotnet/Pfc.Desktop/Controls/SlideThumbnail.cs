@@ -42,7 +42,7 @@ public sealed class SlideThumbnail : Control
     /// <summary>True for the slide that comes next (dotted outline).</summary>
     public static readonly StyledProperty<bool> IsNextProperty = AvaloniaProperty.Register<SlideThumbnail, bool>(nameof(IsNext));
 
-    /// <summary>True for the preview slide (blue outline).</summary>
+    /// <summary>True for the preview slide (amber outline).</summary>
     public static readonly StyledProperty<bool> IsPreviewProperty = AvaloniaProperty.Register<SlideThumbnail, bool>(nameof(IsPreview));
 
     /// <summary>True to hide the label chip.</summary>
@@ -196,10 +196,7 @@ public sealed class SlideThumbnail : Control
         if (!string.IsNullOrEmpty(Number) && right - x > 12)
         {
             FormattedText number = Line(Number, 11, FontWeight.Normal, ink, right - x);
-            using (context.PushOpacity(0.85))
-            {
-                context.DrawText(number, new Point(x, bar.Y + ((bar.Height - number.Height) / 2)));
-            }
+            context.DrawText(number, new Point(x, bar.Y + ((bar.Height - number.Height) / 2)));
 
             x += number.Width + Pad;
         }
@@ -222,10 +219,7 @@ public sealed class SlideThumbnail : Control
 
         if (shortLabel is not null && shortLabel.Width <= right - x)
         {
-            using (context.PushOpacity(0.85))
-            {
-                context.DrawText(shortLabel, new Point(right - shortLabel.Width, bar.Y + ((bar.Height - shortLabel.Height) / 2)));
-            }
+            context.DrawText(shortLabel, new Point(right - shortLabel.Width, bar.Y + ((bar.Height - shortLabel.Height) / 2)));
         }
     }
 

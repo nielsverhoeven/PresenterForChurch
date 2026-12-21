@@ -177,8 +177,8 @@ public sealed partial class SlideGridViewModel : ObservableObject
     public bool CanPreview => _prefs.PreviewMode;
 
     /// <summary>
-    /// The label of the section the operator asked to edit from the slide menu, until the editor picked it up. The song
-    /// editor opens through the existing command; an editor that can open one section reads this.
+    /// The label of the section the operator asked to edit from the slide menu. The song editor opens through the existing
+    /// command; an editor that can open one section reads this. It is cleared when another item is shown.
     /// </summary>
     public string? SectionToEdit { get; set; }
 
@@ -250,6 +250,11 @@ public sealed partial class SlideGridViewModel : ObservableObject
 
     private void Rebuild(CompiledServiceItem? item)
     {
+        if (item?.ItemId != _built?.ItemId)
+        {
+            SectionToEdit = null;
+        }
+
         _built = item;
         Tiles.Clear();
         Problem = Options.ProblemText(item?.Problem);
@@ -300,13 +305,21 @@ public sealed partial class SlideGridViewModel : ObservableObject
                     return;
                 }
 
+                // The service is compiled again after every edit of it; an order that was not saved yet survives that.
+                ArrangementEditorViewModel? previous = _arrangementItemId is not null && _arrangementItemId == si?.Id ? Arrangement : null;
                 _arrangementItemId = si?.Id;
                 _arrangementSource = si;
                 _songbook = song is { Songbook.Length: > 0 }
                     ? (song.Songbook + " " + song.SongbookNumber?.ToString(System.Globalization.CultureInfo.CurrentCulture)).TrimEnd()
                     : null;
                 ItemSubtitle = Subtitle(item);
-                Arrangement = song is null || si is null ? null : new ArrangementEditorViewModel(song, si, ApplyArrangementAsync, SaveArrangementAsync);
+                ArrangementEditorViewModel? editor = song is null || si is null ? null : new ArrangementEditorViewModel(song, si, ApplyArrangementAsync, SaveArrangementAsync);
+                if (previous is not null)
+                {
+                    editor?.TakeOver(previous);
+                }
+
+                Arrangement = editor;
             });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -325,11 +338,13 @@ public sealed partial class SlideGridViewModel : ObservableObject
 
     private async Task<Song> SaveArrangementAsync(Song song, string name, IReadOnlyList<string> labels)
     {
+        // The item is read before the save: the operator may select another song while the save runs.
+        string? itemId = _arrangementItemId;
         var list = song.Arrangements.Where(a => !string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
         list.Add(new Arrangement(name, labels));
         Song updated = song with { Arrangements = list };
         await _db.Songs.SaveAsync(updated).ConfigureAwait(false);
-        if (_arrangementItemId is { } id)
+        if (itemId is { } id)
         {
             await _workspace.SetArrangementAsync(id, name).ConfigureAwait(false);
         }
@@ -386,6 +401,9 @@ public sealed class ArrangementChipViewModel
 
     /// <summary>Full name ("Verse 1").</summary>
     public string Name { get; }
+
+    /// <summary>The full name: what a screen reader says for the chip.</summary>
+    public override string ToString() => Name;
 
     /// <summary>Colour group.</summary>
     public SectionColorKind ColorKind { get; }
@@ -493,6 +511,31 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
         SaveCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>
+    /// Takes the order that was not saved yet over from the editor this one replaces (the same song item, compiled again),
+    /// as far as the song and the arrangement in use are still the same.
+    /// </summary>
+    internal void TakeOver(ArrangementEditorViewModel previous)
+    {
+        if (!previous.IsModified || previous._song.Id != _song.Id || !string.Equals(previous.SelectedArrangement, SelectedArrangement, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        Sequence.Clear();
+        foreach (ArrangementChipViewModel chip in previous.Sequence)
+        {
+            if (_song.Sections.FirstOrDefault(s => string.Equals(s.Label, chip.Label, StringComparison.OrdinalIgnoreCase)) is { } section)
+            {
+                Sequence.Add(new ArrangementChipViewModel(section));
+            }
+        }
+
+        NewName = previous.NewName;
+        SelectedIndex = Math.Min(previous.SelectedIndex, Sequence.Count - 1);
+        Changed();
+    }
+
     /// <summary>Uses a named arrangement (or the natural order) for this item.</summary>
     [RelayCommand]
     private void SelectArrangement(string? name)
@@ -575,7 +618,10 @@ public sealed partial class ArrangementEditorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
-        string name = string.IsNullOrWhiteSpace(NewName) ? Loc.Get("Arrangement.DefaultName") : NewName.Trim();
+        // The entry for the natural order is not a name an arrangement can have.
+        string name = string.IsNullOrWhiteSpace(NewName) || string.Equals(NewName.Trim(), NaturalOrder, StringComparison.OrdinalIgnoreCase)
+            ? Loc.Get("Arrangement.DefaultName")
+            : NewName.Trim();
         if (Sequence.Count == 0)
         {
             return;

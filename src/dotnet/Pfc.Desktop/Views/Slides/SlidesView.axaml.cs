@@ -35,6 +35,7 @@ public sealed partial class SlidesView : UserControl
     private int _dragFrom = -1;
     private Point _dragStart;
     private bool _dragging;
+    private string? _scrolledTo;
 
     /// <summary>Creates the view.</summary>
     public SlidesView()
@@ -51,7 +52,8 @@ public sealed partial class SlidesView : UserControl
         _menuPreview = Item("Slides.Menu.Preview", tile => _vm?.Grid.Preview(tile));
         _menuEdit = Item("Slides.Menu.EditSection", EditSection);
         _menuCopy = Item("Slides.Menu.CopyText", tile => _ = CopyTextAsync(tile.Text));
-        SlideItems.ContextMenu = new ContextMenu { ItemsSource = new object[] { _menuLive, _menuPreview, new Separator(), _menuEdit, _menuCopy } };
+        // A flyout, not a context menu: the click that closes it is not passed on to the slide under it, which would go live.
+        SlideItems.ContextFlyout = new MenuFlyout { ItemsSource = new object[] { _menuLive, _menuPreview, new Separator(), _menuEdit, _menuCopy } };
         SlideItems.AddHandler(ContextRequestedEvent, OnSlideMenuRequested, RoutingStrategies.Tunnel);
 
         _arrangementMenu = (MenuFlyout)ArrangementPicker.Flyout!;
@@ -64,8 +66,15 @@ public sealed partial class SlidesView : UserControl
             SaveName.Focus();
             SaveName.SelectAll();
         };
-        SaveConfirm.Click += (_, _) => _saveFlyout.Hide();
+        // Save first, then close: closing takes the data context away from what is in the flyout.
+        SaveConfirm.Click += (_, _) => SaveAndClose();
         SaveName.KeyDown += OnSaveNameKeyDown;
+        // Keys pressed in a flyout or a menu do not pass the window: the output keys are handed on from here.
+        SavePanel.AddHandler(KeyDownEvent, OnPopupKeyDown, RoutingStrategies.Tunnel);
+        foreach (MenuItem item in ((MenuFlyout)SequenceList.ContextFlyout!).Items.OfType<MenuItem>())
+        {
+            item.AddHandler(KeyDownEvent, OnPopupKeyDown, RoutingStrategies.Tunnel);
+        }
 
         SequenceList.AddHandler(PointerPressedEvent, OnChipPressed, RoutingStrategies.Tunnel);
         SequenceList.AddHandler(PointerMovedEvent, OnChipMoved, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -104,10 +113,10 @@ public sealed partial class SlidesView : UserControl
         {
             case nameof(SlideGridViewModel.SlideView):
                 ApplyView();
-                ScrollToLive();
+                ScrollToLive(always: true);
                 break;
             case nameof(SlideGridViewModel.LiveTile):
-                ScrollToLive();
+                ScrollToLive(always: false);
                 break;
         }
     }
@@ -145,9 +154,13 @@ public sealed partial class SlidesView : UserControl
     /// Scrolls the live slide into sight when it changed (a phone paging on, the keyboard, another item). A slide that is
     /// already in sight does not move, and nothing moves while the live slide stays the same, so the operator can look ahead.
     /// </summary>
-    private void ScrollToLive()
+    private void ScrollToLive(bool always)
     {
-        if (_vm?.Grid.LiveTile is null)
+        // The tiles are made again whenever the service is edited: only another slide counts as a change.
+        string? key = _vm?.Grid.LiveTile is { } live ? live.ItemId + "/" + live.Index.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        bool changed = key != _scrolledTo;
+        _scrolledTo = key;
+        if (key is null || !(changed || always))
         {
             return;
         }
@@ -168,7 +181,7 @@ public sealed partial class SlidesView : UserControl
 
     private MenuItem Item(string key, Action<SlideTileViewModel> action)
     {
-        var item = new MenuItem { Header = new TextBlock { Text = Loc.Get(key) } };
+        MenuItem item = TextItem(Loc.Get(key));
         item.Click += (_, _) =>
         {
             if (_menuTile is { } tile)
@@ -177,6 +190,34 @@ public sealed partial class SlidesView : UserControl
             }
         };
         return item;
+    }
+
+    /// <summary>
+    /// A menu item whose text is shown as it is (a plain header would read an underscore in a name as an access key), with
+    /// its name for screen readers and the output keys handed on.
+    /// </summary>
+    private MenuItem TextItem(string text)
+    {
+        var item = new MenuItem { Header = new TextBlock { Text = text } };
+        Avalonia.Automation.AutomationProperties.SetName(item, text);
+        item.AddHandler(KeyDownEvent, OnPopupKeyDown, RoutingStrategies.Tunnel);
+        return item;
+    }
+
+    /// <summary>F1 to F4 and Take work from anywhere: also from the name box of the save flyout and from an open menu.</summary>
+    private void OnPopupKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null || e.Handled)
+        {
+            return;
+        }
+
+        KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, FocusKind.TextInput, _vm.PreviewMode);
+        if (action.Command is KeyCommand.Blank or KeyCommand.Logo or KeyCommand.ClearText or KeyCommand.ClearAll or KeyCommand.Take)
+        {
+            _vm.Handle(action);
+            e.Handled = true;
+        }
     }
 
     private void OnSlideMenuRequested(object? sender, ContextRequestedEventArgs e)
@@ -231,24 +272,24 @@ public sealed partial class SlidesView : UserControl
         {
             foreach (string name in a.Names)
             {
-                // The name goes in a text block: a menu header of plain text would read an underscore as an access key.
-                items.Add(new MenuItem
-                {
-                    Header = new TextBlock { Text = name },
-                    Command = a.SelectArrangementCommand,
-                    CommandParameter = name,
-                    ToggleType = MenuItemToggleType.Radio,
-                    IsChecked = name == a.SelectedArrangement,
-                });
+                MenuItem choice = TextItem(name);
+                choice.Command = a.SelectArrangementCommand;
+                choice.CommandParameter = name;
+                choice.ToggleType = MenuItemToggleType.Radio;
+                choice.IsChecked = name == a.SelectedArrangement;
+                items.Add(choice);
             }
 
             items.Add(new Separator());
-            var saveAs = new MenuItem { Header = new TextBlock { Text = Loc.Get("Slides.Arrangement.SaveAs") }, IsEnabled = a.SaveCommand.CanExecute(null) };
+            MenuItem saveAs = TextItem(Loc.Get("Slides.Arrangement.SaveAs"));
+            saveAs.IsEnabled = a.SaveCommand.CanExecute(null);
             saveAs.Click += (_, _) => Dispatcher.UIThread.Post(() => _saveFlyout.ShowAt(SaveButton));
             items.Add(saveAs);
             if (a.IsModified)
             {
-                items.Add(new MenuItem { Header = new TextBlock { Text = Loc.Get("Slides.Arrangement.Revert") }, Command = a.RevertCommand });
+                MenuItem revert = TextItem(Loc.Get("Slides.Arrangement.Revert"));
+                revert.Command = a.RevertCommand;
+                items.Add(revert);
             }
         }
 
@@ -265,13 +306,11 @@ public sealed partial class SlidesView : UserControl
             {
                 var swatch = new Border { Background = SectionBrushes.Fill(section.ColorKind, overrides) };
                 swatch.Classes.Add("swatch");
-                items.Add(new MenuItem
-                {
-                    Header = new TextBlock { Text = section.Name == section.Label ? section.Name : section.Name + "  (" + section.Label + ")" },
-                    Icon = swatch,
-                    Command = a.AddSectionCommand,
-                    CommandParameter = section.Label,
-                });
+                MenuItem add = TextItem(section.Name == section.Label ? section.Name : section.Name + "  (" + section.Label + ")");
+                add.Icon = swatch;
+                add.Command = a.AddSectionCommand;
+                add.CommandParameter = section.Label;
+                items.Add(add);
             }
         }
 
@@ -280,12 +319,21 @@ public sealed partial class SlidesView : UserControl
 
     private void OnSaveNameKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && Arrangement is { } a && a.SaveCommand.CanExecute(null))
+        if (e.Key == Key.Enter)
         {
-            a.SaveCommand.Execute(null);
-            _saveFlyout.Hide();
+            SaveAndClose();
             e.Handled = true;
         }
+    }
+
+    private void SaveAndClose()
+    {
+        if (Arrangement is { } a && a.SaveCommand.CanExecute(null))
+        {
+            a.SaveCommand.Execute(null);
+        }
+
+        _saveFlyout.Hide();
     }
 
     // ------------------------------------------------------------------ arrangement: chips
@@ -368,9 +416,12 @@ public sealed partial class SlidesView : UserControl
 
     private void OnChipReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_dragging && _dragFrom >= 0 && Arrangement is { } a)
+        // A drop counts when the left button lets go on or near the bar; anywhere else the drag is given up.
+        Point p = e.GetPosition(SequenceList);
+        bool near = p.Y >= -24 && p.Y <= SequenceList.Bounds.Height + 24;
+        if (_dragging && _dragFrom >= 0 && near && e.InitialPressMouseButton == MouseButton.Left && Arrangement is { } a)
         {
-            int target = InsertionIndex(e.GetPosition(SequenceList).X);
+            int target = InsertionIndex(p.X);
             a.Move(_dragFrom, target > _dragFrom ? target - 1 : target);
         }
 
@@ -401,7 +452,7 @@ public sealed partial class SlidesView : UserControl
     /// </summary>
     private void OnChipKeyDown(object? sender, KeyEventArgs e)
     {
-        if (Arrangement is not { } a)
+        if (Arrangement is not { Sequence.Count: > 0 } a)
         {
             return;
         }
@@ -421,6 +472,13 @@ public sealed partial class SlidesView : UserControl
         {
             a.RemoveEntryCommand.Execute(null);
             e.Handled = true;
+        }
+
+        if (e.Handled)
+        {
+            // A chip that moved is a new control, and the old one took the focus with it: the next key must land on the chips again.
+            SequenceList.UpdateLayout();
+            (SequenceList.ContainerFromIndex(a.SelectedIndex) ?? SequenceList.ContainerFromIndex(0))?.Focus(NavigationMethod.Directional);
         }
     }
 

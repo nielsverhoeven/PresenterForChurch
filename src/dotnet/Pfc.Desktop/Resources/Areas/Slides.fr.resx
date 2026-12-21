@@ -40,7 +40,7 @@
   <data name="Slides.Arrangement.Sequence" xml:space="preserve"><value>Ordre des sections</value></data>
   <data name="Slides.ArrangementBar" xml:space="preserve"><value>Afficher ou masquer la barre d’ordre</value></data>
   <data name="Slides.EditSong" xml:space="preserve"><value>Modifier ce chant</value></data>
-  <data name="Slides.Live" xml:space="preserve"><value>DIRECT</value></data>
+  <data name="Slides.Live" xml:space="preserve"><value>EN DIRECT</value></data>
   <data name="Slides.Menu.CopyText" xml:space="preserve"><value>Copier le texte</value></data>
   <data name="Slides.Menu.EditSection" xml:space="preserve"><value>Modifier cette section</value></data>
   <data name="Slides.Menu.Preview" xml:space="preserve"><value>Placer dans l’aperçu</value></data>
