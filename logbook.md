@@ -238,7 +238,13 @@
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
 
-## 2026-12-21 (session 14: songs from CCLI SongSelect)
+## 2026-12-21 (session 14: donation button)
+
+- Niels asked for the PayPal donation button and pointed to his other public repository for the link (D13).
+- The README has the button under the title and in a new section *Support the project*; `.github/FUNDING.yml` makes
+  GitHub show a Sponsor button on the repository.
+
+## 2026-12-21 (session 15: songs from CCLI SongSelect)
 
 - Niels asked whether PfC can be linked to CCLI, and otherwise for a browser in the app with an Import button.
 - Research (`analysis/ccli-integration.md`): the SongSelect partner API is closed to new partners, so there is no API
