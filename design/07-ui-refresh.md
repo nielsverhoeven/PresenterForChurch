@@ -86,7 +86,7 @@ output buttons Blank, Logo, Clear text and Clear all move to the Live column, ne
 ## Rules that stay
 
 Direct live on click, preview mode as a preference, all shortcuts of `02-operator-ui.md`, no modal dialog while live, the
-audience screen off until a monitor is chosen, no fallback to another monitor, NL and EN for every string, full keyboard
+audience screen off until a monitor is chosen, no fallback to another monitor, EN, NL, DE and FR for every string, full keyboard
 operation, UI response p95 ≤ 50 ms.
 
 ## Work packages
@@ -111,13 +111,13 @@ UX0 ──► UX1  menu and tool bar        ─┐
 - **Touch only the files your package owns** plus new files in your own area. Need something in a shared file? Add it in
   your own partial class, style file or string file. If that is impossible, make the smallest possible edit and name it in the
   pull request.
-- Strings go in your own `Resources/Areas/<Area>.resx` and `.nl.resx`, keys start with `<Area>.`. Tests go in your own test files.
+- Strings go in your own `Resources/Areas/<Area>.resx` (EN) plus `.nl.resx`, `.de.resx` and `.fr.resx`, keys start with `<Area>.`. Tests go in your own test files.
 - No edits to `logbook.md`, `decisions.md`, `README.md`, `docs/` or `AGENTS.md`: write in the pull request what UX8 must
   record. This is a deliberate exception to rule 5 of `CLAUDE.md`, to prevent merge conflicts.
 - Use tokens, never a literal colour in a view or control.
 - Live actions only through `ShowController.Execute`; no I/O on the UI thread.
 - Icons are drawn for this project; do not copy an icon set or look at another product's artwork.
-- Look at the screenshots yourself (`PFC_UI_SHOTS`, NL and EN, 1600 × 900 and 1000 × 700) and put them in the pull request
+- Look at the screenshots yourself (`PFC_UI_SHOTS`, all four languages at least once, 1600 × 900 and 1000 × 700) and put them in the pull request
   description in words: what changed and what was checked.
 - Done = all acceptance criteria shown by a test or a screenshot, `dotnet test` on the solution green, `reuse lint` green.
 
@@ -138,7 +138,7 @@ UX0 ──► UX1  menu and tool bar        ─┐
 - Fixed meeting points, so that packages can call each other before they are finished: `OpenSettings(SettingsPage page)` (opens the
   existing window of that page for now), `OpenSongEditorAsync` (existing window for now) and an empty `Views/Edit/ThemeGalleryView` that the
   tool bar hosts in the Themes popover (until UX6 the button opens the existing themes window).
-- `Loc` reads the existing table plus one table per area (`Shell`, `Sources`, `Slides`, `Live`, `Settings`, `Edit`, `Bible`);
+- `Loc` reads, for every supported language (the multilingual work adds DE and FR and lands first), the existing table plus one table per area (`Shell`, `Sources`, `Slides`, `Live`, `Settings`, `Edit`, `Bible`);
   `ResourceTests` covers all of them and rejects duplicate keys.
 - `KeyMap`: add Ctrl+N, Ctrl+E, Ctrl+`,`, Ctrl+1 to Ctrl+3. Keys without a working function do nothing.
 - `UiPreferences`: add slide view (grid, text, list), tile width (number, taken over from S/M/L), arrangement bar on/off,
@@ -224,7 +224,7 @@ left and the resulting slides on the right, updated while typing. Right: an insp
 number) and Arrangements. Unsaved changes are visible and never lost by switching workspace. Themes: a popover from the tool bar with a gallery of pictures; a click
 applies the theme to the selected item, "Edit themes" opens the theme editor in the same workspace.
 
-**Accept:** paste a whole song with blank lines and section headings and get the right sections (test NL and EN headings); editing the live song does not change the live slide until
+**Accept:** paste a whole song with blank lines and section headings and get the right sections (test EN, NL, DE and FR headings); editing the live song does not change the live slide until
 the operator goes to a slide again (test); while typing, letters and arrows never page, `F1`–`F4` do work.
 
 ### UX7 — Bible workspace
