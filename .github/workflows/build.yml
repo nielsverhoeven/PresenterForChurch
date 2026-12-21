@@ -233,16 +233,31 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/dotnet/global.json
-      # .NET for iOS needs the Xcode version it was built for, which is usually newer than the
-      # runner's default. Select the newest Xcode installed on the image.
-      - name: Select the newest Xcode
+      # .NET for iOS builds against the iOS SDK of one exact Xcode version, and the newest release is
+      # usually ahead of the runner image. Pick the newest Xcode on the image for which an SDK pack
+      # is published and build for that iOS version (for example net10.0-ios26.5).
+      - name: Select an Xcode that .NET for iOS has an SDK pack for
         shell: bash
+        env:
+          PROJECT: ${{ needs.detect.outputs.maui-project }}
         run: |
           set -euo pipefail
-          ls -d /Applications/Xcode*.app
-          newest=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' ! -name '*beta*' | sort -V | tail -1)
-          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          base=$(grep -oE 'net[0-9.]+-ios' "$PROJECT" | head -1)
+          net=${base%-ios}
+          target=$base
+          while IFS= read -r app; do
+            version=$(basename "$app" .app)
+            version=${version#Xcode_}
+            short=$(echo "$version" | cut -d. -f1,2)
+            if curl -fsS -o /dev/null "https://api.nuget.org/v3-flatcontainer/microsoft.ios.sdk.${net}_${short}/index.json"; then
+              sudo xcode-select -s "$app"
+              target="${base}${short}"
+              break
+            fi
+          done < <(find /Applications -maxdepth 1 -name 'Xcode_*.app' ! -name '*beta*' | sort -rV)
           xcodebuild -version
+          echo "iOS target: $target"
+          echo "IOS_TARGET=$target" >> "$GITHUB_ENV"
       - name: Install the MAUI iOS workload
         run: dotnet workload install maui-ios
       - name: Build the iOS app for the simulator (no signing)
@@ -251,5 +266,4 @@ jobs:
           PROJECT: ${{ needs.detect.outputs.maui-project }}
         run: |
           set -euo pipefail
-          tfm=$(grep -oE 'net[0-9.]+-ios' "$PROJECT" | head -1)
-          dotnet build "$PROJECT" -f "$tfm" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false -p:ValidateXcodeVersion=false
+          dotnet build "$PROJECT" -f "$IOS_TARGET" -p:PfcIosTarget="$IOS_TARGET" -c Debug -r iossimulator-arm64 -p:EnableCodeSigning=false

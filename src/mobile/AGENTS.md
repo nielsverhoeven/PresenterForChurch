@@ -55,7 +55,7 @@ dotnet publish src/mobile/Pfc.Remote -f net10.0-android -c Release -p:AndroidPac
 #   -> out/apk/org.presenterforchurch.remote-Signed.apk   (~32 MB, arm64-v8a + x86_64)
 ```
 The Release APK is signed with a generated debug key (sideloading only); real signing (keystore from CI secrets) is a CI concern.
-iOS: build on macOS only (`dotnet build -f net10.0-ios`), signing through the existing pipeline.
+iOS: build on macOS only (`dotnet build -f net10.0-ios`; with an Xcode older than the workload expects, name its iOS version: `-f net10.0-ios26.5 -p:PfcIosTarget=net10.0-ios26.5`), signing through the existing pipeline.
 Try it without a phone: `dotnet run --project src/dotnet/Pfc.Server.Simulator -- --bind <lan-ip> --pair-code 123456 --print-qr`.
 
 ## Packages
