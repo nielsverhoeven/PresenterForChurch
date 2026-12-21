@@ -280,4 +280,9 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Top.Service" xml:space="preserve"><value>Dienst</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Direct</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Overvloeien</value></data>
+  <data name="Pairing.Prompt" xml:space="preserve"><value>“{0}” ({1}) toestaan Presenter for Church te bedienen als {2}?</value></data>
+  <data name="Pairing.Allow" xml:space="preserve"><value>Toestaan</value></data>
+  <data name="Pairing.Deny" xml:space="preserve"><value>Weigeren</value></data>
+  <data name="Remote.Listening" xml:space="preserve"><value>Luistert op {0}</value></data>
+  <data name="Outputs.MonitorHint" xml:space="preserve"><value>Het nummer is de plaats in de monitorlijst van de engine (0 = eerste). Verschijnt het beeld op het verkeerde scherm, kies dan een andere regel en pas toe.</value></data>
 </root>

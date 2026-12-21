@@ -51,6 +51,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private SlideTileViewModel? _previewTile;
 
+    [ObservableProperty]
+    private string? _pairingPrompt;
+
     /// <summary>Creates the main view model. Call <see cref="InitializeAsync"/> next.</summary>
     public MainViewModel(IAppHost host, UiPreferences prefs, IUiDispatcher ui, IScreenService screens, IFilePicker picker, TimeProvider? time = null)
     {
@@ -150,7 +153,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnHostChanged() => _ui.Post(() => Status.Refresh());
+    private void OnHostChanged() => _ui.Post(() =>
+    {
+        Status.Refresh();
+        PairingRequestInfo? pending = Host.Remote.PendingPairing;
+        PairingPrompt = pending is null ? null : Loc.Format("Pairing.Prompt", pending.DeviceName, pending.Platform, Loc.Get("Role." + RoleOf(pending.Role)));
+    });
+
+    private static string RoleOf(string role) => role switch
+    {
+        "operator" => nameof(RemoteRole.Operator),
+        "stage-viewer" => nameof(RemoteRole.StageViewer),
+        _ => nameof(RemoteRole.Remote),
+    };
+
+    /// <summary>Lets the device that waits for confirmation pair.</summary>
+    [RelayCommand]
+    private void AllowPairing() => Host.Remote.RespondToPairing(true);
+
+    /// <summary>Refuses the device that waits for confirmation.</summary>
+    [RelayCommand]
+    private void DenyPairing() => Host.Remote.RespondToPairing(false);
 
     private void OnPrefsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -362,6 +385,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             await Themes.ReloadAsync(Host.Library).ConfigureAwait(false);
+            if (Host is IThemeAwareHost themeAware)
+            {
+                await themeAware.ThemesChangedAsync().ConfigureAwait(false);
+            }
+
             _ui.Post(Grid.Invalidate);
             await Workspace.RecompileAsync().ConfigureAwait(false);
         }

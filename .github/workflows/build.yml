@@ -138,6 +138,10 @@ jobs:
         run: |
           rid=$([ "$RUNNER_OS" = Windows ] && echo win-x64 || echo linux-x64)
           dotnet publish Pfc.NdiGateway -c Release -r "$rid" -o out -p:Version="$PFC_VERSION"
+      - name: Publish the desktop app, pfc-host and pfc-import
+        if: inputs.package && needs.detect.outputs.dotnet == 'true' && hashFiles('src/dotnet/Pfc.Desktop/Pfc.Desktop.csproj') != ''
+        shell: bash
+        run: bash tools/ci/publish-app.sh "${{ runner.os == 'Windows' && 'win-x64' || 'linux-x64' }}"
       - name: End-to-end smoke test
         if: hashFiles('tools/ci/e2e-smoke.sh') != ''
         shell: bash

@@ -15,6 +15,7 @@
       <StackPanel Spacing="8">
         <TextBlock Classes="header" Text="{res:T Remote.PairTitle}" />
         <TextBlock Text="{res:T Remote.PairHelp}" Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding ServerLine}" Classes="muted" TextWrapping="Wrap" AutomationProperties.Name="{res:T Remote.Code}" />
         <Grid ColumnDefinitions="*,8,Auto">
           <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Remote.Role}" />
           <Button Grid.Column="2" Classes="primary" Content="{res:T Remote.Pair}" Command="{Binding PairCommand}" />

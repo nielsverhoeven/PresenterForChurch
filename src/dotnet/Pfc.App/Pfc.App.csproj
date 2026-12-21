@@ -1,0 +1,17 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Composition root of Presenter for Church: library, show, engine outputs, NDI gateways and the remote server</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+    <ProjectReference Include="..\Pfc.Engine.Client\Pfc.Engine.Client.csproj" />
+    <ProjectReference Include="..\Pfc.Server\Pfc.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.App.Tests" />
+  </ItemGroup>
+</Project>

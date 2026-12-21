@@ -91,3 +91,49 @@ public class BootstrapTests
         Assert.Equal("Placeholder Song One", (await env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)))[0].Title);
     }
 }
+
+public class IntegrationOptionTests
+{
+    [Fact]
+    public void Integration_arguments_are_parsed()
+    {
+        DesktopOptions o = DesktopBootstrap.ParseArguments(["--demo", "--audience-windowed", "--bind", "192.0.2.5", "--port", "47801"], _ => null);
+        Assert.True(o.Demo);
+        Assert.True(o.AudienceWindowed);
+        Assert.Equal("192.0.2.5", o.Bind);
+        Assert.Equal(47801, o.Port);
+        Assert.Null(DesktopBootstrap.ParseArguments(["--port", "0"], _ => null).Port);
+    }
+
+    [Fact]
+    public void Setting_keys_match_those_of_the_application()
+    {
+        Assert.Equal(Pfc.App.AppSettings.Language, SettingNames.Language);
+        Assert.Equal(Pfc.App.AppSettings.LastServiceId, SettingNames.LastServiceId);
+        Assert.Equal(Pfc.App.AppSettings.AudienceEnabled, SettingNames.AudienceEnabled);
+        Assert.Equal(Pfc.App.AppSettings.AudienceMonitor, SettingNames.AudienceMonitor);
+        Assert.Equal(Pfc.App.AppSettings.NdiAudience, SettingNames.NdiAudience);
+        Assert.Equal(Pfc.App.AppSettings.NdiStream, SettingNames.NdiStream);
+        Assert.Equal(Pfc.App.AppSettings.NdiStage, SettingNames.NdiStage);
+        Assert.Equal(Pfc.App.AppSettings.Transition, SettingNames.Transition);
+        Assert.Equal(Pfc.App.AppSettings.TransitionMs, SettingNames.TransitionMs);
+        Assert.Equal(Pfc.App.AppSettings.LogoPath, SettingNames.LogoPath);
+    }
+
+    [Fact]
+    public async Task Pairing_request_is_shown_and_answered()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        var remote = (FakeRemoteHost)env.Host.Remote;
+        Assert.Null(env.Main.PairingPrompt);
+        remote.PendingPairing = new PairingRequestInfo("Test phone", "android", "remote", DateTimeOffset.UtcNow.AddMinutes(1));
+        remote.Raise();
+        Assert.Contains("Test phone", env.Main.PairingPrompt, StringComparison.Ordinal);
+        env.Main.AllowPairingCommand.Execute(null);
+        env.Main.DenyPairingCommand.Execute(null);
+        Assert.Equal([true, false], remote.PairingAnswers);
+        remote.PendingPairing = null;
+        remote.Raise();
+        Assert.Null(env.Main.PairingPrompt);
+    }
+}

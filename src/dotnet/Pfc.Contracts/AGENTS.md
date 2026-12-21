@@ -5,7 +5,7 @@ Purpose: the DTOs, message envelope, constants and pairing cryptography shared b
 `Pfc.Remote` (MAUI, Android/iOS). Design: `design/04-remote-control.md`, specs B09 and B10.
 
 Licence: **MIT** (permissive, so that third-party clients such as Companion modules can reuse it). Every file carries
-`// SPDX-License-Identifier: MIT`. The tests in `tests/Pfc.Contracts.Tests` are GPL-3.0-only.
+an SPDX header with the identifier MIT. The tests in `tests/Pfc.Contracts.Tests` are GPL-3.0-only.
 
 ## Rules
 - **No dependency** on UI, engine, storage, ASP.NET or any platform API. BCL only (`net10.0`), so it builds for

@@ -1,0 +1,46 @@
+Presenter for Church
+Copyright (C) Presenter for Church contributors
+
+Presenter for Church is free software, licensed under the GNU General Public License,
+version 3 only (GPL-3.0-only); see LICENSE and LICENSES/. The NDI interop paths
+(src/dotnet/Pfc.Interop.Ndi and src/dotnet/Pfc.NdiGateway) carry an additional
+permission for linking the NDI runtime (LICENSES/LicenseRef-PfC-NDI-exception.txt).
+The licence of every file is stated in its SPDX header or in REUSE.toml.
+
+NDI
+---
+NDI(R) is a registered trademark of Vizrt NDI AB. The NDI runtime (NDI Tools or the NDI
+Runtime) is NOT part of Presenter for Church and is NOT shipped with it. Pfc.NdiGateway
+loads the runtime dynamically from the computer on which it runs; install it from
+https://ndi.video/tools/ . Without the runtime the application works, but nothing is sent
+over the network.
+
+Bundled font
+------------
+Inter (Avalonia.Fonts.Inter), (C) The Inter Project Authors, SIL Open Font License 1.1.
+See LICENSES/OFL-1.1.txt.
+
+Third-party components that are used
+------------------------------------
+.NET (src/dotnet)
+  Avalonia, Avalonia.Desktop, Avalonia.Skia, Avalonia.Themes.Fluent ... MIT
+  (includes SkiaSharp and HarfBuzzSharp, MIT)
+  Avalonia.Fonts.Inter ............................................... MIT (font: OFL-1.1)
+  CommunityToolkit.Mvvm ............................................... MIT
+  QRCoder ............................................................. MIT
+  Microsoft.Data.Sqlite ............................................... MIT
+  SQLitePCLRaw.bundle_e_sqlite3 (SQLite, public domain) ................ Apache-2.0
+  Google.Protobuf ..................................................... BSD-3-Clause
+  Makaretu.Dns.Multicast.New (mDNS) ................................... MIT
+  .NET runtime and ASP.NET Core (self-contained builds) ............... MIT
+  Test only: xUnit, Microsoft.NET.Test.Sdk, Avalonia.Headless.XUnit ... Apache-2.0 / MIT
+
+Rust (src/native, the engine pfc-engine)
+  Direct dependencies: anyhow, chrono, clap, cosmic-text, image, memmap2, pbjson,
+  pbjson-build, prost, prost-build, protox, serde, serde_json, softbuffer, tiny-skia,
+  winit, zeno. Together with their transitive dependencies they are licensed under
+  MIT, Apache-2.0, Zlib, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unlicense or 0BSD
+  (or a choice between these). `cargo deny check licenses` in src/native enforces that list.
+
+Remote app (src/mobile)
+  .NET MAUI and its dependencies, MIT; see src/mobile for the exact list.

@@ -49,10 +49,23 @@ pub type DisplayProxy = EventLoopProxy<DisplayCommand>;
 
 /// Creates the event loop. Fails without a display server (headless machines); the caller then
 /// reports every display output as failed and carries on with the others.
+///
+/// A missing system library (for example `libxkbcommon-x11` on a minimal Linux install) makes winit panic instead of
+/// returning an error; that is turned into an error as well, so the other outputs keep running.
 pub fn create_event_loop() -> Result<EventLoop<DisplayCommand>, String> {
-    EventLoop::<DisplayCommand>::with_user_event()
-        .build()
-        .map_err(|e| e.to_string())
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        EventLoop::<DisplayCommand>::with_user_event()
+            .build()
+            .map_err(|e| e.to_string())
+    }))
+    .unwrap_or_else(|panic| {
+        let text = panic
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| panic.downcast_ref::<&str>().map(|s| (*s).to_string()))
+            .unwrap_or_else(|| "the display system could not be initialised".to_string());
+        Err(text)
+    })
 }
 
 /// Runs the event loop until [`DisplayCommand::Shutdown`]. Call on the main thread.

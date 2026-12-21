@@ -63,6 +63,7 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
             <TextBlock Text="{res:T Outputs.NoMonitors}" Classes="muted" IsVisible="{Binding Monitors.Count, Converter={x:Static c:Converters.IsZero}}" />
+            <TextBlock Text="{res:T Outputs.MonitorHint}" Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 

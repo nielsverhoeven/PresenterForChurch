@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # src/dotnet — .NET solution `Pfc.sln`
 
-Purpose: application, UI, server and the NDI gateway (design `05-system.md`). Today: the S1 projects.
+Purpose: application, UI, server, engine client and the NDI gateway (design `05-system.md`).
 
 | Project | Purpose | Licence |
 |---|---|---|
@@ -9,6 +9,14 @@ Purpose: application, UI, server and the NDI gateway (design `05-system.md`). To
 | `Pfc.Interop.Ndi` | NDI binding: runtime loaded dynamically, function pointers, `ndi-config.v1.json` per gateway | GPL-3.0-only WITH NDI exception |
 | `Pfc.NdiGateway` | NativeAOT exe: one process per NIC, one send loop per source, repeat on stall | GPL-3.0-only WITH NDI exception |
 | `tests/Pfc.NdiGateway.Tests` | Unit and contract tests, fakes for NDI and the clock | GPL-3.0-only |
+| `Pfc.Domain`, `Pfc.Storage`, `Pfc.Import` | Domain model, SQLite library (songs, Bibles, themes, services, settings, usage), legacy import (`pfc-import`) | GPL-3.0-only |
+| `Pfc.Show` | `ShowController`: the single source of truth for what is live (G-6) | GPL-3.0-only |
+| `Pfc.Contracts`, `Pfc.Server`, `Pfc.Server.Simulator` | Remote API contract (MIT), HTTPS/WSS server, simulator without engine | MIT / GPL-3.0-only |
+| `Pfc.Engine.Client` | Drives `pfc-engine`, supervises it, hosts the NDI gateways, reads the preview rings | GPL-3.0-only |
+| `Pfc.App` | **Composition root** (`PfcApplication`): library, show, themes in memory, engine + gateways + previews, remote server, status | GPL-3.0-only |
+| `Pfc.Desktop` | Operator UI (Avalonia); `IntegratedAppHost` is the real host over `Pfc.App` (`--no-engine` = stand-alone) | GPL-3.0-only |
+| `Pfc.Host` | `pfc-host`: the same application without a window (servers, tests, trying the remote app) | GPL-3.0-only |
+| `tests/Pfc.App.Tests` | End-to-end tests with the real engine: pair, WSS, previews, engine crash, degradation | GPL-3.0-only |
 
 Rules
 - The NDI runtime is loaded only by `Pfc.NdiGateway` (and later `Pfc.Probe`), never shipped (G-4, B05).
@@ -17,5 +25,8 @@ Rules
 - `clock_video = false`: the engine paces; the gateway only repeats on stall, half a period behind the grid.
 - Struct layouts in `NdiNative.cs` are checked by `ContractTests`; change both together.
 - No church-specific names or addresses: examples use `192.0.2.x` and `discovery.example`.
+
+- `Pfc.App` degrades per part (engine missing, NDI runtime missing, port in use, no network) and reports it in `PfcApplication.Status`; never let one part's failure stop another.
+- The remote server binds one address (first operational LAN IPv4 by default, never all interfaces); every new device must be confirmed by the operator (`PairingApprover`).
 
 Test: `dotnet test Pfc.sln`. Set `PFC_ENGINE_BIN` to a built `pfc-engine` to run the cross-language test.

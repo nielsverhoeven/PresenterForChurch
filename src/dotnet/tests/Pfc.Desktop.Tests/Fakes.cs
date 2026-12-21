@@ -120,6 +120,15 @@ public sealed class FakeRemoteHost : IRemoteHost
     public List<string> Revoked { get; } = [];
 
     /// <inheritdoc />
+    public PairingRequestInfo? PendingPairing { get; set; }
+
+    /// <summary>Answers given to <see cref="RespondToPairing"/>.</summary>
+    public List<bool> PairingAnswers { get; } = [];
+
+    /// <inheritdoc />
+    public void RespondToPairing(bool allow) => PairingAnswers.Add(allow);
+
+    /// <inheritdoc />
     public event Action? Changed;
 
     /// <summary>Raises <see cref="Changed"/>.</summary>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using Pfc.App;
 using Pfc.Domain;
 using Pfc.Show;
 using Pfc.Storage;
@@ -12,7 +13,7 @@ public static class DesktopBootstrap
     public const string LibraryEnvironmentVariable = "PFC_LIBRARY";
 
     /// <summary>Name of the seeded first service per language.</summary>
-    public static string DefaultServiceName(string language) => language == "nl" ? "Zondagse dienst" : "Sunday service";
+    public static string DefaultServiceName(string language) => LibraryBootstrap.DefaultServiceName(language);
 
     /// <summary>Parses <c>--library &lt;path&gt;</c> and <c>--no-engine</c>; falls back to <c>PFC_LIBRARY</c>.</summary>
     public static DesktopOptions ParseArguments(IReadOnlyList<string> args, Func<string, string?>? getEnvironmentVariable = null)
@@ -20,6 +21,10 @@ public static class DesktopBootstrap
         ArgumentNullException.ThrowIfNull(args);
         string? library = null;
         bool noEngine = false;
+        bool windowed = false;
+        bool demo = false;
+        string? bind = null;
+        int? port = null;
         for (int i = 0; i < args.Count; i++)
         {
             if (args[i] == "--library" && i + 1 < args.Count)
@@ -34,59 +39,47 @@ public static class DesktopBootstrap
             {
                 noEngine = true;
             }
+            else if (args[i] == "--audience-windowed")
+            {
+                windowed = true;
+            }
+            else if (args[i] == "--demo")
+            {
+                demo = true;
+            }
+            else if (args[i] == "--bind" && i + 1 < args.Count)
+            {
+                bind = args[++i];
+            }
+            else if (args[i] == "--port" && i + 1 < args.Count && int.TryParse(args[i + 1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int p) && p is > 0 and < 65536)
+            {
+                port = p;
+                i++;
+            }
         }
 
         library ??= (getEnvironmentVariable ?? Environment.GetEnvironmentVariable)(LibraryEnvironmentVariable);
-        return new DesktopOptions(string.IsNullOrWhiteSpace(library) ? null : library, noEngine);
+        return new DesktopOptions(string.IsNullOrWhiteSpace(library) ? null : library, noEngine, bind, port, windowed, demo);
     }
 
     /// <summary>The library path: explicit option, or <c>PresenterForChurch/library.db</c> in the per-user application data folder.</summary>
     public static string ResolveLibraryPath(DesktopOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (!string.IsNullOrWhiteSpace(options.LibraryPath))
-        {
-            return Path.GetFullPath(options.LibraryPath);
-        }
-
-        string root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
-        if (string.IsNullOrEmpty(root))
-        {
-            root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        }
-
-        return Path.Combine(root, "PresenterForChurch", "library.db");
+        return LibraryBootstrap.ResolveLibraryPath(options.LibraryPath);
     }
 
     /// <summary>Opens the library, and on first run seeds one empty service.</summary>
-    public static async Task<LibraryDatabase> OpenLibraryAsync(DesktopOptions options, CancellationToken cancellationToken = default)
-    {
-        LibraryDatabase db = await LibraryDatabase.OpenAsync(ResolveLibraryPath(options), null, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await SeedFirstRunAsync(db, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            db.Dispose();
-            throw;
-        }
-
-        return db;
-    }
+    public static Task<LibraryDatabase> OpenLibraryAsync(DesktopOptions options, CancellationToken cancellationToken = default) =>
+        LibraryBootstrap.OpenAsync(options.LibraryPath, cancellationToken);
 
     /// <summary>Creates the "Sunday service" when the library has no service at all.</summary>
-    public static async Task SeedFirstRunAsync(LibraryDatabase db, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(db);
-        if ((await db.Services.ListAsync(cancellationToken).ConfigureAwait(false)).Count > 0)
-        {
-            return;
-        }
+    public static Task SeedFirstRunAsync(LibraryDatabase db, CancellationToken cancellationToken = default) =>
+        LibraryBootstrap.SeedFirstRunAsync(db, cancellationToken);
 
-        string language = await db.Settings.GetAsync(SettingNames.Language, cancellationToken).ConfigureAwait(false) ?? "en";
-        await db.Services.SaveAsync(new Service { Name = DefaultServiceName(language) }, cancellationToken).ConfigureAwait(false);
-    }
+    /// <summary>The factory the app uses: the integrated host (engine, NDI, remote server), or the stand-alone one for <c>--no-engine</c>.</summary>
+    public static Task<IAppHost> DefaultFactory(DesktopOptions options, CancellationToken cancellationToken) =>
+        options.NoEngine ? StandaloneFactory(options, cancellationToken) : IntegratedAppHost.CreateAsync(options, cancellationToken);
 
     /// <summary>The stand-alone factory: real library and controller, no engine, no server.</summary>
     public static Task<IAppHost> StandaloneFactory(DesktopOptions options, CancellationToken cancellationToken) =>
@@ -103,23 +96,13 @@ public static class DesktopBootstrap
 /// <summary>Writes CCLI usage records of songs that go live to the library (called by <see cref="ShowController"/> on a background thread).</summary>
 public sealed class LibraryUsageSink : IShowUsageSink
 {
-    private readonly LibraryDatabase _db;
+    private readonly Pfc.App.LibraryUsageSink _inner;
 
     /// <summary>Creates the sink.</summary>
-    public LibraryUsageSink(LibraryDatabase db) => _db = db;
+    public LibraryUsageSink(LibraryDatabase db) => _inner = new Pfc.App.LibraryUsageSink(db);
 
     /// <inheritdoc />
-    public void SongWentLive(SongUsage usage)
-    {
-        try
-        {
-            _db.Usage.LogAsync(usage).GetAwaiter().GetResult();
-        }
-        catch (StorageException)
-        {
-            // Usage logging must never disturb the service.
-        }
-    }
+    public void SongWentLive(SongUsage usage) => _inner.SongWentLive(usage);
 }
 
 /// <summary>Keys of the desktop app's own entries in the library settings.</summary>

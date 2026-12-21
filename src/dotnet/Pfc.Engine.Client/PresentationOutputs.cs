@@ -39,23 +39,29 @@ public sealed class PresentationOutputs : IAsyncDisposable
 {
     private readonly RingDirectory _rings;
     private readonly List<IDisposable> _owned = [];
+    private readonly PresentationOutputsOptions _options;
+    private readonly SemaphoreSlim _applyGate = new(1, 1);
 
-    private PresentationOutputs(RingDirectory rings, OutputPlan plan, EngineSupervisor engine, NdiGatewayHost? gateways)
+    private PresentationOutputs(RingDirectory rings, OutputPlan plan, EngineSupervisor engine, NdiGatewayHost? gateways, PresentationOutputsOptions options)
     {
         _rings = rings;
         Plan = plan;
         Engine = engine;
         Gateways = gateways;
+        _options = options;
     }
 
-    /// <summary>The outputs that run.</summary>
-    public OutputPlan Plan { get; }
+    /// <summary>The outputs that run (replaced by <see cref="ApplyPlanAsync"/>).</summary>
+    public OutputPlan Plan { get; private set; }
 
     /// <summary>The supervised engine: state, per-output status, events.</summary>
     public EngineSupervisor Engine { get; }
 
-    /// <summary>The NDI gateways, or null when not started.</summary>
-    public NdiGatewayHost? Gateways { get; }
+    /// <summary>The NDI gateways, or null when not started (replaced by <see cref="ApplyPlanAsync"/> when NDI names change).</summary>
+    public NdiGatewayHost? Gateways { get; private set; }
+
+    /// <summary>Raised after the gateways were replaced (their status events then come from the new host).</summary>
+    public event Action? GatewaysReplaced;
 
     /// <summary>Starts the engine (restarted automatically when it dies) and, optionally, the gateways. Returns when the engine runs or failed to start (check <see cref="EngineSupervisor.State"/>).</summary>
     public static async Task<PresentationOutputs> StartAsync(PresentationOutputsOptions? options = null, CancellationToken cancellationToken = default)
@@ -92,7 +98,47 @@ public sealed class PresentationOutputs : IAsyncDisposable
             throw;
         }
 
-        return new PresentationOutputs(rings, plan, engine, gateways);
+        return new PresentationOutputs(rings, plan, engine, gateways, options);
+    }
+
+    /// <summary>
+    /// Changes the set of outputs while running: the engine is reconfigured (screen window on/off, other monitor) and the
+    /// gateways are restarted when the NDI sources changed (names). Preview rings keep their paths.
+    /// </summary>
+    public async Task ApplyPlanAsync(OutputPlanOptions planOptions, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(planOptions);
+        await _applyGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            OutputPlan next = OutputPlan.CreateDefault(_rings, planOptions);
+            static string Key(OutputPlan p) => string.Join('|', p.NdiOutputs.Select(o => $"{o.Id}={((NdiTarget)o.Target).SourceName}"));
+            bool ndiChanged = Key(Plan) != Key(next);
+            Plan = next;
+            await Engine.ConfigureAsync(next.Outputs, _options.FontDirs).ConfigureAwait(false);
+            if (ndiChanged && _options.StartGateways)
+            {
+                NdiGatewayHost? old = Gateways;
+                if (old is not null)
+                {
+                    await old.DisposeAsync().ConfigureAwait(false);
+                }
+
+                NdiGatewayHost? fresh = null;
+                if (next.NdiOutputs.Any())
+                {
+                    fresh = NdiGatewayHost.FromPlan(next, _options.Gateways.Log is null ? _options.Gateways with { Log = _options.Log } : _options.Gateways);
+                    fresh.Start();
+                }
+
+                Gateways = fresh;
+                GatewaysReplaced?.Invoke();
+            }
+        }
+        finally
+        {
+            _applyGate.Release();
+        }
     }
 
     /// <summary>Connects a show controller: every state change becomes a scene on all outputs. Disposed with this object.</summary>

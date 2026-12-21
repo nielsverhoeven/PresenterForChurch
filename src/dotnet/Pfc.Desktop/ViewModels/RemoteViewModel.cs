@@ -85,6 +85,9 @@ public sealed partial class RemoteViewModel : ObservableObject, IScreenViewModel
     [ObservableProperty]
     private Choice<RemoteRole> _selectedRole;
 
+    [ObservableProperty]
+    private string _serverLine = string.Empty;
+
     /// <summary>Creates the screen. Call <see cref="RefreshAsync"/> next.</summary>
     public RemoteViewModel(IRemoteHost host, TimeProvider time, IUiDispatcher ui, Action<Exception> onError)
     {
@@ -127,8 +130,10 @@ public sealed partial class RemoteViewModel : ObservableObject, IScreenViewModel
         {
             IReadOnlyList<RemoteDevice> devices = await _host.GetPairedDevicesAsync().ConfigureAwait(false);
             IReadOnlyList<ConnectedClient> clients = _host.ConnectedClients;
+            string serverLine = _host.ListeningOn is { Length: > 0 } on ? Loc.Format("Remote.Listening", on) : _host.StatusMessage ?? Loc.Get("Remote.NoServer");
             _ui.Post(() =>
             {
+                ServerLine = serverLine;
                 Devices.Clear();
                 foreach (RemoteDevice d in devices.OrderBy(d => d.RevokedAt is not null).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase))
                 {

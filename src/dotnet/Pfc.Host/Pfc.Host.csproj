@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Headless host of Presenter for Church: library, engine, NDI and the remote server without a window</Description>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pfc-host</AssemblyName>
+    <RootNamespace>Pfc.Host</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.App.Tests" />
+  </ItemGroup>
+</Project>

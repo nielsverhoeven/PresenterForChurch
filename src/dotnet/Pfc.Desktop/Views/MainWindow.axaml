@@ -114,6 +114,15 @@
       </Grid>
     </Border>
 
+    <!-- Pairing confirmation: a new phone proved that it knows the code; the operator decides (never modal) -->
+    <Border Classes="card" IsVisible="{Binding PairingPrompt, Converter={x:Static c:Converters.NotEmpty}}" Padding="10,8" BorderBrush="{StaticResource NextBlueBrush}">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Text="{Binding PairingPrompt}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource TextStrongBrush}" />
+        <Button Grid.Column="1" Classes="primary" Content="{res:T Pairing.Allow}" Command="{Binding AllowPairingCommand}" />
+        <Button Grid.Column="2" Content="{res:T Pairing.Deny}" Command="{Binding DenyPairingCommand}" />
+      </Grid>
+    </Border>
+
     <!-- Lower third / stage message input (inline, never modal) -->
     <Border Classes="card" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="10,8">
       <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,*,*,Auto,Auto,Auto" ColumnSpacing="8">

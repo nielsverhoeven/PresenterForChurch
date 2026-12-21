@@ -280,4 +280,9 @@ Second line of the sample slide</value></data>
   <data name="Top.Service" xml:space="preserve"><value>Service</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Cut</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Fade</value></data>
+  <data name="Pairing.Prompt" xml:space="preserve"><value>Allow “{0}” ({1}) to control Presenter for Church as {2}?</value></data>
+  <data name="Pairing.Allow" xml:space="preserve"><value>Allow</value></data>
+  <data name="Pairing.Deny" xml:space="preserve"><value>Deny</value></data>
+  <data name="Remote.Listening" xml:space="preserve"><value>Listening on {0}</value></data>
+  <data name="Outputs.MonitorHint" xml:space="preserve"><value>The number is the position in the engine’s monitor list (0 = first). If the picture shows up on the wrong screen, choose another entry and apply.</value></data>
 </root>
