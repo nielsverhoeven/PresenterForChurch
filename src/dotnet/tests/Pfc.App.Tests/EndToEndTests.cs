@@ -72,7 +72,7 @@ public class EndToEndTests
             engine.Kill();
         }
 
-        await Wait.UntilAsync(() => app.Outputs.Engine.Restarts >= 1 && app.Outputs.Engine.State == SupervisorState.Running && app.Outputs.Engine.EngineProcessId != pid, "engine restarted");
+        await Wait.UntilAsync(() => app.Outputs.Engine.Restarts >= 1 && app.Outputs.Engine.State == SupervisorState.Running && app.Outputs.Engine.EngineProcessId is { } now && now != pid, "engine restarted");
         Shot after = await Previews.UntilAsync(app, PreviewKind.Audience, s => s.Hash == before.Hash, "the same picture after the restart");
         Assert.True(after.NonBlack > 200);
 

@@ -1,31 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Domain;
 using Pfc.Show;
-using Pb = Pfc.Engine.V1;
+using EngineV1 = Pfc.Engine.V1;
 
 namespace Pfc.Engine.Client.Tests;
 
 internal sealed class FakeSink : ISceneSink
 {
     private readonly object _gate = new();
-    private readonly List<(Pb.Scene Scene, Pb.Transition Transition)> _scenes = [];
-    private readonly List<IReadOnlyList<Pb.Scene>> _prewarms = [];
+    private readonly List<(EngineV1.Scene Scene, EngineV1.Transition Transition)> _scenes = [];
+    private readonly List<IReadOnlyList<EngineV1.Scene>> _prewarms = [];
 
     /// <summary>A copy: the bridge adds from a background thread while a test looks.</summary>
-    public IReadOnlyList<(Pb.Scene Scene, Pb.Transition Transition)> Scenes
+    public IReadOnlyList<(EngineV1.Scene Scene, EngineV1.Transition Transition)> Scenes
     {
         get { lock (_gate) { return [.. _scenes]; } }
     }
 
     /// <summary>A copy, see <see cref="Scenes"/>.</summary>
-    public IReadOnlyList<IReadOnlyList<Pb.Scene>> Prewarms
+    public IReadOnlyList<IReadOnlyList<EngineV1.Scene>> Prewarms
     {
         get { lock (_gate) { return [.. _prewarms]; } }
     }
 
     public int ThreadOfLastCall { get; private set; }
 
-    public void SetScene(Pb.Scene scene, Pb.Transition transition)
+    public void SetScene(EngineV1.Scene scene, EngineV1.Transition transition)
     {
         lock (_gate)
         {
@@ -34,7 +34,7 @@ internal sealed class FakeSink : ISceneSink
         }
     }
 
-    public void Prewarm(IReadOnlyList<Pb.Scene> scenes)
+    public void Prewarm(IReadOnlyList<EngineV1.Scene> scenes)
     {
         lock (_gate)
         {
@@ -109,22 +109,22 @@ public class BridgeTests
         var sink = new FakeSink();
         using var bridge = new ShowEngineBridge(show, sink, Theme, null, new BridgeOptions { Prewarm = false, FadeMilliseconds = 150 });
         bridge.Start();
-        Assert.Equal(Pb.Transition.Types.Kind.Cut, sink.Scenes[0].Transition.Kind); // first scene: nothing to fade from
+        Assert.Equal(EngineV1.Transition.Types.Kind.Cut, sink.Scenes[0].Transition.Kind); // first scene: nothing to fade from
 
         show.Execute(new SlideNext(), CommandOrigin.Operator);
-        Assert.Equal((Pb.Transition.Types.Kind.Fade, 150u), (sink.Scenes[^1].Transition.Kind, sink.Scenes[^1].Transition.DurationMs));
+        Assert.Equal((EngineV1.Transition.Types.Kind.Fade, 150u), (sink.Scenes[^1].Transition.Kind, sink.Scenes[^1].Transition.DurationMs));
 
         show.Execute(new MessageShow("Hello"), CommandOrigin.Operator);
-        Assert.Equal(Pb.Transition.Types.Kind.Cut, sink.Scenes[^1].Transition.Kind);
+        Assert.Equal(EngineV1.Transition.Types.Kind.Cut, sink.Scenes[^1].Transition.Kind);
         Assert.Equal("Hello", sink.Scenes[^1].Scene.Message.Text);
 
         show.Execute(new OutputBlank(true), CommandOrigin.Operator);
         Assert.True(sink.Scenes[^1].Scene.Blank);
-        Assert.Equal(Pb.Transition.Types.Kind.Cut, sink.Scenes[^1].Transition.Kind);
+        Assert.Equal(EngineV1.Transition.Types.Kind.Cut, sink.Scenes[^1].Transition.Kind);
 
         show.Execute(new SlideNext(), CommandOrigin.Operator); // un-blanks with the next slide
         Assert.False(sink.Scenes[^1].Scene.Blank);
-        Assert.Equal(Pb.Transition.Types.Kind.Fade, sink.Scenes[^1].Transition.Kind);
+        Assert.Equal(EngineV1.Transition.Types.Kind.Fade, sink.Scenes[^1].Transition.Kind);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class BridgeTests
         using var bridge = new ShowEngineBridge(show, sink, Theme, null, new BridgeOptions { Prewarm = false, FadeSlideChanges = false });
         bridge.Start();
         show.Execute(new SlideNext(), CommandOrigin.Operator);
-        Assert.All(sink.Scenes, s => Assert.Equal(Pb.Transition.Types.Kind.Cut, s.Transition.Kind));
+        Assert.All(sink.Scenes, s => Assert.Equal(EngineV1.Transition.Types.Kind.Cut, s.Transition.Kind));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class BridgeTests
         show.Execute(new SlideGoto(show.State.Service!.Items[0].ItemId, 2), CommandOrigin.Operator); // live = s3
         await Wait.UntilAsync(() => sink.Prewarms.Any(p => p.Count == 3 && p[0].Slide.Text == "s4"), "prewarm for s3");
 
-        IReadOnlyList<Pb.Scene> hint = sink.Prewarms.Last(p => p.Count == 3 && p[0].Slide.Text == "s4");
+        IReadOnlyList<EngineV1.Scene> hint = sink.Prewarms.Last(p => p.Count == 3 && p[0].Slide.Text == "s4");
         Assert.Equal(["s4", "s5", "s2"], hint.Select(s => s.Slide.Text));
         // The hinted scene is exactly what a later SetScene for that slide will be (so it is a cache hit).
         show.Execute(new SlideNext(), CommandOrigin.Operator);
