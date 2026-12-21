@@ -18,6 +18,12 @@ public sealed partial class MainWindow : Window
     private const double NarrowWidth = 1180;
     private const int SourceColumn = 0;
     private const int LiveColumnIndex = 4;
+
+    /// <summary>The least room the slides keep, whatever the widths of the side panels.</summary>
+    private const double CentreMinWidth = 320;
+
+    // Keys of one-shot shortcuts that are held down: a key that repeats must not make a row of services or windows.
+    private readonly HashSet<Key> _held = [];
     private DispatcherTimer? _timer;
     private MainViewModel? _vm;
 
@@ -26,7 +32,13 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
-        SizeChanged += (_, e) => UpdateNarrow(e.NewSize.Width);
+        SizeChanged += (_, e) =>
+        {
+            UpdateNarrow(e.NewSize.Width);
+            ApplyPanelLayout();
+        };
+        AddHandler(KeyUpEvent, (_, e) => _held.Remove(e.Key), RoutingStrategies.Tunnel, handledEventsToo: true);
+        Deactivated += (_, _) => _held.Clear();
         SourceSplitter.DragCompleted += (_, _) => StorePanelWidths();
         LiveSplitter.DragCompleted += (_, _) => StorePanelWidths();
         Opened += (_, _) => StartTimer();
@@ -73,7 +85,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Sizes the two side panels from the preferences; a hidden panel gives its column back to the slides.</summary>
+    /// <summary>
+    /// Sizes the two side panels from the preferences; a hidden panel gives its column back to the slides. The slides always keep
+    /// <see cref="CentreMinWidth"/>: widths that were stored on a large screen are brought back to what this window has room for,
+    /// without changing the preference.
+    /// </summary>
     private void ApplyPanelLayout()
     {
         if (_vm is null)
@@ -81,18 +97,27 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        SetColumn(SourceColumn, _vm.ShowSourcePanel, _vm.Prefs.SourcePanelWidth);
-        SetColumn(LiveColumnIndex, _vm.ShowLiveColumn, _vm.Prefs.LiveColumnWidth);
+        double total = Bounds.Width > 0 ? Bounds.Width : Width;
+        bool source = _vm.ShowSourcePanel;
+        bool live = _vm.ShowLiveColumn;
+        double budget = Math.Max(0, total - CentreMinWidth - 2);
+        double min = UiPreferences.MinPanelWidth;
+        double sourceMax = Math.Clamp(budget - (live ? min : 0), min, UiPreferences.MaxPanelWidth);
+        double sourceWidth = source ? Math.Clamp(_vm.Prefs.SourcePanelWidth, min, sourceMax) : 0;
+        double liveMax = Math.Clamp(budget - sourceWidth, min, UiPreferences.MaxPanelWidth);
+        double liveWidth = live ? Math.Clamp(_vm.Prefs.LiveColumnWidth, min, liveMax) : 0;
+        SetColumn(SourceColumn, source, sourceWidth, Math.Clamp(budget - liveWidth, min, UiPreferences.MaxPanelWidth));
+        SetColumn(LiveColumnIndex, live, liveWidth, liveMax);
     }
 
-    private void SetColumn(int index, bool visible, int width)
+    private void SetColumn(int index, bool visible, double width, double max)
     {
         ColumnDefinition column = MainArea.ColumnDefinitions[index];
         // Order matters: the minimum may never be above the maximum, also not for a moment.
         column.MinWidth = 0;
-        column.MaxWidth = visible ? UiPreferences.MaxPanelWidth : 0;
+        column.MaxWidth = visible ? max : 0;
         column.MinWidth = visible ? UiPreferences.MinPanelWidth : 0;
-        column.Width = new GridLength(visible ? Math.Clamp(width, UiPreferences.MinPanelWidth, UiPreferences.MaxPanelWidth) : 0);
+        column.Width = new GridLength(width);
     }
 
     /// <summary>After a drag of a splitter: the new widths go to the preferences.</summary>
@@ -112,6 +137,9 @@ public sealed partial class MainWindow : Window
         {
             _vm.Prefs.LiveColumnWidth = (int)Math.Round(MainArea.ColumnDefinitions[LiveColumnIndex].ActualWidth);
         }
+
+        // Also when the stored number did not change: the limits of the other panel follow the new widths.
+        ApplyPanelLayout();
     }
 
     private void UpdateNarrow(double width)
@@ -156,7 +184,12 @@ public sealed partial class MainWindow : Window
         KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, kind, _vm.PreviewMode);
         if (action.Command != KeyCommand.None)
         {
-            _vm.Handle(action);
+            // Paging and the output keys repeat while held, as before; the shortcuts that create or open something act once per press.
+            if (!KeyMap.IsMainWindowOnly(action.Command) || _held.Add(e.Key))
+            {
+                _vm.Handle(action);
+            }
+
             e.Handled = true;
         }
     }

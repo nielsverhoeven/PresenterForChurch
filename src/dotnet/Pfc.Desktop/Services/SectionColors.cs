@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using System.Globalization;
 using Pfc.Domain;
 
 namespace Pfc.Desktop.Services;
@@ -33,6 +32,8 @@ public enum SectionColorKind
 /// </summary>
 public static class SectionColors
 {
+    private static readonly System.Buffers.SearchValues<char> HexDigits = System.Buffers.SearchValues.Create("0123456789abcdefABCDEF");
+
     /// <summary>All colour groups, in the order of the design.</summary>
     public static IReadOnlyList<SectionColorKind> Kinds { get; } =
         [SectionColorKind.Verse, SectionColorKind.Chorus, SectionColorKind.Bridge, SectionColorKind.PreChorus, SectionColorKind.IntroEnding, SectionColorKind.Other];
@@ -89,7 +90,7 @@ public static class SectionColors
     private static string? Normalize(string? colour)
     {
         string text = (colour ?? string.Empty).Trim();
-        return text.Length == 7 && text[0] == '#' && int.TryParse(text.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)
+        return text.Length == 7 && text[0] == '#' && text.AsSpan(1).IndexOfAnyExcept(HexDigits) < 0
             ? text.ToUpperInvariant()
             : null;
     }

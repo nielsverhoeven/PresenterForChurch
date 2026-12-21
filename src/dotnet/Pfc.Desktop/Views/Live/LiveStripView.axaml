@@ -12,8 +12,8 @@
   <Border Classes="strip" Background="{StaticResource Bg2Brush}" Padding="8,6">
     <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
       <StackPanel Grid.Column="0" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[0].Title}" /><c:OutputView Source="{Binding Live.Views[0]}" Width="128" Height="72" /></StackPanel>
-      <StackPanel Grid.Column="1" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[1].Title}" /><c:OutputView Source="{Binding Live.Views[1]}" Width="128" Height="72" /></StackPanel>
-      <StackPanel Grid.Column="2" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[2].Title}" /><c:OutputView Source="{Binding Live.Views[2]}" Width="128" Height="72" /></StackPanel>
+      <StackPanel x:Name="StreamPicture" Grid.Column="1" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[1].Title}" /><c:OutputView Source="{Binding Live.Views[1]}" Width="128" Height="72" /></StackPanel>
+      <StackPanel x:Name="StagePicture" Grid.Column="2" Spacing="3"><TextBlock Classes="header" Text="{Binding Live.Views[2].Title}" /><c:OutputView Source="{Binding Live.Views[2]}" Width="128" Height="72" /></StackPanel>
       <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
         <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
         <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSecondary}" />

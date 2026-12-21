@@ -28,8 +28,8 @@
     <Grid x:Name="MainArea" Grid.Row="4" ColumnDefinitions="290,Auto,*,Auto,336">
       <sources:SourcesView x:Name="Sources" Grid.Column="0" IsVisible="{Binding ShowSourcePanel}" />
       <Border Grid.Column="1" Classes="sep" Width="1" IsVisible="{Binding ShowSourcePanel}" />
-      <GridSplitter x:Name="SourceSplitter" Grid.Column="1" Width="7" Margin="-3,0" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                    Background="{StaticResource ClearBrush}" IsVisible="{Binding ShowSourcePanel}" />
+      <GridSplitter x:Name="SourceSplitter" Grid.Column="1" Width="7" Margin="-3,0" ZIndex="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                    IsVisible="{Binding ShowSourcePanel}" />
 
       <Grid Grid.Column="2" ColumnDefinitions="*,Auto">
         <slides:SlidesView x:Name="Slides" IsVisible="{Binding IsShowWorkspace}" />
@@ -42,8 +42,8 @@
       </Grid>
 
       <Border Grid.Column="3" Classes="sep" Width="1" IsVisible="{Binding ShowLiveColumn}" />
-      <GridSplitter x:Name="LiveSplitter" Grid.Column="3" Width="7" Margin="-3,0" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                    Background="{StaticResource ClearBrush}" IsVisible="{Binding ShowLiveColumn}" />
+      <GridSplitter x:Name="LiveSplitter" Grid.Column="3" Width="7" Margin="-3,0" ZIndex="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                    IsVisible="{Binding ShowLiveColumn}" />
       <live:LiveColumnView x:Name="LiveColumn" Grid.Column="4" IsVisible="{Binding ShowLiveColumn}" />
     </Grid>
 

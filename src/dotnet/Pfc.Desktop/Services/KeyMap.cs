@@ -142,10 +142,33 @@ public static class KeyMap
         return digit > 0 ? new KeyAction(KeyCommand.JumpSection, SectionKind.Verse, digit) : KeyAction.None;
     }
 
-    /// <summary>Classifies the focused control. An open menu consumes arrows, Space and letters like a text input does.</summary>
+    /// <summary>
+    /// Classifies the focused control. An open menu consumes arrows, Space and letters like a text input does. A menu bar
+    /// that is closed again does not, although its item keeps the focus after a click: the paging keys must work again at once.
+    /// </summary>
     public static FocusKind Classify(object? focused) =>
         focused is Avalonia.Controls.TextBox or Avalonia.Controls.ComboBox or Avalonia.Controls.NumericUpDown or Avalonia.Controls.Slider
-            or Avalonia.Controls.MenuItem or Avalonia.Controls.Menu
+        || IsOpenMenu(focused)
             ? FocusKind.TextInput
             : FocusKind.Other;
+
+    /// <summary>
+    /// True for a shortcut that only makes sense in the main window (new service, edit song, settings, workspaces). A secondary
+    /// window does not pass these on: they would change the main window behind it without the operator seeing it.
+    /// </summary>
+    public static bool IsMainWindowOnly(KeyCommand command) =>
+        command is KeyCommand.NewService or KeyCommand.EditSong or KeyCommand.OpenSettings
+            or KeyCommand.WorkspaceShow or KeyCommand.WorkspaceEdit or KeyCommand.WorkspaceBible;
+
+    private static bool IsOpenMenu(object? focused)
+    {
+        if (focused is Avalonia.Controls.MenuItem item)
+        {
+            // An item of the menu bar counts while the bar is open; an item of a context menu or a flyout is only focused while that is open.
+            Avalonia.Controls.Menu? bar = Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<Avalonia.Controls.Menu>(item);
+            return bar is null || bar.IsOpen;
+        }
+
+        return focused is Avalonia.Controls.Menu { IsOpen: true };
+    }
 }

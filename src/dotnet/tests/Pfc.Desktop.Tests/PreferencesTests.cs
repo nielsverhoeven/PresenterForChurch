@@ -148,5 +148,7 @@ public class PreferencesTests
         Assert.Equal("Verse=#000080", SectionColors.WithOverride(stored, SectionColorKind.Bridge, null));
         Assert.Equal("Verse=#000080;Bridge=#A1B2C3", SectionColors.WithOverride(stored, SectionColorKind.Chorus, "green"));
         Assert.Null(SectionColors.OverrideOf("Chorus=red;Nonsense=#112233;=;7=#112233", SectionColorKind.Chorus));
+        Assert.Null(SectionColors.OverrideOf("Chorus=# 12345", SectionColorKind.Chorus));
+        Assert.Null(SectionColors.OverrideOf("Chorus=#+12345", SectionColorKind.Chorus));
     }
 }

@@ -12,11 +12,15 @@
 
     <!-- Title strip -->
     <Border Classes="strip" Padding="12,4,8,4" MinHeight="36">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-        <TextBlock Text="{Binding Grid.ItemTitle}" Classes="title" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" Text="{Binding Grid.ItemSubtitle}" Classes="muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <Button Grid.Column="2" Content="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <!-- One block of text, so that a long title is cut off instead of pushing the buttons out of the strip. -->
+        <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Grid.ItemTitle}">
+          <Run Text="{Binding Grid.ItemTitle}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+          <Run Text="  " />
+          <Run Text="{Binding Grid.ItemSubtitle}" Foreground="{StaticResource TextMutedBrush}" />
+        </TextBlock>
+        <Button Grid.Column="1" Content="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
           <TextBlock Text="{res:T Grid.Size}" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="{StaticResource FontSecondary}" />
           <ToggleButton x:Name="SizeS" Classes="seg" Content="S" AutomationProperties.Name="{res:T Grid.SizeS}" />
           <ToggleButton x:Name="SizeM" Classes="seg" Content="M" AutomationProperties.Name="{res:T Grid.SizeM}" />
@@ -79,7 +83,7 @@
       </ScrollViewer>
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding Grid.Tiles.Count, Converter={x:Static c:Converters.IsZero}}">
         <TextBlock Text="{res:T Grid.Empty}" Classes="muted" FontSize="{StaticResource FontItemTitle}" HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding Grid.Problem}" Foreground="{StaticResource WarnBrush}" HorizontalAlignment="Center" />
+        <TextBlock Classes="warn" Text="{Binding Grid.Problem}" HorizontalAlignment="Center" />
       </StackPanel>
     </Panel>
   </Grid>

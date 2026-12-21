@@ -22,6 +22,14 @@
   <Color x:Key="Accent">#1F6FD1</Color>
   <Color x:Key="AccentHover">#1A62BC</Color>
   <Color x:Key="AccentText">#8DBDFF</Color>
+  <!-- The standard controls (check box, tab underline, focus border) take their accent from here: the same one blue. -->
+  <Color x:Key="SystemAccentColor">#1F6FD1</Color>
+  <Color x:Key="SystemAccentColorDark1">#1A62BC</Color>
+  <Color x:Key="SystemAccentColorDark2">#1655A4</Color>
+  <Color x:Key="SystemAccentColorDark3">#12478A</Color>
+  <Color x:Key="SystemAccentColorLight1">#4C8EDF</Color>
+  <Color x:Key="SystemAccentColorLight2">#8DBDFF</Color>
+  <Color x:Key="SystemAccentColorLight3">#B5D4FF</Color>
   <!-- Red means live, only live. -->
   <Color x:Key="LiveRed">#FF5A5F</Color>
   <Color x:Key="LiveFill">#A3262C</Color>

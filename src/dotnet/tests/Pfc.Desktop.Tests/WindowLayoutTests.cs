@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
@@ -228,6 +229,137 @@ public class WindowLayoutTests
             Assert.Equal(400, window.Sources.Bounds.Width);
             Assert.Equal(500, window.LiveColumn.Bounds.Width);
             Assert.False(Named<ListBox>(window.Slides, "SequenceList").IsEffectivelyVisible);
+            window.Close();
+        }
+    }
+
+    /// <summary>Widths stored on a large screen never squeeze the slides away or push the Live column out of a smaller window.</summary>
+    [AvaloniaTheory]
+    [InlineData(1200, 900)]
+    [InlineData(1600, 900)]
+    [InlineData(760, 520)]
+    public async Task The_slides_keep_their_room_whatever_the_stored_panel_widths(int width, int height)
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en", width, height);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            env.Prefs.SourcePanelWidth = UiPreferences.MaxPanelWidth;
+            env.Prefs.LiveColumnWidth = UiPreferences.MaxPanelWidth;
+            Shots.Settle();
+            Assert.True(window.Slides.Bounds.Width >= 320, "Slides: " + window.Slides.Bounds.Width);
+            Assert.True(window.Sources.Bounds.Width >= UiPreferences.MinPanelWidth);
+            double used = window.Sources.Bounds.Width + window.Slides.Bounds.Width + (window.LiveColumn.IsVisible ? window.LiveColumn.Bounds.Width : 0);
+            Assert.True(used <= width, $"{used} of {width}");
+            // The preference itself is kept for the day the window is large again.
+            Assert.Equal(UiPreferences.MaxPanelWidth, env.Prefs.SourcePanelWidth);
+            Assert.Equal(UiPreferences.MaxPanelWidth, env.Prefs.LiveColumnWidth);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_long_title_is_cut_off_and_leaves_the_buttons_in_the_strip()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en", 1200, 800);
+        await using (env)
+        {
+            await env.Main.Workspace.AddItemAsync(new Pfc.Domain.TextSlidesItem(string.Join(' ', Enumerable.Repeat("A very long invented title", 12)), ["One slide"]));
+            env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[0].ItemId), CommandOrigin.Operator);
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.Grid.Tiles.Count == 1;
+            });
+            ToggleButton large = Named<ToggleButton>(window.Slides, "SizeL");
+            Avalonia.Point? right = large.TranslatePoint(new Avalonia.Point(large.Bounds.Width, 0), window.Slides);
+            Assert.NotNull(right);
+            Assert.True(right.Value.X <= window.Slides.Bounds.Width, $"The size buttons end at {right.Value.X} in a strip of {window.Slides.Bounds.Width}");
+            window.Close();
+        }
+    }
+
+    /// <summary>After the menu bar was used and closed again, the paging keys work at once; while it is open they belong to the menu.</summary>
+    [AvaloniaFact]
+    public async Task A_menu_that_is_closed_again_gives_the_paging_keys_back()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            Menu menu = window.MenuBar.GetVisualDescendants().OfType<Menu>().Single();
+            MenuItem outputs = menu.Items.OfType<MenuItem>().ElementAt(1);
+            outputs.Focus();
+            menu.Open();
+            outputs.Open();
+            Shots.Settle();
+            Assert.True(menu.IsOpen);
+            Assert.Equal(FocusKind.TextInput, KeyMap.Classify(outputs));
+            Assert.Equal(FocusKind.TextInput, KeyMap.Classify(outputs.Items.OfType<MenuItem>().First()));
+            Press(window, Key.Space);
+            Assert.Equal(1, env.Show.State.Live!.Index);
+
+            menu.Close();
+            Shots.Settle();
+            Assert.False(menu.IsOpen);
+            outputs.Focus();
+            Shots.Settle();
+            Assert.Equal(FocusKind.Other, KeyMap.Classify(window.FocusManager?.GetFocusedElement()));
+            Press(window, Key.Space);
+            Assert.Equal(2, env.Show.State.Live!.Index);
+            Press(window, Key.PageDown);
+            Assert.Equal(3, env.Show.State.Live!.Index);
+            window.Close();
+        }
+    }
+
+    /// <summary>A held key repeats paging, but makes one service and opens one window.</summary>
+    [AvaloniaFact]
+    public async Task A_held_shortcut_that_creates_something_acts_once()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            int services = env.Main.ServicePanel.Services.Count;
+            for (int i = 0; i < 5; i++)
+            {
+                Press(window, Key.N, KeyModifiers.Control);
+            }
+
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.ServicePanel.Services.Count > services;
+            });
+            await Task.Delay(200);
+            Shots.Settle();
+            Assert.Equal(services + 1, env.Main.ServicePanel.Services.Count);
+
+            // Releasing the key arms it again.
+            window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.N, KeyModifiers = KeyModifiers.Control, Source = window });
+            Press(window, Key.N, KeyModifiers.Control);
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.ServicePanel.Services.Count == services + 2;
+            });
+            window.Close();
+        }
+    }
+
+    /// <summary>At the smallest window the strip shows the audience picture only, so that the live and next text stay readable.</summary>
+    [AvaloniaFact]
+    public async Task The_strip_keeps_room_for_the_live_text_in_the_smallest_window()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en", 760, 520);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            Shots.Shot(window, "main-smallest-en");
+            Assert.Single(window.LiveStrip.GetVisualDescendants().OfType<OutputView>(), v => v.IsEffectivelyVisible);
+            TextBlock live = window.LiveStrip.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == env.Main.Live.LiveText);
+            Assert.True(live.Bounds.Width > 150, "Live text: " + live.Bounds.Width);
             window.Close();
         }
     }

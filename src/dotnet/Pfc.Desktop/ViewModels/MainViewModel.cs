@@ -39,9 +39,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string? _errorMessage;
 
-    /// <summary>The workspace that is open. Setting a workspace that is not available changes nothing.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShowWorkspace), nameof(IsEditWorkspace), nameof(IsBibleWorkspace))]
     private WorkspaceKind _currentWorkspace = WorkspaceKind.Show;
 
     /// <summary>Creates the main view model. Call <see cref="InitializeAsync"/> next.</summary>
@@ -112,6 +109,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasService => State.Service is not null;
 
     // ------------------------------------------------------------------ workspaces and panels
+
+    /// <summary>The workspace that is open. It changes through <see cref="SelectWorkspace"/> only, which refuses a workspace that is not built.</summary>
+    public WorkspaceKind CurrentWorkspace
+    {
+        get => _currentWorkspace;
+        private set
+        {
+            if (SetProperty(ref _currentWorkspace, value))
+            {
+                OnPropertyChanged(nameof(IsShowWorkspace));
+                OnPropertyChanged(nameof(IsEditWorkspace));
+                OnPropertyChanged(nameof(IsBibleWorkspace));
+            }
+        }
+    }
 
     /// <summary>The Show workspace.</summary>
     public ShowWorkspaceViewModel ShowWorkspace { get; } = new();
@@ -266,7 +278,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ClearAll();
                 break;
             case KeyCommand.FocusSearch:
-                Library.FocusSearch();
+                SearchCommand.Execute(null);
                 break;
             case KeyCommand.LowerThirdInput:
                 OpenPrompt(PromptKind.LowerThird);
@@ -278,13 +290,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 Take();
                 break;
             case KeyCommand.NewService:
-                ServicePanel.NewServiceCommand.Execute(null);
+                Run(ServicePanel.NewServiceCommand);
                 break;
             case KeyCommand.EditSong:
-                EditSelectedSongCommand.Execute(null);
+                Run(EditSelectedSongCommand);
                 break;
             case KeyCommand.OpenSettings:
-                OpenSettingsCommand.Execute(null);
+                Run(OpenSettingsCommand);
                 break;
             case KeyCommand.WorkspaceShow:
                 SelectWorkspace(WorkspaceKind.Show);
@@ -295,6 +307,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case KeyCommand.WorkspaceBible:
                 SelectWorkspace(WorkspaceKind.Bible);
                 break;
+        }
+    }
+
+    /// <summary>A shortcut runs its command only when the command may run (not while it is still busy with the previous press).</summary>
+    private static void Run(System.Windows.Input.ICommand command)
+    {
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
         }
     }
 

@@ -41,6 +41,7 @@ public class WorkspaceTests
     [Fact]
     public void An_open_menu_takes_the_keys_that_would_page_the_live_slide()
     {
+        // An item without a menu bar above it (context menu, flyout) only has the focus while its menu is open.
         FocusKind menu = KeyMap.Classify(new Avalonia.Controls.MenuItem());
         Assert.Equal(FocusKind.TextInput, menu);
         Assert.Equal(KeyCommand.None, Map(Key.Space, KeyModifiers.None, menu).Command);
@@ -60,7 +61,8 @@ public class WorkspaceTests
         Assert.True(main.IsShowWorkspace);
         Assert.Equal([WorkspaceKind.Show, WorkspaceKind.Edit, WorkspaceKind.Bible], main.Workspaces.Select(w => w.Kind));
 
-        // A workspace that is not built is not reachable: not by its shortcut, not by the command, and not by the property.
+        // A workspace that is not built is not reachable: not by its shortcut and not by the command (the property has no public setter).
+        Assert.False(typeof(MainViewModel).GetProperty(nameof(MainViewModel.CurrentWorkspace))!.SetMethod!.IsPublic);
         foreach (IWorkspaceViewModel workspace in main.Workspaces.Where(w => !w.IsAvailable))
         {
             Assert.False(main.SelectWorkspace(workspace.Kind));
@@ -138,6 +140,29 @@ public class WorkspaceTests
         env.Main.Handle(new KeyAction(KeyCommand.EditSong));
         await TestEnv.WaitForAsync(() => env.Screens.Shown.Count == shown + 1);
         Assert.IsType<SongEditorViewModel>(env.Screens.Shown[^1]);
+    }
+
+    [Fact]
+    public void A_secondary_window_does_not_pass_on_the_shortcuts_of_the_main_window()
+    {
+        foreach (KeyCommand command in Enum.GetValues<KeyCommand>())
+        {
+            bool mainOnly = command is KeyCommand.NewService or KeyCommand.EditSong or KeyCommand.OpenSettings
+                or KeyCommand.WorkspaceShow or KeyCommand.WorkspaceEdit or KeyCommand.WorkspaceBible;
+            Assert.Equal(mainOnly, KeyMap.IsMainWindowOnly(command));
+        }
+    }
+
+    [Fact]
+    public async Task Search_brings_a_hidden_source_panel_back()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        env.Prefs.SourcePanelVisible = false;
+        int asked = 0;
+        env.Main.Library.SearchFocusRequested += () => asked++;
+        env.Main.Handle(new KeyAction(KeyCommand.FocusSearch));
+        Assert.True(env.Main.ShowSourcePanel);
+        Assert.Equal(1, asked);
     }
 
     [Fact]

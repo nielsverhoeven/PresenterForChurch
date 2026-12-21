@@ -61,7 +61,7 @@ public sealed partial class ScreenWindow : Window
 
         FocusKind kind = KeyMap.Classify(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement());
         KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, kind, _main.PreviewMode);
-        if (action.Command == KeyCommand.None)
+        if (action.Command == KeyCommand.None || KeyMap.IsMainWindowOnly(action.Command))
         {
             return;
         }

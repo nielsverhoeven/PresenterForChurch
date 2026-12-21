@@ -15,7 +15,12 @@ public sealed partial class MainViewModel
 
     /// <summary>Puts the cursor in the search field (Ctrl+F).</summary>
     [RelayCommand]
-    private void Search() => Library.FocusSearch();
+    private void Search()
+    {
+        // The search field is in the source panel: a hidden panel comes back first.
+        Prefs.SourcePanelVisible = true;
+        Library.FocusSearch();
+    }
 
     /// <summary>Closes the application.</summary>
     [RelayCommand]

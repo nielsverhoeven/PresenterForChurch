@@ -33,7 +33,7 @@
   <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Telefone…</value></data>
   <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Einstellungen…</value></data>
   <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Designs…</value></data>
-  <data name="Shell.Menu.View" xml:space="preserve"><value>_Ansicht</value></data>
+  <data name="Shell.Menu.View" xml:space="preserve"><value>A_nsicht</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefone</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Suchen</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bibel</value></data>

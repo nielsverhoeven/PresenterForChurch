@@ -62,11 +62,11 @@
             <DataTemplate x:DataType="vm:ServiceRowViewModel">
               <Grid ColumnDefinitions="22,22,*,Auto" ToolTip.Tip="{Binding Tooltip}">
                 <TextBlock Text="{Binding Number}" Classes="muted" VerticalAlignment="Center" />
-                <c:Icon Grid.Column="1" Data="{Binding Kind, Converter={x:Static c:Converters.KindIcon}}" Width="16" Height="16" HorizontalAlignment="Left" Foreground="{StaticResource TextMutedBrush}" />
+                <c:Icon Grid.Column="1" Data="{Binding Kind, Converter={x:Static c:Converters.KindIcon}}" Classes="muted" Width="16" Height="16" HorizontalAlignment="Left" />
                 <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <TextBlock Text="!" Foreground="{StaticResource WarnBrush}" FontWeight="Bold" IsVisible="{Binding HasProblem}" />
-                  <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" IsVisible="{Binding IsLive}" />
+                  <TextBlock Classes="warn" Text="!" FontWeight="Bold" IsVisible="{Binding HasProblem}" />
+                  <Ellipse Classes="live" IsVisible="{Binding IsLive}" />
                 </StackPanel>
               </Grid>
             </DataTemplate>
@@ -80,7 +80,7 @@
       </Grid>
 
       <Border Grid.Row="1" Classes="sep" Height="1" />
-      <GridSplitter Grid.Row="1" Height="7" Margin="0,-3" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Background="{StaticResource ClearBrush}" />
+      <GridSplitter Grid.Row="1" Height="7" Margin="0,-3" ZIndex="1" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
       <!-- Library -->
       <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*">
@@ -88,8 +88,7 @@
         <Grid Grid.Row="1" Margin="6,0,6,4">
           <TextBox x:Name="SearchBox" Text="{Binding Library.SearchText}" PlaceholderText="{res:T Top.SearchHint}" Padding="30,4,8,4"
                    AutomationProperties.Name="{res:T Top.Search}" />
-          <c:Icon Data="{StaticResource IconSearch}" Margin="8,0,0,0" HorizontalAlignment="Left"
-                  Foreground="{StaticResource TextMutedBrush}" />
+          <c:Icon Classes="muted" Data="{StaticResource IconSearch}" Margin="8,0,0,0" HorizontalAlignment="Left" />
         </Grid>
         <TabControl Grid.Row="2" SelectedIndex="{Binding Library.SelectedTab}">
           <TabItem Header="{res:T Library.Songs}">

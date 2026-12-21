@@ -154,6 +154,37 @@ public partial class TokenContrastTests
         }
     }
 
+    /// <summary>
+    /// On a selected (blue) row nothing coloured or muted is drawn: icons, muted text and the warning mark turn white, and the
+    /// red live dot gets a white ring, because red, orange and grey on the blue do not reach their contrast.
+    /// </summary>
+    [Fact]
+    public void On_the_selection_colour_marks_are_white()
+    {
+        Assert.True(Contrast("LiveRed", "Accent") < 3.0 && Contrast("Warn", "Accent") < 4.5 && Contrast("TextMuted", "Accent") < 4.5, "The reason for the rule below no longer holds");
+        Assert.True(Contrast("TextOnColor", "Accent") >= 4.5);
+        string styles = File.ReadAllText(Path.Combine(DesktopDir(), "Styles", "Controls.axaml"));
+        foreach (string selector in new[] { "ListBoxItem:selected TextBlock.muted", "ListBoxItem:selected c|Icon", "ListBoxItem:selected TextBlock.warn", "ListBoxItem:selected Ellipse.live" })
+        {
+            Assert.Contains($"<Style Selector=\"{selector}\">", styles, StringComparison.Ordinal);
+        }
+
+        // A colour set on the element itself would win from those styles: inside a list row, marks get their colour from a class.
+        string sources = File.ReadAllText(Path.Combine(DesktopDir(), "Views", "Sources", "SourcesView.axaml"));
+        Assert.DoesNotContain("Foreground=\"{StaticResource TextMutedBrush}\"", sources, StringComparison.Ordinal);
+        Assert.DoesNotContain("Foreground=\"{StaticResource WarnBrush}\"", sources, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fill=\"{StaticResource LiveRedBrush}\"", sources, StringComparison.Ordinal);
+    }
+
+    /// <summary>The standard controls use the same one blue as the rest of the interface.</summary>
+    [Fact]
+    public void The_accent_of_the_standard_controls_is_the_accent_token()
+    {
+        Assert.Equal(Colours["Accent"], Colours["SystemAccentColor"]);
+        Assert.Equal(Colours["AccentHover"], Colours["SystemAccentColorDark1"]);
+        Assert.Equal(Colours["AccentText"], Colours["SystemAccentColorLight2"]);
+    }
+
     /// <summary>The three depths differ visibly and in the order of the design: work area darkest, bars lightest.</summary>
     [Fact]
     public void The_greys_go_from_dark_to_light()

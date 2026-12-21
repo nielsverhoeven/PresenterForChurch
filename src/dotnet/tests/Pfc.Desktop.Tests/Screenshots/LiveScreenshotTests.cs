@@ -49,8 +49,12 @@ public class LiveScreenshotTests
             await Shots.BuildDemoServiceAsync(env);
             env.Main.ReportError(new InvalidOperationException("the library file is read-only"));
             env.Show.Execute(new OutputLogo(true), CommandOrigin.Operator);
-            Shots.Shot(window, "main-error-logo-en");
+            env.Host.RemoteHost.PendingPairing = new Pfc.Desktop.Hosting.PairingRequestInfo("Tablet (minister)", "Android", "remote", DateTimeOffset.UtcNow.AddMinutes(2), "192.0.2.14", "4821");
+            env.Host.RemoteHost.Raise();
+            Shots.Shot(window, "main-error-pairing-logo-en");
             Assert.NotNull(env.Main.ErrorMessage);
+            Assert.Equal("4821", env.Main.PairingCheckCode);
+            Assert.True(window.Banners.Bounds.Height > 60, "Both banners are shown");
             window.Close();
         }
     }

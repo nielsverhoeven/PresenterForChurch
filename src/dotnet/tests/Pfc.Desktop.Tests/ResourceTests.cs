@@ -131,6 +131,32 @@ public partial class ResourceTests
         Assert.Equal(en, Loc.Get(key, "xx"));
     }
 
+    /// <summary>Within one menu no two items share an access key (the letter after the underscore), in any language.</summary>
+    [Fact]
+    public void Access_keys_are_unique_within_a_menu()
+    {
+        var problems = new List<string>();
+        System.Xml.Linq.XNamespace av = "https://github.com/avaloniaui";
+        foreach (string file in Directory.EnumerateFiles(DesktopDir(), "*.axaml", SearchOption.AllDirectories))
+        {
+            System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(file);
+            foreach (System.Xml.Linq.XElement menu in doc.Descendants().Where(e => e.Name == av + "Menu" || e.Name == av + "MenuItem" || e.Name == av + "MenuFlyout" || e.Name == av + "ContextMenu"))
+            {
+                string[] keys = [.. menu.Elements(av + "MenuItem").Select(i => XamlKey().Match((string?)i.Attribute("Header") ?? string.Empty)).Where(m => m.Success).Select(m => m.Groups[1].Value)];
+                foreach (UiLanguage language in UiLanguages.All)
+                {
+                    foreach (IGrouping<char, string> clash in keys.Where(k => Loc.Get(k, language.Code).Contains('_'))
+                                 .GroupBy(k => char.ToUpperInvariant(Loc.Get(k, language.Code)[Loc.Get(k, language.Code).IndexOf('_') + 1])).Where(g => g.Count() > 1))
+                    {
+                        problems.Add($"{Path.GetFileName(file)} ({language.Code}): {string.Join(", ", clash)} share access key {clash.Key}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
     [Fact]
     public void The_language_choice_lists_every_language_and_unknown_codes_become_English()
     {
