@@ -655,7 +655,12 @@ fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
     );
     e.wait_ready();
     let monitors = monitors_of(&mut e, 0);
-    assert_eq!(monitors.len(), 1, "{monitors:?}");
+    assert_eq!(
+        monitors.len(),
+        1,
+        "the engine found no monitor on the private X server; its display backend needs \
+         libxkbcommon-x11 on Linux: {monitors:?}"
+    );
     let m = monitors[0].clone();
     assert!(m.primary && m.width == 1280 && m.height == 720, "{m:?}");
 

@@ -111,6 +111,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: src/dotnet/global.json
+      - name: X11 keyboard library for the display tests (Linux)
+        if: runner.os == 'Linux' && needs.detect.outputs.rust == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libxkbcommon-x11-0
       - name: Rust fmt, clippy, test, release build
         if: needs.detect.outputs.rust == 'true'
         working-directory: src/native

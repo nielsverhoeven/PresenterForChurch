@@ -11,6 +11,8 @@ phone page through the slides. This guide describes what the app does today.
    "NDI runtime missing" in orange and nothing is sent over the network.
 2. Unpack `pfc-<version>-windows-x64.zip` (or `linux-x64`) into a folder, for example `C:\PresenterForChurch`. The
    engine (`pfc-engine`) and the gateway (`Pfc.NdiGateway`) must stay next to `pfc-desktop`.
+   On Linux the audience screen needs the X11 keyboard library (`libxkbcommon-x11-0` on Debian and Ubuntu); without
+   it the engine reports the screen output as failed and the other outputs keep working.
 3. Start `pfc-desktop` (`pfc-desktop.exe` on Windows). Windows asks once whether the remote server may use the private
    network: allow it, otherwise phones cannot connect.
 
