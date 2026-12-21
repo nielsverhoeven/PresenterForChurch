@@ -227,3 +227,13 @@
   song history.
 - Open for Niels: run the import in the app on the real library and compare a few services side by side; most
   schedules live in a cloud-synced folder and are downloaded when read (about 7 GB), so pick a subfolder first.
+
+## 2026-12-21 (session 13: plan for a better operator interface)
+
+- Niels asked for a plan to improve the operator interface, inspired by a commercial reference he likes, and to have
+  it built in separate threads afterwards. The reference was only looked at on screen; nothing was changed in it or
+  copied from it. The findings are kept privately.
+- Result: `design/07-ui-refresh.md` with a sketch of the main window, the palette (contrast calculated), the menu
+  structure and nine work packages. UX0 cuts the shared files and goes first; UX1 to UX7 can then run in parallel; UX8
+  brings it together.
+- The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
