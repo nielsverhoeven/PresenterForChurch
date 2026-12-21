@@ -7,6 +7,7 @@ using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.ViewModels;
 
@@ -158,6 +159,9 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     /// <summary>Raised after the song was saved or deleted (library lists and the open service must be refreshed).</summary>
     public event Action? Saved;
 
+    /// <summary>Raised with the new title when the song had changed underneath and the edit became a local copy.</summary>
+    public event Action<string>? SavedAsCopy;
+
     /// <summary>The section kinds.</summary>
     public IReadOnlyList<Choice<SectionKind>> KindOptions { get; } = Options.SectionKinds();
 
@@ -306,9 +310,10 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             return;
         }
 
+        LocalSave saved;
         try
         {
-            await _db.Songs.SaveAsync(song).ConfigureAwait(false);
+            saved = await LocalEdits.SaveSongAsync(_db, _original, song).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -319,6 +324,11 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
         _ui.Post(() =>
         {
             WasSaved = true;
+            if (saved.SavedAsCopy)
+            {
+                SavedAsCopy?.Invoke(saved.Name);
+            }
+
             Saved?.Invoke();
             CloseRequested?.Invoke();
         });

@@ -56,6 +56,32 @@ public class SyncRepositoryTests
     }
 
     [Fact]
+    public async Task Sent_hashes_failures_and_held_items_are_kept()
+    {
+        await using var t = await TestDb.CreateAsync();
+        Guid a = Guid.NewGuid();
+        Guid b = Guid.NewGuid();
+        await t.Db.Sync.UpsertAsync(new SyncLink("song", "1", a, 7, "h", SentHash: "sent"));
+        Assert.Equal("sent", (await t.Db.Sync.GetAsync("song", "1"))!.SentHash);
+
+        await t.Db.Sync.TransactionAsync(s =>
+        {
+            Assert.Equal(7, s.HighestRevision());
+            Assert.Equal(1, s.RecordFailure(a, "a"));
+            s.PutPending(a, "a2");
+            Assert.Equal(2, s.RecordFailure(a, "a3"));
+            s.HoldPending(b, "b");
+            Assert.Equal(["a3"], s.ListPending());
+            Assert.True(s.IsPending(b));
+            s.ClearHeld();
+            Assert.False(s.IsPending(b));
+            s.DeletePending(a);
+            Assert.Equal(1, s.RecordFailure(a, "a"));
+            return true;
+        });
+    }
+
+    [Fact]
     public async Task An_item_and_its_link_are_stored_together_or_not_at_all()
     {
         await using var t = await TestDb.CreateAsync();

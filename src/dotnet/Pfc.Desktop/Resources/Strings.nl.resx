@@ -369,6 +369,9 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Central.LastFailed" xml:space="preserve"><value>Bij de synchronisatie van {0} ging iets mis: {1}</value></data>
   <data name="Central.Skipped" xml:space="preserve"><value>{0} overgeslagen.</value></data>
   <data name="Central.Conflicts" xml:space="preserve"><value>{0} conflicten: jouw versies zijn bewaard als “(local copy)”.</value></data>
+  <data name="Central.ConflictLine" xml:space="preserve"><value>{0}: jouw versie heet nu “{1}”.</value></data>
+  <data name="Central.More" xml:space="preserve"><value>… en nog {0}.</value></data>
+  <data name="Notice.SavedAsCopy" xml:space="preserve"><value>Een synchronisatie van de bibliotheek heeft dit intussen gewijzigd. Jouw versie is opgeslagen als “{0}”; die blijft op deze computer.</value></data>
   <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Vul het serveradres en de aanmeldcode in.</value></data>
   <data name="Central.Failed" xml:space="preserve"><value>Dat is niet gelukt: {0}</value></data>
 </root>

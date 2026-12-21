@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -114,9 +115,12 @@ public sealed partial class LibraryStore(
         return ItemKinds.All.ToDictionary(k => k, k => counts.FirstOrDefault(c => c.Key == k)?.Count ?? 0);
     }
 
+    /// <summary>Payload a page of changes holds at most, unless one item alone is larger.</summary>
+    public const long MaxPageBytes = 8 * 1024 * 1024;
+
     /// <summary>
     /// Items with a revision above <paramref name="since"/>, ascending, at most <paramref name="limit"/> (1 to 500). A null
-    /// <paramref name="kinds"/> means all kinds.
+    /// <paramref name="kinds"/> means all kinds. A page ends early when its payloads reach <see cref="MaxPageBytes"/>.
     /// </summary>
     public async Task<ChangesResponse> GetChangesAsync(long since, int limit, IReadOnlyCollection<string>? kinds = null, CancellationToken cancellationToken = default)
     {
@@ -130,18 +134,26 @@ public sealed partial class LibraryStore(
             query = query.Where(i => wanted.Contains(i.Kind));
         }
 
-        // One statement with the file of each item, so that a write in between cannot separate an item from its file.
-        var rows = await query.OrderBy(i => i.Revision).Take(limit + 1)
+        // One statement with the file of each item, so that a write in between cannot separate an item from its file. Read as a
+        // stream, so that what does not fit on the page is never held in memory.
+        var rows = query.OrderBy(i => i.Revision).Take(limit + 1)
             .SelectMany(i => db.Blobs.Where(f => f.Hash == i.BlobHash).DefaultIfEmpty(), (item, file) => new { item, file })
-            .ToListAsync(cancellationToken);
-        rows = [.. rows.OrderBy(r => r.item.Revision)];
-        bool hasMore = rows.Count > limit;
-        if (hasMore)
+            .OrderBy(r => r.item.Revision);
+        List<SyncItem> result = [];
+        long bytes = 0;
+        bool hasMore = false;
+        await foreach (var row in rows.AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
-            rows.RemoveAt(limit);
+            bytes += Encoding.UTF8.GetByteCount(row.item.PayloadJson);
+            if (result.Count == limit || (result.Count > 0 && bytes > MaxPageBytes))
+            {
+                hasMore = true;
+                break;
+            }
+
+            result.Add(ToSync(Entry(row.item), row.file));
         }
 
-        List<SyncItem> result = [.. rows.Select(r => ToSync(Entry(r.item), r.file))];
         long next = result.Count > 0 ? result[^1].Revision : since;
 
         // Read after the items, so that it is never below what this page hands out.
@@ -194,6 +206,11 @@ public sealed partial class LibraryStore(
             if (canonical.NeedsBlob && (!BlobStore.IsHash(blobHash) || !await db.Blobs.AnyAsync(b => b.Hash == blobHash, cancellationToken)))
             {
                 throw new CentralException(ErrorCodes.BlobMissing, "The file of this item has not been uploaded.");
+            }
+
+            if (kind == ItemKinds.Bible)
+            {
+                await RefuseSecondTranslationAsync(db, itemId, (BiblePayload)payload, cancellationToken);
             }
 
             DateTimeOffset now = time.GetUtcNow();
@@ -278,6 +295,18 @@ public sealed partial class LibraryStore(
     {
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         return await StateAsync(db, DatabaseInitializer.ServerIdKey, cancellationToken);
+    }
+
+    // Services name a Bible by its translation id, so two with the same one cannot be told apart.
+    private static async Task RefuseSecondTranslationAsync(CentralDbContext db, Guid itemId, BiblePayload bible, CancellationToken cancellationToken)
+    {
+        string wanted = bible.TranslationId.Trim();
+        List<LibraryItem> others = await db.Items.AsNoTracking()
+            .Where(i => i.Kind == ItemKinds.Bible && !i.Deleted && i.Id != itemId).ToListAsync(cancellationToken);
+        if (others.Any(o => string.Equals(Entry(o).Payload<BiblePayload>()?.TranslationId.Trim(), wanted, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new CentralException(ErrorCodes.InvalidPayload, $"There is already a Bible with the translation id \"{wanted}\".");
+        }
     }
 
     private static async Task<string> StateAsync(CentralDbContext db, string key, CancellationToken cancellationToken) =>

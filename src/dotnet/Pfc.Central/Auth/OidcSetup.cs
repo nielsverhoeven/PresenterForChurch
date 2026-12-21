@@ -134,7 +134,7 @@ internal static partial class OidcSetup
             return;
         }
 
-        context.Principal = CentralClaims.PrincipalFor(result.User, viaProvider: true);
+        context.Principal = CentralClaims.PrincipalFor(result.User, services.GetRequiredService<TimeProvider>().GetUtcNow(), viaProvider: true);
 
         // Not sliding: the person goes past the provider again after the cookie lifetime, so that changes there arrive.
         properties.AllowRefresh = false;

@@ -29,7 +29,10 @@ public sealed partial class SyncEngine
 
     /// <summary>Whether a local theme or song differs from what the server has.</summary>
     private static bool NeedsPush(SyncSession s, string kind, string key, SyncLink? link, string hash) =>
-        link is null ? s.GetLocalOnly(kind, key) != hash : link.Revision == Unconfirmed || link.ContentHash != hash;
+        link is null ? s.GetLocalOnly(kind, key) != hash
+        : link.Revision == Unconfirmed || link.ContentHash != hash
+            // The pull is complete, so 0 means the server does not have it (reset, restored or another server).
+            || (link.Revision == 0 && !s.IsPending(link.CentralId));
 
     /// <summary>
     /// A theme to send may show a picture that is not central media yet: it is copied into the media folder, linked as a new media
@@ -44,7 +47,7 @@ public sealed partial class SyncEngine
             {
                 string key = LocalContent.Id(theme.Id);
                 SyncLink? link = s.GetLink(ItemKinds.Theme, key);
-                if (theme.BackgroundImagePath is { } path && !run.Copies.Contains((ItemKinds.Theme, key))
+                if (theme.BackgroundImagePath is { } path
                     && LocalContent.BackgroundMediaId(s, _media, theme, link) is null
                     && NeedsPush(s, ItemKinds.Theme, key, link, LocalContent.ThemeHash(s, _media, theme, link)))
                 {
@@ -110,8 +113,13 @@ public sealed partial class SyncEngine
     {
         IReadOnlyList<SyncLink> links = await _db.Sync.ListAsync(ItemKinds.Media, run.Token).ConfigureAwait(false);
         var outgoing = new List<Outgoing>();
-        foreach (SyncLink link in links.Where(l => l.Revision == Unconfirmed && l.BlobHash is not null))
+        foreach (SyncLink link in links.Where(l => l.Revision is Unconfirmed or 0 && l.BlobHash is not null))
         {
+            if (link.Revision == 0 && await _db.Sync.TransactionAsync(s => s.IsPending(link.CentralId), run.Token).ConfigureAwait(false))
+            {
+                continue;
+            }
+
             string path = _media.Absolute(MediaFolder.PathOfKey(link.LocalKey));
             string name = Path.GetFileName(path);
             if (!File.Exists(path))
@@ -131,7 +139,14 @@ public sealed partial class SyncEngine
                 continue;
             }
 
-            var payload = new MediaPayload { FileName = name, MediaType = "image" };
+            string type = ContentTypeOf(path);
+            var payload = new MediaPayload
+            {
+                FileName = name,
+                MediaType = type.StartsWith("image/", StringComparison.Ordinal) ? "image"
+                    : type.StartsWith("video/", StringComparison.Ordinal) ? "video"
+                    : type.StartsWith("audio/", StringComparison.Ordinal) ? "audio" : "other",
+            };
             outgoing.Add(new Outgoing(new PushItem(link.CentralId, ItemKinds.Media, 0, false, CentralJson.ToElement(payload), link.BlobHash), link, name));
         }
 
@@ -145,6 +160,11 @@ public sealed partial class SyncEngine
         ".gif" => "image/gif",
         ".webp" => "image/webp",
         ".bmp" => "image/bmp",
+        ".mp4" => "video/mp4",
+        ".mov" => "video/quicktime",
+        ".webm" => "video/webm",
+        ".mp3" => "audio/mpeg",
+        ".wav" => "audio/wav",
         _ => "application/octet-stream",
     };
 
@@ -154,7 +174,7 @@ public sealed partial class SyncEngine
 
         void Add(string kind, string key, SyncLink? link, string hash, string? reference, System.Text.Json.JsonElement payload, string name)
         {
-            if (run.Copies.Contains((kind, key)) || !NeedsPush(s, kind, key, link, hash))
+            if (!NeedsPush(s, kind, key, link, hash))
             {
                 return;
             }
@@ -165,14 +185,22 @@ public sealed partial class SyncEngine
                 s.UpsertLink(link);
             }
 
+            // Remembered before sending: when the answer is lost, the item coming back is recognised as our own.
+            s.UpsertLink(link with { SentHash = hash });
             long baseRevision = Math.Max(0, link.Revision);
-            list.Add(new Outgoing(new PushItem(link.CentralId, kind, baseRevision, false, payload), link with { ContentHash = hash, BlobHash = reference }, name));
+            list.Add(new Outgoing(new PushItem(link.CentralId, kind, baseRevision, false, payload), link with { ContentHash = hash, BlobHash = reference, SentHash = null }, name));
         }
 
         foreach (Theme theme in s.ListThemes())
         {
             string key = LocalContent.Id(theme.Id);
             SyncLink? link = s.GetLink(ItemKinds.Theme, key);
+            // Every computer has its own copy of the built-in theme; sending it would give the server one per computer.
+            if (link is null && theme.BackgroundImagePath is null && LocalContent.ThemeHash(s, _media, theme, null) == LocalContent.DefaultThemeHash)
+            {
+                continue;
+            }
+
             Guid? media = LocalContent.BackgroundMediaId(s, _media, theme, link);
             if (theme.BackgroundImagePath is not null && media is null)
             {
@@ -232,6 +260,10 @@ public sealed partial class SyncEngine
                 break;
             case PushStatus.Conflict when result.Current is { Deleted: true } gone:
                 run.Add(await _db.Sync.TransactionAsync(s => ApplyDeletion(s, gone), run.Token).ConfigureAwait(false));
+                break;
+            case PushStatus.Rejected when result.Code == ErrorCodes.NotFound && o.Item.BaseRevision > 0:
+                await _db.Sync.UpsertAsync(o.Link with { Revision = 0 }, run.Token).ConfigureAwait(false);
+                run.Skip(o.Link.Kind, o.Name, "The server no longer has it; it is sent as new at the next sync.");
                 break;
             default:
                 run.Skip(o.Link.Kind, o.Name, "The server did not accept it: " + (result.Message ?? result.Code ?? "no reason given"));

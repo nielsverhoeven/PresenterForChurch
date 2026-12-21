@@ -77,8 +77,46 @@ internal sealed class FakeCentralServer : ICentralApi
     public Task<ServerInfo> GetInfoAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(new ServerInfo(ServerId, ServerName, SyncProtocol.Version, _revision, CanWrite, 10_000_000));
 
+    public List<string> KindCalls { get; } = [];
+
+    /// <summary>Downloading this file fails as if the disk did.</summary>
+    public string? BrokenBlob { get; set; }
+
+    /// <summary>The change list is answered without its items.</summary>
+    public bool NoItems { get; set; }
+
+    /// <summary>Restores a backup: the listed items and the revision counter go back.</summary>
+    public (Dictionary<Guid, SyncItem> Items, long Revision) Backup() => (new Dictionary<Guid, SyncItem>(_items), _revision);
+
+    public void Restore((Dictionary<Guid, SyncItem> Items, long Revision) backup)
+    {
+        _items.Clear();
+        foreach ((Guid id, SyncItem item) in backup.Items)
+        {
+            _items[id] = item;
+        }
+
+        _revision = backup.Revision;
+    }
+
+    /// <summary>Forgets an item without a tombstone.</summary>
+    public void Forget(Guid id) => _items.Remove(id);
+
+    public Task<ChangesResponse> GetChangesAsync(long since, int limit, IReadOnlyList<string> kinds, CancellationToken cancellationToken = default)
+    {
+        KindCalls.Add(string.Join(',', kinds));
+        List<SyncItem> all = _items.Values.Where(i => i.Revision > since && kinds.Contains(i.Kind)).OrderBy(i => i.Revision).ToList();
+        List<SyncItem> page = all.Take(Math.Min(limit, PageSize)).ToList();
+        return Task.FromResult(new ChangesResponse(ServerId, page, page.Count > 0 ? page[^1].Revision : since, all.Count > page.Count, _revision));
+    }
+
     public Task<ChangesResponse> GetChangesAsync(long since, int limit, CancellationToken cancellationToken = default)
     {
+        if (NoItems)
+        {
+            return Task.FromResult(new ChangesResponse(ServerId, null!, since, false, _revision));
+        }
+
         if (++ChangeCalls == FailChangesCall)
         {
             throw new CentralApiException(CentralApiException.Unreachable, "The network dropped.");
@@ -94,6 +132,11 @@ internal sealed class FakeCentralServer : ICentralApi
         if (blob.Hash == UnreachableBlob)
         {
             throw new CentralApiException(CentralApiException.Unreachable, "The network dropped.");
+        }
+
+        if (blob.Hash == BrokenBlob)
+        {
+            throw new IOException("The disk failed.");
         }
 
         if (MissingBlobs.Contains(blob.Hash) || !Blobs.TryGetValue(blob.Hash, out byte[]? content))
@@ -162,6 +205,11 @@ internal sealed class FakeCentralServer : ICentralApi
         if (push.BlobHash is not null && !Blobs.ContainsKey(push.BlobHash))
         {
             return Refuse(ErrorCodes.BlobMissing);
+        }
+
+        if (!_items.ContainsKey(push.Id) && push.BaseRevision > 0)
+        {
+            return Refuse(ErrorCodes.NotFound);
         }
 
         if (_items.TryGetValue(push.Id, out SyncItem? current))

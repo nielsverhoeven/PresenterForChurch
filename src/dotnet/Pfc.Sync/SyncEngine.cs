@@ -31,6 +31,7 @@ public sealed partial class SyncEngine
     private readonly LibraryDatabase _db;
     private readonly Func<Uri, string?, ICentralApi> _api;
     private readonly TimeProvider _time;
+    private readonly string _appVersion;
     private readonly MediaFolder _media;
     private readonly SemaphoreSlim _exclusive = new(1, 1);
     private readonly object _gate = new();
@@ -41,13 +42,15 @@ public sealed partial class SyncEngine
     /// <param name="db">The library.</param>
     /// <param name="api">Creates the calls for a server address and a device token (null before enrolment).</param>
     /// <param name="time">Clock, for tests.</param>
-    public SyncEngine(LibraryDatabase db, Func<Uri, string?, ICentralApi> api, TimeProvider? time = null)
+    /// <param name="appVersion">Version of the application, for tests; items an older version could not read are read again.</param>
+    public SyncEngine(LibraryDatabase db, Func<Uri, string?, ICentralApi> api, TimeProvider? time = null, string? appVersion = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(api);
         _db = db;
         _api = api;
         _time = time ?? TimeProvider.System;
+        _appVersion = appVersion ?? typeof(SyncEngine).Assembly.GetName().Version?.ToString(3) ?? "0";
         _media = new MediaFolder(db.Path);
     }
 
@@ -104,8 +107,7 @@ public sealed partial class SyncEngine
         await StopAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            string? version = typeof(SyncEngine).Assembly.GetName().Version?.ToString(3);
-            EnrolResponse r = await Task.Run(() => _api(url, null).EnrolAsync(new EnrolRequest(enrolmentCode.Trim(), deviceName.Trim(), version), cancellationToken), cancellationToken).ConfigureAwait(false);
+            EnrolResponse r = await Task.Run(() => _api(url, null).EnrolAsync(new EnrolRequest(enrolmentCode.Trim(), deviceName.Trim(), _appVersion), cancellationToken), cancellationToken).ConfigureAwait(false);
             await _db.Sync.TransactionAsync(s =>
             {
                 s.SetSetting(SyncSettingKeys.ServerUrl, url.AbsoluteUri.TrimEnd('/'));
@@ -115,6 +117,8 @@ public sealed partial class SyncEngine
                 s.SetSetting(SyncSettingKeys.Token, r.Token);
                 s.SetSetting(SyncSettingKeys.CanWrite, r.CanWrite ? "1" : "0");
                 s.SetSetting(SyncSettingKeys.Cursor, "0");
+                // Sending changes is chosen again for every server.
+                s.SetSetting(SyncSettingKeys.Push, "0");
                 s.DeleteSetting(SyncSettingKeys.LastResult);
                 s.DeleteSetting(SyncSettingKeys.LastAt);
                 // Everything is read again; what changed where is decided by content.
@@ -211,9 +215,13 @@ public sealed partial class SyncEngine
                 {
                     run.Errors.Add(ex.Code == ErrorCodes.Unauthorized ? "The server no longer accepts this computer. Disconnect and connect again with a new code." : ex.Message);
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or StorageException or Microsoft.Data.Sqlite.SqliteException or JsonException or FormatException)
+#pragma warning disable CA1031 // a run never ends as an unobserved fault: whatever goes wrong is in the report
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+#pragma warning restore CA1031
                 {
-                    run.Errors.Add(ex.Message);
+                    run.Errors.Add(ex is IOException or UnauthorizedAccessException or StorageException or Microsoft.Data.Sqlite.SqliteException or JsonException or FormatException
+                        ? ex.Message
+                        : "The sync stopped on an unexpected error (is the server's answer complete?): " + ex.Message);
                 }
 
                 SyncReport report = run.ToReport(_time.GetUtcNow());
@@ -259,6 +267,7 @@ public sealed partial class SyncEngine
         }
 
         run.Connected = true;
+        await CleanUpFilesAsync(run.Token).ConfigureAwait(false);
         run.Cursor = all.TryGetValue(SyncSettingKeys.Cursor, out string? c) && long.TryParse(c, NumberStyles.None, CultureInfo.InvariantCulture, out long cursor) ? cursor : 0;
         ICentralApi api = _api(url, token);
         ServerInfo info = await api.GetInfoAsync(run.Token).ConfigureAwait(false);
@@ -268,8 +277,12 @@ public sealed partial class SyncEngine
             return;
         }
 
-        bool otherServer = !all.TryGetValue(SyncSettingKeys.ServerId, out string? known) || known != info.ServerId;
-        if (otherServer)
+        run.MaxBlobBytes = info.MaxBlobBytes;
+        // A revision counter below what was seen here means the server was restored from a backup: it is read again like another server.
+        long seen = Math.Max(run.Cursor, await _db.Sync.TransactionAsync(s => s.HighestRevision(), run.Token).ConfigureAwait(false));
+        bool otherServer = !all.TryGetValue(SyncSettingKeys.ServerId, out string? known) || known != info.ServerId || info.LatestRevision < seen;
+        bool newVersion = all.TryGetValue(SyncSettingKeys.AppVersion, out string? version) && version != _appVersion;
+        if (otherServer || newVersion)
         {
             run.Cursor = 0;
         }
@@ -284,11 +297,21 @@ public sealed partial class SyncEngine
                 s.SetSetting(SyncSettingKeys.Cursor, "0");
             }
 
+            if (newVersion)
+            {
+                s.ClearHeld();
+                s.SetSetting(SyncSettingKeys.Cursor, "0");
+            }
+
+            s.SetSetting(SyncSettingKeys.AppVersion, _appVersion);
+
             s.SetSetting(SyncSettingKeys.ServerName, info.ServerName);
             s.SetSetting(SyncSettingKeys.CanWrite, info.CanWrite ? "1" : "0");
             return true;
         }, run.Token).ConfigureAwait(false);
 
+        await RewriteMovedPathsAsync(run).ConfigureAwait(false);
+        await RestoreMissingMediaAsync(api, run).ConfigureAwait(false);
         await PullAsync(api, run).ConfigureAwait(false);
         await ResolveAsync(api, run).ConfigureAwait(false);
         if (info.CanWrite && all.TryGetValue(SyncSettingKeys.Push, out string? push) && push == "1")
@@ -320,8 +343,12 @@ public sealed partial class SyncEngine
 
         public HashSet<long> ChangedServices { get; } = [];
 
-        /// <summary>Local copies made in this run (kind, local key): they are not sent in the same run.</summary>
-        public HashSet<(string Kind, string Key)> Copies { get; } = [];
+        /// <summary>Local items without a link, by content; built when the first unlinked incoming item arrives.</summary>
+        public Dictionary<string, Queue<long>>? UnlinkedSongs { get; set; }
+
+        public Dictionary<string, Queue<long>>? UnlinkedThemes { get; set; }
+
+        public long MaxBlobBytes { get; set; }
 
         /// <summary>Items that already failed in this run.</summary>
         public HashSet<Guid> Failed { get; } = [];
@@ -341,10 +368,9 @@ public sealed partial class SyncEngine
             Count(o.Kind, o.Change == Change.Added ? 1 : 0, o.Change == Change.Updated ? 1 : 0, o.Change == Change.Deleted ? 1 : 0);
             if (o.Copy is { } copy)
             {
-                Copies.Add((o.Kind, copy.Key));
                 Conflicts.Add(new SyncConflict(o.Kind, copy.Name, copy.CopyName,
-                    $"Changed here and on the server. The server version was taken; yours was saved as \"{copy.CopyName}\". " +
-                    "If you keep that copy and \"send my changes\" is on, a later sync sends it as a new item."));
+                    $"Changed here and on the server. The server version was taken; yours was saved as \"{copy.CopyName}\", " +
+                    "which stays on this computer unless you change it."));
             }
 
             foreach (SyncIssue issue in o.Issues)
@@ -356,6 +382,8 @@ public sealed partial class SyncEngine
             {
                 ChangedServices.Add(id);
             }
+
+            ChangedServices.UnionWith(o.ServiceIds);
         }
 
         public SyncReport ToReport(DateTimeOffset finished) => new()
@@ -380,7 +408,7 @@ public sealed partial class SyncEngine
         Deleted,
     }
 
-    private sealed record LocalCopy(string Key, string Name, string CopyName);
+    private sealed record LocalCopy(string Name, string CopyName);
 
     /// <summary>What a committed transaction did.</summary>
     private sealed record Outcome(string Kind, Change Change = Change.None)
@@ -392,7 +420,7 @@ public sealed partial class SyncEngine
         /// <summary>A service row that changed.</summary>
         public long? ServiceId { get; init; }
 
-        /// <summary>Files (relative to the media folder) that may be unused now.</summary>
-        public string? ObsoleteFile { get; init; }
+        /// <summary>Further service rows that changed.</summary>
+        public List<long> ServiceIds { get; init; } = [];
     }
 }

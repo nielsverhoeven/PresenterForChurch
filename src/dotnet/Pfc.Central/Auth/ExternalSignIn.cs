@@ -94,6 +94,7 @@ public sealed partial class ExternalSignIn(
 
                 user.ExternalIssuer = issuer;
                 user.ExternalSubject = subject;
+                user.EmailVerified = verified;
                 audit.Append(db, user.Email, "linked to the identity provider", Kind, user.Email);
             }
             else
@@ -107,6 +108,7 @@ public sealed partial class ExternalSignIn(
                     Roles = granted,
                     ExternalIssuer = issuer,
                     ExternalSubject = subject,
+                    EmailVerified = verified,
                     CreatedAt = time.GetUtcNow(),
                 };
                 db.Users.Add(user);
@@ -119,10 +121,17 @@ public sealed partial class ExternalSignIn(
             return new ExternalSignInResult(ExternalSignInStatus.Disabled);
         }
 
+        // A later sign-in may bring the verification; an account from before the column gets its value here.
+        user.EmailVerified = (verified && user.Email == address) || (user.EmailVerified ?? false);
+
         if (!created && options.SyncsRoles && user.Roles != granted)
         {
+            // The last administrator keeps the role; with an identity provider so does the last one with a password.
+            bool needsPassword = options.Enabled && user.PasswordHash.Length > 0;
             if (user.Roles.HasFlag(UserRoles.Admin) && !granted.HasFlag(UserRoles.Admin)
-                && !await db.Users.AnyAsync(u => u.Id != user.Id && (u.Roles & UserRoles.Admin) != 0 && !u.Disabled, cancellationToken))
+                && !await db.Users.AnyAsync(
+                    u => u.Id != user.Id && (u.Roles & UserRoles.Admin) != 0 && !u.Disabled && (!needsPassword || u.PasswordHash != ""),
+                    cancellationToken))
             {
                 granted |= UserRoles.Admin;
                 LogKeptLastAdmin(logger, user.Id);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
@@ -13,7 +14,8 @@ namespace Pfc.Central.Services;
 /// <summary>An account without its secrets. <see cref="Stamp"/> changes when the password changes.</summary>
 public sealed record UserInfo(
     Guid Id, string Email, string DisplayName, UserRoles Roles, bool Disabled, DateTimeOffset CreatedAt,
-    DateTimeOffset? LastSignInAt, DateTimeOffset? LockedUntil, string Stamp, bool HasPassword, bool IsExternal);
+    DateTimeOffset? LastSignInAt, DateTimeOffset? LockedUntil, string Stamp, bool HasPassword, bool IsExternal,
+    bool? EmailVerified = null);
 
 /// <summary>Outcome of a sign-in.</summary>
 public enum SignInStatus
@@ -23,8 +25,11 @@ public enum SignInStatus
     /// <summary>Unknown address, wrong password or disabled account.</summary>
     Failed,
 
-    /// <summary>Too many failures; try later. Show people the same text as for <see cref="Failed"/> or a neutral one.</summary>
-    LockedOut,
+    /// <summary>
+    /// Sooner than the delay after repeated failures: the password was not looked at. The same for unknown addresses, so
+    /// saying so tells nothing about which addresses exist.
+    /// </summary>
+    Throttled,
 }
 
 /// <summary>Result of a sign-in; <see cref="User"/> only on success.</summary>
@@ -35,20 +40,27 @@ public enum PasswordChange
 {
     Changed,
     WrongPassword,
-    LockedOut,
+    Throttled,
 }
 
-/// <summary>Accounts of people: passwords, lock-out, the first admin and the rule that one enabled admin always remains.</summary>
+/// <summary>Accounts of people: passwords, the delay after failures, the first admin and the rule that one enabled admin always remains.</summary>
 public sealed partial class UserService(
     IDbContextFactory<CentralDbContext> contexts, WriteGate gate, AuditLog audit, TimeProvider time,
     IOptions<CentralOptions> options, ILogger<UserService> logger)
 {
     public const int MinPasswordLength = 12;
     public const int MaxPasswordLength = 256;
+    /// <summary>Failures in a row after which further attempts for the address are spaced out.</summary>
     public const int MaxFailures = 5;
-    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
+    public static readonly TimeSpan MaxDelay = TimeSpan.FromSeconds(30);
 
     private const string Kind = "user";
+    private const string NoiseKey = "sign_in_noise";
+    private const int MaxUnknownAddresses = 10_000;
+
+    // The same counting for addresses without a password account, so that they behave like the others. Written under the gate.
+    private readonly ConcurrentDictionary<string, (int Failures, DateTimeOffset NotBefore)> _unknown = new(StringComparer.Ordinal);
 
     private static readonly PasswordHasher<User> Hasher = new();
 
@@ -134,7 +146,7 @@ public sealed partial class UserService(
     }
 
     /// <summary>
-    /// Sets a new password, ends the lock-out and ends the other sessions of the account. Not for an account that only signs in
+    /// Sets a new password, ends the delay after failures and ends the other sessions of the account. Not for an account that only signs in
     /// through the identity provider.
     /// </summary>
     public async Task SetPasswordAsync(Guid id, string password, string actor, CancellationToken cancellationToken = default)
@@ -156,7 +168,7 @@ public sealed partial class UserService(
     }
 
     /// <summary>
-    /// Changes the password of the signed-in person after checking the current one. Wrong attempts count towards the lock-out.
+    /// Changes the password of the signed-in person after checking the current one. Wrong attempts count towards the delay.
     /// Throws <see cref="CentralException"/> when the new password is not allowed.
     /// </summary>
     public async Task<PasswordChange> ChangeOwnPasswordAsync(Guid id, string currentPassword, string newPassword, CancellationToken cancellationToken = default)
@@ -169,25 +181,27 @@ public sealed partial class UserService(
         DateTimeOffset now = time.GetUtcNow();
         if (user.LockedUntil > now)
         {
-            return PasswordChange.LockedOut;
+            return PasswordChange.Throttled;
         }
 
         if (user.PasswordHash.Length == 0 || Hasher.VerifyHashedPassword(user, user.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
         {
-            bool locked = CountFailure(db, user, now);
+            CountFailure(db, user, now);
             await db.SaveChangesAsync(cancellationToken);
-            return locked ? PasswordChange.LockedOut : PasswordChange.WrongPassword;
+            return PasswordChange.WrongPassword;
         }
 
         user.PasswordHash = Hasher.HashPassword(user, newPassword);
         user.FailedCount = 0;
+        user.LockedUntil = null;
         audit.Append(db, user.Email, "password changed", Kind, user.Email);
         await db.SaveChangesAsync(cancellationToken);
         return PasswordChange.Changed;
     }
 
     /// <summary>
-    /// Checks address and password. <see cref="MaxFailures"/> failures lock the account for <see cref="LockoutDuration"/>.
+    /// Checks address and password. After <see cref="MaxFailures"/> failures in a row an address is looked at only once per 1, 2,
+    /// 4, ... seconds (at most <see cref="MaxDelay"/>); attempts in between are refused unseen and do not extend the wait.
     /// With <paramref name="adminOnly"/> only an administrator succeeds (password sign-in as the way back in).
     /// </summary>
     public async Task<SignInOutcome> VerifySignInAsync(string email, string password, bool adminOnly = false, CancellationToken cancellationToken = default)
@@ -200,34 +214,40 @@ public sealed partial class UserService(
             found = await read.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == address, cancellationToken);
         }
 
-        // Hashing is slow on purpose and happens outside the write lock.
         bool hasPassword = found is { PasswordHash.Length: > 0 };
-        PasswordVerificationResult result = Hasher.VerifyHashedPassword(found ?? new User(), hasPassword ? found!.PasswordHash : DummyHash, password);
-        if (found is null || !hasPassword)
+        DateTimeOffset? notBefore = hasPassword ? found!.LockedUntil
+            : _unknown.TryGetValue(address, out (int Failures, DateTimeOffset NotBefore) seen) ? seen.NotBefore : null;
+        bool throttled = notBefore > time.GetUtcNow();
+
+        // Hashing is slow on purpose and happens outside the write lock. Exactly one hash is checked in every case, the dummy one
+        // for unknown addresses and refused attempts, so that the time taken does not tell them apart.
+        PasswordVerificationResult result = Hasher.VerifyHashedPassword(
+            found ?? new User(), hasPassword && !throttled ? found!.PasswordHash : DummyHash, password);
+        if (throttled)
         {
-            return new SignInOutcome(SignInStatus.Failed);
+            return new SignInOutcome(SignInStatus.Throttled);
         }
 
         using IDisposable held = await gate.EnterAsync(cancellationToken);
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
-        User? user = await db.Users.FirstOrDefaultAsync(u => u.Id == found.Id, cancellationToken);
+        User? user = hasPassword ? await db.Users.FirstOrDefaultAsync(u => u.Id == found!.Id, cancellationToken) : null;
+        DateTimeOffset now = time.GetUtcNow();
         if (user is null)
         {
-            return new SignInOutcome(SignInStatus.Failed);
+            return await CountUnknownAsync(db, address, now, cancellationToken);
         }
 
-        DateTimeOffset now = time.GetUtcNow();
         if (user.LockedUntil > now)
         {
-            return new SignInOutcome(SignInStatus.LockedOut);
+            return new SignInOutcome(SignInStatus.Throttled);
         }
 
         // A password set between the check and here makes the check worthless.
-        if (result == PasswordVerificationResult.Failed || user.PasswordHash != found.PasswordHash)
+        if (result == PasswordVerificationResult.Failed || user.PasswordHash != found!.PasswordHash)
         {
-            bool locked = CountFailure(db, user, now);
+            CountFailure(db, user, now);
             await db.SaveChangesAsync(cancellationToken);
-            return new SignInOutcome(locked ? SignInStatus.LockedOut : SignInStatus.Failed);
+            return new SignInOutcome(SignInStatus.Failed);
         }
 
         if (user.Disabled || (adminOnly && !user.Roles.HasFlag(UserRoles.Admin)))
@@ -250,27 +270,32 @@ public sealed partial class UserService(
 
     /// <summary>
     /// At start: without an administrator, creates the admin from the Bootstrap options, or writes a one-time setup code to the log and keeps
-    /// only its hash.
+    /// only its hash. With <c>Bootstrap:Recover</c> the Bootstrap account is made an enabled admin with that password even when there are others.
     /// </summary>
     public async Task BootstrapAsync(CancellationToken cancellationToken = default)
     {
+        BootstrapOptions bootstrap = options.Value.Bootstrap;
+        bool given = !string.IsNullOrWhiteSpace(bootstrap.AdminEmail) && !string.IsNullOrEmpty(bootstrap.AdminPassword);
+        if (bootstrap.Recover)
+        {
+            if (!given)
+            {
+                throw new InvalidOperationException("Central:Bootstrap:Recover needs AdminEmail and AdminPassword.");
+            }
+
+            await BootstrapAdminAsync(bootstrap.AdminEmail!, bootstrap.AdminPassword!, recover: true, cancellationToken);
+            LogRecovered(logger);
+            return;
+        }
+
         if (await HasAdminAsync(cancellationToken))
         {
             return;
         }
 
-        BootstrapOptions bootstrap = options.Value.Bootstrap;
-        if (!string.IsNullOrWhiteSpace(bootstrap.AdminEmail) && !string.IsNullOrEmpty(bootstrap.AdminPassword))
+        if (given)
         {
-            try
-            {
-                await BootstrapAdminAsync(bootstrap.AdminEmail, bootstrap.AdminPassword, cancellationToken);
-            }
-            catch (CentralException ex)
-            {
-                throw new InvalidOperationException("Central:Bootstrap is not usable. " + ex.Message, ex);
-            }
-
+            await BootstrapAdminAsync(bootstrap.AdminEmail!, bootstrap.AdminPassword!, recover: false, cancellationToken);
             return;
         }
 
@@ -325,9 +350,18 @@ public sealed partial class UserService(
     }
 
     // A bootstrap address that the identity provider brought in before there was an administrator is promoted.
-    private async Task BootstrapAdminAsync(string email, string password, CancellationToken cancellationToken)
+    private async Task BootstrapAdminAsync(string email, string password, bool recover, CancellationToken cancellationToken)
     {
-        User admin = NewUser(email, "Administrator", password, UserRoles.Admin);
+        User admin;
+        try
+        {
+            admin = NewUser(email, "Administrator", password, UserRoles.Admin);
+        }
+        catch (CentralException ex)
+        {
+            throw new InvalidOperationException("Central:Bootstrap is not usable. " + ex.Message, ex);
+        }
+
         using IDisposable held = await gate.EnterAsync(cancellationToken);
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         User? existing = await db.Users.FirstOrDefaultAsync(u => u.Email == admin.Email, cancellationToken);
@@ -339,25 +373,72 @@ public sealed partial class UserService(
         {
             existing.Roles |= UserRoles.Admin;
             existing.Disabled = false;
+            existing.FailedCount = 0;
+            existing.LockedUntil = null;
             existing.PasswordHash = Hasher.HashPassword(existing, password);
         }
 
-        audit.Append(db, "server", "created", Kind, admin.Email);
+        if (await db.State.FindAsync([DatabaseInitializer.SetupCodeKey], cancellationToken) is { } setupCode)
+        {
+            db.State.Remove(setupCode);
+        }
+
+        audit.Append(db, "server", recover ? "recovered" : "created", Kind, admin.Email);
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private bool CountFailure(CentralDbContext db, User user, DateTimeOffset now)
+    private void CountFailure(CentralDbContext db, User user, DateTimeOffset now)
     {
-        user.FailedCount++;
-        if (user.FailedCount < MaxFailures)
+        user.FailedCount = Math.Min(user.FailedCount + 1, 1000);
+        if (user.FailedCount >= MaxFailures)
         {
-            return false;
+            user.LockedUntil = now + DelayAfter(user.FailedCount);
         }
 
-        user.FailedCount = 0;
-        user.LockedUntil = now + LockoutDuration;
-        audit.Append(db, user.Email, "locked out", Kind, user.Email);
-        return true;
+        if (user.FailedCount == MaxFailures)
+        {
+            audit.Append(db, user.Email, "sign-in slowed down", Kind, user.Email);
+        }
+    }
+
+    // What CountFailure does for an account, without one: the same count and delay, and a write of the same order.
+    private async Task<SignInOutcome> CountUnknownAsync(CentralDbContext db, string address, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        _unknown.TryGetValue(address, out (int Failures, DateTimeOffset NotBefore) seen);
+        if (seen.NotBefore > now)
+        {
+            return new SignInOutcome(SignInStatus.Throttled);
+        }
+
+        if (_unknown.Count >= MaxUnknownAddresses)
+        {
+            _unknown.Clear();
+        }
+
+        if (address.Length <= 254)
+        {
+            int failures = Math.Min(seen.Failures + 1, 1000);
+            _unknown[address] = (failures, failures >= MaxFailures ? now + DelayAfter(failures) : default);
+        }
+
+        string noise = Guid.NewGuid().ToString();
+        if (await db.State.FindAsync([NoiseKey], cancellationToken) is { } row)
+        {
+            row.Value = noise;
+        }
+        else
+        {
+            db.State.Add(new ServerState { Key = NoiseKey, Value = noise });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return new SignInOutcome(SignInStatus.Failed);
+    }
+
+    private static TimeSpan DelayAfter(int failures)
+    {
+        var delay = TimeSpan.FromSeconds(1 << Math.Min(failures - MaxFailures, 5));
+        return delay < MaxDelay ? delay : MaxDelay;
     }
 
     /// <summary>The lower-case address, or null when it is not one.</summary>
@@ -396,18 +477,31 @@ public sealed partial class UserService(
         await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
         ?? throw new CentralException(ErrorCodes.NotFound, "There is no such account.");
 
-    private static async Task KeepAnAdminAsync(CentralDbContext db, User user, CancellationToken cancellationToken)
+    // With an identity provider one administrator must keep a password: the way back in when the provider fails.
+    private async Task KeepAnAdminAsync(CentralDbContext db, User user, CancellationToken cancellationToken)
     {
-        if (!user.Disabled && user.Roles.HasFlag(UserRoles.Admin)
-            && !await db.Users.AnyAsync(u => u.Id != user.Id && (u.Roles & UserRoles.Admin) != 0 && !u.Disabled, cancellationToken))
+        if (user.Disabled || !user.Roles.HasFlag(UserRoles.Admin))
+        {
+            return;
+        }
+
+        IQueryable<User> others = db.Users.Where(u => u.Id != user.Id && (u.Roles & UserRoles.Admin) != 0 && !u.Disabled);
+        if (!await others.AnyAsync(cancellationToken))
         {
             throw new CentralException(ErrorCodes.BadRequest, "This is the last enabled administrator; make another one first.");
+        }
+
+        if (options.Value.Oidc.Enabled && user.PasswordHash.Length > 0 && !await others.AnyAsync(u => u.PasswordHash != "", cancellationToken))
+        {
+            throw new CentralException(
+                ErrorCodes.BadRequest,
+                "This is the last enabled administrator with a password, the way back in when the identity provider fails; give another one a password first.");
         }
     }
 
     internal static UserInfo Info(User u) =>
         new(u.Id, u.Email, u.DisplayName, u.Roles, u.Disabled, u.CreatedAt, u.LastSignInAt, u.LockedUntil, Secrets.Sha256(u.PasswordHash)[..16],
-            u.PasswordHash.Length > 0, u.ExternalIssuer is not null);
+            u.PasswordHash.Length > 0, u.ExternalIssuer is not null, u.EmailVerified);
 
     private User NewUser(string email, string displayName, string password, UserRoles roles)
     {
@@ -421,4 +515,7 @@ public sealed partial class UserService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "There is no account yet. Open /setup in a browser and enter this one-time setup code: {Code}")]
     private static partial void LogSetupCode(ILogger logger, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Central:Bootstrap:Recover is on: the bootstrap account is an enabled administrator with the configured password. Remove the setting now.")]
+    private static partial void LogRecovered(ILogger logger);
 }

@@ -12,7 +12,8 @@ namespace Pfc.Storage;
 /// <param name="Revision">Server revision last seen; 0 = unknown, -1 = sent but not confirmed.</param>
 /// <param name="ContentHash">Hash of the content at the last sync.</param>
 /// <param name="BlobHash">Extra reference of the item (used by the sync engine), or null.</param>
-public sealed record SyncLink(string Kind, string LocalKey, Guid CentralId, long Revision, string ContentHash, string? BlobHash = null);
+/// <param name="SentHash">Hash of the content that was sent and not yet confirmed, or null.</param>
+public sealed record SyncLink(string Kind, string LocalKey, Guid CentralId, long Revision, string ContentHash, string? BlobHash = null, string? SentHash = null);
 
 /// <summary>Sync links and the units of work that change library items together with their links.</summary>
 public sealed class SyncRepository
@@ -163,8 +164,9 @@ public sealed class SyncSession
     {
         ArgumentNullException.ThrowIfNull(link);
         Exec("DELETE FROM sync_link WHERE central_id = $c OR (kind = $k AND local_key = $l)", ("$c", Key(link.CentralId)), ("$k", link.Kind), ("$l", link.LocalKey));
-        Exec("INSERT INTO sync_link(kind, local_key, central_id, revision, content_hash, blob_hash) VALUES($k, $l, $c, $r, $h, $b)",
-            ("$k", link.Kind), ("$l", link.LocalKey), ("$c", Key(link.CentralId)), ("$r", link.Revision), ("$h", link.ContentHash), ("$b", link.BlobHash));
+        Exec("INSERT INTO sync_link(kind, local_key, central_id, revision, content_hash, blob_hash, sent_hash) VALUES($k, $l, $c, $r, $h, $b, $s)",
+            ("$k", link.Kind), ("$l", link.LocalKey), ("$c", Key(link.CentralId)), ("$r", link.Revision), ("$h", link.ContentHash), ("$b", link.BlobHash),
+            ("$s", link.SentHash));
     }
 
     /// <summary>Removes the link of a local item.</summary>
@@ -172,6 +174,13 @@ public sealed class SyncSession
 
     /// <summary>Forgets the server revisions (another or a restored server); unconfirmed links (-1) stay as they are.</summary>
     public void ResetRevisions() => Exec("UPDATE sync_link SET revision = 0 WHERE revision > 0");
+
+    /// <summary>The highest server revision any link has seen.</summary>
+    public long HighestRevision()
+    {
+        using SqliteCommand cmd = Command("SELECT COALESCE(MAX(revision), 0) FROM sync_link");
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
 
     /// <summary>Removes all links, pending items and local-only marks.</summary>
     public void DeleteAllLinks()
@@ -185,13 +194,31 @@ public sealed class SyncSession
 
     /// <summary>Remembers a server item that still has to be applied.</summary>
     public void PutPending(Guid centralId, string itemJson) =>
-        Exec("INSERT INTO sync_pending(central_id, item_json) VALUES($c, $j) ON CONFLICT(central_id) DO UPDATE SET item_json = excluded.item_json",
+        Exec("INSERT INTO sync_pending(central_id, item_json) VALUES($c, $j) ON CONFLICT(central_id) DO UPDATE SET item_json = excluded.item_json, held = 0",
             ("$c", Key(centralId)), ("$j", itemJson));
 
-    /// <summary>The JSON of all pending items.</summary>
+    /// <summary>Remembers a server item that this version of the application cannot read: it is not retried until <see cref="ClearHeld"/>.</summary>
+    public void HoldPending(Guid centralId, string itemJson) =>
+        Exec("INSERT INTO sync_pending(central_id, item_json, held) VALUES($c, $j, 1) ON CONFLICT(central_id) DO UPDATE SET item_json = excluded.item_json, held = 1",
+            ("$c", Key(centralId)), ("$j", itemJson));
+
+    /// <summary>Forgets the held items (the application changed and reads the change list again).</summary>
+    public void ClearHeld() => Exec("DELETE FROM sync_pending WHERE held = 1");
+
+    /// <summary>Keeps the item pending and counts one more failed attempt; returns the number of failed attempts.</summary>
+    public int RecordFailure(Guid centralId, string itemJson)
+    {
+        Exec("INSERT INTO sync_pending(central_id, item_json, failures) VALUES($c, $j, 1) " +
+             "ON CONFLICT(central_id) DO UPDATE SET item_json = excluded.item_json, held = 0, failures = failures + 1",
+            ("$c", Key(centralId)), ("$j", itemJson));
+        using SqliteCommand cmd = Command("SELECT failures FROM sync_pending WHERE central_id = $c", ("$c", Key(centralId)));
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The JSON of all pending items that can be tried (held items are left out).</summary>
     public IReadOnlyList<string> ListPending()
     {
-        using SqliteCommand cmd = Command("SELECT item_json FROM sync_pending ORDER BY central_id");
+        using SqliteCommand cmd = Command("SELECT item_json FROM sync_pending WHERE held = 0 ORDER BY central_id");
         using SqliteDataReader r = cmd.ExecuteReader();
         var list = new List<string>();
         while (r.Read())
@@ -257,12 +284,12 @@ public sealed class SyncSession
 
     private List<SyncLink> ReadLinks(string tail, params (string Name, object? Value)[] args)
     {
-        using SqliteCommand cmd = Command("SELECT kind, local_key, central_id, revision, content_hash, blob_hash FROM sync_link " + tail, args);
+        using SqliteCommand cmd = Command("SELECT kind, local_key, central_id, revision, content_hash, blob_hash, sent_hash FROM sync_link " + tail, args);
         using SqliteDataReader r = cmd.ExecuteReader();
         var list = new List<SyncLink>();
         while (r.Read())
         {
-            list.Add(new SyncLink(r.GetString(0), r.GetString(1), Guid.Parse(r.GetString(2), CultureInfo.InvariantCulture), r.GetInt64(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5)));
+            list.Add(new SyncLink(r.GetString(0), r.GetString(1), Guid.Parse(r.GetString(2), CultureInfo.InvariantCulture), r.GetInt64(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6)));
         }
 
         return list;

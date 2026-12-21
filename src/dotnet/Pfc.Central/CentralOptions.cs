@@ -53,6 +53,9 @@ public sealed class BootstrapOptions
 
     /// <summary>Password (at least 12 characters).</summary>
     public string? AdminPassword { get; set; }
+
+    /// <summary>Locked out: make the account above an enabled admin with that password at every start. Remove after use.</summary>
+    public bool Recover { get; set; }
 }
 
 /// <summary>The <c>Central:Oidc</c> section: sign-in of people through any OpenID Connect provider.</summary>

@@ -160,7 +160,12 @@ public sealed partial class CentralSyncViewModel : ObservableObject, IDisposable
         string text = s.Error is { } error
             ? Loc.Format("Central.LastFailed", at, error)
             : Loc.Format("Central.LastResult", at, s.Received, s.Removed, s.Sent);
-        return s.Skipped > 0 ? text + " " + Loc.Format("Central.Skipped", s.Skipped) : text;
+        if (s.Skipped > 0)
+        {
+            text += " " + Loc.Format("Central.Skipped", s.Skipped);
+        }
+
+        return s.Details is { Count: > 0 } lines ? text + "\n" + string.Join('\n', lines) : text;
     }
 
     /// <inheritdoc />

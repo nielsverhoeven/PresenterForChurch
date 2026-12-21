@@ -23,27 +23,99 @@ public sealed partial class SyncEngine
             run.Report("resolve", ++done);
         }
 
+        List<SyncItem> services = pending.Where(p => !p.Deleted && p.Kind == ItemKinds.Service && !run.Failed.Contains(p.Id)).ToList();
+        await FetchMissingReferencesAsync(api, services, run).ConfigureAwait(false);
         run.Count(ItemKinds.Theme, updated: await ResolveBackgroundsAsync(run.Token).ConfigureAwait(false));
 
-        foreach (SyncItem item in pending.Where(p => !p.Deleted && p.Kind == ItemKinds.Service))
+        foreach (SyncItem item in services)
         {
-            run.Add(await _db.Sync.TransactionAsync(s => ApplyService(s, item), run.Token).ConfigureAwait(false));
+            await GuardAsync(item, run, async () => run.Add(await _db.Sync.TransactionAsync(s => ApplyService(s, item), run.Token).ConfigureAwait(false)))
+                .ConfigureAwait(false);
             run.Report("resolve", ++done);
         }
 
-        foreach (SyncItem item in pending.Where(p => p.Deleted).OrderBy(p => Array.IndexOf(DeletionOrder, p.Kind)).ThenBy(p => p.Revision))
+        foreach (SyncItem item in pending.Where(p => p.Deleted && !run.Failed.Contains(p.Id)).OrderBy(p => Array.IndexOf(DeletionOrder, p.Kind)).ThenBy(p => p.Revision))
         {
-            Outcome outcome = await _db.Sync.TransactionAsync(s =>
+            await GuardAsync(item, run, async () => run.Add(await _db.Sync.TransactionAsync(s =>
             {
                 Outcome o = ApplyDeletion(s, item);
                 s.DeletePending(item.Id);
                 return o;
-            }, run.Token).ConfigureAwait(false);
-            run.Add(outcome);
-            await DeleteIfUnusedAsync(outcome.ObsoleteFile, run.Token).ConfigureAwait(false);
+            }, run.Token).ConfigureAwait(false))).ConfigureAwait(false);
             run.Report("resolve", ++done);
         }
     }
+
+    /// <summary>
+    /// A service can point to something the change list will not bring again (deleted on this computer, say): such items are read
+    /// once more from the start of the list. What stays unresolved keeps the service pending and is reported.
+    /// </summary>
+    private async Task FetchMissingReferencesAsync(ICentralApi api, IReadOnlyList<SyncItem> services, Run run)
+    {
+        Dictionary<Guid, string> missing = await _db.Sync.TransactionAsync(s =>
+        {
+            var found = new Dictionary<Guid, string>();
+            foreach (SyncItem item in services)
+            {
+                SyncLink? link = s.GetLinkByCentralId(item.Id);
+                if (LocalContent.ReadService(item) is not { Status: ServiceStatus.Ready } payload || (link is not null && link.Kind != ItemKinds.Service))
+                {
+                    continue;
+                }
+
+                Service? existing = link is null ? null : s.GetService(LocalContent.Id(link.LocalKey));
+                if (link is null || link.Revision != item.Revision || (existing is not null && LocalContent.ServiceHash(existing) == link.ContentHash))
+                {
+                    BuildService(s, payload, 0, [], found);
+                }
+            }
+
+            return found;
+        }, run.Token).ConfigureAwait(false);
+
+        await FetchAsync(api, run, missing).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the change list from the start, only for the given kinds, and applies only the wanted items.</summary>
+    private async Task FetchAsync(ICentralApi api, Run run, Dictionary<Guid, string> wanted)
+    {
+        if (wanted.Count == 0)
+        {
+            return;
+        }
+
+        string[] kinds = wanted.Values.Distinct().ToArray();
+        long since = 0;
+        while (wanted.Count > 0)
+        {
+            ChangesResponse page = await api.GetChangesAsync(since, SyncProtocol.DefaultPageSize, kinds, run.Token).ConfigureAwait(false);
+            foreach (SyncItem item in page.Items.OrderBy(i => Order(i.Kind)))
+            {
+                run.Token.ThrowIfCancellationRequested();
+                if (!wanted.Remove(item.Id) || item.Deleted || run.Failed.Contains(item.Id))
+                {
+                    continue;
+                }
+
+                await _db.Sync.TransactionAsync(s => ForgetLinkWithoutItem(s, item.Id), run.Token).ConfigureAwait(false);
+                await ApplyItemAsync(api, item, run).ConfigureAwait(false);
+            }
+
+            if (!page.HasMore || page.NextCursor <= since)
+            {
+                return;
+            }
+
+            since = page.NextCursor;
+        }
+    }
+
+    /// <summary>A link to a song or theme that is gone would keep it from being added again.</summary>
+    private static bool ForgetLinkWithoutItem(SyncSession s, Guid centralId) =>
+        s.GetLinkByCentralId(centralId) is { } link
+        && ((link.Kind == ItemKinds.Song && s.GetSong(LocalContent.Id(link.LocalKey)) is null)
+            || (link.Kind == ItemKinds.Theme && s.GetTheme(LocalContent.Id(link.LocalKey)) is null))
+        && s.DeleteLink(link.Kind, link.LocalKey);
 
     /// <summary>Themes whose background arrived after the theme itself.</summary>
     private Task<int> ResolveBackgroundsAsync(CancellationToken ct) =>
@@ -72,7 +144,7 @@ public sealed partial class SyncEngine
         SyncLink? link = s.GetLinkByCentralId(item.Id);
         if (LocalContent.ReadService(item) is not { } payload || (link is not null && link.Kind != ItemKinds.Service))
         {
-            s.DeletePending(item.Id);
+            s.HoldPending(item.Id, JsonSerializer.Serialize(item, CentralJson.Options));
             return new Outcome(ItemKinds.Service) { Issues = [new SyncIssue(ItemKinds.Service, item.Name, "The server's data for this service cannot be read.")] };
         }
 
@@ -84,7 +156,12 @@ public sealed partial class SyncEngine
             s.DeletePending(item.Id);
             if (link is null || changedHere)
             {
-                return new Outcome(ItemKinds.Service);
+                return link is not null && existing is not null
+                    ? new Outcome(ItemKinds.Service)
+                    {
+                        Issues = [new SyncIssue(ItemKinds.Service, existing.Name, "Back to draft on the server, but kept here because it was changed on this computer.")],
+                    }
+                    : new Outcome(ItemKinds.Service);
             }
 
             s.DeleteLink(link.Kind, link.LocalKey);
@@ -98,12 +175,18 @@ public sealed partial class SyncEngine
         }
 
         var issues = new List<SyncIssue>();
-        bool waiting = false;
-        Service incoming = BuildService(s, payload, existing?.Id ?? 0, issues, ref waiting);
+        var missing = new Dictionary<Guid, string>();
+        Service incoming = BuildService(s, payload, existing?.Id ?? 0, issues, missing);
         string hash = LocalContent.ServiceHash(incoming);
-        if (waiting)
+        if (link is not null && link.Revision == item.Revision && (existing is null || changedHere))
         {
-            // Something this service shows could not be downloaded yet: build it again at the next run.
+            s.DeletePending(item.Id); // deleted or changed here, unchanged there: the local one stays as it is
+            return new Outcome(ItemKinds.Service);
+        }
+
+        if (missing.Count > 0)
+        {
+            // Something this service shows is not here (yet): build it again at the next run.
             s.PutPending(item.Id, JsonSerializer.Serialize(item, CentralJson.Options));
         }
         else
@@ -111,15 +194,12 @@ public sealed partial class SyncEngine
             s.DeletePending(item.Id);
         }
 
-        SyncLink Link(long id, string contentHash) => new(ItemKinds.Service, LocalContent.Id(id), item.Id, item.Revision, contentHash);
+        // The link remembers which entry shows which media item, for files that several media items share.
+        string shown = JsonSerializer.Serialize(payload.Entries.Where(e => e.MediaId is not null).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First().MediaId!.Value));
+        SyncLink Link(long id, string contentHash) => new(ItemKinds.Service, LocalContent.Id(id), item.Id, item.Revision, contentHash, shown);
 
         if (existing is null)
         {
-            if (link is not null && link.Revision == item.Revision)
-            {
-                return new Outcome(ItemKinds.Service); // deleted here, unchanged there
-            }
-
             long id = s.SaveService(incoming);
             s.UpsertLink(Link(id, hash));
             return new Outcome(ItemKinds.Service, Change.Added) { Issues = issues, ServiceId = id };
@@ -134,14 +214,10 @@ public sealed partial class SyncEngine
         LocalCopy? copy = null;
         if (changedHere)
         {
-            if (link.Revision == item.Revision)
-            {
-                return new Outcome(ItemKinds.Service);
-            }
-
             string name = existing.Name + CopySuffix;
             long copyId = s.SaveService(existing with { Id = 0, Name = name });
-            copy = new LocalCopy(LocalContent.Id(copyId), existing.Name, name);
+            s.SetLocalOnly(ItemKinds.Service, LocalContent.Id(copyId), LocalContent.ServiceHash(s.GetService(copyId)!));
+            copy = new LocalCopy(existing.Name, name);
         }
 
         s.SaveService(incoming);
@@ -150,10 +226,9 @@ public sealed partial class SyncEngine
     }
 
     /// <summary>The local form of a central service: central ids become local ids and file paths.</summary>
-    private Service BuildService(SyncSession s, ServicePayload payload, long localId, List<SyncIssue> issues, ref bool waiting)
+    private Service BuildService(SyncSession s, ServicePayload payload, long localId, List<SyncIssue> issues, Dictionary<Guid, string> missing)
     {
         var items = new List<ServiceItem>(payload.Entries.Count);
-        bool wait = false;
 
         long? Local(Guid? central, string kind)
         {
@@ -171,7 +246,7 @@ public sealed partial class SyncEngine
                 }
             }
 
-            wait |= s.IsPending(g);
+            missing[g] = kind;
             return null;
         }
 
@@ -219,7 +294,11 @@ public sealed partial class SyncEngine
                     string? path = entry.MediaId is { } id ? MediaPath(s, id) : null;
                     if (path is null)
                     {
-                        wait |= entry.MediaId is { } missing && s.IsPending(missing);
+                        if (entry.MediaId is { } gone)
+                        {
+                            missing[gone] = ItemKinds.Media;
+                        }
+
                         Skip("A media file of this service is not on this computer; it was left out.");
                     }
                     else if (!IsImage(link!, path))
@@ -243,8 +322,19 @@ public sealed partial class SyncEngine
             }
         }
 
-        waiting = wait;
         return new Service { Id = localId, Name = payload.Name, Date = payload.Date, Items = items };
+    }
+
+    private static Dictionary<string, Guid> MediaOfEntries(SyncLink? link)
+    {
+        try
+        {
+            return link?.BlobHash is { } json ? JsonSerializer.Deserialize<Dictionary<string, Guid>>(json) ?? [] : [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
     }
 
     /// <summary>Whether a downloaded media file is a picture the application can show, by its extension.</summary>
@@ -346,13 +436,13 @@ public sealed partial class SyncEngine
 
         // Themes that were unchanged stay unchanged, although their background is no central media any more.
         var unchanged = s.ListThemes()
-            .Where(t => t.BackgroundImagePath == path)
+            .Where(t => MediaFolder.SamePath(t.BackgroundImagePath, path))
             .Select(t => (Theme: t, Link: s.GetLink(ItemKinds.Theme, LocalContent.Id(t.Id))))
             .Where(x => x.Link is not null && x.Link.ContentHash == LocalContent.ThemeHash(s, _media, x.Theme, x.Link))
             .ToList();
         // The same for themes kept after a deletion on the server: they must not be sent back now.
         var localOnly = s.ListThemes()
-            .Where(t => t.BackgroundImagePath == path && s.GetLocalOnly(ItemKinds.Theme, LocalContent.Id(t.Id)) == LocalContent.ThemeHash(s, _media, t, null))
+            .Where(t => MediaFolder.SamePath(t.BackgroundImagePath, path) && s.GetLocalOnly(ItemKinds.Theme, LocalContent.Id(t.Id)) == LocalContent.ThemeHash(s, _media, t, null))
             .ToList();
         s.DeleteLink(link.Kind, link.LocalKey);
         foreach ((Theme theme, SyncLink? themeLink) in unchanged)
@@ -366,15 +456,26 @@ public sealed partial class SyncEngine
         }
 
         bool used = !IsUsedByOtherMedia(s, relative)
-            && (s.ListThemes().Any(t => t.BackgroundImagePath == path) || s.ListServices().Any(x => x.Items.OfType<ImageItem>().Any(i => i.Path == path)));
+            && (s.ListThemes().Any(t => MediaFolder.SamePath(t.BackgroundImagePath, path))
+                || s.ListServices().Any(x => x.Items.OfType<ImageItem>().Any(i => MediaFolder.SamePath(i.Path, path))));
+        AddObsolete(s, relative); // removed by the clean-up of a later run, when nothing shows it
         return used
             ? Kept(link.Kind, Path.GetFileName(path), "a theme or service on this computer still shows it")
-            : new Outcome(link.Kind, Change.Deleted) { ObsoleteFile = relative };
+            : new Outcome(link.Kind, Change.Deleted);
     }
 
     private static Outcome DeleteBible(SyncSession s, SyncLink link)
     {
         s.DeleteLink(link.Kind, link.LocalKey);
+        if (UsedBy(s, link.LocalKey) is { } user)
+        {
+            return Kept(link.Kind, link.LocalKey, $"it is used in service \"{user.Name}\"");
+        }
+
         return new Outcome(ItemKinds.Bible, s.DeleteBible(link.LocalKey) ? Change.Deleted : Change.None);
     }
+
+    /// <summary>A stored service that reads from this translation, or null.</summary>
+    private static Service? UsedBy(SyncSession s, string translationId) =>
+        s.ListServices().FirstOrDefault(x => x.Items.OfType<BiblePassageItem>().Any(i => string.Equals(i.TranslationId, translationId, StringComparison.OrdinalIgnoreCase)));
 }

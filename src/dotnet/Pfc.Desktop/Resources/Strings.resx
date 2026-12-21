@@ -369,6 +369,9 @@ Second line of the sample slide</value></data>
   <data name="Central.LastFailed" xml:space="preserve"><value>Last sync {0} had a problem: {1}</value></data>
   <data name="Central.Skipped" xml:space="preserve"><value>{0} skipped.</value></data>
   <data name="Central.Conflicts" xml:space="preserve"><value>{0} conflicts: your versions were kept as “(local copy)”.</value></data>
+  <data name="Central.ConflictLine" xml:space="preserve"><value>{0}: your version is now “{1}”.</value></data>
+  <data name="Central.More" xml:space="preserve"><value>… and {0} more.</value></data>
+  <data name="Notice.SavedAsCopy" xml:space="preserve"><value>A library sync changed this in the meantime. Your version was saved as “{0}”; it stays on this computer.</value></data>
   <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Enter the server address and the enrolment code.</value></data>
   <data name="Central.Failed" xml:space="preserve"><value>That did not work: {0}</value></data>
 </root>

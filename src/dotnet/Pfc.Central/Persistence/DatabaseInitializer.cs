@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Pfc.Central.Persistence;
 
@@ -18,7 +19,7 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
     /// <summary>Key of the hash of the one-time setup code.</summary>
     public const string SetupCodeKey = "setup_code_hash";
 
-    private const string SchemaVersion = "1";
+    private const string SchemaVersion = "2";
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -35,6 +36,15 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
             db.State.Add(new ServerState { Key = ServerIdKey, Value = Guid.NewGuid().ToString() });
             db.State.Add(new ServerState { Key = RevisionKey, Value = "0" });
             await db.SaveChangesAsync(cancellationToken);
+        }
+        else if (schema.Value == "1")
+        {
+            // 2: users.EmailVerified.
+            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"EmailVerified\" boolean NULL", cancellationToken);
+            schema.Value = SchemaVersion;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         else if (schema.Value != SchemaVersion)
         {

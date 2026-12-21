@@ -48,7 +48,7 @@ internal static class BlobEndpoints
         // Anything a browser could run (HTML, SVG, ...) is never shown from this origin.
         bool inline = MediaFiles.MayShowInline(blob.ContentType);
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        context.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        context.Response.Headers.CacheControl = "private, no-cache"; // asked again every time, so a sign-out counts; the ETag gives 304
         return Results.File(
             file,
             inline ? blob.ContentType : "application/octet-stream",

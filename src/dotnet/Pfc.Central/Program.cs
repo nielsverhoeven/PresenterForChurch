@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -91,6 +93,7 @@ if (!app.Environment.IsDevelopment() && !options.AllowInsecureHttp)
 
 app.UseRouting();
 app.UseRateLimiter();
+app.UseSmallAccountForms();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
@@ -119,8 +122,26 @@ return 0;
 
 static void PerAddress(RateLimiterOptions limiter, string policy) => limiter.AddPolicy(policy, context =>
     RateLimitPartition.GetFixedWindowLimiter(
-        string.Create(CultureInfo.InvariantCulture, $"{policy}:{context.Connection.RemoteIpAddress}"),
+        string.Create(CultureInfo.InvariantCulture, $"{policy}:{Client(context.Connection.RemoteIpAddress)}"),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+// One IPv6 client has a whole /64 of addresses to choose from: count them as one.
+static IPAddress? Client(IPAddress? address)
+{
+    if (address is null || address.AddressFamily != AddressFamily.InterNetworkV6)
+    {
+        return address;
+    }
+
+    if (address.IsIPv4MappedToIPv6)
+    {
+        return address.MapToIPv4();
+    }
+
+    byte[] bytes = address.GetAddressBytes();
+    bytes.AsSpan(8).Clear();
+    return new IPAddress(bytes);
+}
 
 /// <summary>The entry point, public for the tests.</summary>
 public partial class Program;

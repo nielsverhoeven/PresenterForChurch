@@ -36,7 +36,7 @@ public class PushTests
 
         SyncReport first = await d.SyncAsync();
         Assert.Equal(1, first.Of(ItemKinds.Song).Pushed);
-        Assert.Equal(1, first.Of(ItemKinds.Theme).Pushed); // the default theme of the computer
+        Assert.Equal(0, first.Of(ItemKinds.Theme).Pushed); // the built-in theme is not sent
         Assert.All(server.Pushed, p => Assert.Equal(0, p.BaseRevision));
 
         server.Pushed.Clear();
@@ -76,6 +76,10 @@ public class PushTests
         Assert.Single(server.OfKind(ItemKinds.Song)); // the copy is not sent in the same run
 
         await d.SyncAsync();
+        await d.SyncAsync();
+        Assert.Single(server.OfKind(ItemKinds.Song)); // nor in a later one, while it is unchanged
+        await d.Db.Songs.SaveAsync((await d.SongAsync("Edited here (local copy)")) with { Title = "Adopted" });
+        await d.SyncAsync();
         Assert.Equal(2, server.OfKind(ItemKinds.Song).Count());
     }
 
@@ -94,7 +98,7 @@ public class PushTests
         await d.SyncAsync();
 
         Assert.Single(server.OfKind(ItemKinds.Song));
-        Assert.Single(server.OfKind(ItemKinds.Theme));
+        Assert.Empty(server.OfKind(ItemKinds.Theme));
         Assert.Single(await d.SongsAsync());
         Assert.Single(await d.Db.Themes.ListAsync());
     }

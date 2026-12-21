@@ -21,6 +21,11 @@ internal sealed class MediaFolder(string libraryPath)
     /// <summary>The relative path in a media link key (two items with the same file have keys <c>path|id</c>).</summary>
     public static string PathOfKey(string localKey) => localKey.Split('|')[0];
 
+    /// <summary>How file paths are compared on this system.</summary>
+    public static StringComparer PathComparer { get; } = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    public static bool SamePath(string? a, string? b) => a is not null && b is not null && PathComparer.Equals(a, b);
+
     public string Absolute(string relative) => Path.GetFullPath(Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar)));
 
     /// <summary>The relative form of a path inside the folder, or null.</summary>
@@ -36,6 +41,8 @@ internal static class LocalContent
 {
     /// <summary>Marks a theme reference to a background that is not downloaded yet.</summary>
     public const string PendingPrefix = "pending:";
+
+    public static string DefaultThemeHash { get; } = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(Theme.Default, null), null);
 
     public static string SongHash(Song song) => CentralJson.ContentHash(ItemKinds.Song, SongPayload.From(song));
 
@@ -63,12 +70,14 @@ internal static class LocalContent
             return null;
         }
 
-        if (recorded is { } r && s.GetLinkByCentralId(r) is { Kind: ItemKinds.Media } link && MediaFolder.PathOfKey(link.LocalKey) == relative)
+        if (recorded is { } r && s.GetLinkByCentralId(r) is { Kind: ItemKinds.Media } link && MediaFolder.SamePath(MediaFolder.PathOfKey(link.LocalKey), relative))
         {
             return r;
         }
 
-        return s.GetLink(ItemKinds.Media, relative)?.CentralId;
+        // Two media items with the same file: the second one has the key "path|id".
+        return (s.GetLink(ItemKinds.Media, relative)
+            ?? s.ListLinks(ItemKinds.Media).FirstOrDefault(l => MediaFolder.SamePath(MediaFolder.PathOfKey(l.LocalKey), relative)))?.CentralId;
     }
 
     public static string ThemeHash(SyncSession s, MediaFolder media, Theme theme, SyncLink? themeLink)

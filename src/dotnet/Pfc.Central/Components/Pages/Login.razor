@@ -15,6 +15,7 @@
     <p class="error" role="alert">
         @(Error switch
         {
+            "throttled" => "Too many attempts; try again in a moment.",
             "expired" => "The page was open too long. Try again.",
             "sso" => "Signing in through the identity provider did not work. Try again, or ask an administrator.",
             "noemail" => "The identity provider gave no e-mail address for you, so there can be no account. Ask an administrator.",

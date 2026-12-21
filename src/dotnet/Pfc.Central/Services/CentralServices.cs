@@ -47,6 +47,7 @@ public static class CentralServices
         services.AddSingleton<UserService>();
         services.AddSingleton<DeviceService>();
         services.AddHostedService<StartupService>();
+        services.AddHostedService<BlobCleanupService>();
 
         // Cookie and antiforgery keys live next to the data, so that sessions survive a new container.
         services.AddDataProtection().SetApplicationName("pfc-central");
@@ -66,7 +67,7 @@ public static class CentralServices
             Directory.CreateDirectory(DataPaths.Resolve(options.Value, environment));
             await database.InitializeAsync(cancellationToken);
             await users.BootstrapAsync(cancellationToken);
-            await blobs.DeleteOrphansAsync(TimeSpan.FromDays(1), cancellationToken);
+            await blobs.DeleteOrphansAsync(BlobCleanupService.Age, cancellationToken);
         }
 
         public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;

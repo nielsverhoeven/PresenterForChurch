@@ -129,6 +129,9 @@ else
     private string? _message;
     private IReadOnlyList<string> _problems = [];
 
+    // Reading a large file stops when the page goes away.
+    private readonly CancellationTokenSource _gone = new();
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
@@ -141,8 +144,9 @@ else
     // A file that was uploaded for a form that is never saved goes away again.
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_gone.IsCancellationRequested)
         {
+            _gone.Cancel();
             _ = DiscardUploadAsync();
         }
 
@@ -194,19 +198,23 @@ else
         {
             await using (Stream content = file.OpenReadStream(Blobs.MaxBytes))
             {
-                BlobSaveResult saved = await Blobs.SaveAsync(content, null, "application/xml", Blobs.MaxBytes);
+                BlobSaveResult saved = await Blobs.SaveAsync(content, null, "application/xml", Blobs.MaxBytes, _gone.Token);
                 (_blobHash, _blobIsNew) = (saved.Blob.Hash, saved.Created);
             }
 
             BibleFileInfo info;
             await using (FileStream stored = Blobs.OpenRead(_blobHash))
             {
-                info = await Reader.InspectAsync(stored);
+                info = await Reader.InspectAsync(stored, _gone.Token);
             }
 
             _verses = info.VerseCount;
             _editing = null;
             _form = new BibleForm { Name = info.Title ?? Path.GetFileNameWithoutExtension(file.Name), Language = info.Language, LicenceNote = info.Rights ?? string.Empty };
+        }
+        catch (OperationCanceledException) when (_gone.IsCancellationRequested)
+        {
+            await DiscardUploadAsync();
         }
         catch (Exception ex) when (ex is CentralException or IOException)
         {

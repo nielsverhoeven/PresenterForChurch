@@ -112,8 +112,10 @@ public class PullTests
         string now = (await d.ThemeAsync("Evening")).BackgroundImagePath!;
         Assert.NotEqual(old, now);
         Assert.True(File.Exists(now));
-        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(old)); // not during the run that made it obsolete
         Assert.Equal(now, (await d.ServicesAsync()).Single().Items.OfType<ImageItem>().Single().Path);
+        await d.SyncAsync();
+        Assert.False(File.Exists(old));
         // Neither counts as a local change.
         server.Put(ItemKinds.Theme, "Evening", Theme("Evening", lib.Media, "#303030"), id: lib.Theme);
         server.Put(ItemKinds.Service, "Morning 3", Service("Morning 3", ServiceStatus.Ready, SongEntry(lib.Song)), id: lib.Service);
@@ -142,6 +144,8 @@ public class PullTests
         Assert.Empty(await d.ServicesAsync());
         Assert.Single(await d.Db.Themes.ListAsync());
         Assert.Empty(await d.Db.Bibles.ListAsync());
+        Assert.True(File.Exists(picture));
+        await d.SyncAsync();
         Assert.False(File.Exists(picture));
     }
 

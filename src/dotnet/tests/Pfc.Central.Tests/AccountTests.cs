@@ -101,28 +101,52 @@ public sealed class AccountTests
 
     [Theory]
     [MemberData(nameof(AllProviders))]
-    public async Task Five_failures_lock_the_account_for_fifteen_minutes(string provider)
+    public async Task Failures_slow_guessing_down_without_locking_anyone_out(string provider)
     {
         await using var server = new CentralFactory(provider);
         UserService users = server.Get<UserService>();
-        Task<SignInOutcome> Try(string password) => users.VerifySignInAsync(" Admin@Example.org ", password);
+        Task<SignInOutcome> Try(string password, string address = " Admin@Example.org ") => users.VerifySignInAsync(address, password);
 
-        for (int i = 1; i <= 4; i++)
+        // A known and an unknown address answer alike all the way.
+        foreach (string address in new[] { " Admin@Example.org ", "nobody@example.org" })
         {
-            Assert.Equal(SignInStatus.Failed, (await Try("nope")).Status);
+            for (int i = 1; i <= 5; i++)
+            {
+                Assert.Equal(SignInStatus.Failed, (await Try("nope", address)).Status);
+            }
+
+            Assert.Equal(SignInStatus.Throttled, (await Try("nope", address)).Status);
+            foreach (int wait in new[] { 1, 2, 4, 8, 16, 30, 30 })
+            {
+                server.Clock.Advance(TimeSpan.FromSeconds(wait - 0.5));
+                Assert.Equal(SignInStatus.Throttled, (await Try("nope", address)).Status);
+                server.Clock.Advance(TimeSpan.FromSeconds(0.5));
+                Assert.Equal(SignInStatus.Failed, (await Try("nope", address)).Status);
+            }
         }
 
-        Assert.Equal(SignInStatus.LockedOut, (await Try("nope")).Status);
-        Assert.Equal(SignInStatus.LockedOut, (await Try(CentralFactory.AdminPassword)).Status);
-        server.Clock.Advance(TimeSpan.FromMinutes(14));
-        Assert.Equal(SignInStatus.LockedOut, (await Try(CentralFactory.AdminPassword)).Status);
-        server.Clock.Advance(TimeSpan.FromMinutes(1));
-        SignInOutcome ok = await Try(CentralFactory.AdminPassword);
-        Assert.Equal((SignInStatus.Success, server.Clock.GetUtcNow()), (ok.Status, ok.User!.LastSignInAt!.Value));
-        for (int i = 0; i < 6; i++)
+        // The right password: refused unseen while waiting, then accepted, however many failures came before.
+        Assert.Equal(SignInStatus.Failed, (await Try("nope")).Status);
+        Assert.Equal(SignInStatus.Throttled, (await Try(CentralFactory.AdminPassword)).Status);
+        server.Clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(SignInStatus.Success, (await Try(CentralFactory.AdminPassword)).Status);
+        Assert.Equal(SignInStatus.Failed, (await Try("nope")).Status);
+        Assert.Equal(SignInStatus.Success, (await Try(CentralFactory.AdminPassword)).Status);
+    }
+
+    [Fact]
+    public async Task The_page_says_to_try_again_in_a_moment()
+    {
+        await using var server = new CentralFactory();
+        HttpClient browser = server.Browser();
+        for (int i = 0; i < 5; i++)
         {
-            Assert.Equal(SignInStatus.Failed, (await users.VerifySignInAsync("nobody@example.org", "nope")).Status);
+            using HttpResponseMessage wrong = await CentralFactory.SignInAsync(browser, password: "wrong-password-here");
         }
+
+        using HttpResponseMessage soon = await CentralFactory.SignInAsync(browser);
+        Redirects(soon, "/login?error=throttled");
+        Assert.Contains("Too many attempts; try again in a moment", await browser.GetStringAsync("/login?error=throttled"), StringComparison.Ordinal);
     }
 
     [Theory]

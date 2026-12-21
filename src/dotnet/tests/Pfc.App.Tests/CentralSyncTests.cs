@@ -28,6 +28,67 @@ public class CentralSyncTests
         }
     }
 
+    /// <summary>A first page of changes arrives, the second one never does.</summary>
+    private sealed class HangingHttp : HttpMessageHandler
+    {
+        public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private readonly FakeHttp _first = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.Query.Contains("since=1", StringComparison.Ordinal))
+            {
+                Waiting.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            using var invoker = new HttpMessageInvoker(_first, disposeHandler: false);
+            HttpResponseMessage answer = await invoker.SendAsync(request, cancellationToken);
+            if (request.RequestUri.AbsolutePath.EndsWith("/changes", StringComparison.Ordinal))
+            {
+                string json = await answer.Content.ReadAsStringAsync(cancellationToken);
+                answer.Content = new StringContent(json.Replace("\"hasMore\":false", "\"hasMore\":true", StringComparison.Ordinal), Encoding.UTF8, "application/json");
+            }
+
+            return answer;
+        }
+    }
+
+    [Fact]
+    public async Task A_stopped_sync_still_shows_what_was_applied()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "pfc-app-sync-" + Guid.NewGuid().ToString("N"));
+        using var http = new HangingHttp();
+        var options = new PfcApplicationOptions
+        {
+            LibraryPath = Path.Combine(dir, "library.db"),
+            EnableEngine = false,
+            EnableRemote = false,
+            SyncHttpHandler = http,
+        };
+        try
+        {
+            await using PfcApplication app = await PfcApplication.StartAsync(options);
+            int changed = 0;
+            app.Sync.LibraryChanged += _ => changed++;
+            await app.Sync.ConnectAsync("https://central.example.org", "code");
+            Task<Pfc.Sync.SyncReport> run = app.Sync.SyncNowAsync();
+            await http.Waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            await app.Sync.DisconnectAsync();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+            long id = (await app.Library.Themes.ListAsync()).Single(t => t.Name == "Central").Id;
+            Assert.Equal("Central", app.Themes.Get(id).Name);
+            Assert.Equal(1, changed);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
     [Fact]
     public async Task Connecting_and_the_start_up_sync_bring_themes_into_memory()
     {

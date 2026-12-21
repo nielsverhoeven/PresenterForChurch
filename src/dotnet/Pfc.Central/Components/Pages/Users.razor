@@ -6,6 +6,7 @@
 @using Pfc.Central.Persistence
 @inject UserService Accounts
 @inject IOptions<CentralOptions> Options
+@inject SessionRegistry Sessions
 @inject NavigationManager Navigation
 
 <PageTitle>Users</PageTitle>
@@ -77,7 +78,13 @@ else
             {
                 <tr @key="user.Id">
                     <td>@user.DisplayName</td>
-                    <td>@user.Email</td>
+                    <td>
+                        @user.Email
+                        @if (user is { IsExternal: true, EmailVerified: false })
+                        {
+                            <br /><span class="muted">address not verified by the provider</span>
+                        }
+                    </td>
                     <td>@RolePermissions.Describe(user.Roles)</td>
                     <td>@Method(user)</td>
                     <td>@(user.Disabled ? "Disabled" : "Active")</td>
@@ -189,7 +196,7 @@ else
     {
         (_error, _notice) = (null, null);
         ClaimsPrincipal principal = (await State).User;
-        if (!await CentralClaims.IsStillValidAsync(principal, Accounts))
+        if (!await CentralClaims.IsStillValidAsync(principal, Accounts, Sessions))
         {
             Navigation.NavigateTo("/users", forceLoad: true);
             return;

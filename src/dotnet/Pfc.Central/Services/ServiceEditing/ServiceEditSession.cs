@@ -18,8 +18,10 @@ public enum SaveState
 /// <summary>
 /// One open service: loads it, saves every change by itself with the revision it was based on, and never overwrites what
 /// someone else saved. Not thread-safe: call it from one synchronisation context (the page's dispatcher).
+/// <c>afterRead</c> is for tests: it runs between reading a change from elsewhere and taking it over.
 /// </summary>
-public sealed class ServiceEditSession(LibraryStore store, Guid id, string actor, TimeSpan? debounce = null) : IDisposable
+public sealed class ServiceEditSession(
+    LibraryStore store, Guid id, string actor, TimeSpan? debounce = null, Func<Task>? afterRead = null) : IDisposable
 {
     private bool _disposed;
     private readonly SemaphoreSlim _saving = new(1, 1);
@@ -46,7 +48,7 @@ public sealed class ServiceEditSession(LibraryStore store, Guid id, string actor
 
     public string? SaveError { get; private set; }
 
-    /// <summary>Something the user has to know, such as a change by someone else.</summary>
+    /// <summary>Something the user has to know, such as a change by someone else. Stays until <see cref="DismissNotice"/>.</summary>
     public string? Notice { get; private set; }
 
     public void DismissNotice() => Notice = null;
@@ -73,7 +75,6 @@ public sealed class ServiceEditSession(LibraryStore store, Guid id, string actor
         Dirty = true;
         Save = SaveState.Saving;
         SaveError = null;
-        Notice = null;
         if (immediate)
         {
             await ReloadReferencesAsync();
@@ -168,7 +169,19 @@ public sealed class ServiceEditSession(LibraryStore store, Guid id, string actor
                     return;
                 }
 
+                long version = _version;
                 LibraryEntry? item = await store.GetAsync(id);
+                if (afterRead is not null)
+                {
+                    await afterRead();
+                }
+
+                // Typed while reading: keep it; its save finds the conflict and says so.
+                if (Dirty || version != _version)
+                {
+                    return;
+                }
+
                 await ApplyAsync(item);
                 if (!Exists)
                 {

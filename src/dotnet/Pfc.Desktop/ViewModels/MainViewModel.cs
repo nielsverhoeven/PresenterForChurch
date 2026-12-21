@@ -91,6 +91,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
         Host.Remote.Changed += OnHostChanged;
         Host.Sync.LibraryChanged += OnLibrarySynced;
+        Host.Sync.LoadedServiceChanged += OnLoadedServiceSynced;
+        Workspace.SavedAsCopy += ReportSavedAsCopy;
         Workspace.ServicesChanged += () => _ = ServicePanel.RefreshServicesAsync();
         Prefs.PropertyChanged += OnPrefsChanged;
         Render(_state);
@@ -336,6 +338,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Shows an error banner (UI thread safe).</summary>
     public void ReportError(Exception ex) => _ui.Post(() => ErrorMessage = Loc.Format("Error.Storage", ex.Message));
 
+    /// <summary>Tells the operator that an edit became a local copy (UI thread safe).</summary>
+    public void ReportSavedAsCopy(string name) => _ui.Post(() => ErrorMessage = Loc.Format("Notice.SavedAsCopy", name));
+
     /// <summary>Hides the error banner.</summary>
     [RelayCommand]
     private void DismissError() => ErrorMessage = null;
@@ -349,6 +354,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private async Task OpenThemesAsync()
     {
         var vm = new ThemesViewModel(Host.Library, _ui, ReportError);
+        vm.SavedAsCopy += ReportSavedAsCopy;
         vm.ThemesChanged += () => _ = OnThemesChangedAsync();
         await vm.LoadAsync().ConfigureAwait(false);
         _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Themes")));
@@ -394,6 +400,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Song? song = songId is { } id ? await Host.Library.Songs.GetAsync(id).ConfigureAwait(false) : null;
             var vm = new SongEditorViewModel(Host.Library, song, _ui, ReportError);
             vm.Saved += () => _ = OnSongSavedAsync();
+            vm.SavedAsCopy += ReportSavedAsCopy;
             _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongEditor")));
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -451,9 +458,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnLibrarySynced() => _ = RefreshAfterSyncAsync();
 
+    private void OnLoadedServiceSynced(long id) => _ = ReloadServiceAsync(id);
+
+    private async Task ReloadServiceAsync(long id)
+    {
+        try
+        {
+            await Workspace.ReloadAsync(id).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            ReportError(ex);
+        }
+    }
+
     /// <summary>
-    /// A sync changed the library in the background: lists and thumbnails are read again. The open service is not recompiled and
-    /// what is live does not change (G-6).
+    /// A sync changed the library in the background: lists and thumbnails are read again. The open service is only read again when
+    /// its stored form changed; what is live does not change (G-6).
     /// </summary>
     private async Task RefreshAfterSyncAsync()
     {
@@ -485,6 +506,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Host.Outputs.AudienceScreenClosed -= OnAudienceScreenClosed;
         Host.Remote.Changed -= OnHostChanged;
         Host.Sync.LibraryChanged -= OnLibrarySynced;
+        Host.Sync.LoadedServiceChanged -= OnLoadedServiceSynced;
         CentralSync.Dispose();
         Prefs.PropertyChanged -= OnPrefsChanged;
     }

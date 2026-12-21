@@ -100,6 +100,11 @@ public static class Migrations
               content_hash TEXT NOT NULL,
               PRIMARY KEY(kind, local_key)) WITHOUT ROWID;
             """),
+        new(5, """
+            ALTER TABLE sync_link ADD COLUMN sent_hash TEXT;
+            ALTER TABLE sync_pending ADD COLUMN failures INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE sync_pending ADD COLUMN held INTEGER NOT NULL DEFAULT 0;
+            """),
     ];
 
     /// <summary>The newest schema version this build knows.</summary>

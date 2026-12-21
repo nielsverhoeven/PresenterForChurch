@@ -191,7 +191,18 @@ public sealed class CentralSync
 
         try
         {
-            SyncReport report = await _engine.SyncAsync(null, _shutdown.Token).ConfigureAwait(false);
+            SyncReport report;
+            try
+            {
+                report = await _engine.SyncAsync(null, _shutdown.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!_shutdown.IsCancellationRequested)
+            {
+                // Stopped half-way (disconnect, connecting again): what was applied already must still show.
+                await ReloadAsync(_shutdown.Token).ConfigureAwait(false);
+                throw;
+            }
+
             await ApplyAsync(report, _shutdown.Token).ConfigureAwait(false);
             return report;
         }
@@ -201,6 +212,17 @@ public sealed class CentralSync
             {
                 await RefreshAsync(CancellationToken.None, running: false).ConfigureAwait(false);
             }
+        }
+    }
+
+    /// <summary>After a stopped run there is no report: everything that could have changed is read again.</summary>
+    private async Task ReloadAsync(CancellationToken cancellationToken)
+    {
+        await _app.ReloadThemesAsync(cancellationToken).ConfigureAwait(false);
+        LibraryChanged?.Invoke(new SyncReport());
+        if (_app.Show.Service?.ServiceId is { } loaded)
+        {
+            LoadedServiceChanged?.Invoke(loaded);
         }
     }
 

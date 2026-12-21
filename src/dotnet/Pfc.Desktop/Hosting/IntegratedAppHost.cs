@@ -6,6 +6,7 @@ using Pfc.Domain;
 using Pfc.Server;
 using Pfc.Show;
 using Pfc.Storage;
+using Pfc.Desktop.Resources;
 using Pfc.Sync;
 
 namespace Pfc.Desktop.Hosting;
@@ -212,11 +213,14 @@ internal sealed class AppSyncHost : ISyncHost
         _app = app;
         app.Sync.Changed += () => Changed?.Invoke();
         app.Sync.LibraryChanged += _ => LibraryChanged?.Invoke();
+        app.Sync.LoadedServiceChanged += id => LoadedServiceChanged?.Invoke(id);
     }
 
     public event Action? Changed;
 
     public event Action? LibraryChanged;
+
+    public event Action<long>? LoadedServiceChanged;
 
     public bool IsAvailable => _app.Sync.Enabled;
 
@@ -241,8 +245,25 @@ internal sealed class AppSyncHost : ISyncHost
 
     public Task SetPushChangesAsync(bool value, CancellationToken cancellationToken = default) => _app.Sync.SetPushAsync(value, cancellationToken);
 
-    private static SyncSummary Summary(SyncReport r) =>
-        new(r.FinishedAt, r.Pulled + r.Updated, r.Deleted, r.Pushed, r.Conflicts.Count, r.Skipped.Count, r.Errors.Count > 0 ? r.Errors[0] : null);
+    private const int MaxDetailLines = 20;
+
+    internal static SyncSummary Summary(SyncReport r)
+    {
+        List<string> lines =
+        [
+            .. r.Conflicts.Select(c => Loc.Format("Central.ConflictLine", c.Name, c.CopyName)),
+            .. r.Skipped.Select(s => $"{s.Name}: {s.Reason}"),
+            .. r.Errors.Skip(1),
+        ];
+        if (lines.Count > MaxDetailLines)
+        {
+            int more = lines.Count - (MaxDetailLines - 1);
+            lines.RemoveRange(MaxDetailLines - 1, more);
+            lines.Add(Loc.Format("Central.More", more));
+        }
+
+        return new(r.FinishedAt, r.Pulled + r.Updated, r.Deleted, r.Pushed, r.Conflicts.Count, r.Skipped.Count, r.Errors.Count > 0 ? r.Errors[0] : null, lines);
+    }
 }
 
 internal sealed class AppRemoteHost : IRemoteHost, IDisposable

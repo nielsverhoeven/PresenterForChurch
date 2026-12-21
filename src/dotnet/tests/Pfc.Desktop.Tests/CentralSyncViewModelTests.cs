@@ -25,6 +25,12 @@ public class CentralSyncViewModelTests
             remove { }
         }
 
+        public event Action<long>? LoadedServiceChanged
+        {
+            add { }
+            remove { }
+        }
+
         public void Raise() => Changed?.Invoke();
 
         public Task ConnectAsync(string serverAddress, string enrolmentCode, CancellationToken cancellationToken = default) =>
@@ -82,6 +88,10 @@ public class CentralSyncViewModelTests
         vm.PushChanges = true;
         vm.SyncOnStart = false;
         Assert.Equal(["push True", "onstart False"], host.Calls);
+
+        host.Status = host.Status with { Last = host.Status.Last! with { Details = ["First detail", "Second detail"] } };
+        host.Raise();
+        Assert.EndsWith("\nFirst detail\nSecond detail", vm.ResultText, StringComparison.Ordinal);
 
         host.Failure = new InvalidOperationException("no network");
         await vm.SyncNowCommand.ExecuteAsync(null);

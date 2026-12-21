@@ -72,6 +72,7 @@ are in `Pfc.Central.Contracts`. Every call except `enrol` carries `Authorization
 Rules
 - **Cursor.** The application stores `nextCursor` per server. It starts at 0. Because writes are serialised (CS5), an
   item with a lower revision can never appear after a higher one was handed out.
+- **Page size.** A page also ends once its payloads reach 8 MB, so a page may be shorter than `limit`; follow `hasMore`.
 - **Server identity.** `serverId` is a GUID made when the database is created. When it differs from the one the
   application remembers (other server, or the database was reset), the application starts again from cursor 0 and
   matches items by id.
@@ -85,21 +86,40 @@ Rules
 ## The application side
 
 `Pfc.Sync` is the client: `CentralClient` (HTTP) and `SyncEngine` (applies changes to the library). New in the
-library file (migration 4): `sync_link` (kind, local key, central id, revision, content hash) and the sync settings.
+library file (migrations 4 and 5): `sync_link` (kind, local key, central id, revision, content hash, hash sent),
+`sync_pending`, `sync_local_only` and the sync settings.
 
 One sync run, off the UI thread and never while it would block a cue:
-1. `info`; restart from 0 when the server id changed.
-2. **Pull** pages of changes until `hasMore` is false. Songs and themes are written to the library and linked;
-   a Bible is downloaded and imported when its hash changed; media files go to `<library folder>/central-media/`;
-   a tombstone removes the linked local item (a song that is used in a saved service is kept and reported).
+1. **Clean-up.** Leftovers of interrupted transfers are removed, and media files that became obsolete in an earlier run
+   and that no theme, service, logo setting or link shows. A run itself never deletes a media file.
+2. `info`. The change list is read from 0 when the server id changed, when the server's revision counter is below what
+   this computer saw (**restored from a backup**), or when the application version changed (items it could not read
+   before). Stored paths into the `central-media` of a moved library folder are corrected, and media files that are
+   missing are downloaded again; neither counts as a local change.
+3. **Pull** pages of changes until `hasMore` is false. Songs and themes are written to the library and linked. An
+   incoming song or theme without a link is first **matched with an identical unlinked local one** (by content; a
+   theme's picture by its bytes) instead of added. A Bible is downloaded and imported when its hash changed (replacing
+   a locally imported one with the same id is reported); media files go to `<library folder>/central-media/`;
+   a tombstone removes the linked local item (a song, theme or Bible that a saved service uses is kept and reported).
    A service with status `ready` becomes a local service whose items point to the local songs, themes and media
-   files; a `draft` is skipped (and removed again when a service goes back to draft and was not changed locally).
+   files; a `draft` is skipped (and removed again when a service goes back to draft and was not changed locally, else
+   kept and reported). A service that points to something that is not here stays pending: the missing items are asked
+   for again (`changes?since=0&kinds=...`) and what is still missing is reported at every run.
    When the operator changed a pulled service locally and it changes on the server too, the local one is kept as
    "*name* (local copy)".
-3. **Push** (only when the device may write and the operator switched "send my changes" on): local songs and
-   themes that have no link, or whose content hash differs from the linked one, are sent. `conflict`: the server
-   version is applied and the local version is saved again as "*title* (local copy)", unlinked.
-4. The themes in memory are reloaded; the report (pulled, pushed, conflicts, errors) is kept for the settings page.
+4. **Push** (only when the device may write and the operator switched "send my changes" on; connecting switches it off):
+   local songs and themes that have no link, whose content hash differs from the linked one, or that the server turns
+   out not to have (reset or another server, or `not_found`), are sent. The built-in default theme and unchanged
+   "(local copy)" items stay on the computer. `conflict`: the server version is applied and the local version is saved
+   again as "*title* (local copy)", unlinked and marked local-only. The hash that is sent is stored first, so a lost
+   answer followed by another edit is not a conflict.
+5. The themes in memory are reloaded (also after a stopped run); when the open service changed, the desktop reads it
+   again without touching what is live. The report (pulled, pushed, conflicts, skipped, errors) is kept for the
+   settings page.
+
+An edit never overwrites what a sync changed underneath: the service, song and theme editors save it as
+"*name* (local copy)" and say so. An item the disk or library fails on in three runs in a row is set aside (reported at
+every run) so that it does not block the others. File transfers are given up after 60 seconds without a byte.
 
 The device token is stored in the library settings next to the other application settings; the library file is
 the operator's own. The application refuses `http://` addresses except for `localhost`.
@@ -152,11 +172,19 @@ instead of overwriting each other silently (the revision is checked on save).
 
 - All traffic is HTTPS: TLS ends at the reverse proxy or at Azure; the server honours forwarded headers only when
   `Central:TrustForwardedHeaders` is on and refuses plain-HTTP API calls in production.
-- Passwords: PBKDF2 through the framework's password hasher; lock-out after repeated failures; sign-in and enrol
-  are rate-limited. Cookies are `HttpOnly`, `SameSite=Lax`, `Secure`; forms carry antiforgery tokens.
+- Passwords: PBKDF2 through the framework's password hasher. There is no lock-out, which anyone who knows an address
+  could use to keep that person out: after 5 failures in a row an address is looked at only once per 1, 2, 4 … 30 seconds,
+  attempts in between are refused without checking the password and without extending the wait ("Too many attempts; try
+  again in a moment"), and unknown addresses behave the same. Someone who keeps guessing can still be first to most of
+  those moments. Sign-in, sign-out and enrol are rate-limited per client address (IPv6 per /64); the sign-in forms take at
+  most 64 KB. Cookies are `HttpOnly`, `SameSite=Lax`, `Secure`; forms carry antiforgery tokens.
+- **Sessions.** A password sign-in ends after 12 hours without use and 24 hours after signing in at the latest; a sign-in
+  through the identity provider lasts 12 hours. Signing out also ends the other open tabs, which are checked every minute.
 - Device tokens are 256 random bits, shown never, stored as SHA-256. Enrolment codes are single use and expire.
 - First start: the admin account comes from `Central:Bootstrap:AdminEmail` and `...:AdminPassword`, or, when those are
-  not set, from a one-time setup code written to the server log and asked for at `/setup`.
+  not set, from a one-time setup code written to the server log and asked for at `/setup`. When no administrator can
+  sign in, `Central:Bootstrap:Recover=true` makes that account an enabled admin with that password at start (audit:
+  "recovered"; the log warns to remove the setting).
 - **Roles and rights.** An account has any of four roles; the table is in one place in the code (`RolePermissions`).
 
   | Right | Viewer | Library editor | Service planner | Admin |
@@ -167,13 +195,13 @@ instead of overwriting each other silently (the revision is checked on save).
   | Devices, accounts, activity | | | | yes |
 
   An account without a role can sign in but sees only a page that says so. The last enabled admin cannot be removed,
-  disabled or demoted.
+  disabled or demoted; with an identity provider switched on, neither can the last one that has a password.
 - **Identity provider (OpenID Connect).** Authorization code flow with PKCE. An account is found by issuer and
   subject, else linked by a verified e-mail address, else created. Roles come from a claim (`groups` by default)
   through a configured map, and are then refreshed at every sign-in; without a map an admin gives the roles in the
   Users page. The first admin through the provider needs a mapping to Admin; nobody becomes admin by being first.
   Local sign-in can be switched off, with a way back in for admins (`BreakGlassLocalAdmin`) for when the provider is
-  down. Settings are under `Central:Oidc` (see `docs/central-server.md`).
+  down. An account created with an address the provider did not vouch for is marked on the Users page. Settings are under `Central:Oidc` (see `docs/central-server.md`).
 - **Licensed content.** Bible translations and song texts are usually under licence. The server only gives them to
   signed-in people and enrolled devices of the same church; it has no public pages. The church stays responsible
   for its licences, as with the application itself.
@@ -190,6 +218,7 @@ Standard ASP.NET Core configuration (`appsettings.json`, environment variables w
 | `Central:Database:Provider` | `sqlite` | `sqlite` or `postgres` |
 | `Central:Database:ConnectionString` | — | Required for `postgres` |
 | `Central:Bootstrap:AdminEmail`, `Central:Bootstrap:AdminPassword` | — | First admin account |
+| `Central:Bootstrap:Recover` | `false` | Make that account an enabled admin with that password at start (locked out) |
 | `Central:MaxBlobMegabytes` | `200` | Largest file |
 | `Central:Oidc:*` | off | Sign-in through an identity provider: `Enabled`, `Authority`, `ClientId`, `ClientSecret`, `RoleClaim`, `RoleMap`, … |
 | `Central:TrustForwardedHeaders` | `false` (`true` in the image) | Behind a reverse proxy or on Azure |

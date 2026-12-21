@@ -35,7 +35,7 @@ public sealed class RoleTests
         await using var server = new CentralFactory();
         IAuthorizationService authorization = server.Get<IAuthorizationService>();
         var principal = CentralClaims.PrincipalFor(
-            new UserInfo(Guid.NewGuid(), "a@example.org", "A", roles, false, default, null, null, "s", true, false));
+            new UserInfo(Guid.NewGuid(), "a@example.org", "A", roles, false, default, null, null, "s", true, false), DateTimeOffset.UnixEpoch);
         for (int i = 0; i < Rights.Length; i++)
         {
             Assert.Equal((Rights[i], expected[i]), (Rights[i], RolePermissions.Allows(roles, Rights[i])));
@@ -160,7 +160,7 @@ public sealed class RoleTests
     }
 
     [Fact]
-    public async Task Guessing_the_current_password_locks_the_account()
+    public async Task Guessing_the_current_password_is_slowed_down()
     {
         await using var server = new CentralFactory();
         UserService users = server.Get<UserService>();
@@ -170,8 +170,10 @@ public sealed class RoleTests
             Assert.Equal(PasswordChange.WrongPassword, await users.ChangeOwnPasswordAsync(person.Id, "nope", "another-long-password"));
         }
 
-        Assert.Equal(PasswordChange.LockedOut, await users.ChangeOwnPasswordAsync(person.Id, "nope", "another-long-password"));
-        Assert.Equal(PasswordChange.LockedOut, await users.ChangeOwnPasswordAsync(person.Id, Password, "another-long-password"));
+        Assert.Equal(PasswordChange.WrongPassword, await users.ChangeOwnPasswordAsync(person.Id, "nope", "another-long-password"));
+        Assert.Equal(PasswordChange.Throttled, await users.ChangeOwnPasswordAsync(person.Id, Password, "another-long-password"));
+        server.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(PasswordChange.Changed, await users.ChangeOwnPasswordAsync(person.Id, Password, "another-long-password"));
     }
 
     private static async Task<HttpClient> SignedInAsync(CentralFactory server, UserRoles roles)

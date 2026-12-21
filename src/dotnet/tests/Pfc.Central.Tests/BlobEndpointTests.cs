@@ -53,7 +53,7 @@ public sealed class BlobEndpointTests
     }
 
     [Fact]
-    public async Task A_picture_is_shown_inline_and_may_be_cached()
+    public async Task A_picture_is_shown_inline_and_is_asked_for_again()
     {
         await using var server = new CentralFactory();
         string hash = await MediaAsync(server, "picture.png", "image/png");
@@ -65,8 +65,15 @@ public sealed class BlobEndpointTests
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         CacheControlHeaderValue cache = response.Headers.CacheControl!;
         Assert.True(cache.Private);
-        Assert.Equal(TimeSpan.FromDays(365), cache.MaxAge);
+        Assert.True(cache.NoCache);
+        Assert.Null(cache.MaxAge);
         Assert.Equal(Content, await response.Content.ReadAsByteArrayAsync());
+
+        using var again = new HttpRequestMessage(HttpMethod.Get, "/files/" + hash);
+        again.Headers.IfNoneMatch.Add(response.Headers.ETag!);
+        using HttpResponseMessage unchanged = await browser.SendAsync(again);
+        Assert.Equal(HttpStatusCode.NotModified, unchanged.StatusCode);
+        Assert.Empty(await unchanged.Content.ReadAsByteArrayAsync());
     }
 
     [Theory]

@@ -34,6 +34,56 @@ public sealed class BibleFileReaderTests
         Assert.Equal(new BibleFileInfo("Invented Test Translation", "en", "No rights: invented", 4), info);
     }
 
+    private static string Bible(string verses) =>
+        $"<XMLBIBLE><BIBLEBOOK bnumber=\"1\"><CHAPTER cnumber=\"1\">{verses}</CHAPTER></BIBLEBOOK></XMLBIBLE>";
+
+    private static string Repeat(string part, int count) => new StringBuilder().Insert(0, part, count).ToString();
+
+    [Fact]
+    public async Task Deep_nesting_is_refused_quickly()
+    {
+        await using var server = new CentralFactory();
+        BibleFileReader reader = server.Get<BibleFileReader>();
+        string xml = Bible("<VERS vnumber=\"1\">" + Repeat("<a>", 40_000) + "x" + Repeat("</a>", 40_000) + "</VERS>");
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        CentralException refused = await Assert.ThrowsAsync<CentralException>(() => reader.InspectAsync(Stream(xml)));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), watch.Elapsed.ToString());
+        Assert.Equal(ErrorCodes.InvalidPayload, refused.Code);
+        Assert.Contains("deep", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_verse_and_the_number_of_verses_are_limited()
+    {
+        await using var server = new CentralFactory();
+        BibleFileReader reader = server.Get<BibleFileReader>();
+        string longest = Bible($"<VERS vnumber=\"1\">{new string('x', BibleFileReader.MaxVerseLength)}</VERS>");
+        Assert.Equal(1, (await reader.InspectAsync(Stream(longest))).VerseCount);
+
+        foreach (string xml in new[]
+        {
+            Bible($"<VERS vnumber=\"1\">{new string('x', BibleFileReader.MaxVerseLength + 1)}</VERS>"),
+            Bible($"<VERS vnumber=\"1\">{Repeat("<s>word</s>", 5_000)}</VERS>"),
+            Bible(Repeat("<VERS/>", BibleFileReader.MaxVerses + 1) + "<VERS vnumber=\"1\">x</VERS>"),
+        })
+        {
+            CentralException refused = await Assert.ThrowsAsync<CentralException>(() => reader.InspectAsync(Stream(xml)));
+            Assert.Equal(ErrorCodes.InvalidPayload, refused.Code);
+        }
+    }
+
+    [Fact]
+    public async Task Reading_can_be_cancelled()
+    {
+        await using var server = new CentralFactory();
+        BibleFileReader reader = server.Get<BibleFileReader>();
+        string hash = await server.StoreBlobAsync(Encoding.UTF8.GetBytes(Invented), "application/xml");
+        var cancelled = new CancellationToken(canceled: true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.InspectAsync(Stream(Invented), cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadPassageAsync(hash, BibleReference.Parse("John 3"), cancelled));
+    }
+
     [Fact]
     public async Task Passages_come_from_the_stored_file()
     {

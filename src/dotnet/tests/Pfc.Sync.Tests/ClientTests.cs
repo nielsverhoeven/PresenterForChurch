@@ -103,6 +103,85 @@ public class ClientTests
         }
     }
 
+    private sealed class Never(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            answer(request, cancellationToken);
+    }
+
+    /// <summary>A stream on which nothing ever arrives or leaves.</summary>
+    private sealed class Stuck : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+    }
+
+    [Fact]
+    public async Task A_transfer_that_stops_moving_is_given_up()
+    {
+        string hash = new('a', 64);
+        string target = Path.Combine(Path.GetTempPath(), "pfc-idle-" + Guid.NewGuid().ToString("N"), "file");
+        CentralClient Idle(Never handler) => new(new HttpClient(handler), new Uri("https://central.example.org"), "t") { IdleTimeout = TimeSpan.FromMilliseconds(200) };
+
+        var noHeaders = new Never(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return new HttpResponseMessage();
+        });
+        var noBody = new Never((_, _) => Task.FromResult(new HttpResponseMessage { Content = new StreamContent(new Stuck()) }));
+        var notTaken = new Never(async (request, ct) =>
+        {
+            await request.Content!.CopyToAsync(new Stuck(), ct);
+            return new HttpResponseMessage();
+        });
+        Func<Task>[] calls =
+        [
+            () => Idle(noHeaders).DownloadBlobAsync(new BlobRef(hash, 5, "x"), target),
+            () => Idle(noBody).DownloadBlobAsync(new BlobRef(hash, 5, "x"), target),
+            () => Idle(noHeaders).UploadBlobAsync(hash, new MemoryStream([1, 2, 3]), "image/png"),
+            () => Idle(notTaken).UploadBlobAsync(hash, new MemoryStream([1, 2, 3]), "image/png"),
+        ];
+        foreach (Func<Task> call in calls)
+        {
+            CentralApiException ex = await Assert.ThrowsAsync<CentralApiException>(() => call().WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(CentralApiException.Timeout, ex.Code);
+        }
+    }
+
+    [Fact]
+    public async Task A_json_answer_has_a_size_limit_and_changes_can_be_filtered()
+    {
+        var stub = new Stub(_ => Json("""{"serverId":"s","items":[],"nextCursor":0,"hasMore":false,"latestRevision":0}"""));
+        await Client(stub).GetChangesAsync(0, 10, [ItemKinds.Song, ItemKinds.Theme]);
+        Assert.EndsWith("changes?since=0&limit=10&kinds=song,theme", stub.Requests.Single().RequestUri!.AbsoluteUri, StringComparison.Ordinal);
+
+        var small = new CentralClient(new HttpClient(stub), new Uri("https://central.example.org"), "t") { MaxJsonBytes = 10 };
+        CentralApiException ex = await Assert.ThrowsAsync<CentralApiException>(() => small.GetInfoAsync());
+        Assert.Equal(ErrorCodes.TooLarge, ex.Code);
+    }
+
+    [Fact]
+    public async Task A_file_larger_than_the_server_allows_is_not_downloaded()
+    {
+        var server = new FakeCentralServer();
+        Guid id = server.Put(ItemKinds.Media, "picture.png", TestDevice.Picture(), TestDevice.Bytes("x"));
+        SyncItem item = server.Get(id);
+        server.Forget(id);
+        server.Restore((new Dictionary<Guid, SyncItem> { [id] = item with { Blob = item.Blob! with { Size = 20_000_000 } } }, item.Revision));
+        await using TestDevice d = await TestDevice.CreateAsync(server);
+
+        SyncReport report = await d.Engine.SyncAsync();
+
+        Assert.Single(report.Errors);
+        Assert.Equal(0, server.Downloads);
+    }
+
     [Fact]
     public async Task Connecting_needs_a_good_address_and_code()
     {

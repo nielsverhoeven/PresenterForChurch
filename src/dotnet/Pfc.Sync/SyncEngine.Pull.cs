@@ -13,7 +13,7 @@ namespace Pfc.Sync;
 /// </summary>
 public sealed partial class SyncEngine
 {
-    private const string CopySuffix = " (local copy)";
+    private const string CopySuffix = LocalEdits.CopySuffix;
 
     private async Task PullAsync(ICentralApi api, Run run)
     {
@@ -27,6 +27,10 @@ public sealed partial class SyncEngine
                 if (!ItemKinds.IsKnown(item.Kind))
                 {
                     run.Skip(item.Kind, item.Name, "This version of the application does not know this kind of item.");
+                    if (!item.Deleted)
+                    {
+                        await HoldAsync(item, run.Token).ConfigureAwait(false);
+                    }
                 }
                 else if (item.Deleted || item.Kind == ItemKinds.Service)
                 {
@@ -75,21 +79,62 @@ public sealed partial class SyncEngine
             return true;
         }, ct);
 
+    private Task<bool> HoldAsync(SyncItem item, CancellationToken ct) =>
+        _db.Sync.TransactionAsync(s =>
+        {
+            s.HoldPending(item.Id, JsonSerializer.Serialize(item, CentralJson.Options));
+            return true;
+        }, ct);
+
+    /// <summary>After this many runs in which the disk or the library failed on one item, the others are no longer held up by it.</summary>
+    private const int FailuresBeforeSetAside = 3;
+
     /// <summary>
-    /// Applies one new or changed song, theme, Bible or media item. A failure that concerns only this item leaves it pending for a
-    /// later run; a failure of the connection or the disk ends the run.
+    /// Runs the apply of one item. A failure of the disk or the library ends the run, until the item failed so often that it is set
+    /// aside: it stays pending, is tried and reported at every run, and the rest goes on.
     /// </summary>
-    private async Task ApplyItemAsync(ICentralApi api, SyncItem item, Run run, bool forceConflict = false)
+    private async Task GuardAsync(SyncItem item, Run run, Func<Task> apply)
     {
         try
         {
+            await apply().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            run.Failed.Add(item.Id);
+            int failures = await _db.Sync.TransactionAsync(s => s.RecordFailure(item.Id, JsonSerializer.Serialize(item, CentralJson.Options)), run.Token).ConfigureAwait(false);
+            if (failures < FailuresBeforeSetAside)
+            {
+                throw;
+            }
+
+            run.Errors.Add($"{item.Kind} \"{item.Name}\": {ex.Message} (set aside after {failures} attempts; tried again at every sync)");
+        }
+    }
+
+    /// <summary>
+    /// Applies one new or changed song, theme, Bible or media item. A failure that concerns only this item leaves it pending for a
+    /// later run; a failure of the connection ends the run.
+    /// </summary>
+    private Task ApplyItemAsync(ICentralApi api, SyncItem item, Run run, bool forceConflict = false) =>
+        GuardAsync(item, run, () => ApplyOneAsync(api, item, run, forceConflict));
+
+    private async Task ApplyOneAsync(ICentralApi api, SyncItem item, Run run, bool forceConflict)
+    {
+        try
+        {
+            if (item.Kind is ItemKinds.Bible or ItemKinds.Media && item.Blob is { } file && (file.Size < 0 || file.Size > run.MaxBlobBytes))
+            {
+                throw new CentralApiException(ErrorCodes.TooLarge, "The file is larger than the server allows.");
+            }
+
             switch (item.Kind)
             {
                 case ItemKinds.Song when LocalContent.ReadSong(item) is { } song:
-                    run.Add(await CommitAsync(item, s => ApplySong(s, item, song, forceConflict), run).ConfigureAwait(false));
+                    run.Add(await CommitAsync(item, s => ApplySong(s, item, song, forceConflict, run), run).ConfigureAwait(false));
                     break;
                 case ItemKinds.Theme when LocalContent.ReadTheme(item) is { } theme:
-                    run.Add(await CommitAsync(item, s => ApplyTheme(s, item, theme, forceConflict), run).ConfigureAwait(false));
+                    run.Add(await CommitAsync(item, s => ApplyTheme(s, item, theme, forceConflict, run), run).ConfigureAwait(false));
                     break;
                 case ItemKinds.Bible when LocalContent.ReadBible(item) is { } bible && CentralClient.IsHash(item.Blob?.Hash):
                     await ApplyBibleAsync(api, item, bible, run).ConfigureAwait(false);
@@ -99,7 +144,7 @@ public sealed partial class SyncEngine
                     break;
                 default:
                     run.Skip(item.Kind, item.Name, "The server's data for this item cannot be read.");
-                    await _db.Sync.TransactionAsync(s => { s.DeletePending(item.Id); return true; }, run.Token).ConfigureAwait(false);
+                    await HoldAsync(item, run.Token).ConfigureAwait(false);
                     break;
             }
         }
@@ -129,7 +174,7 @@ public sealed partial class SyncEngine
 
     // ------------------------------------------------------------------ songs and themes
 
-    private static Outcome ApplySong(SyncSession s, SyncItem item, SongPayload payload, bool forceConflict)
+    private static Outcome ApplySong(SyncSession s, SyncItem item, SongPayload payload, bool forceConflict, Run run)
     {
         SyncLink? link = s.GetLinkByCentralId(item.Id);
         Song? existing = link is null ? null : s.GetSong(LocalContent.Id(link.LocalKey));
@@ -143,6 +188,12 @@ public sealed partial class SyncEngine
             if (link is not null && link.Revision == item.Revision && !forceConflict)
             {
                 return new Outcome(ItemKinds.Song); // deleted here, unchanged there
+            }
+
+            if (link is null && TakeUnlinkedSong(s, run, hash) is { } same)
+            {
+                s.UpsertLink(Link(same, hash)); // the same song is here already
+                return new Outcome(ItemKinds.Song);
             }
 
             s.UpsertLink(Link(s.SaveSong(incoming), hash));
@@ -161,9 +212,9 @@ public sealed partial class SyncEngine
             return new Outcome(ItemKinds.Song);
         }
 
-        if (!forceConflict && hash == link!.ContentHash)
+        if (!forceConflict && (hash == link!.ContentHash || hash == link.SentHash))
         {
-            s.UpsertLink(Link(existing.Id, hash)); // only changed here: keep it, a push sends it
+            s.UpsertLink(Link(existing.Id, hash)); // only changed here (or our own change coming back): keep it, a push sends it
             return new Outcome(ItemKinds.Song);
         }
 
@@ -172,7 +223,8 @@ public sealed partial class SyncEngine
         {
             string title = existing.Title + CopySuffix;
             long copyId = s.SaveSong(existing with { Id = 0, SourceKey = null, Title = title });
-            copy = new LocalCopy(LocalContent.Id(copyId), existing.Title, title);
+            s.SetLocalOnly(ItemKinds.Song, LocalContent.Id(copyId), LocalContent.SongHash(s.GetSong(copyId)!));
+            copy = new LocalCopy(existing.Title, title);
         }
 
         s.SaveSong(incoming);
@@ -180,7 +232,7 @@ public sealed partial class SyncEngine
         return new Outcome(ItemKinds.Song, Change.Updated) { Copy = copy };
     }
 
-    private Outcome ApplyTheme(SyncSession s, SyncItem item, ThemePayload payload, bool forceConflict)
+    private Outcome ApplyTheme(SyncSession s, SyncItem item, ThemePayload payload, bool forceConflict, Run run)
     {
         SyncLink? link = s.GetLinkByCentralId(item.Id);
         Theme? existing = link is null ? null : s.GetTheme(LocalContent.Id(link.LocalKey));
@@ -197,6 +249,18 @@ public sealed partial class SyncEngine
             if (link is not null && link.Revision == item.Revision && !forceConflict)
             {
                 return new Outcome(ItemKinds.Theme);
+            }
+
+            if (link is null && TakeUnlinkedTheme(s, run, ThemeMatchKey(s, payload.Theme, mediaId)) is { } same)
+            {
+                // The same theme is here already; it now shows the downloaded background.
+                if (path is not null)
+                {
+                    s.SaveTheme(incoming with { Id = same });
+                }
+
+                s.UpsertLink(Link(same, reference));
+                return new Outcome(ItemKinds.Theme, path is null ? Change.None : Change.Updated);
             }
 
             s.UpsertLink(Link(s.SaveTheme(incoming), reference));
@@ -221,7 +285,7 @@ public sealed partial class SyncEngine
             return new Outcome(ItemKinds.Theme, fill ? Change.Updated : Change.None);
         }
 
-        if (!forceConflict && hash == link!.ContentHash)
+        if (!forceConflict && (hash == link!.ContentHash || hash == link.SentHash))
         {
             s.UpsertLink(Link(existing.Id, link.BlobHash));
             return new Outcome(ItemKinds.Theme);
@@ -232,12 +296,73 @@ public sealed partial class SyncEngine
         {
             string name = existing.Name + CopySuffix;
             long copyId = s.SaveTheme(existing with { Id = 0, Name = name });
-            copy = new LocalCopy(LocalContent.Id(copyId), existing.Name, name);
+            s.SetLocalOnly(ItemKinds.Theme, LocalContent.Id(copyId), LocalContent.ThemeHash(s, _media, s.GetTheme(copyId)!, null));
+            copy = new LocalCopy(existing.Name, name);
         }
 
         s.SaveTheme(incoming);
         s.UpsertLink(Link(existing.Id, reference));
         return new Outcome(ItemKinds.Theme, Change.Updated) { Copy = copy };
+    }
+
+    // ------------------------------------------------------------------ matching identical items
+
+    /// <summary>A local song without a link that has this content; each is given out once.</summary>
+    private static long? TakeUnlinkedSong(SyncSession s, Run run, string hash)
+    {
+        if (run.UnlinkedSongs is null)
+        {
+            var linked = s.ListLinks(ItemKinds.Song).Select(l => l.LocalKey).ToHashSet(StringComparer.Ordinal);
+            run.UnlinkedSongs = ByContent(s.ListSongs().Where(x => !linked.Contains(LocalContent.Id(x.Id))).Select(x => (LocalContent.SongHash(x), x.Id)));
+        }
+
+        return Take(run.UnlinkedSongs, hash, id => s.GetSong(id) is not null && s.GetLink(ItemKinds.Song, LocalContent.Id(id)) is null);
+    }
+
+    private static long? TakeUnlinkedTheme(SyncSession s, Run run, string key)
+    {
+        if (run.UnlinkedThemes is null)
+        {
+            var linked = s.ListLinks(ItemKinds.Theme).Select(l => l.LocalKey).ToHashSet(StringComparer.Ordinal);
+            run.UnlinkedThemes = ByContent(s.ListThemes().Where(x => !linked.Contains(LocalContent.Id(x.Id))).Select(x => (ThemeMatchKey(x), x.Id)));
+        }
+
+        return Take(run.UnlinkedThemes, key, id => s.GetTheme(id) is not null && s.GetLink(ItemKinds.Theme, LocalContent.Id(id)) is null);
+    }
+
+    private static Dictionary<string, Queue<long>> ByContent(IEnumerable<(string Key, long Id)> items) =>
+        items.GroupBy(i => i.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => new Queue<long>(g.Select(i => i.Id)), StringComparer.Ordinal);
+
+    private static long? Take(Dictionary<string, Queue<long>> index, string key, Func<long, bool> stillFree)
+    {
+        while (index.TryGetValue(key, out Queue<long>? ids) && ids.TryDequeue(out long id))
+        {
+            if (stillFree(id))
+            {
+                return id;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A theme's content with its background picture compared by the bytes of the file, not by where it is.</summary>
+    private static string ThemeMatchKey(Theme theme) =>
+        CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(theme, null)) + "|" + theme.BackgroundImagePath switch
+        {
+            null => string.Empty,
+            { } path when File.Exists(path) => FileHash(path),
+            { } path => "missing:" + path,
+        };
+
+    private static string ThemeMatchKey(SyncSession s, Theme theme, Guid? mediaId) =>
+        CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(theme, null)) + "|" +
+        (mediaId is { } id ? s.GetLinkByCentralId(id)?.BlobHash ?? "pending:" + id.ToString("D") : string.Empty);
+
+    private static string FileHash(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
     }
 
     /// <summary>The downloaded file of a central media item, or null.</summary>
@@ -261,6 +386,7 @@ public sealed partial class SyncEngine
         string hash = CentralJson.ContentHash(ItemKinds.Bible, payload, blob.Hash);
         SyncLink? link = await _db.Sync.GetByCentralIdAsync(item.Id, run.Token).ConfigureAwait(false);
         bool installed = await _db.Bibles.GetAsync(id, run.Token).ConfigureAwait(false) is not null;
+        bool replacesLocal = installed && link is null && await _db.Sync.GetAsync(ItemKinds.Bible, id, run.Token).ConfigureAwait(false) is null;
         bool unchanged = link is { Kind: ItemKinds.Bible } && link.LocalKey == id && link.BlobHash == blob.Hash && link.ContentHash == hash && installed;
         if (!unchanged)
         {
@@ -281,13 +407,26 @@ public sealed partial class SyncEngine
         run.Add(await CommitAsync(item, s =>
         {
             SyncLink? old = s.GetLinkByCentralId(item.Id);
+            var issues = new List<SyncIssue>();
             if (old is not null && old.LocalKey != id)
             {
-                s.DeleteBible(old.LocalKey);
+                if (UsedBy(s, old.LocalKey) is { } service)
+                {
+                    issues.Add(new SyncIssue(ItemKinds.Bible, old.LocalKey, $"Kept the old translation id \"{old.LocalKey}\" because it is used in service \"{service.Name}\"."));
+                }
+                else
+                {
+                    s.DeleteBible(old.LocalKey);
+                }
+            }
+
+            if (replacesLocal)
+            {
+                issues.Add(new SyncIssue(ItemKinds.Bible, id, $"replaced the local translation {id} by the central one"));
             }
 
             s.UpsertLink(new SyncLink(ItemKinds.Bible, id, item.Id, item.Revision, hash, blob.Hash));
-            return new Outcome(ItemKinds.Bible, old is null ? Change.Added : unchanged ? Change.None : Change.Updated);
+            return new Outcome(ItemKinds.Bible, replacesLocal ? Change.Updated : old is null ? Change.Added : unchanged ? Change.None : Change.Updated) { Issues = issues };
         }, run).ConfigureAwait(false));
     }
 
@@ -309,7 +448,7 @@ public sealed partial class SyncEngine
             SyncLink? old = s.GetLinkByCentralId(item.Id);
             string? oldPath = old is null ? null : MediaFolder.PathOfKey(old.LocalKey);
             string key = relative;
-            if (oldPath == relative)
+            if (MediaFolder.SamePath(oldPath, relative))
             {
                 key = old!.LocalKey;
             }
@@ -319,56 +458,62 @@ public sealed partial class SyncEngine
             }
 
             s.UpsertLink(new SyncLink(ItemKinds.Media, key, item.Id, item.Revision, hash, blob.Hash));
-            if (oldPath is not null && oldPath != relative && !IsUsedByOtherMedia(s, oldPath))
+            var services = new List<long>();
+            if (oldPath is not null && !MediaFolder.SamePath(oldPath, relative))
             {
-                Repoint(s, _media.Absolute(oldPath), path);
+                // A file that other media items use too: only what showed THIS item moves to the new file.
+                Repoint(s, _media.Absolute(oldPath), path, IsUsedByOtherMedia(s, oldPath) ? item.Id : null, services);
+                AddObsolete(s, oldPath);
             }
 
             Change change = old is null ? Change.Added : old.ContentHash != hash || downloaded ? Change.Updated : Change.None;
-            return new Outcome(ItemKinds.Media, change) { ObsoleteFile = oldPath != relative ? oldPath : null };
+            return new Outcome(ItemKinds.Media, change) { ServiceIds = services };
         }, run).ConfigureAwait(false);
         run.Add(outcome);
-        await DeleteIfUnusedAsync(outcome.ObsoleteFile, run.Token).ConfigureAwait(false);
     }
 
     private static bool IsUsedByOtherMedia(SyncSession s, string relative) =>
-        s.ListLinks(ItemKinds.Media).Any(l => MediaFolder.PathOfKey(l.LocalKey) == relative);
+        s.ListLinks(ItemKinds.Media).Any(l => MediaFolder.SamePath(MediaFolder.PathOfKey(l.LocalKey), relative));
 
-    /// <summary>The file of a media item was replaced: themes and services that showed the old file show the new one.</summary>
-    private static void Repoint(SyncSession s, string oldPath, string newPath)
+    /// <summary>
+    /// The file of a media item was replaced: themes and services that showed the old file show the new one. When
+    /// <paramref name="only"/> is given, only those that are known to show that media item move. None of this is a local change.
+    /// </summary>
+    private void Repoint(SyncSession s, string oldPath, string newPath, Guid? only, List<long> changedServices)
     {
-        foreach (Theme theme in s.ListThemes().Where(t => t.BackgroundImagePath == oldPath))
+        foreach (Theme theme in s.ListThemes().Where(t => MediaFolder.SamePath(t.BackgroundImagePath, oldPath)))
         {
-            s.SaveTheme(theme with { BackgroundImagePath = newPath });
+            if (only is null || LocalContent.ReferenceId(s.GetLink(ItemKinds.Theme, LocalContent.Id(theme.Id))?.BlobHash) == only)
+            {
+                s.SaveTheme(theme with { BackgroundImagePath = newPath });
+            }
         }
 
-        foreach (Service service in s.ListServices().Where(x => x.Items.OfType<ImageItem>().Any(i => i.Path == oldPath)))
+        foreach (Service service in s.ListServices())
         {
             SyncLink? link = s.GetLink(ItemKinds.Service, LocalContent.Id(service.Id));
-            bool unchanged = link is not null && link.ContentHash == LocalContent.ServiceHash(service);
-            Service next = service with { Items = service.Items.Select(i => i is ImageItem img && img.Path == oldPath ? img with { Path = newPath } : i).ToList() };
-            s.SaveService(next);
-            if (unchanged)
+            Dictionary<string, Guid> shown = MediaOfEntries(link);
+            bool Moves(ServiceItem i) => i is ImageItem image && MediaFolder.SamePath(image.Path, oldPath)
+                && (only is null || (shown.TryGetValue(i.Id, out Guid media) && media == only));
+            if (!service.Items.Any(Moves))
             {
-                s.UpsertLink(link! with { ContentHash = LocalContent.ServiceHash(next) });
+                continue;
             }
+
+            Service next = service with { Items = service.Items.Select(i => Moves(i) ? (ImageItem)i with { Path = newPath } : i).ToList() };
+            SaveRewritten(s, service, next, link);
+            changedServices.Add(service.Id);
         }
     }
 
-    private async Task DeleteIfUnusedAsync(string? relative, CancellationToken ct)
+    /// <summary>Stores a service whose file paths moved; one that was unchanged stays unchanged.</summary>
+    private static void SaveRewritten(SyncSession s, Service before, Service after, SyncLink? link)
     {
-        if (relative is null)
+        bool unchanged = link is not null && link.ContentHash == LocalContent.ServiceHash(before);
+        s.SaveService(after);
+        if (unchanged)
         {
-            return;
-        }
-
-        string path = _media.Absolute(relative);
-        bool used = await _db.Sync.TransactionAsync(s => IsUsedByOtherMedia(s, relative)
-            || s.ListThemes().Any(t => t.BackgroundImagePath == path)
-            || s.ListServices().Any(x => x.Items.OfType<ImageItem>().Any(i => i.Path == path)), ct).ConfigureAwait(false);
-        if (!used)
-        {
-            File.Delete(path);
+            s.UpsertLink(link! with { ContentHash = LocalContent.ServiceHash(s.GetService(after.Id)!) });
         }
     }
 }

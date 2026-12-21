@@ -9,7 +9,8 @@ namespace Pfc.Desktop.Hosting;
 /// <param name="Conflicts">Items that changed on both sides.</param>
 /// <param name="Skipped">Items or parts that were left out.</param>
 /// <param name="Error">The first problem, or null.</param>
-public sealed record SyncSummary(DateTimeOffset At, int Received, int Removed, int Sent, int Conflicts, int Skipped, string? Error);
+/// <param name="Details">Which items conflicted (with the name of the copy), were left out or failed; at most about 20 lines.</param>
+public sealed record SyncSummary(DateTimeOffset At, int Received, int Removed, int Sent, int Conflicts, int Skipped, string? Error, IReadOnlyList<string>? Details = null);
 
 /// <summary>The connection with a central server.</summary>
 public sealed record SyncStatus(
@@ -35,6 +36,9 @@ public interface ISyncHost
 
     /// <summary>Raised (from any thread) after a sync changed songs, themes, Bibles, media or services in the library.</summary>
     event Action? LibraryChanged;
+
+    /// <summary>Raised (from any thread) when a sync changed the stored form of the loaded service (its id).</summary>
+    event Action<long>? LoadedServiceChanged;
 
     /// <summary>Connects with an enrolment code. Throws with a readable message when that fails.</summary>
     Task ConnectAsync(string serverAddress, string enrolmentCode, CancellationToken cancellationToken = default);
@@ -73,6 +77,13 @@ public sealed class NullSyncHost : ISyncHost
 
     /// <inheritdoc />
     public event Action? LibraryChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public event Action<long>? LoadedServiceChanged
     {
         add { }
         remove { }

@@ -16,6 +16,9 @@ public interface ICentralApi
     /// <summary>A page of items changed after <paramref name="since"/>.</summary>
     Task<ChangesResponse> GetChangesAsync(long since, int limit, CancellationToken cancellationToken = default);
 
+    /// <summary>A page of items of the given kinds changed after <paramref name="since"/>.</summary>
+    Task<ChangesResponse> GetChangesAsync(long since, int limit, IReadOnlyList<string> kinds, CancellationToken cancellationToken = default);
+
     /// <summary>Downloads a file to <paramref name="destinationPath"/>; the file appears only when size and hash are right.</summary>
     Task DownloadBlobAsync(BlobRef blob, string destinationPath, CancellationToken cancellationToken = default);
 

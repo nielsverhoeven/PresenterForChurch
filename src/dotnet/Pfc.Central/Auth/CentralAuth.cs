@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -46,8 +47,24 @@ public static class CentralClaims
     /// <summary>Present when this sign-in came through the identity provider; sign-out then ends that session too.</summary>
     public const string ViaProvider = "pfc_sso";
 
+    /// <summary>Random per sign-in; sign-out revokes it.</summary>
+    public const string SessionId = "pfc_sid";
+
+    /// <summary>Absolute end of the sign-in (Unix seconds).</summary>
+    public const string ValidUntil = "pfc_until";
+
+    /// <summary>Unused this long, the cookie of a password sign-in ends.</summary>
+    public static readonly TimeSpan IdleLifetime = TimeSpan.FromHours(12);
+
+    /// <summary>A password sign-in ends after this, however much it is used.</summary>
+    public static readonly TimeSpan LocalMaximum = TimeSpan.FromHours(24);
+
+    /// <summary>A sign-in through the identity provider lasts exactly this long.</summary>
+    public static readonly TimeSpan ProviderLifetime = TimeSpan.FromHours(12);
+
     /// <summary>The principal of a signed-in person. <c>Identity.Name</c> is the e-mail address (the actor in the audit trail).</summary>
-    public static ClaimsPrincipal PrincipalFor(UserInfo user, bool viaProvider = false)
+    /// <remarks>With <paramref name="session"/> the new principal continues that sign-in instead of starting one.</remarks>
+    public static ClaimsPrincipal PrincipalFor(UserInfo user, DateTimeOffset now, bool viaProvider = false, ClaimsPrincipal? session = null)
     {
         ArgumentNullException.ThrowIfNull(user);
         var identity = new ClaimsIdentity(
@@ -56,6 +73,9 @@ public static class CentralClaims
                 new Claim(ClaimTypes.Name, user.Email),
                 new Claim(ClaimTypes.GivenName, user.DisplayName),
                 new Claim(Stamp, user.Stamp),
+                new Claim(SessionId, session?.FindFirstValue(SessionId) ?? Guid.NewGuid().ToString("N")),
+                new Claim(ValidUntil, session?.FindFirstValue(ValidUntil)
+                    ?? (now + (viaProvider ? ProviderLifetime : LocalMaximum)).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
             ],
             CookieAuthenticationDefaults.AuthenticationScheme);
         identity.AddClaims(RolePermissions.Names(user.Roles).Select(role => new Claim(ClaimTypes.Role, role)));
@@ -67,12 +87,17 @@ public static class CentralClaims
         return new ClaimsPrincipal(identity);
     }
 
-    /// <summary>True while the account exists, is enabled and has the same roles and password as at sign-in.</summary>
-    public static async Task<bool> IsStillValidAsync(ClaimsPrincipal principal, UserService users, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// True while the sign-in is not over (<see cref="SessionRegistry"/>) and the account exists, is enabled and has the same roles
+    /// and password as at sign-in.
+    /// </summary>
+    public static async Task<bool> IsStillValidAsync(
+        ClaimsPrincipal principal, UserService users, SessionRegistry sessions, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
         ArgumentNullException.ThrowIfNull(users);
-        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
+        ArgumentNullException.ThrowIfNull(sessions);
+        if (sessions.IsOver(principal) || !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
         {
             return false;
         }
@@ -94,6 +119,7 @@ internal static class CentralAuthSetup
             .AddCookie()
             .AddScheme<AuthenticationSchemeOptions, DeviceAuthenticationHandler>(DeviceAuthenticationHandler.SchemeName, null);
         services.AddSingleton<ExternalSignIn>();
+        services.AddSingleton<SessionRegistry>();
         services.AddOidcSignIn(authentication, configuration);
 
         services.AddOptions<CookieAuthenticationOptions>(Cookies)
@@ -103,7 +129,7 @@ internal static class CentralAuthSetup
                 cookie.Cookie.HttpOnly = true;
                 cookie.Cookie.SameSite = SameSiteMode.Lax;
                 cookie.Cookie.SecurePolicy = central.Value.AllowInsecureHttp ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-                cookie.ExpireTimeSpan = TimeSpan.FromHours(12);
+                cookie.ExpireTimeSpan = CentralClaims.IdleLifetime;
                 cookie.SlidingExpiration = true;
                 cookie.LoginPath = "/login";
                 cookie.LogoutPath = "/logout";
@@ -111,7 +137,9 @@ internal static class CentralAuthSetup
                 cookie.Events.OnValidatePrincipal = async context =>
                 {
                     UserService users = context.HttpContext.RequestServices.GetRequiredService<UserService>();
-                    if (context.Principal is null || !await CentralClaims.IsStillValidAsync(context.Principal, users, context.HttpContext.RequestAborted))
+                    SessionRegistry sessions = context.HttpContext.RequestServices.GetRequiredService<SessionRegistry>();
+                    if (context.Principal is null
+                        || !await CentralClaims.IsStillValidAsync(context.Principal, users, sessions, context.HttpContext.RequestAborted))
                     {
                         context.RejectPrincipal();
                         await context.HttpContext.SignOutAsync(Cookies);
@@ -136,12 +164,12 @@ internal static class CentralAuthSetup
     }
 
     /// <summary>An open Blazor circuit has no requests: check its account again every minute.</summary>
-    private sealed class RevalidatingUserStateProvider(ILoggerFactory loggers, UserService users)
+    private sealed class RevalidatingUserStateProvider(ILoggerFactory loggers, UserService users, SessionRegistry sessions)
         : RevalidatingServerAuthenticationStateProvider(loggers)
     {
         protected override TimeSpan RevalidationInterval => TimeSpan.FromMinutes(1);
 
         protected override Task<bool> ValidateAuthenticationStateAsync(AuthenticationState authenticationState, CancellationToken cancellationToken) =>
-            CentralClaims.IsStillValidAsync(authenticationState.User, users, cancellationToken);
+            CentralClaims.IsStillValidAsync(authenticationState.User, users, sessions, cancellationToken);
     }
 }

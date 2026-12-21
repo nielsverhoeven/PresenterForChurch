@@ -287,6 +287,45 @@ public sealed class ServiceEditSessionTests
     }
 
     [Fact]
+    public async Task Text_typed_while_a_change_from_elsewhere_is_read_is_not_dropped()
+    {
+        await using var server = new CentralFactory();
+        LibraryStore store = server.Get<LibraryStore>();
+        Guid id = (await store.UpsertAsync(ItemKinds.Service, null, New(), null, "first@example.org")).Item!.Id;
+        ServiceEditSession? session = null;
+        Task typing = Task.CompletedTask;
+        using var opened = session = new ServiceEditSession(store, id, "editor@example.org", TimeSpan.FromMilliseconds(300), () =>
+        {
+            typing = session!.ChangeAsync(s => s.Notes = "typed", immediate: false);
+            return Task.CompletedTask;
+        });
+        await session.LoadAsync();
+        UpsertResult theirs = await store.UpsertAsync(ItemKinds.Service, id, New("Theirs"), null, "other@example.org");
+
+        await session.OnLibraryChangedAsync(new LibraryChangedEventArgs(id, ItemKinds.Service, theirs.Item!.Revision, false));
+        Assert.Equal("typed", session.State.Notes);
+
+        await typing;
+        Assert.Contains("Your last change was not saved", session.Notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_conflict_notice_stays_until_it_is_dismissed()
+    {
+        await using var server = new CentralFactory();
+        (Guid id, ServiceEditSession session) = await OpenAsync(server, TimeSpan.FromMilliseconds(10));
+        using ServiceEditSession _ = session;
+        await server.Get<LibraryStore>().UpsertAsync(ItemKinds.Service, id, New("Theirs"), null, "other@example.org");
+        await session.ChangeAsync(s => s.Name = "Mine");
+
+        await session.ChangeAsync(s => s.Notes = "a", immediate: false);
+        await session.ChangeAsync(s => s.Name = "Mine, again");
+        Assert.Contains("Changed by other@example.org", session.Notice, StringComparison.Ordinal);
+        session.DismissNotice();
+        Assert.Null(session.Notice);
+    }
+
+    [Fact]
     public async Task A_refused_change_says_why()
     {
         await using var server = new CentralFactory();

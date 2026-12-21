@@ -58,6 +58,7 @@ Environment variables (two underscores between the parts):
 | `Central__Database__Provider` | `sqlite` | `sqlite` or `postgres` |
 | `Central__Database__ConnectionString` | | For `postgres`, e.g. `Host=db;Database=pfc_central;Username=pfc;Password=...` |
 | `Central__Bootstrap__AdminEmail`, `Central__Bootstrap__AdminPassword` | | The first administrator; used only while there is none. Password at least 12 characters |
+| `Central__Bootstrap__Recover` | `false` | Locked out: make the account above an enabled administrator with that password at start. Remove it afterwards |
 | `Central__MaxBlobMegabytes` | `200` | Largest media or Bible file |
 | `Central__TrustForwardedHeaders` | `true` in the image | Believe the reverse proxy about HTTPS and the host name |
 | `Central__AllowInsecureHttp` | `false` | Allow plain HTTP. Only for a test on a trusted network |
@@ -75,7 +76,18 @@ Environment variables (two underscores between the parts):
 | Devices, accounts, activity | | | | yes |
 
 An account can have several roles. Admins manage accounts under **Users**; everyone changes their own password
-under **My account**. An account without a role sees only a page that says so. The last admin cannot be removed.
+under **My account**. An account without a role sees only a page that says so. The last admin cannot be removed, and
+with an identity provider switched on neither can the last admin with a password.
+
+After 5 wrong passwords in a row an address has to wait between attempts, from 1 up to 30 seconds ("Too many attempts;
+try again in a moment"). Accounts are never locked. A sign-in lasts at most 24 hours (12 through the identity provider,
+and 12 without use).
+
+**Locked out.** When no administrator can sign in (password forgotten, the provider gone), add
+`Central__Bootstrap__Recover=true` to the environment next to `Central__Bootstrap__AdminEmail` and
+`Central__Bootstrap__AdminPassword` (at least 12 characters) and restart. The server creates that account, or enables
+it, gives it the `Admin` role and that password. Sign in (with local sign-in switched off: at `/login?local=1`, which
+needs `BreakGlassLocalAdmin`), then remove `Recover` and restart: as long as it is set, every start sets the password again.
 
 ### Sign-in through an identity provider (OpenID Connect)
 
@@ -150,10 +162,12 @@ or Entra ID.
    *Connect* and *Sync now*.
 
 What sync does: songs, themes, Bibles and media come in; services marked **Ready** on the server become services in
-the application. When a song was changed on both sides, the server's text wins and the local text is kept as
-"*title* (local copy)". Removing something for everybody is done in the web pages. With "Send my changes to the
-server" on (and a device that may write), local songs and themes are sent up; switch it on at **one** computer when
-several have the same imported library, or the server gets every song once per computer.
+the application. A song or theme that is on the computer already with exactly the same content is matched with the
+server's, not added a second time. When a song was changed on both sides, the server's text wins and the local text is
+kept as "*title* (local copy)"; "(local copy)" items stay on the computer until you change them. Removing something for
+everybody is done in the web pages. With "Send my changes to the server" on (and a device that may write), local songs
+and themes are sent up; it is off again after every *Connect*. Computers that have the same imported library do not
+double it on the server, as long as each has synchronised the server's copy before its songs are edited.
 
 Media files arrive in the folder `central-media` next to the library file.
 

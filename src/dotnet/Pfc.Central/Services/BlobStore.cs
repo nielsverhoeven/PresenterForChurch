@@ -66,6 +66,8 @@ public sealed class BlobStore
                     await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                 }
 
+                // On disk before the rename, so that a power cut cannot leave a file under its hash with half its content.
+                file.Flush(flushToDisk: true);
                 hash = Convert.ToHexStringLower(hasher.GetHashAndReset());
             }
 
@@ -76,7 +78,9 @@ public sealed class BlobStore
 
             using IDisposable held = await _gate.EnterAsync(cancellationToken);
             string path = PathOf(hash);
-            if (!File.Exists(path))
+            // A file of another length is damaged: the upload has the right content.
+            var stored = new FileInfo(path);
+            if (!stored.Exists || stored.Length != size)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.Move(temp, path, overwrite: true);
@@ -89,8 +93,15 @@ public sealed class BlobStore
             {
                 record = new BlobRecord { Hash = hash, Size = size, ContentType = contentType, CreatedAt = _time.GetUtcNow() };
                 db.Blobs.Add(record);
-                await db.SaveChangesAsync(cancellationToken);
             }
+            else
+            {
+                // Uploaded again: the clean-up of unused files counts from now.
+                record.Size = size;
+                record.CreatedAt = _time.GetUtcNow();
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
 
             return new BlobSaveResult(new BlobRef(record.Hash, record.Size, record.ContentType), created);
         }

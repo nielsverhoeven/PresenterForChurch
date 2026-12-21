@@ -15,7 +15,7 @@ Purpose: `pfc-central`, the shared library of a church: web UI (Blazor, interact
 Invariants
 - **Single writer.** Every write to the database or the blob folder holds `WriteGate` (not re-entrant). One instance only.
 - **Revision.** Items are written only through `LibraryStore`, which raises the counter in the same transaction. The change feed
-  stays gap-free only that way.
+  stays gap-free only that way. A page of changes ends at `limit` items or 8 MB of payload, whichever comes first.
 - **Canonical payloads.** Stored JSON and content hash come from the typed record and `CentralJson`.
 - **Hashes only** for device tokens, enrolment codes and the setup code. Logs and the audit trail hold no tokens, codes
   (except the one-time setup code at first start), passwords or lyrics.
@@ -29,7 +29,12 @@ Invariants
 Accounts
 - An account has any set of `Viewer`, `LibraryEditor`, `ServicePlanner`, `Admin`; `Auth/RolePermissions` is the only table of
   rights. No role: the person can sign in and sees only `/no-access`. The last enabled `Admin` cannot be removed, disabled,
-  demoted, or lose the role through a sync from the identity provider. Until there is one, `/setup` works.
+  demoted, or lose the role through a sync from the identity provider; with a provider the same holds for the last one with a
+  password. Until there is one, `/setup` works. `Central:Bootstrap:Recover` brings the bootstrap admin back.
+- No lock-out: after 5 failures an address (known or not) is looked at once per 1 to 30 seconds (`UserService`).
+- A sign-in has an id and an absolute end as claims (`CentralClaims`, `Auth/SessionRegistry`): 24 h for passwords (cookie:
+  12 h idle), 12 h through the provider; sign-out revokes the id, so open circuits end at their next check.
+- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 2).
 - `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
   `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
   for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.

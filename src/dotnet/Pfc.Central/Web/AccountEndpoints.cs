@@ -23,14 +23,15 @@ internal static partial class AccountEndpoints
         endpoints.MapPost("/account/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/setup", SetupAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/password", ChangePasswordAsync).RequireAuthorization().RequireRateLimiting(SignInRateLimit);
-        endpoints.MapPost("/logout", LogoutAsync).AllowAnonymous();
+        endpoints.MapPost("/logout", LogoutAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         if (endpoints.ServiceProvider.GetRequiredService<IOptions<CentralOptions>>().Value.Oidc.Enabled)
         {
             endpoints.MapGet("/login/oidc", ChallengeAsync).AllowAnonymous();
         }
     }
 
-    private static async Task<IResult> LoginAsync(HttpContext context, IAntiforgery antiforgery, UserService users, IOptions<CentralOptions> options)
+    private static async Task<IResult> LoginAsync(
+        HttpContext context, IAntiforgery antiforgery, UserService users, IOptions<CentralOptions> options, TimeProvider time)
     {
         IFormCollection? form = await ReadFormAsync(context, antiforgery);
         if (form is null)
@@ -46,12 +47,12 @@ internal static partial class AccountEndpoints
             : new SignInOutcome(SignInStatus.Failed);
         if (outcome.User is null)
         {
-            // The same answer for every reason, so that nothing tells which addresses exist.
-            string back = "/login?error=1" + (oidc.LocalSignInOpen ? string.Empty : "&local=1");
+            // The same answer for every reason, and the same delay for unknown addresses, so nothing tells which addresses exist.
+            string back = "/login?error=" + (outcome.Status == SignInStatus.Throttled ? "throttled" : "1") + (oidc.LocalSignInOpen ? string.Empty : "&local=1");
             return Results.LocalRedirect(IsLocal(returnUrl) ? back + "&ReturnUrl=" + Uri.EscapeDataString(returnUrl) : back);
         }
 
-        await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(outcome.User));
+        await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(outcome.User, time.GetUtcNow()));
         return Results.LocalRedirect(IsLocal(returnUrl) ? returnUrl : "/");
     }
 
@@ -73,7 +74,7 @@ internal static partial class AccountEndpoints
         }
     }
 
-    private static async Task<IResult> SetupAsync(HttpContext context, IAntiforgery antiforgery, UserService users)
+    private static async Task<IResult> SetupAsync(HttpContext context, IAntiforgery antiforgery, UserService users, TimeProvider time)
     {
         IFormCollection? form = await ReadFormAsync(context, antiforgery);
         if (form is null)
@@ -90,7 +91,7 @@ internal static partial class AccountEndpoints
                 return Results.LocalRedirect("/setup?error=code");
             }
 
-            await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user));
+            await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user, time.GetUtcNow()));
             return Results.LocalRedirect("/");
         }
         catch (CentralException ex)
@@ -99,7 +100,7 @@ internal static partial class AccountEndpoints
         }
     }
 
-    private static async Task<IResult> ChangePasswordAsync(HttpContext context, IAntiforgery antiforgery, UserService users)
+    private static async Task<IResult> ChangePasswordAsync(HttpContext context, IAntiforgery antiforgery, UserService users, TimeProvider time)
     {
         IFormCollection? form = await ReadFormAsync(context, antiforgery);
         if (form is null || !Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
@@ -118,7 +119,7 @@ internal static partial class AccountEndpoints
             PasswordChange change = await users.ChangeOwnPasswordAsync(id, form["currentPassword"].ToString(), password, context.RequestAborted);
             if (change != PasswordChange.Changed)
             {
-                return Results.LocalRedirect(change == PasswordChange.LockedOut ? "/account?error=locked" : "/account?error=current");
+                return Results.LocalRedirect(change == PasswordChange.Throttled ? "/account?error=throttled" : "/account?error=current");
             }
         }
         catch (CentralException)
@@ -129,12 +130,14 @@ internal static partial class AccountEndpoints
         // The new password ends every session of the account; this one is given a fresh cookie.
         UserInfo user = (await users.GetAsync(id, context.RequestAborted))!;
         AuthenticationProperties? properties = (await context.AuthenticateAsync(Cookies)).Properties;
-        await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user, context.User.HasClaim(CentralClaims.ViaProvider, "true")), properties);
+        bool viaProvider = context.User.HasClaim(CentralClaims.ViaProvider, "true");
+        await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user, time.GetUtcNow(), viaProvider, context.User), properties);
         return Results.LocalRedirect("/account?changed=1");
     }
 
     private static async Task<IResult> LogoutAsync(
-        HttpContext context, IAntiforgery antiforgery, IOptions<CentralOptions> options, ILogger<ExternalSignIn> logger)
+        HttpContext context, IAntiforgery antiforgery, IOptions<CentralOptions> options, ILogger<ExternalSignIn> logger,
+        SessionRegistry sessions)
     {
         if (await ReadFormAsync(context, antiforgery) is null)
         {
@@ -162,6 +165,8 @@ internal static partial class AccountEndpoints
             }
         }
 
+        // Also ends the circuits of other open tabs, at their next check.
+        sessions.Revoke(context.User);
         await context.SignOutAsync(Cookies);
         return toProvider ? ContinueByNavigation(context) : Results.LocalRedirect("/login");
     }

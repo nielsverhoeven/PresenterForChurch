@@ -12,8 +12,14 @@ namespace Pfc.Sync;
 /// <summary><see cref="ICentralApi"/> over HTTP.</summary>
 public sealed class CentralClient : ICentralApi
 {
-    /// <summary>How long a JSON call may take. File transfers only stop when cancelled.</summary>
+    /// <summary>How long a JSON call may take.</summary>
     public static readonly TimeSpan JsonTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>A file transfer is given up when no byte moved for this long (also while waiting for the answer).</summary>
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>The largest JSON answer that is read.</summary>
+    public long MaxJsonBytes { get; init; } = 64 * 1024 * 1024;
 
     private readonly HttpClient _http;
     private readonly Uri _base;
@@ -51,6 +57,14 @@ public sealed class CentralClient : ICentralApi
         JsonAsync<ChangesResponse>(() => Request(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"changes?since={since}&limit={limit}")), cancellationToken);
 
     /// <inheritdoc />
+    public Task<ChangesResponse> GetChangesAsync(long since, int limit, IReadOnlyList<string> kinds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        string filter = string.Join(',', kinds.Select(Uri.EscapeDataString));
+        return JsonAsync<ChangesResponse>(() => Request(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"changes?since={since}&limit={limit}&kinds={filter}")), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<PushResponse> PushAsync(PushRequest request, CancellationToken cancellationToken = default) =>
         JsonAsync<PushResponse>(() => Request(HttpMethod.Post, "items", JsonContent.Create(request, options: CentralJson.Options)), cancellationToken);
 
@@ -59,10 +73,19 @@ public sealed class CentralClient : ICentralApi
     {
         ArgumentNullException.ThrowIfNull(content);
         RequireHash(hash);
-        var body = new StreamContent(content);
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        idle.CancelAfter(IdleTimeout);
+        var body = new WatchedContent(content, idle, IdleTimeout);
         body.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         using HttpRequestMessage request = Request(HttpMethod.Put, "blobs/" + hash, body);
-        using HttpResponseMessage response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using HttpResponseMessage response = await SendAsync(request, idle.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (idle.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw Stalled(ex);
+        }
     }
 
     /// <inheritdoc />
@@ -71,8 +94,20 @@ public sealed class CentralClient : ICentralApi
         ArgumentNullException.ThrowIfNull(blob);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         RequireHash(blob.Hash);
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        idle.CancelAfter(IdleTimeout);
         using HttpRequestMessage request = Request(HttpMethod.Get, "blobs/" + blob.Hash);
-        using HttpResponseMessage response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        HttpResponseMessage answer;
+        try
+        {
+            answer = await SendAsync(request, idle.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (idle.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw Stalled(ex);
+        }
+
+        using HttpResponseMessage response = answer;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destinationPath))!);
         string temp = destinationPath + "." + Guid.NewGuid().ToString("N") + ".part";
         try
@@ -88,7 +123,12 @@ public sealed class CentralClient : ICentralApi
                     int n;
                     try
                     {
-                        n = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                        idle.CancelAfter(IdleTimeout);
+                        n = await source.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (idle.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                    {
+                        throw Stalled(ex);
                     }
                     catch (Exception ex) when (ex is IOException or HttpRequestException)
                     {
@@ -159,7 +199,8 @@ public sealed class CentralClient : ICentralApi
         {
             using HttpRequestMessage request = create();
             using HttpResponseMessage response = await SendAsync(request, limit.Token).ConfigureAwait(false);
-            T? value = await response.Content.ReadFromJsonAsync<T>(CentralJson.Options, limit.Token).ConfigureAwait(false);
+            using MemoryStream json = await ReadLimitedAsync(response, limit.Token).ConfigureAwait(false);
+            T? value = await JsonSerializer.DeserializeAsync<T>(json, CentralJson.Options, limit.Token).ConfigureAwait(false);
             return value ?? throw new CentralApiException("http_error", "The server gave an empty answer.", response.StatusCode);
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
@@ -173,6 +214,58 @@ public sealed class CentralClient : ICentralApi
         catch (Exception ex) when (ex is IOException or HttpRequestException)
         {
             throw new CentralApiException(CentralApiException.Unreachable, "The connection to the server was lost.", null, ex);
+        }
+    }
+
+    private static CentralApiException Stalled(Exception inner) =>
+        new(CentralApiException.Timeout, "The file transfer stopped: nothing was received or sent for too long.", null, inner);
+
+    private async Task<MemoryStream> ReadLimitedAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var copy = new MemoryStream();
+        await using Stream source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var buffer = new byte[81920];
+        int n;
+        while ((n = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (copy.Length + n > MaxJsonBytes)
+            {
+                throw new CentralApiException(ErrorCodes.TooLarge, "The server's answer is too large.", response.StatusCode);
+            }
+
+            copy.Write(buffer, 0, n);
+        }
+
+        copy.Position = 0;
+        return copy;
+    }
+
+    /// <summary>A file as request body that restarts the idle time limit after every chunk that was taken.</summary>
+    private sealed class WatchedContent(Stream source, CancellationTokenSource idle, TimeSpan limit) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => CopyAsync(stream, idle.Token);
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken) =>
+            CopyAsync(stream, cancellationToken);
+
+        private async Task CopyAsync(Stream target, CancellationToken cancellationToken)
+        {
+            var buffer = new byte[81920];
+            int n;
+            while ((n = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                idle.CancelAfter(limit);
+                using var both = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idle.Token);
+                await target.WriteAsync(buffer.AsMemory(0, n), both.Token).ConfigureAwait(false);
+            }
+
+            idle.CancelAfter(limit);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = source.CanSeek ? source.Length - source.Position : 0;
+            return source.CanSeek;
         }
     }
 

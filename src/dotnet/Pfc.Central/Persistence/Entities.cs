@@ -64,6 +64,9 @@ public sealed class User
     /// <summary>The <c>sub</c> claim at <see cref="ExternalIssuer"/>.</summary>
     public string? ExternalSubject { get; set; }
 
+    /// <summary>Whether the identity provider vouched for <see cref="Email"/>; null for an account it never signed in to.</summary>
+    public bool? EmailVerified { get; set; }
+
     public bool Disabled { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }
