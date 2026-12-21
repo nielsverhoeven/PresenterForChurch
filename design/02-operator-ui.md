@@ -3,6 +3,8 @@
 *Decision D5 (Niels, 2026-12-21): the usual slide-grid layout. A click on a slide puts it live immediately; a preview panel
 with "Take" is a setting in the preferences.*
 
+> Layout, colours and menu structure are being renewed: see [`07-ui-refresh.md`](07-ui-refresh.md), which wins on those points.
+
 Technology: Avalonia 12 in `Pfc.Desktop`, MVVM (CommunityToolkit.Mvvm). The window only shows state; everything that
 goes live runs via `Pfc.Show` to the engine (see `05-system.md`).
 
