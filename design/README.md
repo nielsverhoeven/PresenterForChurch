@@ -28,6 +28,7 @@ The design lives in this public repository (`PresenterForChurch`), next to the c
 | [`04-remote-control.md`](04-remote-control.md) | Remote for iOS and Android: next/previous slide, API, pairing, MAUI app (hard requirement) |
 | [`05-system.md`](05-system.md) | Compact system overview: processes, boundaries, repo layout, data model |
 | [`06-quality.md`](06-quality.md) | Performance (R0), testing, golden frames, definition of done; place for the conclusions of the code analysis |
+| [`07-ui-refresh.md`](07-ui-refresh.md) | Improvement plan for the operator interface: palette, menu structure, workspaces, work packages UX0–UX8 |
 | [`specs/`](specs/README.md) | One spec per building block (B01…), with scope, interfaces and acceptance criteria |
 | [`open-questions.md`](open-questions.md) | What Niels still has to decide or deliver |
 
