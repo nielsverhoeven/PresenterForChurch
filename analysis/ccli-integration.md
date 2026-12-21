@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # CCLI SongSelect: what an integration can and cannot be
 
-Status: researched and built on 2026-12-21 (session 15). Sources were read on that day; check them again before
+Status: researched and built on 2026-12-21 (session 16). Sources were read on that day; check them again before
 changing the approach, because a provider can change its terms and its site at any time.
 
 ## Question

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- App icon: a window of slides, the light panes form a cross. Original artwork. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" version="1.1">
+  <rect width="512" height="512" rx="116" fill="#16181D" />
+  <path fill="#2A6FDB" d="M131.1 189.4A229.1 229.1 0 0 1 203.8 75.8V189.4Z" />
+  <path fill="#FFE3A1" d="M216.4 189.4V65.9A229.1 229.1 0 0 1 256 42.5A229.1 229.1 0 0 1 295.6 65.9V189.4Z" />
+  <path fill="#D3323A" d="M308.2 189.4V75.8A229.1 229.1 0 0 1 380.9 189.4Z" />
+  <path fill="#FFE3A1" d="M122.8 288.4V250.6A229.1 229.1 0 0 1 128 202H203.8V288.4Z" />
+  <path fill="#FFFFFF" d="M216.4 202H295.6V288.4H216.4Z" />
+  <path fill="#FFE3A1" d="M308.2 202H384A229.1 229.1 0 0 1 389.2 250.6V288.4H308.2Z" />
+  <path fill="#B0232C" d="M122.8 301H203.8V428.8H122.8Z" />
+  <path fill="#FFE3A1" d="M216.4 301H295.6V428.8H216.4Z" />
+  <path fill="#1C4FA8" d="M308.2 301H389.2V428.8H308.2Z" />
+</svg>

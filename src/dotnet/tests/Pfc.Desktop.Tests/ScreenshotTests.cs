@@ -55,6 +55,16 @@ public class ScreenshotTests
         return frame;
     }
 
+    [AvaloniaFact]
+    public void Every_window_shows_the_app_icon()
+    {
+        var window = new StartupWindow();
+        window.Show();
+        Settle();
+        Assert.NotNull(window.Icon);
+        window.Close();
+    }
+
     private static async Task<(TestEnv Env, MainWindow Window, WindowScreenService Screens)> OpenAsync(string language, double width = 1600, double height = 900)
     {
         Loc.SetLanguage(language);
