@@ -26,4 +26,29 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Slides.Arrangement.Add" xml:space="preserve"><value>Abschnitt hinzufügen</value></data>
+  <data name="Slides.Arrangement.Choose" xml:space="preserve"><value>Liedablauf: Wählen Sie, welche Reihenfolge der Abschnitte gilt</value></data>
+  <data name="Slides.Arrangement.MoveEarlier" xml:space="preserve"><value>Nach vorne verschieben</value></data>
+  <data name="Slides.Arrangement.MoveLater" xml:space="preserve"><value>Nach hinten verschieben</value></data>
+  <data name="Slides.Arrangement.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Slides.Arrangement.NotSaved" xml:space="preserve"><value>Nicht gespeichert</value></data>
+  <data name="Slides.Arrangement.Remove" xml:space="preserve"><value>Aus dem Liedablauf entfernen</value></data>
+  <data name="Slides.Arrangement.Revert" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+  <data name="Slides.Arrangement.Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Slides.Arrangement.SaveAs" xml:space="preserve"><value>Speichern unter…</value></data>
+  <data name="Slides.Arrangement.SaveHint" xml:space="preserve"><value>Diese Reihenfolge unter einem Namen beim Lied speichern</value></data>
+  <data name="Slides.Arrangement.Sequence" xml:space="preserve"><value>Reihenfolge der Abschnitte</value></data>
+  <data name="Slides.ArrangementBar" xml:space="preserve"><value>Liedablauf-Leiste ein- oder ausblenden</value></data>
+  <data name="Slides.EditSong" xml:space="preserve"><value>Dieses Lied bearbeiten</value></data>
+  <data name="Slides.Live" xml:space="preserve"><value>LIVE</value></data>
+  <data name="Slides.Menu.CopyText" xml:space="preserve"><value>Text kopieren</value></data>
+  <data name="Slides.Menu.EditSection" xml:space="preserve"><value>Diesen Abschnitt bearbeiten</value></data>
+  <data name="Slides.Menu.Preview" xml:space="preserve"><value>In die Vorschau legen</value></data>
+  <data name="Slides.Menu.PutLive" xml:space="preserve"><value>Live schalten</value></data>
+  <data name="Slides.Next" xml:space="preserve"><value>Nächste</value></data>
+  <data name="Slides.Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="Slides.TileSize" xml:space="preserve"><value>Größe der Folien</value></data>
+  <data name="Slides.View.Grid" xml:space="preserve"><value>Folien als Raster</value></data>
+  <data name="Slides.View.List" xml:space="preserve"><value>Folien als Liste</value></data>
+  <data name="Slides.View.Text" xml:space="preserve"><value>Folien nur als Text</value></data>
 </root>

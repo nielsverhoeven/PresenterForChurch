@@ -26,4 +26,29 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Slides.Arrangement.Add" xml:space="preserve"><value>Sectie toevoegen</value></data>
+  <data name="Slides.Arrangement.Choose" xml:space="preserve"><value>Volgorde: kies welke volgorde van secties wordt gebruikt</value></data>
+  <data name="Slides.Arrangement.MoveEarlier" xml:space="preserve"><value>Eerder zetten</value></data>
+  <data name="Slides.Arrangement.MoveLater" xml:space="preserve"><value>Later zetten</value></data>
+  <data name="Slides.Arrangement.Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Slides.Arrangement.NotSaved" xml:space="preserve"><value>Niet bewaard</value></data>
+  <data name="Slides.Arrangement.Remove" xml:space="preserve"><value>Uit de volgorde halen</value></data>
+  <data name="Slides.Arrangement.Revert" xml:space="preserve"><value>Wijzigingen ongedaan maken</value></data>
+  <data name="Slides.Arrangement.Save" xml:space="preserve"><value>Bewaren</value></data>
+  <data name="Slides.Arrangement.SaveAs" xml:space="preserve"><value>Bewaren als…</value></data>
+  <data name="Slides.Arrangement.SaveHint" xml:space="preserve"><value>Bewaar deze volgorde bij het lied, onder een naam</value></data>
+  <data name="Slides.Arrangement.Sequence" xml:space="preserve"><value>Volgorde van de secties</value></data>
+  <data name="Slides.ArrangementBar" xml:space="preserve"><value>Volgordebalk tonen of verbergen</value></data>
+  <data name="Slides.EditSong" xml:space="preserve"><value>Dit lied bewerken</value></data>
+  <data name="Slides.Live" xml:space="preserve"><value>LIVE</value></data>
+  <data name="Slides.Menu.CopyText" xml:space="preserve"><value>Tekst kopiëren</value></data>
+  <data name="Slides.Menu.EditSection" xml:space="preserve"><value>Deze sectie bewerken</value></data>
+  <data name="Slides.Menu.Preview" xml:space="preserve"><value>In het voorbeeld zetten</value></data>
+  <data name="Slides.Menu.PutLive" xml:space="preserve"><value>Live zetten</value></data>
+  <data name="Slides.Next" xml:space="preserve"><value>Volgende</value></data>
+  <data name="Slides.Preview" xml:space="preserve"><value>Voorbeeld</value></data>
+  <data name="Slides.TileSize" xml:space="preserve"><value>Grootte van de dia's</value></data>
+  <data name="Slides.View.Grid" xml:space="preserve"><value>Dia's als raster</value></data>
+  <data name="Slides.View.List" xml:space="preserve"><value>Dia's als lijst</value></data>
+  <data name="Slides.View.Text" xml:space="preserve"><value>Dia's als alleen tekst</value></data>
 </root>
