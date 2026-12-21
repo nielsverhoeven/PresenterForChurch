@@ -153,5 +153,14 @@
     calls, a view model read while it was being updated) or without the X11 keyboard library on Linux;
   - the iOS app had never been compiled: one wrong event name, and the CI job now asks the iOS workload which
     versions it can target and picks the matching Xcode on the runner.
-- Still open on that PC: Windows asks per program path whether the NDI gateway may use the network (answer once
-  for the installed folder); a real NDI receiver through the whole app; a second monitor; phones.
+- NDI through the whole app with a real receiver (NDI Studio Monitor on the same PC, after the merge): all three
+  sources arrive; the Stream source is transparent outside the text with clean text edges; the first picture comes
+  about one second after selecting the source and a slide change follows at once; Blank blacks Audience and Stream
+  while Stage keeps the text; the status bar shows the receiver and the Stream output turns green. Over two minutes
+  at 1080p60 with alpha: 3600 new frames per minute, no repeats, no drops (one frame dropped at the moment of
+  connecting), engine to send 1 ms median and 2.7 ms at p99. Cost with a receiver: 56 % of one core for the Stream
+  gateway (the NDI encoding), under 2 % for the others and the engine; back to 1–2 % after disconnecting.
+- Seen there, small, not yet changed: one Studio Monitor counts as two receivers (the NDI runtime counts
+  connections); Logo shows a black screen when no logo image is set (the demo has none).
+- Still open on that PC: a second monitor for the audience screen; phones (pairing, paging); the legacy import on
+  the real library; the stream PC's streaming software reading the alpha (V-NDI-2).
