@@ -105,7 +105,7 @@
   <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>De dienst en zijn volgorde worden verwijderd. Liederen blijven in de bibliotheek. Dit kan niet ongedaan worden gemaakt.</value></data>
   <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>DIENST VERWIJDEREN</value></data>
   <data name="Shell.Service.RenameTitle" xml:space="preserve"><value>DIENST HERNOEMEN</value></data>
-  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Een tweede venster of een invoer sluiten</value></data>
+  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Een extra venster of een invoerveld sluiten</value></data>
   <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Naar de brug</value></data>
   <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Naar het refrein</value></data>
   <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Naar couplet 1 tot 9</value></data>

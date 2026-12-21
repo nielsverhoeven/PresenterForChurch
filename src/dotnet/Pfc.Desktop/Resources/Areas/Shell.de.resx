@@ -117,12 +117,12 @@
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefone</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Suchen</value></data>
-  <data name="Shell.Why.Largest" xml:space="preserve"><value>Die Folien haben ihre größte Größe.</value></data>
+  <data name="Shell.Why.Largest" xml:space="preserve"><value>Die Folien sind bereits so groß wie möglich.</value></data>
   <data name="Shell.Why.NoItem" xml:space="preserve"><value>Wählen Sie zuerst einen Eintrag des Gottesdienstes.</value></data>
   <data name="Shell.Why.NoPreviewMode" xml:space="preserve"><value>Nur im Vorschaumodus. Schalten Sie ihn in diesem Menü ein.</value></data>
   <data name="Shell.Why.NoService" xml:space="preserve"><value>Öffnen oder erstellen Sie zuerst einen Gottesdienst.</value></data>
   <data name="Shell.Why.NoSong" xml:space="preserve"><value>Der ausgewählte Eintrag ist kein Lied.</value></data>
-  <data name="Shell.Why.Smallest" xml:space="preserve"><value>Die Folien haben ihre kleinste Größe.</value></data>
+  <data name="Shell.Why.Smallest" xml:space="preserve"><value>Die Folien sind bereits so klein wie möglich.</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bibel</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Präsentieren</value></data>

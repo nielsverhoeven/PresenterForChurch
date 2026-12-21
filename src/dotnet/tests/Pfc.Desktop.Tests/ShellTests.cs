@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -34,6 +35,18 @@ public class ShellTests
     {
         window.KeyPress(key, modifiers, physical, symbol);
         window.KeyRelease(key, RawInputModifiers.None, physical, symbol);
+        Shots.Settle();
+    }
+
+    private static Button Named(Control root, string name) =>
+        (TopLevel.GetTopLevel(root) as Control ?? root).GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == name)
+        ?? Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Avalonia.Controls.Primitives.OverlayLayer.GetOverlayLayer(root)!).OfType<Button>().First(b => b.Name == name);
+
+    private static void Click(MainWindow window, Button button)
+    {
+        Point centre = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
         Shots.Settle();
     }
 
@@ -163,7 +176,7 @@ public class ShellTests
             Assert.Contains(status, b => ReferenceEquals(b.Command, Item(window, "Shell.Menu.ChooseScreen").Command));
             Assert.Same(vm.ToggleAudienceScreenCommand, Item(window, "Shell.Menu.AudienceScreen").Command);
 
-            // And a pressed key really goes through that command: F1 blanks, Ctrl+3 asks the workspace command.
+            // And a pressed key really goes through that command.
             vm.Handle(new KeyAction(KeyCommand.Blank));
             Assert.True(env.Show.State.Blank);
             vm.Handle(new KeyAction(KeyCommand.NextItem));
@@ -303,12 +316,14 @@ public class ShellTests
         Assert.Single(env.Screens.Shown);
         Assert.NotEqual(true, outputs.Applied?.AudienceScreenEnabled);
 
-        // A screen that is not connected (any more) is no chosen screen: no fallback to another monitor.
-        env.Prefs.AudienceMonitorId = "gone";
+        // A screen that is not connected (any more) is no chosen screen. Its stored number may now be the number of another
+        // monitor (here the operator's own, "m1"): the rectangle decides, there is no fallback.
+        env.Prefs.AudienceMonitorId = "m1";
         env.Prefs.AudienceMonitorRect = "9000,0,1920,1080";
         Assert.Equal(AudienceScreenState.NoScreen, vm.AudienceState);
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
         Assert.False(env.Prefs.AudienceScreenEnabled);
+        Assert.NotEqual(true, outputs.Applied?.AudienceScreenEnabled);
 
         // Chosen and connected: off, and the command asks the engine. Until the engine confirms it, the state is "starting", not "on".
         ChooseProjector(env);
@@ -322,6 +337,13 @@ public class ShellTests
         Assert.Equal(AudienceScreenState.Starting, vm.AudienceState);
         Assert.False(vm.IsAudienceScreenOn);
         Assert.Equal(StatusLevel.Orange, vm.AudienceLevel);
+
+        // An engine that is still starting reports a warning: that is not "on" either.
+        outputs.Outputs = [display with { State = OutputState.Warning, Message = "Engine starting" }, .. ndi];
+        outputs.Raise();
+        Assert.Equal(AudienceScreenState.Starting, vm.AudienceState);
+        Assert.False(vm.IsAudienceScreenOn);
+        Assert.Equal("Engine starting", vm.AudienceStateText);
 
         // The engine confirms: on, with the name of the screen.
         var changed = new List<string?>();
@@ -341,11 +363,34 @@ public class ShellTests
         Assert.Equal(StatusLevel.Red, vm.AudienceLevel);
         Assert.Equal("Monitor lost", vm.AudienceStateText);
 
-        // Off again.
+        // Switching off fails in the host: the screen is still on and is shown as on, and the preference is put back.
+        outputs.Outputs = [display, .. ndi];
+        outputs.Raise();
+        outputs.ApplyError = new IOException("engine busy");
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.False(outputs.Applied.AudienceScreenEnabled == true && env.Prefs.AudienceScreenEnabled);
+        Assert.True(env.Prefs.AudienceScreenEnabled);
+        Assert.True(outputs.Applied.AudienceScreenEnabled);
+        Assert.True(vm.IsAudienceScreenOn);
+        Assert.NotNull(vm.ErrorMessage);
+
+        // Off again: the host is told, and "off" shows once the engine no longer shows the screen.
+        outputs.ApplyError = null;
+        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
+        Assert.False(outputs.Applied.AudienceScreenEnabled);
         Assert.False(env.Prefs.AudienceScreenEnabled);
+        Assert.True(vm.IsAudienceScreenOn);
+        outputs.Outputs = ndi;
+        outputs.Raise();
         Assert.Equal(AudienceScreenState.Off, vm.AudienceState);
+
+        // An edit on the Outputs page that waits for Apply is never sent along: the command opens that page instead.
+        int shown = env.Screens.Shown.Count;
+        vm.Settings.Outputs.StreamNdiName = "half ty";
+        Assert.True(vm.Settings.Outputs.HasPendingChanges);
+        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
+        Assert.Equal(shown + 1, env.Screens.Shown.Count);
+        Assert.False(env.Prefs.AudienceScreenEnabled);
+        Assert.NotEqual("half ty", outputs.Applied.StreamNdiName);
 
         // The popovers list what there is.
         Assert.Equal(3, vm.NdiLines.Count);
@@ -372,8 +417,8 @@ public class ShellTests
         MenuEntry open = Assert.Single(vm.ServiceMenu);
         Assert.True(open.IsChecked);
         Assert.Equal("Sunday__morning", open.Header);
-        ((ICommand)vm.Menu.NewService).Execute(null);
-        await TestEnv.WaitForAsync(() => vm.ServiceMenu.Count == 2 && vm.State.Service?.Name == Loc.Get("Service.NewName"));
+        vm.Menu.NewService.Execute(null);
+        await TestEnv.WaitForAsync(() => vm.ServiceMenu.Count == 2 && vm.State.Service?.Name == Loc.Get("Service.NewName") && vm.ServiceMenu.Count(e => e.IsChecked) == 1);
         Assert.False(vm.ServiceMenu.Single(e => e.Title == "Sunday_morning").IsChecked);
         vm.ServiceMenu.Single(e => e.Title == "Sunday_morning").Command.Execute(null);
         await TestEnv.WaitForAsync(() => vm.State.Service?.Name == "Sunday_morning" && vm.ServiceMenu.Single(e => e.IsChecked).Title == "Sunday_morning");
@@ -383,6 +428,12 @@ public class ShellTests
         vm.ServicePromptRequested += asked.Add;
         vm.RenameServiceCommand.Execute(null);
         Assert.Equal("Sunday_morning", vm.ServicePanel.NameEdit);
+
+        // A name that was typed and then given up is forgotten: it does not name the next new service.
+        vm.ServicePanel.NameEdit = "Abandoned";
+        vm.ServicePromptClosed();
+        Assert.Equal("Sunday_morning", vm.ServicePanel.NameEdit);
+        vm.RenameServiceCommand.Execute(null);
         Assert.Same(vm.ServicePanel.RenameServiceCommand, vm.Menu.RenameServiceNow);
         vm.ServicePanel.NameEdit = "Sunday evening";
         vm.Menu.RenameServiceNow.Execute(null);
@@ -407,7 +458,7 @@ public class ShellTests
 
         // Delete: the menu asks first; only the answer of the form deletes.
         vm.DeleteServiceCommand.Execute(null);
-        Assert.Equal([ServicePromptKind.Rename, ServicePromptKind.Delete], asked);
+        Assert.Equal([ServicePromptKind.Rename, ServicePromptKind.Rename, ServicePromptKind.Delete], asked);
         Assert.Equal("Sunday evening", vm.State.Service!.Name);
         vm.ConfirmDeleteServiceCommand.Execute(null);
         await TestEnv.WaitForAsync(() => vm.State.Service?.Name != "Sunday evening" && vm.ServiceMenu.All(e => e.Title != "Sunday evening"));
@@ -448,10 +499,74 @@ public class ShellTests
                 return env.Show.State.Service?.Name.StartsWith("Easter", StringComparison.Ordinal) == true;
             });
 
+            // The Rename button itself, with the mouse: the form closes and the command still runs.
+            env.Main.RenameServiceCommand.Execute(null);
+            Shots.Settle();
+            Assert.IsType<TextBox>(window.FocusManager?.GetFocusedElement()).Text = "Pentecost";
+            Click(window, Named(window.MenuBar, "RenameButton"));
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Show.State.Service?.Name == "Pentecost";
+            });
+            Assert.False(Avalonia.Controls.Primitives.FlyoutBase.GetAttachedFlyout(Bar(window))!.IsOpen);
+
+            // Delete asks first; Cancel keeps the service, the Delete button of the form deletes it.
             env.Main.DeleteServiceCommand.Execute(null);
             Shots.Settle();
             Shots.Shot(window, "shell-delete-service");
-            Assert.StartsWith("Easter", env.Show.State.Service!.Name, StringComparison.Ordinal);
+            Click(window, Named(window.MenuBar, "DeleteCancel"));
+            Assert.Equal("Pentecost", env.Show.State.Service!.Name);
+            env.Main.DeleteServiceCommand.Execute(null);
+            Shots.Settle();
+            Click(window, Named(window.MenuBar, "DeleteButton"));
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return env.Show.State.Service?.Name != "Pentecost";
+            });
+            window.Close();
+        }
+    }
+
+    /// <summary>The buttons inside the popovers of the tool bar do their work when they are really clicked, and close the popover.</summary>
+    [AvaloniaFact]
+    public async Task The_buttons_in_the_popovers_work_when_clicked()
+    {
+        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            FakeOutputHost outputs = env.Host.OutputHost;
+            outputs.Outputs = [.. outputs.Outputs.Skip(1)];
+            outputs.Raise();
+            ChooseProjector(env);
+            Shots.Settle();
+
+            Button audience = Named(window.Toolbar, "AudienceButton");
+            audience.Flyout!.ShowAt(audience);
+            Shots.Settle();
+            Button action = Named(window, "AudienceAction");
+            Assert.Equal(Loc.Get("Shell.Audience.TurnOn"), action.Content);
+            Click(window, action);
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return outputs.Applied?.AudienceScreenEnabled == true;
+            });
+            Assert.True(env.Prefs.AudienceScreenEnabled);
+            Assert.False(audience.Flyout.IsOpen);
+
+            Button phones = Named(window.Toolbar, "PhonesButton");
+            phones.Flyout!.ShowAt(phones);
+            Shots.Settle();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Content, Loc.Get("Shell.Popover.Phones")) || (b.Content as string) == Loc.Get("Shell.Popover.Phones")));
+            await TestEnv.WaitForAsync(() =>
+            {
+                Shots.Settle();
+                return screens.Last?.ScreenViewModel is SettingsViewModel;
+            });
+            Assert.False(phones.Flyout.IsOpen);
+            screens.Last!.Close();
             window.Close();
         }
     }
@@ -463,7 +578,7 @@ public class ShellTests
         await using TestEnv env = await TestEnv.CreateAsync();
         MainViewModel vm = env.Main;
         vm.ToggleSourcePanelCommand.Execute(null);
-        vm.ToggleArrangementBarCommand.Execute(null);
+        vm.Menu.ToggleArrangementBar.Execute(null);
         vm.ToggleLiveColumnCommand.Execute(null);
         vm.TogglePreviewModeCommand.Execute(null);
         vm.ToggleStopAtEndCommand.Execute(null);
@@ -476,34 +591,28 @@ public class ShellTests
         vm.ToggleSourcePanelCommand.Execute(null);
         Assert.True(vm.ShowSourcePanel);
 
+        // The slide view and the slide size are the slide grid's own commands; the menu shows their state and their limits.
+        Assert.Same(vm.Grid.SetSlideViewCommand, vm.Menu.SetSlideView);
+        Assert.Same(vm.Grid.LargerSlidesCommand, vm.Menu.LargerSlides);
+        Assert.Same(vm.Grid.SmallerSlidesCommand, vm.Menu.SmallerSlides);
         Assert.True(vm.IsGridView);
-        vm.SetSlideViewCommand.Execute(SlideViews.List);
+        vm.Menu.SetSlideView.Execute(SlideViews.List);
         Assert.True(vm.IsListView);
         Assert.False(vm.IsGridView);
-        vm.SetSlideViewCommand.Execute("nonsense");
-        Assert.True(vm.IsGridView);
+        vm.Menu.SetSlideView.Execute(SlideViews.Text);
+        Assert.True(vm.IsTextView);
 
-        Assert.Equal(UiPreferences.TileWidthMedium, env.Prefs.TileWidth);
-        vm.LargerSlidesCommand.Execute(null);
-        Assert.Equal(UiPreferences.TileWidthLarge, env.Prefs.TileWidth);
-        vm.SmallerSlidesCommand.Execute(null);
-        vm.SmallerSlidesCommand.Execute(null);
-        Assert.Equal(UiPreferences.TileWidthSmall, env.Prefs.TileWidth);
-        for (int i = 0; i < 10; i++)
-        {
-            vm.SmallerSlidesCommand.Execute(null);
-        }
-
-        Assert.Equal(UiPreferences.MinTileWidth, env.Prefs.TileWidth);
+        int width = env.Prefs.TileWidth;
+        vm.Menu.LargerSlides.Execute(null);
+        Assert.True(env.Prefs.TileWidth > width);
+        env.Prefs.TileWidth = UiPreferences.MinTileWidth;
         Assert.False(vm.CanSmallerSlides);
+        Assert.False(vm.Menu.SmallerSlides.CanExecute(null));
         Assert.Equal(Loc.Get("Shell.Why.Smallest"), vm.SmallerSlidesHint);
-        for (int i = 0; i < 10; i++)
-        {
-            vm.LargerSlidesCommand.Execute(null);
-        }
-
-        Assert.Equal(UiPreferences.MaxTileWidth, env.Prefs.TileWidth);
+        Assert.Null(vm.LargerSlidesHint);
+        env.Prefs.TileWidth = UiPreferences.MaxTileWidth;
         Assert.False(vm.CanLargerSlides);
+        Assert.False(vm.Menu.LargerSlides.CanExecute(null));
         Assert.NotNull(vm.LargerSlidesHint);
     }
 
@@ -529,6 +638,8 @@ public class ShellTests
             Assert.Equal(3, shortcuts.Groups.Count);
             Assert.All(shortcuts.Groups.SelectMany(g => g.Rows), r => Assert.DoesNotContain('_', r.Action));
             Assert.Contains(shortcuts.Groups[0].Rows, r => r.Keys == "F1" && r.Action == "Blank");
+            Assert.Equal(vm.EditWorkspace.IsAvailable, shortcuts.Groups[2].Rows.Any(r => r.Keys == "Ctrl+2"));
+            Assert.Equal(vm.BibleWorkspace.IsAvailable, shortcuts.Groups[2].Rows.Any(r => r.Keys == "Ctrl+3"));
             Assert.Equal(760, screens.Last.Width);
             screens.Last.Close();
 

@@ -108,7 +108,7 @@
   <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Fermer une fenêtre secondaire ou une saisie</value></data>
   <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Aller au pont</value></data>
   <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Aller au refrain</value></data>
-  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Aller au couplet 1 à 9</value></data>
+  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Aller aux couplets 1 à 9</value></data>
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Pendant la saisie dans un champ de texte ou lorsqu’un menu est ouvert, les flèches, Espace, les lettres et les chiffres ne changent pas de diapo. F1 à F4 fonctionnent toujours.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Ouvrir la barre de menus</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Préparer</value></data>

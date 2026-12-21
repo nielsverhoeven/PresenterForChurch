@@ -90,6 +90,9 @@ public sealed class FakeOutputHost : IOutputHost
     /// <inheritdoc />
     public NdiSummary Ndi { get; set; } = new(true, 3, 5);
 
+    /// <summary>When set, <see cref="ApplyAsync"/> fails with it.</summary>
+    public Exception? ApplyError { get; set; }
+
     /// <summary>Settings from the last <see cref="ApplyAsync"/>.</summary>
     public OutputSettings? Applied { get; private set; }
 
@@ -121,6 +124,11 @@ public sealed class FakeOutputHost : IOutputHost
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
     {
+        if (ApplyError is { } error)
+        {
+            return Task.FromException(error);
+        }
+
         Applied = settings;
         return Task.CompletedTask;
     }

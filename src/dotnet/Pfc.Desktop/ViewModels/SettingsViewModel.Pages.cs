@@ -335,6 +335,9 @@ public sealed partial class SettingsViewModel
     /// <summary>The section colours of the Slides page.</summary>
     public IReadOnlyList<SectionColorRowViewModel> SectionColorRows { get; private set; } = [];
 
+    /// <summary>The Outputs page when it was already made, so that reading its state does not make it before the host is ready.</summary>
+    public OutputsViewModel? OutputsIfMade => _outputs;
+
     /// <summary>The Outputs page.</summary>
     public OutputsViewModel Outputs => _outputs ??= new OutputsViewModel(_main.Host.Outputs, Prefs, _picker, _main.Ui, _main.ReportError);
 

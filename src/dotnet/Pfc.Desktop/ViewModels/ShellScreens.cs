@@ -38,7 +38,10 @@ public sealed partial class ShortcutsViewModel : IScreenViewModel, IScreenSize
     public double ScreenHeight => 640;
 
     /// <summary>The shortcuts, grouped as the menus are.</summary>
-    public IReadOnlyList<ShortcutGroup> Groups { get; } =
+    public IReadOnlyList<ShortcutGroup> Groups { get; }
+
+    /// <summary>Creates the list. A workspace that is not built has no shortcut to show.</summary>
+    public ShortcutsViewModel(bool editWorkspace = true, bool bibleWorkspace = true) => Groups =
     [
         new(Plain("Shell.Menu.Live"),
         [
@@ -70,8 +73,8 @@ public sealed partial class ShortcutsViewModel : IScreenViewModel, IScreenSize
         [
             Row("Alt", "Shell.Shortcuts.OpenMenu"),
             Row("Ctrl+1", "Shell.Workspace.Show"),
-            Row("Ctrl+2", "Shell.Workspace.Edit"),
-            Row("Ctrl+3", "Shell.Workspace.Bible"),
+            .. editWorkspace ? [Row("Ctrl+2", "Shell.Workspace.Edit")] : Array.Empty<ShortcutRow>(),
+            .. bibleWorkspace ? [Row("Ctrl+3", "Shell.Workspace.Bible")] : Array.Empty<ShortcutRow>(),
             Row("Ctrl+,", "Shell.Menu.Settings"),
             Row("Esc", "Shell.Shortcuts.CloseWindow"),
         ]),

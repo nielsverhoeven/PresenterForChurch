@@ -63,13 +63,11 @@ public sealed record StatusLine(StatusLevel Level, string Text);
 /// </summary>
 public sealed partial class MainViewModel
 {
-    /// <summary>The tile widths that "Larger slides" and "Smaller slides" step through.</summary>
-    internal static readonly int[] TileSteps =
-        [UiPreferences.MinTileWidth, UiPreferences.TileWidthSmall, UiPreferences.TileWidthMedium, UiPreferences.TileWidthLarge, 390, UiPreferences.MaxTileWidth];
-
     private MenuCommands? _menu;
     private ArrangementEditorViewModel? _menuArrangement;
     private IReadOnlyList<MenuEntry> _serviceMenu = [];
+    private long? _menuServiceId;
+    private bool _serviceMenuScheduled;
     private IReadOnlyList<MenuEntry> _arrangementMenu = [];
 
     /// <summary>Raised when the operator chose Exit; the window closes itself.</summary>
@@ -116,7 +114,24 @@ public sealed partial class MainViewModel
         }
     });
 
-    private void OnServicesChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildServiceMenu();
+    // The list is refilled row by row: one rebuild after the last row.
+    private void OnServicesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_serviceMenuScheduled)
+        {
+            return;
+        }
+
+        _serviceMenuScheduled = true;
+        _ui.Post(() =>
+        {
+            _serviceMenuScheduled = false;
+            if (!_disposed)
+            {
+                RebuildServiceMenu();
+            }
+        });
+    }
 
     private void OnArrangementChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -138,7 +153,11 @@ public sealed partial class MainViewModel
                     OnPropertyChanged(nameof(CanEditSelectedSong));
                     OnPropertyChanged(nameof(EditSongHint));
                     OnPropertyChanged(nameof(ServiceHint));
-                    RebuildServiceMenu();
+                    if (Workspace.Current?.Id != _menuServiceId)
+                    {
+                        RebuildServiceMenu();
+                    }
+
                     break;
                 case nameof(PreviewMode):
                     OnPropertyChanged(nameof(TakeHint));
@@ -225,10 +244,10 @@ public sealed partial class MainViewModel
     public bool IsListView => SlideViews.Normalize(Prefs.SlideView) == SlideViews.List;
 
     /// <summary>True when the slides can be shown larger.</summary>
-    public bool CanLargerSlides => Prefs.TileWidth < TileSteps[^1];
+    public bool CanLargerSlides => Prefs.TileWidth < UiPreferences.MaxTileWidth;
 
     /// <summary>True when the slides can be shown smaller.</summary>
-    public bool CanSmallerSlides => Prefs.TileWidth > TileSteps[0];
+    public bool CanSmallerSlides => Prefs.TileWidth > UiPreferences.MinTileWidth;
 
     /// <summary>Why "Larger slides" is off, or null.</summary>
     public string? LargerSlidesHint => CanLargerSlides ? null : Loc.Get("Shell.Why.Largest");
@@ -244,8 +263,8 @@ public sealed partial class MainViewModel
 
     private void RebuildServiceMenu()
     {
-        string? open = State.Service?.Name;
-        _serviceMenu = [.. ServicePanel.Services.Select(s => new MenuEntry(s.Name, new RelayCommand(() => _ = ServicePanel.OpenAsync(s.Id)), s.Name == open))];
+        long? open = _menuServiceId = Workspace.Current?.Id;
+        _serviceMenu = [.. ServicePanel.Services.Select(s => new MenuEntry(s.Name, new RelayCommand(() => _ = ServicePanel.OpenAsync(s.Id)), s.Id == open))];
         OnPropertyChanged(nameof(ServiceMenu));
     }
 
@@ -254,7 +273,7 @@ public sealed partial class MainViewModel
         ArrangementEditorViewModel? editor = Grid.Arrangement;
         _arrangementMenu = editor is null
             ? []
-            : [.. editor.Names.Select(n => new MenuEntry(n, new RelayCommand(() => editor.SelectedArrangement = n), n == editor.SelectedArrangement))];
+            : [.. editor.Names.Select(n => new MenuEntry(n, new RelayCommand(() => editor.SelectArrangementCommand.Execute(n)), n == editor.SelectedArrangement))];
         OnPropertyChanged(nameof(ArrangementMenu));
     }
 
@@ -262,27 +281,46 @@ public sealed partial class MainViewModel
 
     private OutputInfo? AudienceDisplay => Host.Outputs.Outputs.FirstOrDefault(o => o is { Kind: OutputKind.Display, Profile: "Audience" });
 
-    /// <summary>The chosen monitor of the audience screen, when it is connected. Never a guess: without a stored choice there is none.</summary>
+    /// <summary>
+    /// The chosen monitor of the audience screen, when it is connected. Never a guess: a stored rectangle must be there
+    /// exactly (the number of a monitor shifts when one is unplugged), and without a stored choice there is none.
+    /// </summary>
     private MonitorInfo? ChosenMonitor()
     {
         IReadOnlyList<MonitorInfo> monitors = Host.Outputs.GetMonitors();
-        MonitorInfo? chosen = string.IsNullOrWhiteSpace(Prefs.AudienceMonitorRect) ? null : monitors.FirstOrDefault(m => m.Rect == Prefs.AudienceMonitorRect);
-        return chosen ?? (string.IsNullOrWhiteSpace(Prefs.AudienceMonitorId) ? null : monitors.FirstOrDefault(m => m.Id == Prefs.AudienceMonitorId));
+        if (!string.IsNullOrWhiteSpace(Prefs.AudienceMonitorRect))
+        {
+            return monitors.FirstOrDefault(m => m.Rect == Prefs.AudienceMonitorRect);
+        }
+
+        return string.IsNullOrWhiteSpace(Prefs.AudienceMonitorId) ? null : monitors.FirstOrDefault(m => m.Id == Prefs.AudienceMonitorId);
     }
 
-    /// <summary>What the audience screen does now. "On" is what the engine confirmed, not what was asked for.</summary>
+    /// <summary>What was last asked of the engine: the preference, without an edit on the Outputs page that still waits for Apply.</summary>
+    private bool AudienceScreenAsked => (Settings.OutputsIfMade?.SettingsWithoutPendingEdits() ?? Prefs.ToOutputSettings()).AudienceScreenEnabled;
+
+    /// <summary>
+    /// What the audience screen does now. "On" is what the engine confirmed, not what was asked for: an engine that is still
+    /// starting reports a warning, and that is "starting". A screen the engine still shows is never called off.
+    /// </summary>
     public AudienceScreenState AudienceState
     {
         get
         {
-            if (!Prefs.AudienceScreenEnabled)
+            OutputState? engine = AudienceDisplay?.State;
+            if (!AudienceScreenAsked)
             {
-                return ChosenMonitor() is null ? AudienceScreenState.NoScreen : AudienceScreenState.Off;
+                return engine switch
+                {
+                    OutputState.Ok => AudienceScreenState.On,
+                    OutputState.Error => AudienceScreenState.Problem,
+                    _ => ChosenMonitor() is null ? AudienceScreenState.NoScreen : AudienceScreenState.Off,
+                };
             }
 
-            return AudienceDisplay?.State switch
+            return engine switch
             {
-                OutputState.Ok or OutputState.Warning => AudienceScreenState.On,
+                OutputState.Ok => AudienceScreenState.On,
                 OutputState.Error => AudienceScreenState.Problem,
                 _ => AudienceScreenState.Starting,
             };
@@ -295,7 +333,7 @@ public sealed partial class MainViewModel
     /// <summary>The colour of the dot on the Audience button.</summary>
     public StatusLevel AudienceLevel => AudienceState switch
     {
-        AudienceScreenState.On => AudienceDisplay?.State == OutputState.Warning ? StatusLevel.Orange : StatusLevel.Green,
+        AudienceScreenState.On => StatusLevel.Green,
         AudienceScreenState.Starting => StatusLevel.Orange,
         AudienceScreenState.Problem => StatusLevel.Red,
         _ => StatusLevel.Grey,
@@ -305,7 +343,7 @@ public sealed partial class MainViewModel
     public string AudienceStateText => AudienceState switch
     {
         AudienceScreenState.On => ChosenMonitor() is { } m ? Loc.Format("Shell.Audience.OnAt", m.Name) : Loc.Get("Shell.Audience.On"),
-        AudienceScreenState.Starting => Loc.Get("Shell.Audience.Starting"),
+        AudienceScreenState.Starting => AudienceDisplay?.Message is { Length: > 0 } waiting ? waiting : Loc.Get("Shell.Audience.Starting"),
         AudienceScreenState.Problem => AudienceDisplay?.Message is { Length: > 0 } message ? message : Loc.Get("Shell.Audience.Problem"),
         AudienceScreenState.Off => Loc.Get("Shell.Audience.Off"),
         _ => Loc.Get("Shell.Audience.NoScreen"),
@@ -348,30 +386,45 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// Switches the audience screen on or off. Without a chosen, connected monitor it switches nothing on and opens the Outputs
-    /// page instead: the screen never opens on a monitor the operator did not choose.
+    /// page instead: the screen never opens on a monitor the operator did not choose. While edits on the Outputs page wait for
+    /// Apply it opens that page as well, so that nothing half-typed is sent along. The Outputs page hands the change to the
+    /// engine, in its own queue.
     /// </summary>
     [RelayCommand]
     private async Task ToggleAudienceScreenAsync()
     {
-        bool turnOn = !Prefs.AudienceScreenEnabled;
-        if (turnOn && ChosenMonitor() is null)
+        OutputsViewModel outputs = Settings.Outputs;
+        bool turnOn = AudienceState is AudienceScreenState.Off or AudienceScreenState.NoScreen;
+        if (outputs.HasPendingChanges || (turnOn && ChosenMonitor() is null))
         {
             await OpenSettings(SettingsPage.Outputs).ConfigureAwait(false);
             return;
         }
 
+        bool before = Prefs.AudienceScreenEnabled;
+        var failed = false;
+        void OnHostFailed() => failed = true;
         Prefs.AudienceScreenEnabled = turnOn;
+        outputs.ApplyFailed += OnHostFailed;
         try
         {
-            await Prefs.FlushAsync().ConfigureAwait(false);
-            await Host.Outputs.ApplyAsync(Prefs.ToOutputSettings()).ConfigureAwait(false);
+            await outputs.ApplyAtOnceAsync().ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        finally
         {
-            ReportError(ex);
+            outputs.ApplyFailed -= OnHostFailed;
         }
 
-        _ui.Post(RaiseOutputState);
+        _ui.Post(() =>
+        {
+            if (failed)
+            {
+                // Not done: the preference says again what the engine was last told.
+                Prefs.AudienceScreenEnabled = before;
+            }
+
+            RaiseOutputState();
+        });
     }
 
     // ------------------------------------------------------------------ commands of the shell
@@ -421,32 +474,25 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ToggleSourcePanel() => Prefs.SourcePanelVisible = !Prefs.SourcePanelVisible;
 
-    /// <summary>Shows or hides the arrangement bar.</summary>
-    [RelayCommand]
-    private void ToggleArrangementBar() => Prefs.ArrangementBarVisible = !Prefs.ArrangementBarVisible;
-
     /// <summary>Shows or hides the Live column.</summary>
     [RelayCommand]
     private void ToggleLiveColumn() => Prefs.LiveColumnVisible = !Prefs.LiveColumnVisible;
-
-    /// <summary>Shows the slides as a grid, as text or as a list (<see cref="SlideViews"/>).</summary>
-    [RelayCommand]
-    private void SetSlideView(string view) => Prefs.SlideView = SlideViews.Normalize(view);
-
-    /// <summary>Shows the slides one step larger.</summary>
-    [RelayCommand]
-    private void LargerSlides() => Prefs.TileWidth = TileSteps.FirstOrDefault(w => w > Prefs.TileWidth, TileSteps[^1]);
-
-    /// <summary>Shows the slides one step smaller.</summary>
-    [RelayCommand]
-    private void SmallerSlides() => Prefs.TileWidth = TileSteps.LastOrDefault(w => w < Prefs.TileWidth, TileSteps[0]);
 
     /// <summary>Asks for the new name of the open service in a small form next to the menu.</summary>
     [RelayCommand]
     private void RenameService()
     {
+        // The service panel leaves a typed name alone while this is set.
+        ServicePanel.IsPickerOpen = true;
         ServicePanel.NameEdit = ServicePanel.ServiceName;
         ServicePromptRequested?.Invoke(ServicePromptKind.Rename);
+    }
+
+    /// <summary>The form of the menu closed, by an answer or without one: a name that was typed and not used is forgotten.</summary>
+    public void ServicePromptClosed()
+    {
+        ServicePanel.IsPickerOpen = false;
+        ServicePanel.NameEdit = ServicePanel.ServiceName;
     }
 
     /// <summary>Asks to confirm deleting the open service in a small form next to the menu.</summary>
@@ -480,7 +526,7 @@ public sealed partial class MainViewModel
 
     /// <summary>Opens the list of shortcuts.</summary>
     [RelayCommand]
-    private void OpenShortcuts() => _screens.Show(new ShortcutsViewModel(), Loc.Get("Shell.Shortcuts.Title"));
+    private void OpenShortcuts() => _screens.Show(new ShortcutsViewModel(EditWorkspace.IsAvailable, BibleWorkspace.IsAvailable), Loc.Get("Shell.Shortcuts.Title"));
 
     /// <summary>Opens the About screen.</summary>
     [RelayCommand]
@@ -555,6 +601,18 @@ public sealed class MenuCommands
 
     /// <summary>Remove the selected item (Delete in the service list).</summary>
     public ICommand RemoveItem => _main.ServicePanel.RemoveSelectedCommand;
+
+    /// <summary>Show the slides as a grid, as text or as a list; the parameter is a value of <see cref="SlideViews"/>.</summary>
+    public ICommand SetSlideView => _main.Grid.SetSlideViewCommand;
+
+    /// <summary>Larger slides.</summary>
+    public ICommand LargerSlides => _main.Grid.LargerSlidesCommand;
+
+    /// <summary>Smaller slides.</summary>
+    public ICommand SmallerSlides => _main.Grid.SmallerSlidesCommand;
+
+    /// <summary>Show or hide the arrangement bar.</summary>
+    public ICommand ToggleArrangementBar => _main.Grid.ToggleArrangementBarCommand;
 
     /// <summary>The themes.</summary>
     public ICommand Themes => _main.OpenThemesCommand;

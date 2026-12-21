@@ -27,6 +27,11 @@ public sealed partial class MenuBarView : UserControl
         RenameCancel.Click += (_, _) => HidePrompt();
         DeleteButton.Click += (_, _) => HidePrompt();
         DeleteCancel.Click += (_, _) => HidePrompt();
+        if (FlyoutBase.GetAttachedFlyout(Bar) is { } form)
+        {
+            form.Closed += (_, _) => _vm?.ServicePromptClosed();
+        }
+
         RenameBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && _vm is not null)
@@ -83,5 +88,6 @@ public sealed partial class MenuBarView : UserControl
         });
     }
 
-    private void HidePrompt() => FlyoutBase.GetAttachedFlyout(Bar)?.Hide();
+    // After the click: a button runs its command after its Click handlers, and a closed form has no command any more.
+    private void HidePrompt() => Dispatcher.UIThread.Post(() => FlyoutBase.GetAttachedFlyout(Bar)?.Hide());
 }

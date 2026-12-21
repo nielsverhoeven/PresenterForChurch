@@ -23,17 +23,20 @@ public sealed partial class ToolbarView : UserControl
     }
 
     /// <summary>
-    /// The Themes button hosts the theme gallery in a popover. Until the gallery is built (work package UX6 switches
-    /// <see cref="EditWorkspaceViewModel.IsThemeGalleryAvailable"/> on) the button opens the themes window.
+    /// A button inside a popover was clicked: the popover closes after the click, because a button runs its command after its
+    /// Click handlers and a closed popover has no command any more.
     /// </summary>
-    /// <summary>A button inside a popover did its work: the popover closes.</summary>
-    private void OnPopoverButtonClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void OnPopoverButtonClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         AudienceButton.Flyout?.Hide();
         NdiButton.Flyout?.Hide();
         PhonesButton.Flyout?.Hide();
-    }
+    });
 
+    /// <summary>
+    /// The Themes button hosts the theme gallery in a popover. Until the gallery is built (work package UX6 switches
+    /// <see cref="EditWorkspaceViewModel.IsThemeGalleryAvailable"/> on) the button opens the themes window.
+    /// </summary>
     private void OpenThemes()
     {
         if (EditWorkspaceViewModel.IsThemeGalleryAvailable)

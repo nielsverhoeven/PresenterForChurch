@@ -140,23 +140,23 @@
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding IsBibleWorkspace}" /></MenuItem.Icon>
         </MenuItem>
         <Separator />
-        <MenuItem Header="{res:T Shell.Menu.SlidesGrid}" Command="{Binding SetSlideViewCommand}" CommandParameter="{x:Static svc:SlideViews.Grid}">
+        <MenuItem Header="{res:T Shell.Menu.SlidesGrid}" Command="{Binding Menu.SetSlideView}" CommandParameter="{x:Static svc:SlideViews.Grid}">
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding IsGridView}" /></MenuItem.Icon>
         </MenuItem>
-        <MenuItem Header="{res:T Shell.Menu.SlidesText}" Command="{Binding SetSlideViewCommand}" CommandParameter="{x:Static svc:SlideViews.Text}">
+        <MenuItem Header="{res:T Shell.Menu.SlidesText}" Command="{Binding Menu.SetSlideView}" CommandParameter="{x:Static svc:SlideViews.Text}">
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding IsTextView}" /></MenuItem.Icon>
         </MenuItem>
-        <MenuItem Header="{res:T Shell.Menu.SlidesList}" Command="{Binding SetSlideViewCommand}" CommandParameter="{x:Static svc:SlideViews.List}">
+        <MenuItem Header="{res:T Shell.Menu.SlidesList}" Command="{Binding Menu.SetSlideView}" CommandParameter="{x:Static svc:SlideViews.List}">
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding IsListView}" /></MenuItem.Icon>
         </MenuItem>
         <Separator />
-        <MenuItem Header="{res:T Shell.Menu.LargerSlides}" Command="{Binding LargerSlidesCommand}" IsEnabled="{Binding CanLargerSlides}" ToolTip.Tip="{Binding LargerSlidesHint}" />
-        <MenuItem Header="{res:T Shell.Menu.SmallerSlides}" Command="{Binding SmallerSlidesCommand}" IsEnabled="{Binding CanSmallerSlides}" ToolTip.Tip="{Binding SmallerSlidesHint}" />
+        <MenuItem Header="{res:T Shell.Menu.LargerSlides}" Command="{Binding Menu.LargerSlides}" IsEnabled="{Binding CanLargerSlides}" ToolTip.Tip="{Binding LargerSlidesHint}" />
+        <MenuItem Header="{res:T Shell.Menu.SmallerSlides}" Command="{Binding Menu.SmallerSlides}" IsEnabled="{Binding CanSmallerSlides}" ToolTip.Tip="{Binding SmallerSlidesHint}" />
         <Separator />
         <MenuItem Header="{res:T Shell.Menu.SourcePanel}" Command="{Binding ToggleSourcePanelCommand}">
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding Prefs.SourcePanelVisible}" /></MenuItem.Icon>
         </MenuItem>
-        <MenuItem Header="{res:T Shell.Menu.ArrangementBar}" Command="{Binding ToggleArrangementBarCommand}">
+        <MenuItem Header="{res:T Shell.Menu.ArrangementBar}" Command="{Binding Menu.ToggleArrangementBar}">
           <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding Prefs.ArrangementBarVisible}" /></MenuItem.Icon>
         </MenuItem>
         <MenuItem Header="{res:T Shell.Menu.LiveColumn}" Command="{Binding ToggleLiveColumnCommand}">
