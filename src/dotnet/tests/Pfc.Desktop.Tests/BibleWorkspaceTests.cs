@@ -19,7 +19,7 @@ public class BibleWorkspaceTests
         await BibleTestData.InstallDemoAsync(env.Db, language: bibleLanguage);
         BibleViewModel bible = env.Main.Bible;
         await bible.RefreshTranslationsAsync();
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO");
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO"));
         await TestEnv.WaitForAsync(() => bible.Books.Count == 4);
         return (env, bible);
     }
@@ -88,7 +88,7 @@ public class BibleWorkspaceTests
         await BibleTestData.InstallFullSizeAsync(env.Db);
         BibleViewModel bible = env.Main.Bible;
         await bible.RefreshTranslationsAsync();
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "FULL");
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "FULL"));
         await TestEnv.WaitForAsync(() => bible.Books.Count == BibleBooks.Count);
         Assert.Equal(30888, await env.Db.Bibles.CountVersesAsync("FULL"));
 
@@ -193,7 +193,7 @@ public class BibleWorkspaceTests
         await BibleTestData.InstallFullSizeAsync(env.Db);
         BibleViewModel bible = env.Main.Bible;
         await bible.RefreshTranslationsAsync();
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "FULL");
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "FULL"));
         await TestEnv.WaitForAsync(() => bible.Books.Count == BibleBooks.Count);
         await TypeAsync(bible, "Genesis 1-9");
         Assert.Equal("This passage has 234 verses. Choose at most 200 verses at a time.", bible.Feedback);
@@ -403,7 +403,7 @@ public class BibleWorkspaceTests
     {
         await using TestEnv env = await TestEnv.CreateAsync();
         BibleViewModel bible = env.Main.Bible;
-        await TestEnv.WaitForAsync(() => bible.Translations.Count == 1);
+        await env.WaitForUiAsync(() => bible.Translations.Count == 1);
         Assert.Equal("TST", bible.SelectedTranslation!.TranslationId);
         Assert.Equal("Synthetic test data", bible.LicenceNote);
         Assert.True(bible.HasLicenceNote);
@@ -411,14 +411,14 @@ public class BibleWorkspaceTests
         // An import elsewhere (the settings) refreshes the library panel; the workspace follows without being told.
         await BibleTestData.InstallDemoAsync(env.Db, licenceNote: BibleTestData.CcNote);
         await env.Main.Library.RefreshBiblesAsync();
-        await TestEnv.WaitForAsync(() => bible.Translations.Count == 2);
+        await env.WaitForUiAsync(() => bible.Translations.Count == 2);
         Assert.Equal("TST", bible.SelectedTranslation!.TranslationId);
 
         // Another translation: the same passage in it, its licence note on screen, and the choice is remembered.
         await TypeAsync(bible, "John 3:16-17");
         Assert.Contains("invented verse sixteen", bible.Slides[0].Slide.Text, StringComparison.Ordinal);
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO");
-        await TestEnv.WaitForAsync(() => bible.Slides.Count > 0 && bible.Slides[0].Slide.Text.Contains("43.3.16", StringComparison.Ordinal));
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO"));
+        await env.WaitForUiAsync(() => bible.Slides.Count > 0 && bible.Slides[0].Slide.Text.Contains("43.3.16", StringComparison.Ordinal));
         Assert.Equal("John 3:16–17", bible.PassageTitle);
         Assert.Equal(BibleTestData.CcNote, bible.LicenceNote);
         await TestEnv.WaitForAsync(() => env.Db.Settings.GetAsync(BibleViewModel.TranslationSetting).Result == "DEMO");
@@ -427,6 +427,28 @@ public class BibleWorkspaceTests
         await again.RefreshTranslationsAsync();
         Assert.Equal("DEMO", again.SelectedTranslation!.TranslationId);
         again.Dispose();
+    }
+
+    [Fact]
+    public async Task The_last_of_several_quick_choices_is_the_one_that_is_remembered()
+    {
+        (TestEnv env, BibleViewModel bible) = await OpenAsync();
+        await using (env)
+        {
+            Bible demo = bible.Translations.Single(b => b.TranslationId == "DEMO");
+            Bible other = bible.Translations.Single(b => b.TranslationId == "TST");
+            for (int round = 0; round < 10; round++)
+            {
+                foreach (Bible choice in new[] { other, demo, other, demo, other, demo })
+                {
+                    env.Ui.Post(() => bible.SelectedTranslation = choice);
+                }
+
+                await TestEnv.WaitForAsync(() => env.Db.Settings.GetAsync(BibleViewModel.TranslationSetting).Result == "DEMO");
+                await Task.Delay(50); // an older choice must not arrive after it
+                Assert.Equal("DEMO", await env.Db.Settings.GetAsync(BibleViewModel.TranslationSetting));
+            }
+        }
     }
 
     [Fact]
@@ -505,7 +527,7 @@ public class BibleWorkspaceTests
             // The seeded translation TST only has John 3:16-19.
             await TypeAsync(bible, "Genesis 1:1-3");
             Assert.True(bible.HasPassage);
-            bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "TST");
+            env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "TST"));
             await TestEnv.WaitForAsync(() => bible.Books.Count == 1 && bible.FeedbackIsError);
             Assert.False(bible.HasPassage);
             Assert.Empty(bible.Slides);
@@ -534,7 +556,7 @@ public class BibleWorkspaceTests
                 await BibleTestData.InstallDemoAsync(env.Db, "OTHER");
                 await bible.RefreshTranslationsAsync();
                 await TypeAsync(bible, "Genesis 1:1-3");
-                bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "OTHER");
+                env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "OTHER"));
                 await TypeAsync(bible, "John 2:5");
                 await TestEnv.WaitForAsync(() => bible.Books.Count == 4);
                 await Task.Delay(30);
@@ -561,7 +583,7 @@ public class BibleWorkspaceTests
         Assert.Equal([66], (await env.Db.Bibles.GetOutlineAsync("EXTRA")).Books);
         BibleViewModel bible = env.Main.Bible;
         await bible.RefreshTranslationsAsync();
-        bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "GAPS");
+        env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "GAPS"));
         await TestEnv.WaitForAsync(() => bible.Books.Count == 2);
 
         await TypeAsync(bible, "John 1:9");
