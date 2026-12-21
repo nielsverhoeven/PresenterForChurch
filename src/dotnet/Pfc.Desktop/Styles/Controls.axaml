@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  Styles every area shares: flat and dense. Panels touch and are separated by a 1 px line; only controls have a 4 px radius.
+  Use the tokens of Tokens.axaml; no literal colours.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+  </Style>
+  <Style Selector="UserControl">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+
+  <!-- Panels: a flat surface in one of the three depths. "card" is a group inside a screen, not a framed box. -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource Bg2Brush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
+  <Style Selector="Border.card.warning">
+    <Setter Property="Background" Value="{DynamicResource WarnSurfaceBrush}" />
+  </Style>
+  <Style Selector="Border.paper">
+    <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+  </Style>
+  <Style Selector="Border.bar">
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.strip">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.sep">
+    <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <!-- A splitter is a 7 px grip, see-through over the 1 px line between two panels; under the pointer it shows. -->
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="MinWidth" Value="1" />
+    <Setter Property="MinHeight" Value="1" />
+  </Style>
+  <Style Selector="GridSplitter:pointerover">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <!-- Text -->
+  <Style Selector="TextBlock.header">
+    <Setter Property="FontSize" Value="{DynamicResource FontHeader}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.8" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="{DynamicResource FontItemTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="{DynamicResource FontItemTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+    <Setter Property="Margin" Value="0,10,0,4" />
+  </Style>
+  <Style Selector="TextBlock.clock">
+    <Setter Property="FontSize" Value="{DynamicResource FontClock}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="TextBlock.strong">
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.warn">
+    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <Style Selector="c|Icon.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+  </Style>
+  <!-- The live dot. On a selected (blue) row red alone is too faint: there it gets a white ring. -->
+  <Style Selector="Ellipse.live">
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="Fill" Value="{DynamicResource LiveRedBrush}" />
+    <Setter Property="StrokeThickness" Value="0" />
+    <Setter Property="Stroke" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="Margin" Value="0,8,0,3" />
+  </Style>
+
+  <!-- Buttons -->
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <!-- Coloured text is not used on Bg4 (too little contrast): a dangerous action sits on a darker button. -->
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="Button.icon">
+    <Setter Property="Padding" Value="5" />
+    <Setter Property="MinWidth" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="Button.flat">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.seg">
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+  </Style>
+  <Style Selector="ToggleButton.seg:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+
+  <!-- Lists: rows of 28 px, selection in the one blue. -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected TextBlock.warn">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Ellipse.live">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="StrokeThickness" Value="2" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <!-- Muted text is not used on Bg4 (too little contrast): under the pointer it becomes normal text. -->
+  <Style Selector="ListBoxItem:pointerover:not(:selected) TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover:not(:selected) c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+
+  <!-- Inputs -->
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+  </Style>
+  <Style Selector="TabControl">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="TabItem">
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+  </Style>
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+  </Style>
+</Styles>

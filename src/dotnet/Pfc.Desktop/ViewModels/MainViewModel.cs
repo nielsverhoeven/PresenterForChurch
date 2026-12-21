@@ -4,15 +4,20 @@ using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
-using Pfc.Domain;
 using Pfc.Show;
-using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
 
 /// <summary>
 /// The main window. Every live action goes through <see cref="ShowController.Execute"/> with <see cref="CommandOrigin.Operator"/> (G-6);
 /// everything shown is rendered from <see cref="ShowState"/>, which is marshalled to the UI thread and coalesced.
+/// <para>
+/// The class is cut into partial files, one per area of the window, so that the areas can be worked on at the same time:
+/// this file (construction, state rendering, workspaces, shortcuts, errors), <c>.Live</c> (output buttons, paging, prompt, pairing
+/// banner), <c>.Screens</c> (settings, outputs, phones), <c>.Menu</c> (menu and tool bar commands), <c>.Edit</c> (song editor,
+/// themes) and <c>.Bible</c>. An area hooks into the constructor, the state rendering and the disposal through the partial
+/// methods <c>On…Created</c>, <c>Render…</c> and <c>Dispose…</c> of its own file.
+/// </para>
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
@@ -28,43 +33,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private ShowState _state;
 
     [ObservableProperty]
-    private bool _isBlank;
-
-    [ObservableProperty]
-    private bool _isLogo;
-
-    [ObservableProperty]
-    private bool _isTextClear;
-
-    [ObservableProperty]
-    private bool _isAllClear;
-
-    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowLiveColumn))]
     private bool _isNarrow;
 
     [ObservableProperty]
     private string? _errorMessage;
 
-    [ObservableProperty]
-    private PromptViewModel? _prompt;
-
-    [ObservableProperty]
-    private SlideTileViewModel? _previewTile;
-
-    [ObservableProperty]
-    private string? _pairingPrompt;
-
-    /// <summary>The short check code of the pending pairing; the operator compares it with the phone.</summary>
-    [ObservableProperty]
-    private string? _pairingCheckCode;
-
-    /// <summary>Address, request count and the instruction for the pending pairing.</summary>
-    [ObservableProperty]
-    private string? _pairingDetail;
-
-    /// <summary>True when more than one device asked to pair with the same code (an attempt to intercept).</summary>
-    [ObservableProperty]
-    private bool _pairingWarn;
+    private WorkspaceKind _currentWorkspace = WorkspaceKind.Show;
 
     /// <summary>Creates the main view model. Call <see cref="InitializeAsync"/> next.</summary>
     public MainViewModel(IAppHost host, UiPreferences prefs, IUiDispatcher ui, IScreenService screens, IFilePicker picker, TimeProvider? time = null)
@@ -85,16 +60,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Status = new StatusBarViewModel(host.Outputs, host.Remote, prefs, host.Outputs.RestartEngine);
         _latest = _state = host.Show.State;
 
-        Library.EditSongRequested += id => _ = OpenSongEditorAsync(id);
         Host.Show.StateChanged += HandleShowStateChanged;
         Host.Outputs.Changed += OnHostChanged;
-        Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
         Host.Remote.Changed += OnHostChanged;
         Host.Sync.LibraryChanged += OnLibrarySynced;
         Host.Sync.LoadedServiceChanged += OnLoadedServiceSynced;
         Workspace.SavedAsCopy += ReportSavedAsCopy;
         Workspace.ServicesChanged += () => _ = ServicePanel.RefreshServicesAsync();
         Prefs.PropertyChanged += OnPrefsChanged;
+        OnLiveCreated();
+        OnScreensCreated();
+        OnMenuCreated();
+        OnEditCreated();
+        OnBibleCreated();
         Render(_state);
     }
 
@@ -137,6 +115,62 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>True when a service is open.</summary>
     public bool HasService => State.Service is not null;
 
+    // ------------------------------------------------------------------ workspaces and panels
+
+    /// <summary>The workspace that is open. It changes through <see cref="SelectWorkspace"/> only, which refuses a workspace that is not built.</summary>
+    public WorkspaceKind CurrentWorkspace
+    {
+        get => _currentWorkspace;
+        private set
+        {
+            if (SetProperty(ref _currentWorkspace, value))
+            {
+                OnPropertyChanged(nameof(IsShowWorkspace));
+                OnPropertyChanged(nameof(IsEditWorkspace));
+                OnPropertyChanged(nameof(IsBibleWorkspace));
+            }
+        }
+    }
+
+    /// <summary>The Show workspace.</summary>
+    public ShowWorkspaceViewModel ShowWorkspace { get; } = new();
+
+    /// <summary>All workspaces, in the order of the tool bar.</summary>
+    public IReadOnlyList<IWorkspaceViewModel> Workspaces => [ShowWorkspace, EditWorkspace, BibleWorkspace];
+
+    /// <summary>True while the Show workspace is open.</summary>
+    public bool IsShowWorkspace => CurrentWorkspace == WorkspaceKind.Show;
+
+    /// <summary>True while the Edit workspace is open.</summary>
+    public bool IsEditWorkspace => CurrentWorkspace == WorkspaceKind.Edit;
+
+    /// <summary>True while the Bible workspace is open.</summary>
+    public bool IsBibleWorkspace => CurrentWorkspace == WorkspaceKind.Bible;
+
+    /// <summary>True when the source panel is shown.</summary>
+    public bool ShowSourcePanel => Prefs.SourcePanelVisible;
+
+    /// <summary>True when the Live column is shown; a narrow window shows the strip above the slides instead.</summary>
+    public bool ShowLiveColumn => Prefs.LiveColumnVisible && !IsNarrow;
+
+    /// <summary>True when the arrangement bar is shown for a song.</summary>
+    public bool ShowArrangementBar => Prefs.ArrangementBarVisible;
+
+    /// <summary>True when the workspace is built.</summary>
+    public bool IsWorkspaceAvailable(WorkspaceKind kind) => Workspaces.Any(w => w.Kind == kind && w.IsAvailable);
+
+    /// <summary>Opens a workspace; one that is not available yet is ignored (its shortcut does nothing).</summary>
+    public bool SelectWorkspace(WorkspaceKind kind)
+    {
+        if (!IsWorkspaceAvailable(kind))
+        {
+            return false;
+        }
+
+        CurrentWorkspace = kind;
+        return true;
+    }
+
     /// <summary>Loads preferences, themes, the first service and the lists. Safe to call once, before the window is shown.</summary>
     public async Task InitializeAsync()
     {
@@ -151,6 +185,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ui.Post(() =>
         {
             OnPropertyChanged(nameof(PreviewMode));
+            OnPropertyChanged(nameof(ShowSourcePanel));
+            OnPropertyChanged(nameof(ShowLiveColumn));
+            OnPropertyChanged(nameof(ShowArrangementBar));
             Render(Show.State);
         });
     }
@@ -173,37 +210,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The operator closed the audience window (Esc / Alt+F4 on the primary monitor): the switch goes off in the UI as well.</summary>
-    private void OnAudienceScreenClosed() => _ui.Post(() => Prefs.AudienceScreenEnabled = false);
-
     private void OnHostChanged() => _ui.Post(() =>
     {
         Status.Refresh();
-        PairingRequestInfo? pending = Host.Remote.PendingPairing;
-        PairingPrompt = pending is null ? null : Loc.Format("Pairing.Prompt", pending.DeviceName, pending.Platform, Loc.Get("Role." + RoleOf(pending.Role)));
-        PairingCheckCode = pending is null || pending.CheckCode.Length == 0 ? null : pending.CheckCode;
-        PairingWarn = pending is { RequestsForCode: > 1 };
-        PairingDetail = pending is null
-            ? null
-            : Loc.Format("Pairing.Detail", pending.RemoteAddress.Length == 0 ? Loc.Get("Pairing.UnknownAddress") : pending.RemoteAddress)
-              + (PairingWarn ? " " + Loc.Format("Pairing.MultipleRequests", pending.RequestsForCode) : string.Empty)
-              + " " + Loc.Get("Pairing.CheckInstruction");
+        RenderPairing();
     });
-
-    private static string RoleOf(string role) => role switch
-    {
-        "operator" => nameof(RemoteRole.Operator),
-        "stage-viewer" => nameof(RemoteRole.StageViewer),
-        _ => nameof(RemoteRole.Remote),
-    };
-
-    /// <summary>Lets the device that waits for confirmation pair.</summary>
-    [RelayCommand]
-    private void AllowPairing() => Host.Remote.RespondToPairing(true);
-
-    /// <summary>Refuses the device that waits for confirmation.</summary>
-    [RelayCommand]
-    private void DenyPairing() => Host.Remote.RespondToPairing(false);
 
     private void OnPrefsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -215,59 +226,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case nameof(UiPreferences.StopAtEndOfItem):
                 Show.Execute(new OptionsSet(Prefs.StopAtEndOfItem), CommandOrigin.Operator);
                 break;
+            case nameof(UiPreferences.SourcePanelVisible):
+                OnPropertyChanged(nameof(ShowSourcePanel));
+                break;
+            case nameof(UiPreferences.LiveColumnVisible):
+                OnPropertyChanged(nameof(ShowLiveColumn));
+                break;
+            case nameof(UiPreferences.ArrangementBarVisible):
+                OnPropertyChanged(nameof(ShowArrangementBar));
+                break;
         }
     }
 
     private void Render(ShowState s)
     {
         State = s;
-        IsBlank = s.Blank;
-        IsLogo = s.Logo;
-        IsTextClear = s.Live is null;
-        IsAllClear = s.Live is null && !s.Logo && s.LowerThird is null && s.Announcement is null && s.Message is null;
         ServicePanel.Update(s);
         Grid.Update(s);
-        Live.Update(s);
-        PreviewTile = s.Preview is { } p
-            ? new SlideTileViewModel(p.ItemId, p.Index, p.Slide, Themes.Get(p.ThemeId), static _ => { })
-            : null;
+        RenderLive(s);
         OnPropertyChanged(nameof(HasService));
     }
 
-    // ------------------------------------------------------------------ live actions
+    // ------------------------------------------------------------------ live actions and shortcuts
 
     /// <summary>Executes a live command as the operator (the only way the UI changes what is live).</summary>
     public CommandResult Execute(ShowCommand command) => Show.Execute(command, CommandOrigin.Operator);
 
-    /// <summary>Toggles Blank (F1).</summary>
-    [RelayCommand]
-    private void Blank() => Execute(new OutputBlank(!Show.State.Blank));
-
-    /// <summary>Toggles Logo (F2).</summary>
-    [RelayCommand]
-    private void Logo() => Execute(new OutputLogo(!Show.State.Logo));
-
-    /// <summary>Clears the text layer (F3).</summary>
-    [RelayCommand]
-    private void ClearText() => Execute(new OutputClear(ClearLayer.Slide));
-
-    /// <summary>Clears everything (F4).</summary>
-    [RelayCommand]
-    private void ClearAll() => Execute(new OutputClear(ClearLayer.All));
-
-    /// <summary>Next slide.</summary>
-    [RelayCommand]
-    private void Next() => Execute(new SlideNext());
-
-    /// <summary>Previous slide.</summary>
-    [RelayCommand]
-    private void Previous() => Execute(new SlidePrev());
-
-    /// <summary>Puts the preview slide live (preview mode).</summary>
-    [RelayCommand]
-    private void Take() => Execute(new Take());
-
-    /// <summary>Handles a mapped shortcut.</summary>
+    /// <summary>Handles a mapped shortcut. A shortcut whose function is not available does nothing.</summary>
     public void Handle(KeyAction action)
     {
         switch (action.Command)
@@ -300,7 +285,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ClearAll();
                 break;
             case KeyCommand.FocusSearch:
-                Library.FocusSearch();
+                SearchCommand.Execute(null);
                 break;
             case KeyCommand.LowerThirdInput:
                 OpenPrompt(PromptKind.LowerThird);
@@ -311,29 +296,37 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case KeyCommand.Take:
                 Take();
                 break;
+            case KeyCommand.NewService:
+                Run(ServicePanel.NewServiceCommand);
+                break;
+            case KeyCommand.EditSong:
+                Run(EditSelectedSongCommand);
+                break;
+            case KeyCommand.OpenSettings:
+                Run(OpenSettingsCommand);
+                break;
+            case KeyCommand.WorkspaceShow:
+                SelectWorkspace(WorkspaceKind.Show);
+                break;
+            case KeyCommand.WorkspaceEdit:
+                SelectWorkspace(WorkspaceKind.Edit);
+                break;
+            case KeyCommand.WorkspaceBible:
+                SelectWorkspace(WorkspaceKind.Bible);
+                break;
         }
     }
 
-    private void SelectItemOffset(int delta)
+    /// <summary>A shortcut runs its command only when the command may run (not while it is still busy with the previous press).</summary>
+    private static void Run(System.Windows.Input.ICommand command)
     {
-        ShowState s = Show.State;
-        IReadOnlyList<OutlineItem>? items = s.Service?.Items;
-        if (items is null || items.Count == 0)
+        if (command.CanExecute(null))
         {
-            return;
-        }
-
-        int current = items.ToList().FindIndex(i => i.ItemId == s.SelectedItemId);
-        int target = Math.Clamp(current < 0 ? 0 : current + delta, 0, items.Count - 1);
-        if (target != current)
-        {
-            Execute(new ItemSelect(items[target].ItemId));
+            command.Execute(null);
         }
     }
 
-    private void OpenPrompt(PromptKind kind) => Prompt = new PromptViewModel(kind, Show, () => Prompt = null);
-
-    // ------------------------------------------------------------------ screens and errors
+    // ------------------------------------------------------------------ errors and lifetime
 
     /// <summary>Shows an error banner (UI thread safe).</summary>
     public void ReportError(Exception ex) => _ui.Post(() => ErrorMessage = Loc.Format("Error.Storage", ex.Message));
@@ -345,117 +338,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void DismissError() => ErrorMessage = null;
 
-    /// <summary>Opens the settings screen.</summary>
-    [RelayCommand]
-    private void OpenSettings() => _screens.Show(new SettingsViewModel(this, _picker), Loc.Get("Screen.Settings"));
-
-    /// <summary>Opens the themes screen.</summary>
-    [RelayCommand]
-    private async Task OpenThemesAsync()
-    {
-        var vm = new ThemesViewModel(Host.Library, _ui, ReportError);
-        vm.SavedAsCopy += ReportSavedAsCopy;
-        vm.ThemesChanged += () => _ = OnThemesChangedAsync();
-        await vm.LoadAsync().ConfigureAwait(false);
-        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Themes")));
-    }
-
-    /// <summary>Opens the outputs screen.</summary>
-    [RelayCommand]
-    private void OpenOutputs() => _screens.Show(new OutputsViewModel(Host.Outputs, Prefs, _picker, _ui, ReportError), Loc.Get("Screen.Outputs"));
-
-    /// <summary>Opens the remote devices screen.</summary>
-    [RelayCommand]
-    private async Task OpenRemoteAsync()
-    {
-        var vm = new RemoteViewModel(Host.Remote, _time, _ui, ReportError);
-        await vm.RefreshAsync().ConfigureAwait(false);
-        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.Remote")));
-    }
-
-    private SongSelectViewModel? _songSelect;
-
-    /// <summary>Opens the "Import from SongSelect" screen (a browser next to the songs the user downloaded there).</summary>
-    [RelayCommand]
-    private async Task OpenSongSelectAsync()
-    {
-        // One screen at a time: while its window is open the same view model is shown again (and no second folder watcher starts).
-        SongSelectViewModel? vm = _songSelect is { IsDisposed: false } open ? open : null;
-        if (vm is null)
-        {
-            vm = new SongSelectViewModel(Host.Library, Workspace, _picker, _ui, ReportError);
-            vm.SongsChanged += () => _ = OnSongSavedAsync();
-            _songSelect = vm;
-            await vm.StartAsync().ConfigureAwait(false);
-        }
-
-        _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongSelect")));
-    }
-
-    /// <summary>Opens the song editor for a song (null = new song).</summary>
-    public async Task OpenSongEditorAsync(long? songId)
-    {
-        try
-        {
-            Song? song = songId is { } id ? await Host.Library.Songs.GetAsync(id).ConfigureAwait(false) : null;
-            var vm = new SongEditorViewModel(Host.Library, song, _ui, ReportError);
-            vm.Saved += () => _ = OnSongSavedAsync();
-            vm.SavedAsCopy += ReportSavedAsCopy;
-            _ui.Post(() => _screens.Show(vm, Loc.Get("Screen.SongEditor")));
-        }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            ReportError(ex);
-        }
-    }
-
-    /// <summary>Opens the song editor for the song of the selected service item.</summary>
-    [RelayCommand]
-    private async Task EditSelectedSongAsync()
-    {
-        string? id = Show.State.SelectedItemId;
-        long? songId = Workspace.Current?.Items.OfType<SongItem>().FirstOrDefault(i => i.Id == id)?.SongId;
-        if (songId is not null)
-        {
-            await OpenSongEditorAsync(songId).ConfigureAwait(false);
-        }
-    }
-
-    private async Task OnSongSavedAsync()
-    {
-        try
-        {
-            await Workspace.RecompileAsync().ConfigureAwait(false);
-            await Library.SearchNowAsync(Library.SearchText).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            ReportError(ex);
-        }
-    }
-
-    /// <summary>Reloads the themes everywhere after they changed outside the theme screen (for example by an import).</summary>
-    internal Task NotifyThemesChangedAsync() => OnThemesChangedAsync();
-
-    private async Task OnThemesChangedAsync()
-    {
-        try
-        {
-            await Themes.ReloadAsync(Host.Library).ConfigureAwait(false);
-            if (Host is IThemeAwareHost themeAware)
-            {
-                await themeAware.ThemesChangedAsync().ConfigureAwait(false);
-            }
-
-            _ui.Post(Grid.Invalidate);
-            await Workspace.RecompileAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            ReportError(ex);
-        }
-    }
-
     private void OnLibrarySynced() => _ = RefreshAfterSyncAsync();
 
     private void OnLoadedServiceSynced(long id) => _ = ReloadServiceAsync(id);
@@ -466,7 +348,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             await Workspace.ReloadAsync(id).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        catch (Exception ex) when (ex is Pfc.Storage.StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             ReportError(ex);
         }
@@ -486,7 +368,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await Library.SearchNowAsync(Library.SearchText).ConfigureAwait(false);
             await Library.RefreshBiblesAsync().ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        catch (Exception ex) when (ex is Pfc.Storage.StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             ReportError(ex);
         }
@@ -499,15 +381,42 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        DisposeLive();
+        DisposeScreens();
+        DisposeMenu();
+        DisposeEdit();
+        DisposeBible();
         Library.Dispose();
         Workspace.Dispose();
         Host.Show.StateChanged -= HandleShowStateChanged;
         Host.Outputs.Changed -= OnHostChanged;
-        Host.Outputs.AudienceScreenClosed -= OnAudienceScreenClosed;
         Host.Remote.Changed -= OnHostChanged;
         Host.Sync.LibraryChanged -= OnLibrarySynced;
         Host.Sync.LoadedServiceChanged -= OnLoadedServiceSynced;
         CentralSync.Dispose();
         Prefs.PropertyChanged -= OnPrefsChanged;
     }
+
+    // Hooks of the areas; each one is implemented, when needed, in the partial file of that area.
+    partial void OnLiveCreated();
+
+    partial void OnScreensCreated();
+
+    partial void OnMenuCreated();
+
+    partial void OnEditCreated();
+
+    partial void OnBibleCreated();
+
+    partial void RenderLive(ShowState s);
+
+    partial void DisposeLive();
+
+    partial void DisposeScreens();
+
+    partial void DisposeMenu();
+
+    partial void DisposeEdit();
+
+    partial void DisposeBible();
 }

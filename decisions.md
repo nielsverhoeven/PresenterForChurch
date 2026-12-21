@@ -68,6 +68,12 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 | D13 | Donations | **A PayPal donation button** in the README and as the repository's Sponsor button | `.github/FUNDING.yml`; the same link as in Niels' other public repository. A donation buys no support, features or other licence |
 | D14 | Logo | **"Window of slides"**: a church window in which every pane is a slide and the light panes form a cross; chosen by Niels from seven concepts | Masters in `design/brand/`; used for the Windows app, the installer and the remote app |
 
+## 2026-12-21 (session 17)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D15 | Languages of the user interface | **English, Dutch, German and French** | Operator app, remote app and installer; every new string needs all four languages (checked by tests). The repository itself stays in English |
+
 ## 2026-12-21 (central server)
 
 | # | Decision | Choice | Consequence |

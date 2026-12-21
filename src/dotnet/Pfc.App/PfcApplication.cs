@@ -98,6 +98,7 @@ public sealed class PfcApplication : IAsyncDisposable
         PfcApplication? app = null;
         try
         {
+            AppText.SetLanguage(await db.Settings.GetAsync(AppSettings.Language, cancellationToken).ConfigureAwait(false));
             AppOutputSettings settings = options.OutputSettings ?? await AppSettings.LoadOutputSettingsAsync(db, cancellationToken).ConfigureAwait(false);
             app = new PfcApplication(options, db, owns, settings);
             await app.StartPartsAsync(cancellationToken).ConfigureAwait(false);
@@ -127,7 +128,7 @@ public sealed class PfcApplication : IAsyncDisposable
         }
         else
         {
-            _engineProblem = "The engine is disabled (--no-engine).";
+            _engineProblem = AppText.Get("EngineDisabled");
         }
 
         if (_options.EnableRemote)
@@ -152,7 +153,7 @@ public sealed class PfcApplication : IAsyncDisposable
         }
         else
         {
-            _remoteProblem = "The remote server is disabled.";
+            _remoteProblem = AppText.Get("RemoteDisabled");
         }
 
         if (_options.LoadLastService)
@@ -196,7 +197,7 @@ public sealed class PfcApplication : IAsyncDisposable
     {
         if (BinaryLocator.FindEngine(_options.EnginePath) is null)
         {
-            _engineProblem = "The engine program (pfc-engine) was not found. " + StatusBuilder.EngineMissingHint;
+            _engineProblem = AppText.Get("EngineMissing");
             return;
         }
 
@@ -207,7 +208,7 @@ public sealed class PfcApplication : IAsyncDisposable
             {
                 GatewayPath = _options.GatewayPath,
                 DryRun = _options.GatewayDryRun,
-                RuntimeDownloadHint = StatusBuilder.NdiRuntimeHint,
+                RuntimeDownloadHint = AppText.Get("NdiRuntimeHint"),
             };
             _outputs = await PresentationOutputs.StartAsync(
                 new PresentationOutputsOptions
@@ -224,7 +225,7 @@ public sealed class PfcApplication : IAsyncDisposable
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
         {
-            _engineProblem = "The engine could not be started: " + ex.Message;
+            _engineProblem = AppText.Format("EngineStartFailed", ex.Message);
             return;
         }
 
@@ -363,13 +364,13 @@ public sealed class PfcApplication : IAsyncDisposable
             bind = NetworkSelector.PickDefault();
             if (bind is null)
             {
-                _remoteProblem = "No network connection: the remote app cannot reach this computer. Connect to the church network; the server starts by itself.";
+                _remoteProblem = AppText.Get("NoNetwork");
                 return;
             }
         }
         else if (!NetworkSelector.IsLocal(bind))
         {
-            _remoteProblem = $"The configured address {bind} does not belong to any network card of this computer.";
+            _remoteProblem = AppText.Format("AddressNotLocal", bind);
             return;
         }
 
@@ -396,7 +397,7 @@ public sealed class PfcApplication : IAsyncDisposable
         {
             await server.DisposeAsync().ConfigureAwait(false);
             string reason = ex.InnerException?.Message ?? ex.Message;
-            _remoteProblem = $"The remote server could not start on {bind}:{_configuredPort} (is another program using the port?): {reason}";
+            _remoteProblem = AppText.Format("RemoteStartFailed", bind, _configuredPort, reason);
             return;
         }
 
@@ -498,7 +499,7 @@ public sealed class PfcApplication : IAsyncDisposable
     /// </summary>
     public Server.PairingOffer BeginPairing(string role)
     {
-        RemoteServer server = _server ?? throw new InvalidOperationException(_remoteProblem ?? "The remote server is not running.");
+        RemoteServer server = _server ?? throw new InvalidOperationException(_remoteProblem ?? AppText.Get("RemoteNotRunning"));
         return server.BeginPairing(role);
     }
 

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Styles of the Shell area (menu bar, tool bar, status bar). Use the tokens of Tokens.axaml; no literal colours. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Menu.bar">
+    <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="2,0" />
+  </Style>
+  <Style Selector="Menu.bar > MenuItem">
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+  </Style>
+
+  <!-- Tool bar button: an icon above a word. -->
+  <Style Selector="Button.tool">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="6,5,6,4" />
+    <Setter Property="MinWidth" Value="62" />
+    <Setter Property="MinHeight" Value="48" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <Style Selector="Button.tool.active">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.tool.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
+  <Style Selector="Button.tool TextBlock">
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Status bar item: a dot and a short text. -->
+  <Style Selector="Button.status">
+    <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+</Styles>

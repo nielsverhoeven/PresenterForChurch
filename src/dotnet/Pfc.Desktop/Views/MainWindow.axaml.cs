@@ -6,14 +6,24 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
-using Pfc.Storage;
 
 namespace Pfc.Desktop.Views;
 
-/// <summary>The operator's main window. The window-level key handler is the only place where keys become commands (see <see cref="KeyMap"/>).</summary>
+/// <summary>
+/// The operator's main window. It keeps the layout of the areas (each area is a view of its own), the window-level key handler,
+/// which is the only place where keys become commands (see <see cref="KeyMap"/>), and the preview timer.
+/// </summary>
 public sealed partial class MainWindow : Window
 {
     private const double NarrowWidth = 1180;
+    private const int SourceColumn = 0;
+    private const int LiveColumnIndex = 4;
+
+    /// <summary>The least room the slides keep, whatever the widths of the side panels.</summary>
+    private const double CentreMinWidth = 320;
+
+    // Keys of one-shot shortcuts that are held down: a key that repeats must not make a row of services or windows.
+    private readonly HashSet<Key> _held = [];
     private DispatcherTimer? _timer;
     private MainViewModel? _vm;
 
@@ -22,21 +32,15 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
-        SizeChanged += (_, e) => UpdateNarrow(e.NewSize.Width);
-        ServiceList.KeyDown += OnServiceListKeyDown;
-        SongList.DoubleTapped += (_, _) => AddSelectedSong();
-        SongList.KeyDown += (_, e) =>
+        SizeChanged += (_, e) =>
         {
-            if (e.Key == Key.Enter)
-            {
-                AddSelectedSong();
-                e.Handled = true;
-            }
+            UpdateNarrow(e.NewSize.Width);
+            ApplyPanelLayout();
         };
-        SearchBox.KeyDown += OnSearchKeyDown;
-        SizeS.Click += (_, _) => SetGridSize("S");
-        SizeM.Click += (_, _) => SetGridSize("M");
-        SizeL.Click += (_, _) => SetGridSize("L");
+        AddHandler(KeyUpEvent, (_, e) => _held.Remove(e.Key), RoutingStrategies.Tunnel, handledEventsToo: true);
+        Deactivated += (_, _) => _held.Clear();
+        SourceSplitter.DragCompleted += (_, _) => StorePanelWidths();
+        LiveSplitter.DragCompleted += (_, _) => StorePanelWidths();
         Opened += (_, _) => StartTimer();
         Closed += (_, _) => StopTimer();
         Closing += (_, _) => StopTimer();
@@ -47,9 +51,9 @@ public sealed partial class MainWindow : Window
     {
         if (_vm is not null)
         {
-            _vm.Library.SearchFocusRequested -= FocusSearch;
-            _vm.Prefs.PropertyChanged -= OnPrefsChanged;
             _vm.PropertyChanged -= OnVmChanged;
+            _vm.Prefs.PropertyChanged -= OnPrefsChanged;
+            _vm.ExitRequested -= Close;
         }
 
         _vm = DataContext as MainViewModel;
@@ -58,48 +62,84 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _vm.Library.SearchFocusRequested += FocusSearch;
-        _vm.Prefs.PropertyChanged += OnPrefsChanged;
         _vm.PropertyChanged += OnVmChanged;
-        UpdateSizeButtons();
+        _vm.Prefs.PropertyChanged += OnPrefsChanged;
+        _vm.ExitRequested += Close;
         UpdateNarrow(Bounds.Width > 0 ? Bounds.Width : Width);
+        ApplyPanelLayout();
     }
 
     private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.Prompt) && _vm?.Prompt is not null)
+        if (e.PropertyName is nameof(MainViewModel.ShowSourcePanel) or nameof(MainViewModel.ShowLiveColumn))
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                PromptText?.Focus();
-            }, DispatcherPriority.Input);
+            ApplyPanelLayout();
         }
     }
 
     private void OnPrefsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(UiPreferences.GridSize))
+        if (e.PropertyName is nameof(UiPreferences.SourcePanelWidth) or nameof(UiPreferences.LiveColumnWidth))
         {
-            UpdateSizeButtons();
+            ApplyPanelLayout();
         }
     }
 
-    private void UpdateSizeButtons()
+    /// <summary>
+    /// Sizes the two side panels from the preferences; a hidden panel gives its column back to the slides. The slides always keep
+    /// <see cref="CentreMinWidth"/>: widths that were stored on a large screen are brought back to what this window has room for,
+    /// without changing the preference.
+    /// </summary>
+    private void ApplyPanelLayout()
     {
-        string size = _vm?.Prefs.GridSize ?? "M";
-        SizeS.IsChecked = size == "S";
-        SizeM.IsChecked = size == "M";
-        SizeL.IsChecked = size == "L";
-    }
-
-    private void SetGridSize(string size)
-    {
-        if (_vm is not null)
+        if (_vm is null)
         {
-            _vm.Prefs.GridSize = size;
+            return;
         }
 
-        UpdateSizeButtons();
+        double total = Bounds.Width > 0 ? Bounds.Width : Width;
+        bool source = _vm.ShowSourcePanel;
+        bool live = _vm.ShowLiveColumn;
+        double budget = Math.Max(0, total - CentreMinWidth - 2);
+        double min = UiPreferences.MinPanelWidth;
+        double sourceMax = Math.Clamp(budget - (live ? min : 0), min, UiPreferences.MaxPanelWidth);
+        double sourceWidth = source ? Math.Clamp(_vm.Prefs.SourcePanelWidth, min, sourceMax) : 0;
+        double liveMax = Math.Clamp(budget - sourceWidth, min, UiPreferences.MaxPanelWidth);
+        double liveWidth = live ? Math.Clamp(_vm.Prefs.LiveColumnWidth, min, liveMax) : 0;
+        SetColumn(SourceColumn, source, sourceWidth, Math.Clamp(budget - liveWidth, min, UiPreferences.MaxPanelWidth));
+        SetColumn(LiveColumnIndex, live, liveWidth, liveMax);
+    }
+
+    private void SetColumn(int index, bool visible, double width, double max)
+    {
+        ColumnDefinition column = MainArea.ColumnDefinitions[index];
+        // Order matters: the minimum may never be above the maximum, also not for a moment.
+        column.MinWidth = 0;
+        column.MaxWidth = visible ? max : 0;
+        column.MinWidth = visible ? UiPreferences.MinPanelWidth : 0;
+        column.Width = new GridLength(width);
+    }
+
+    /// <summary>After a drag of a splitter: the new widths go to the preferences.</summary>
+    private void StorePanelWidths()
+    {
+        if (_vm is null)
+        {
+            return;
+        }
+
+        if (_vm.ShowSourcePanel)
+        {
+            _vm.Prefs.SourcePanelWidth = (int)Math.Round(MainArea.ColumnDefinitions[SourceColumn].ActualWidth);
+        }
+
+        if (_vm.ShowLiveColumn)
+        {
+            _vm.Prefs.LiveColumnWidth = (int)Math.Round(MainArea.ColumnDefinitions[LiveColumnIndex].ActualWidth);
+        }
+
+        // Also when the stored number did not change: the limits of the other panel follow the new widths.
+        ApplyPanelLayout();
     }
 
     private void UpdateNarrow(double width)
@@ -124,12 +164,6 @@ public sealed partial class MainWindow : Window
         _timer.Start();
     }
 
-    private void FocusSearch()
-    {
-        SearchBox.Focus();
-        SearchBox.SelectAll();
-    }
-
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
         if (_vm is null || e.Handled)
@@ -150,70 +184,13 @@ public sealed partial class MainWindow : Window
         KeyAction action = KeyMap.Map(e.Key, e.KeyModifiers, kind, _vm.PreviewMode);
         if (action.Command != KeyCommand.None)
         {
-            _vm.Handle(action);
-            e.Handled = true;
-        }
-    }
+            // Paging and the output keys repeat while held, as before; the shortcuts that create or open something act once per press.
+            if (!KeyMap.IsMainWindowOnly(action.Command) || _held.Add(e.Key))
+            {
+                _vm.Handle(action);
+            }
 
-    private void OnServiceListKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_vm is null)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None)
-        {
-            _vm.ServicePanel.RemoveSelectedCommand.Execute(null);
             e.Handled = true;
-        }
-        else if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Up)
-        {
-            _vm.ServicePanel.MoveUpCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Down)
-        {
-            _vm.ServicePanel.MoveDownCommand.Execute(null);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && _vm.ServicePanel.SelectedRow is { } row)
-        {
-            // Enter selects the item in the grid without putting anything live.
-            _vm.Execute(new Pfc.Show.ItemSelect(row.ItemId));
-            e.Handled = true;
-        }
-    }
-
-    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_vm is null)
-        {
-            return;
-        }
-
-        LibraryViewModel lib = _vm.Library;
-        if (e.Key is Key.Down or Key.Up && lib.Songs.Count > 0)
-        {
-            int i = lib.SelectedSong is { } s ? lib.Songs.IndexOf(s) : -1;
-            lib.SelectedSong = lib.Songs[Math.Clamp(i + (e.Key == Key.Down ? 1 : -1), 0, lib.Songs.Count - 1)];
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter)
-        {
-            AddSelectedSong();
-            e.Handled = true;
-        }
-    }
-
-    private void AddSelectedSong() => _vm?.Library.AddSongCommand.Execute(null);
-
-    internal void OnServicePicked(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_vm is not null && e.AddedItems.Count > 0 && e.AddedItems[0] is ServiceSummary summary)
-        {
-            _ = _vm.ServicePanel.OpenAsync(summary.Id);
-            ServiceButton.Flyout?.Hide();
         }
     }
 }

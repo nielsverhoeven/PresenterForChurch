@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Shell.MenuBarView"
+             x:DataType="vm:MainViewModel">
+  <!-- The menu bar. Until work package UX1 fills it, it holds the screens that version 0.1 had behind one button, and Exit. -->
+  <Menu Classes="bar">
+    <MenuItem Header="{res:T Shell.Menu.File}">
+      <MenuItem Header="{res:T Screen.SongSelect}" Command="{Binding OpenSongSelectCommand}" />
+      <MenuItem Header="{res:T Shell.Menu.Settings}" Command="{Binding OpenSettingsCommand}" />
+      <Separator />
+      <MenuItem Header="{res:T Shell.Menu.Exit}" Command="{Binding ExitCommand}" />
+    </MenuItem>
+    <MenuItem Header="{res:T Shell.Menu.Outputs}">
+      <MenuItem Header="{res:T Shell.Menu.OutputsScreen}" Command="{Binding OpenOutputsCommand}" />
+      <MenuItem Header="{res:T Shell.Menu.Phones}" Command="{Binding OpenRemoteCommand}" />
+    </MenuItem>
+    <MenuItem Header="{res:T Shell.Menu.View}">
+      <MenuItem Header="{res:T Shell.Menu.Themes}" Command="{Binding OpenThemesCommand}" />
+    </MenuItem>
+  </Menu>
+</UserControl>

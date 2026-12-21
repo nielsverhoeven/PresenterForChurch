@@ -442,7 +442,7 @@ public class ScreenViewModelTests
     public async Task Dynamic_resource_keys_exist_for_every_enum_value()
     {
         await using TestEnv env = await TestEnv.CreateAsync(seed: false);
-        foreach (string lang in new[] { "en", "nl" })
+        foreach (string lang in UiLanguages.All.Select(l => l.Code))
         {
             foreach (OutputState s in Enum.GetValues<OutputState>())
             {
@@ -536,8 +536,12 @@ public class ScreenViewModelTests
         string old = Loc.Language;
         try
         {
-            Loc.SetLanguage("nl");
-            Assert.Equal(';', SettingsViewModel.CsvSeparator);
+            foreach (string language in new[] { "nl", "de", "fr" })
+            {
+                Loc.SetLanguage(language);
+                Assert.Equal(';', SettingsViewModel.CsvSeparator);
+            }
+
             Loc.SetLanguage("en");
             Assert.Equal(System.Globalization.CultureInfo.CurrentUICulture.NumberFormat.NumberDecimalSeparator == "," ? ';' : ',', SettingsViewModel.CsvSeparator);
         }

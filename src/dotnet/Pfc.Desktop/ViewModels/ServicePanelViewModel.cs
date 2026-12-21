@@ -38,7 +38,7 @@ public sealed partial class ServiceRowViewModel : ObservableObject
     public bool HasProblem => Problem is not null;
 
     /// <summary>Tooltip text.</summary>
-    public string Tooltip => Problem ?? Loc.Format("Service.SlideCount", SlideCount);
+    public string Tooltip => Options.ProblemText(Problem) ?? Loc.Format("Service.SlideCount", SlideCount);
 }
 
 /// <summary>The SERVICE panel: the items of the open service, and the service picker of the top bar.</summary>

@@ -7,7 +7,7 @@
     <IsPackable>false</IsPackable>
     <IsTrimmable>true</IsTrimmable>
     <NeutralLanguage>en</NeutralLanguage>
-    <!-- Dutch strings live in a satellite assembly; the neutral (English) resources are embedded in the main one. -->
+    <!-- The Dutch, German and French strings live in satellite assemblies; the neutral (English) resources are embedded in the main one. -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />

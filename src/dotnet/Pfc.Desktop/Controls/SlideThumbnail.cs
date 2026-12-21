@@ -11,10 +11,13 @@ namespace Pfc.Desktop.Controls;
 
 /// <summary>
 /// A slide drawn by the UI from its text and theme (deviation D-5): background colour, text scaled down from the 1920×1080
-/// reference canvas, a label chip, and the live / next / preview outline.
+/// reference canvas, a label chip, and the live / next / preview outline. The colours of the slide come from its theme; the
+/// colours of the chip and the outlines are design tokens.
 /// </summary>
 public sealed class SlideThumbnail : Control
 {
+    private const double Radius = 2;
+
     /// <summary>Slide text.</summary>
     public static readonly StyledProperty<string?> TextProperty = AvaloniaProperty.Register<SlideThumbnail, string?>(nameof(Text));
 
@@ -79,10 +82,10 @@ public sealed class SlideThumbnail : Control
 
         Theme theme = SlideTheme ?? Pfc.Domain.Theme.Default;
         double scale = bounds.Width / 1920.0;
-        var round = new RoundedRect(bounds, 4);
+        var round = new RoundedRect(bounds, Radius);
         using (context.PushClip(bounds))
         {
-            context.DrawRectangle(new SolidColorBrush(ParseColor(theme.BackgroundColor, Colors.Black)), null, round);
+            context.DrawRectangle(new SolidColorBrush(ParseColor(theme.BackgroundColor, Tokens.Color("Ink"))), null, round);
             DrawText(context, bounds, theme, scale);
             DrawLabel(context, bounds);
         }
@@ -110,7 +113,7 @@ public sealed class SlideThumbnail : Control
         if (footer is not null)
         {
             double fs = Math.Max(7, theme.FooterStyle.FontSize * scale);
-            FormattedText ft = Make(footer, theme.FooterStyle, fs, boxWidth, fs * 2.4, ParseColor(theme.FooterStyle.Color, Colors.White), true);
+            FormattedText ft = Make(footer, theme.FooterStyle, fs, boxWidth, fs * 2.4, ParseColor(theme.FooterStyle.Color, Tokens.Color("Paper")), true);
             context.DrawText(ft, new Point(left, bounds.Height - (ft.Height + (bottom * 0.3))));
         }
 
@@ -122,11 +125,11 @@ public sealed class SlideThumbnail : Control
         // Legibility: the real size would be unreadable in a small thumbnail, so never go below 8 px, and shrink to fit.
         double minimum = bounds.Width < 400 ? Math.Max(8, bounds.Width / 15.0) : 8;
         double size = Math.Max(minimum, style.FontSize * scale);
-        FormattedText formatted = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(style.Color, Colors.White), false);
+        FormattedText formatted = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(style.Color, Tokens.Color("Paper")), false);
         while (formatted.Height > boxHeight && size > 6)
         {
             size *= 0.92;
-            formatted = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(style.Color, Colors.White), false);
+            formatted = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(style.Color, Tokens.Color("Paper")), false);
         }
 
         double y = theme.VerticalAlignment switch
@@ -139,7 +142,7 @@ public sealed class SlideThumbnail : Control
         if (style.Shadow is { } shadow && bounds.Width >= 140)
         {
             double o = Math.Max(1, shadow.OffsetX * scale);
-            FormattedText sh = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(shadow.Color, Color.FromArgb(180, 0, 0, 0)), false);
+            FormattedText sh = Make(text, style, size, boxWidth, double.PositiveInfinity, ParseColor(shadow.Color, Tokens.Color("Scrim")), false);
             context.DrawText(sh, new Point(left + o, y + o));
         }
 
@@ -177,9 +180,9 @@ public sealed class SlideThumbnail : Control
 
         double fs = bounds.Width >= 260 ? 13 : 11;
         var ft = new FormattedText(Label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold), fs, Brushes.White);
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold), fs, Tokens.Brush("TextOnColor"));
         var chip = new Rect(5, 5, ft.Width + 12, ft.Height + 4);
-        context.DrawRectangle(new SolidColorBrush(Color.FromArgb(225, 14, 16, 20)), new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1), new RoundedRect(chip, 4));
+        context.DrawRectangle(Tokens.Brush("Scrim"), new Pen(Tokens.Brush("SlideEdge"), 1), new RoundedRect(chip, Radius));
         context.DrawText(ft, new Point(chip.X + 6, chip.Y + 2));
     }
 
@@ -187,23 +190,23 @@ public sealed class SlideThumbnail : Control
     {
         if (IsLive)
         {
-            var pen = new Pen(new SolidColorBrush(Color.Parse("#FF5A5F")), 3);
-            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.5), 4));
+            var pen = new Pen(Tokens.Brush("LiveRed"), 3);
+            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.5), Radius));
         }
         else if (IsNext)
         {
-            var pen = new Pen(new SolidColorBrush(Color.Parse("#9CC8FF")), 2.5) { DashStyle = new DashStyle([1.5, 1.5], 0), LineCap = PenLineCap.Round };
-            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.25), 4));
+            var pen = new Pen(Tokens.Brush("AccentText"), 2.5) { DashStyle = new DashStyle([1.5, 1.5], 0), LineCap = PenLineCap.Round };
+            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.25), Radius));
         }
         else if (IsPreview)
         {
-            var pen = new Pen(new SolidColorBrush(Color.Parse("#F0A03C")), 3);
-            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.5), 4));
+            var pen = new Pen(Tokens.Brush("Warn"), 3);
+            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(1.5), Radius));
         }
         else
         {
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1);
-            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(0.5), 4));
+            var pen = new Pen(Tokens.Brush("SlideEdge"), 1);
+            context.DrawRectangle(null, pen, new RoundedRect(bounds.Deflate(0.5), Radius));
         }
     }
 

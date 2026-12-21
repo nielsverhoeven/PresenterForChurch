@@ -39,8 +39,11 @@
 	<array>
 		<string>en</string>
 		<string>nl</string>
+		<string>de</string>
+		<string>fr</string>
 	</array>
 	<!-- Local network: the app finds PfC with Bonjour and connects to it. Without these two keys iOS would not let it. -->
+	<!-- The two permission texts are translated in Resources/<language>.lproj/InfoPlist.strings. -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PfC Remote connects to Presenter for Church on your local network to go to the next and previous slide.</string>
 	<key>NSBonjourServices</key>

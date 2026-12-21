@@ -10,8 +10,7 @@ namespace Pfc.Desktop.Controls;
 /// <summary>Converters used by the XAML.</summary>
 public static class Converters
 {
-    private static object? Lookup(string key) =>
-        Application.Current is { } app && app.TryGetResource(key, Avalonia.Styling.ThemeVariant.Dark, out object? value) ? value : null;
+    private static object? Lookup(string key) => Tokens.Resource(key);
 
     /// <summary>Status level to brush.</summary>
     public static FuncValueConverter<StatusLevel, IBrush?> StatusBrush { get; } = new(level =>
@@ -21,7 +20,7 @@ public static class Converters
             StatusLevel.Green => "OkBrush",
             StatusLevel.Orange => "WarnBrush",
             StatusLevel.Red => "BadBrush",
-            _ => "GreyBrush",
+            _ => "IdleBrush",
         };
         return Lookup(key) as IBrush;
     });
@@ -41,7 +40,7 @@ public static class Converters
 
     /// <summary>A colour text (#RRGGBB) to a brush; transparent when it does not parse.</summary>
     public static FuncValueConverter<string?, IBrush?> ColorBrush { get; } = new(text =>
-        Color.TryParse(text?.Trim() ?? string.Empty, out Color c) ? new SolidColorBrush(c) : Brushes.Transparent);
+        Color.TryParse(text?.Trim() ?? string.Empty, out Color c) ? new SolidColorBrush(c) : Tokens.Brush("Clear"));
 
     /// <summary>True when an integer is zero.</summary>
     public static FuncValueConverter<int, bool> IsZero { get; } = new(n => n == 0);

@@ -31,7 +31,7 @@
   <data name="Pairing_Connect" xml:space="preserve"><value>Verbinden</value></data>
   <data name="Pairing_ScanQr" xml:space="preserve"><value>QR-code scannen</value></data>
   <data name="Pairing_Busy" xml:space="preserve"><value>Verbinden…</value></data>
-  <data name="Pairing_Hint" xml:space="preserve"><value>Open op de PfC-computer Externe apparaten om de code en de QR-code te zien.</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>Open op de PfC-computer Remote-apparaten om de code en de QR-code te zien.</value></data>
   <data name="Pairing_Success" xml:space="preserve"><value>Verbonden met {0}</value></data>
   <data name="Err_InvalidQr" xml:space="preserve"><value>Dit is geen PfC-koppelcode.</value></data>
   <data name="Err_InvalidAddress" xml:space="preserve"><value>Het adres is niet geldig.</value></data>
@@ -41,7 +41,7 @@
   <data name="Err_PinMismatch" xml:space="preserve"><value>Het beveiligingscertificaat komt niet overeen. Koppel opnieuw met de QR-code.</value></data>
   <data name="Err_WrongCode" xml:space="preserve"><value>Onjuiste of verlopen code.</value></data>
   <data name="Err_RateLimited" xml:space="preserve"><value>Te veel pogingen. Probeer het over {0} seconden opnieuw.</value></data>
-  <data name="Err_NotOpen" xml:space="preserve"><value>Koppelen staat niet open. Open eerst Externe apparaten in PfC.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>Koppelen staat niet open. Open eerst Remote-apparaten in PfC.</value></data>
   <data name="Err_Refused" xml:space="preserve"><value>De bediener heeft dit apparaat geweigerd.</value></data>
   <data name="Err_Timeout" xml:space="preserve"><value>PfC antwoordde niet op tijd.</value></data>
   <data name="Err_Unexpected" xml:space="preserve"><value>Koppelen is onverwacht mislukt.</value></data>
@@ -61,7 +61,7 @@
   <data name="Control_Title" xml:space="preserve"><value>Bediening</value></data>
   <data name="Control_Previous" xml:space="preserve"><value>VORIGE</value></data>
   <data name="Control_Next" xml:space="preserve"><value>VOLGENDE</value></data>
-  <data name="Control_Blank" xml:space="preserve"><value>Zwart</value></data>
+  <data name="Control_Blank" xml:space="preserve"><value>Leeg</value></data>
   <data name="Control_Logo" xml:space="preserve"><value>Logo</value></data>
   <data name="Control_Service" xml:space="preserve"><value>Dienst</value></data>
   <data name="Control_Slides" xml:space="preserve"><value>Dia's</value></data>
@@ -74,7 +74,7 @@
   <data name="Control_OthersNone" xml:space="preserve"><value>Geen andere apparaten</value></data>
   <data name="Control_OthersOne" xml:space="preserve"><value>1 ander apparaat verbonden</value></data>
   <data name="Control_OthersMany" xml:space="preserve"><value>{0} andere apparaten verbonden</value></data>
-  <data name="Control_BlankOn" xml:space="preserve"><value>Uitvoer is zwart</value></data>
+  <data name="Control_BlankOn" xml:space="preserve"><value>Uitvoer is leeg</value></data>
   <data name="Control_LogoOn" xml:space="preserve"><value>Logo wordt getoond</value></data>
   <data name="Feedback_Conflict" xml:space="preserve"><value>Het scherm is gewijzigd. Controleer het en tik opnieuw.</value></data>
   <data name="Feedback_Rejected" xml:space="preserve"><value>PfC kon dit niet uitvoeren.</value></data>

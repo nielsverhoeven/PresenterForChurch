@@ -7,7 +7,7 @@ namespace Pfc.App;
 /// <summary>Keys of the application's entries in the library settings (the desktop UI writes the same keys).</summary>
 public static class AppSettings
 {
-    /// <summary>UI language: "en" or "nl".</summary>
+    /// <summary>UI language: a code of <see cref="Pfc.Domain.UiLanguages"/>.</summary>
     public const string Language = "ui.language";
 
     /// <summary>Id of the service that was open last.</summary>

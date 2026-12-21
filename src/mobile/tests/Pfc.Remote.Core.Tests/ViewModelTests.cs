@@ -272,23 +272,26 @@ public sealed class ViewModelTests
 
     // ---- strings
 
-    [Fact]
-    public void Every_english_string_has_a_dutch_translation_with_the_same_placeholders()
+    [Theory]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public void Every_english_string_has_a_translation_with_the_same_placeholders(string language)
     {
         ResourceManager rm = AppResources.ResourceManager;
         var neutral = rm.GetResourceSet(CultureInfo.InvariantCulture, true, false)!;
-        var dutch = rm.GetResourceSet(new CultureInfo("nl"), true, false)!;
-        Assert.NotNull(dutch);
+        var translated = rm.GetResourceSet(new CultureInfo(language), true, false)!;
+        Assert.NotNull(translated);
 
         var english = neutral.Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string)e.Value!);
-        var nl = dutch.Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string)e.Value!);
+        var other = translated.Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string)e.Value!);
         Assert.True(english.Count > 60);
-        Assert.Empty(english.Keys.Except(nl.Keys));
-        Assert.Empty(nl.Keys.Except(english.Keys));
+        Assert.Empty(english.Keys.Except(other.Keys));
+        Assert.Empty(other.Keys.Except(english.Keys));
         foreach ((string key, string en) in english)
         {
-            Assert.Equal(Placeholders(en), Placeholders(nl[key]));
-            Assert.False(string.IsNullOrWhiteSpace(nl[key]), key);
+            Assert.Equal(Placeholders(en), Placeholders(other[key]));
+            Assert.False(string.IsNullOrWhiteSpace(other[key]), key);
         }
 
         static string Placeholders(string s) => string.Join(",", Regex.Matches(s, @"\{\d+\}").Select(m => m.Value).OrderBy(x => x, StringComparer.Ordinal));
@@ -305,7 +308,11 @@ public sealed class ViewModelTests
             Assert.Equal("Volgende: V2", AppResources.Format("Control_NextPrefix", "V2"));
             AppResources.Culture = new CultureInfo("en");
             Assert.Equal("NEXT", AppResources.Get("Control_Next"));
-            AppResources.Culture = new CultureInfo("de"); // no German: falls back to English
+            AppResources.Culture = new CultureInfo("de-AT"); // a regional variant uses the language
+            Assert.Equal("WEITER", AppResources.Get("Control_Next"));
+            AppResources.Culture = new CultureInfo("fr-CH");
+            Assert.Equal("SUIVANT", AppResources.Get("Control_Next"));
+            AppResources.Culture = new CultureInfo("es"); // no Spanish: falls back to English
             Assert.Equal("NEXT", AppResources.Get("Control_Next"));
             Assert.Equal("[No_Such_Key]", AppResources.Get("No_Such_Key"));
         }

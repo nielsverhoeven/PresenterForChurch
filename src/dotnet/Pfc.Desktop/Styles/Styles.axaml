@@ -1,224 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  This file only includes. Tokens (colours, measures) and icons are resources; Controls holds the styles every area
+  shares; each area of the window has its own style file, owned by the work package of that area.
+-->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
-    <!-- Palette: dark, low glare for an auditorium. Text colours reach WCAG AA (>= 4.5:1) on every panel colour. -->
-    <Color x:Key="Bg0">#0E1014</Color>
-    <Color x:Key="Bg1">#151920</Color>
-    <Color x:Key="Bg2">#1D222B</Color>
-    <Color x:Key="Bg3">#272D38</Color>
-    <Color x:Key="Line">#303744</Color>
-    <Color x:Key="TextStrong">#F2F4F7</Color>
-    <Color x:Key="TextNormal">#D5DAE1</Color>
-    <Color x:Key="TextMuted">#A3ABB8</Color>
-    <Color x:Key="Accent">#5AA2FF</Color>
-    <Color x:Key="AccentDim">#1F3A5F</Color>
-    <Color x:Key="LiveRed">#FF5A5F</Color>
-    <Color x:Key="NextBlue">#9CC8FF</Color>
-    <Color x:Key="Ok">#3FB950</Color>
-    <Color x:Key="Warn">#F0A03C</Color>
-    <Color x:Key="Bad">#FF6B6B</Color>
-    <Color x:Key="Grey">#7D8694</Color>
-
-    <SolidColorBrush x:Key="Bg0Brush" Color="{StaticResource Bg0}" />
-    <SolidColorBrush x:Key="Bg1Brush" Color="{StaticResource Bg1}" />
-    <SolidColorBrush x:Key="Bg2Brush" Color="{StaticResource Bg2}" />
-    <SolidColorBrush x:Key="Bg3Brush" Color="{StaticResource Bg3}" />
-    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Line}" />
-    <SolidColorBrush x:Key="TextStrongBrush" Color="{StaticResource TextStrong}" />
-    <SolidColorBrush x:Key="TextNormalBrush" Color="{StaticResource TextNormal}" />
-    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMuted}" />
-    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent}" />
-    <SolidColorBrush x:Key="AccentDimBrush" Color="{StaticResource AccentDim}" />
-    <SolidColorBrush x:Key="LiveRedBrush" Color="{StaticResource LiveRed}" />
-    <SolidColorBrush x:Key="NextBlueBrush" Color="{StaticResource NextBlue}" />
-    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource Ok}" />
-    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource Warn}" />
-    <SolidColorBrush x:Key="BadBrush" Color="{StaticResource Bad}" />
-    <SolidColorBrush x:Key="GreyBrush" Color="{StaticResource Grey}" />
-
-    <!-- Placeholder text must reach 4.5:1 too -->
-    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource TextMuted}" />
-    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource TextMuted}" />
-    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource TextMuted}" />
-
-    <!-- 24x24 icon paths -->
-    <StreamGeometry x:Key="IconSong">M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z</StreamGeometry>
-    <StreamGeometry x:Key="IconBible">M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 4h5v8l-2.5-1.5L6 12V4z</StreamGeometry>
-    <StreamGeometry x:Key="IconText">M4 6h16v2H4zM4 11h16v2H4zM4 16h10v2H4z</StreamGeometry>
-    <StreamGeometry x:Key="IconImage">M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z</StreamGeometry>
-    <StreamGeometry x:Key="IconUp">M7 14l5-5 5 5z</StreamGeometry>
-    <StreamGeometry x:Key="IconDown">M7 10l5 5 5-5z</StreamGeometry>
-    <StreamGeometry x:Key="IconLeft">M14 7l-5 5 5 5z</StreamGeometry>
-    <StreamGeometry x:Key="IconRight">M10 17l5-5-5-5z</StreamGeometry>
-    <StreamGeometry x:Key="IconClose">M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z</StreamGeometry>
-    <StreamGeometry x:Key="IconPlus">M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z</StreamGeometry>
-    <StreamGeometry x:Key="IconSearch">M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z</StreamGeometry>
-    <StreamGeometry x:Key="IconEdit">M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z</StreamGeometry>
-    <StreamGeometry x:Key="IconMenu">M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z</StreamGeometry>
-    <StreamGeometry x:Key="IconService">M4 6h16v2H4zM4 11h16v2H4zM4 16h16v2H4z</StreamGeometry>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://pfc-desktop/Styles/Tokens.axaml" />
+        <ResourceInclude Source="avares://pfc-desktop/Styles/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </Styles.Resources>
-
-  <Style Selector="Window">
-    <Setter Property="Background" Value="{StaticResource Bg0Brush}" />
-    <Setter Property="Foreground" Value="{StaticResource TextNormalBrush}" />
-    <Setter Property="FontSize" Value="14" />
-  </Style>
-  <Style Selector="UserControl">
-    <Setter Property="Foreground" Value="{StaticResource TextNormalBrush}" />
-  </Style>
-
-  <!-- Panels -->
-  <Style Selector="Border.panel">
-    <Setter Property="Background" Value="{StaticResource Bg1Brush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-  </Style>
-  <Style Selector="Border.card">
-    <Setter Property="Background" Value="{StaticResource Bg2Brush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="12" />
-  </Style>
-  <Style Selector="TextBlock.header">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1" />
-    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-  </Style>
-  <Style Selector="TextBlock.title">
-    <Setter Property="FontSize" Value="22" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
-  </Style>
-  <Style Selector="TextBlock.section">
-    <Setter Property="FontSize" Value="15" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
-    <Setter Property="Margin" Value="0,10,0,4" />
-  </Style>
-  <Style Selector="TextBlock.muted">
-    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-  </Style>
-  <Style Selector="TextBlock.error">
-    <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
-  </Style>
-  <Style Selector="TextBlock.label">
-    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="Margin" Value="0,8,0,3" />
-  </Style>
-
-  <!-- Buttons -->
-  <Style Selector="Button">
-    <Setter Property="Background" Value="{StaticResource Bg3Brush}" />
-    <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="12,6" />
-    <Setter Property="MinHeight" Value="32" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-  </Style>
-  <Style Selector="Button.primary">
-    <Setter Property="Background" Value="#2F6FD0" />
-    <Setter Property="BorderBrush" Value="#2F6FD0" />
-    <Setter Property="Foreground" Value="White" />
-  </Style>
-  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#3C7FE3" />
-    <Setter Property="Foreground" Value="White" />
-  </Style>
-  <Style Selector="Button.danger">
-    <Setter Property="Foreground" Value="#FFB4B4" />
-  </Style>
-  <Style Selector="Button.icon">
-    <Setter Property="Padding" Value="6" />
-    <Setter Property="MinWidth" Value="32" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-  </Style>
-  <Style Selector="Button.flat">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="MinHeight" Value="0" />
-    <Setter Property="CornerRadius" Value="4" />
-  </Style>
-  <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <!-- Output toggles (Blank, Logo, Clear): the active state is shown by colour AND a bar, not by colour alone. -->
-  <Style Selector="Button.output">
-    <Setter Property="MinWidth" Value="112" />
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Background" Value="{StaticResource Bg2Brush}" />
-  </Style>
-  <Style Selector="Button.output.active">
-    <Setter Property="Background" Value="#7A1F26" />
-    <Setter Property="BorderBrush" Value="{StaticResource LiveRedBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-  </Style>
-  <Style Selector="Button.output.active /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#7A1F26" />
-    <Setter Property="BorderBrush" Value="{StaticResource LiveRedBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.seg">
-    <Setter Property="MinWidth" Value="34" />
-    <Setter Property="MinHeight" Value="28" />
-    <Setter Property="Padding" Value="8,2" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{StaticResource TextNormalBrush}" />
-  </Style>
-  <Style Selector="ToggleButton.seg:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource AccentDimBrush}" />
-    <Setter Property="Foreground" Value="White" />
-  </Style>
-
-  <!-- Lists -->
-  <Style Selector="ListBox">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
-  </Style>
-  <Style Selector="ListBoxItem">
-    <Setter Property="Padding" Value="8,6" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Margin" Value="0,1" />
-    <Setter Property="Foreground" Value="{StaticResource TextNormalBrush}" />
-  </Style>
-  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource AccentDimBrush}" />
-    <Setter Property="Foreground" Value="White" />
-  </Style>
-  <Style Selector="ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource Bg2Brush}" />
-  </Style>
-
-  <!-- Inputs -->
-  <Style Selector="TextBox">
-    <Setter Property="Background" Value="{StaticResource Bg0Brush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="MinHeight" Value="32" />
-  </Style>
-  <Style Selector="ComboBox">
-    <Setter Property="MinHeight" Value="32" />
-    <Setter Property="CornerRadius" Value="6" />
-  </Style>
-  <Style Selector="TabControl">
-    <Setter Property="Padding" Value="0" />
-  </Style>
-  <Style Selector="TabItem">
-    <Setter Property="FontSize" Value="13" />
-    <Setter Property="Padding" Value="10,4" />
-    <Setter Property="MinHeight" Value="30" />
-  </Style>
-  <Style Selector="ToolTip">
-    <Setter Property="Background" Value="{StaticResource Bg3Brush}" />
-    <Setter Property="Foreground" Value="{StaticResource TextStrongBrush}" />
-  </Style>
+  <StyleInclude Source="avares://pfc-desktop/Styles/Controls.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Shell.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Sources.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Slides.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Live.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Settings.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Edit.axaml" />
+  <StyleInclude Source="avares://pfc-desktop/Styles/Bible.axaml" />
 </Styles>
