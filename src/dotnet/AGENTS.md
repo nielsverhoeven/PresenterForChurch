@@ -10,6 +10,7 @@ Purpose: application, UI, server, engine client and the NDI gateway (design `05-
 | `Pfc.NdiGateway` | NativeAOT exe: one process per NIC, one send loop per source, repeat on stall | GPL-3.0-only WITH NDI exception |
 | `tests/Pfc.NdiGateway.Tests` | Unit and contract tests, fakes for NDI and the clock | GPL-3.0-only |
 | `Pfc.Domain`, `Pfc.Storage`, `Pfc.Import` | Domain model, SQLite library (songs, Bibles, themes, services, settings, usage), legacy import (`pfc-import`) | GPL-3.0-only |
+| `Pfc.Bibles` | Catalogue of freely usable Bible translations, checked download, OSIS/USFX readers (`pfc-bibles`) | GPL-3.0-only |
 | `Pfc.Show` | `ShowController`: the single source of truth for what is live (G-6) | GPL-3.0-only |
 | `Pfc.Contracts`, `Pfc.Server`, `Pfc.Server.Simulator` | Remote API contract (MIT), HTTPS/WSS server, simulator without engine | MIT / GPL-3.0-only |
 | `Pfc.Engine.Client` | Drives `pfc-engine`, supervises it, hosts the NDI gateways, reads the preview rings | GPL-3.0-only |

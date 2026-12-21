@@ -8,7 +8,7 @@ using Pfc.Domain;
 
 namespace Pfc.Storage;
 
-/// <summary>Bible translations: Zefania XML import and passage lookup.</summary>
+/// <summary>Bible translations: Zefania XML import, import of verse streams from other readers, and passage lookup.</summary>
 public sealed class BibleRepository
 {
     private readonly LibraryDatabase _db;
@@ -31,6 +31,22 @@ public sealed class BibleRepository
         ArgumentNullException.ThrowIfNull(xml);
         ArgumentException.ThrowIfNullOrWhiteSpace(translationId);
         return _db.RunAsync(c => ImportZefania(c, xml, translationId.Trim(), name, language, licenceNote, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Stores a translation from a stream of verses (for readers of other formats, see <c>Pfc.Bibles</c>). An existing translation with
+    /// the same id is replaced. Verses that occur more than once (a verse split over several fragments) are joined with a space.
+    /// The sequence is enumerated on a background thread inside one transaction; nothing is stored when it throws or is empty.
+    /// </summary>
+    /// <param name="bible">Id, display name, language code and licence note to store.</param>
+    /// <param name="verses">The verses; book numbers 1–66 (<see cref="BibleBooks"/>), chapter and verse from 1.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    public Task<Bible> ImportVersesAsync(Bible bible, IEnumerable<BibleVerse> verses, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bible);
+        ArgumentNullException.ThrowIfNull(verses);
+        ArgumentException.ThrowIfNullOrWhiteSpace(bible.TranslationId);
+        return _db.RunAsync(c => ImportVerses(c, bible, verses, cancellationToken), cancellationToken);
     }
 
     /// <summary>All installed translations.</summary>
@@ -209,6 +225,50 @@ public sealed class BibleRepository
         if (count == 0)
         {
             throw new StorageException("The file contains no verses; it is not a Zefania XML Bible.");
+        }
+
+        tx.Commit();
+        return GetBible(c, id)!;
+    }
+
+    private static Bible ImportVerses(SqliteConnection c, Bible bible, IEnumerable<BibleVerse> verses, CancellationToken ct)
+    {
+        string id = bible.TranslationId.Trim();
+        using SqliteTransaction tx = c.BeginTransaction();
+        SongRepository.Exec(c, tx, "DELETE FROM bible WHERE translation_id = $t", ("$t", id));
+        SongRepository.Exec(c, tx, "INSERT INTO bible(translation_id, name, language, licence_note) VALUES($t, $n, $l, $x)",
+            ("$t", id), ("$n", string.IsNullOrWhiteSpace(bible.Name) ? id : bible.Name.Trim()), ("$l", NormalizeLanguage(bible.Language)),
+            ("$x", bible.LicenceNote));
+
+        using SqliteCommand insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = "INSERT INTO bible_verse(translation_id, book, chapter, verse, text) VALUES($t, $b, $c, $v, $x) " +
+                             "ON CONFLICT(translation_id, book, chapter, verse) DO UPDATE SET text = text || ' ' || excluded.text";
+        SqliteParameter pB = insert.Parameters.Add("$b", SqliteType.Integer);
+        SqliteParameter pC = insert.Parameters.Add("$c", SqliteType.Integer);
+        SqliteParameter pV = insert.Parameters.Add("$v", SqliteType.Integer);
+        SqliteParameter pX = insert.Parameters.Add("$x", SqliteType.Text);
+        insert.Parameters.AddWithValue("$t", id);
+        long count = 0;
+        foreach (BibleVerse v in verses)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (v is null || v.Book < 1 || v.Book > BibleBooks.Count || v.Chapter < 1 || v.Verse < 1 || string.IsNullOrWhiteSpace(v.Text))
+            {
+                continue;
+            }
+
+            pB.Value = v.Book;
+            pC.Value = v.Chapter;
+            pV.Value = v.Verse;
+            pX.Value = v.Text.Trim();
+            insert.ExecuteNonQuery();
+            count++;
+        }
+
+        if (count == 0)
+        {
+            throw new StorageException("The translation contains no verses.");
         }
 
         tx.Commit();

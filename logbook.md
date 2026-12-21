@@ -237,3 +237,25 @@
   structure and nine work packages. UX0 cuts the shared files and goes first; UX1 to UX7 can then run in parallel; UX8
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
+
+## 2026-12-21 (session 14: download of free Bible translations)
+
+- Ask from Niels: a function that downloads all publicly available Bibles from the internet (D13).
+- New module `Pfc.Bibles` with the console tool `pfc-bibles`: a catalogue of 41 translations in 22 languages
+  (`catalog.json`), a downloader (HTTPS, pinned revision, exact size and SHA-256 checked before anything is read, one
+  transaction per translation) and readers for OSIS and USFX; Zefania files use the existing import.
+  `BibleRepository.ImportVersesAsync` stores a verse stream. `docs/bible-downloads.md` is the page for people, with
+  the licence of every translation.
+- Licence rule: only public domain, CC BY and CC BY-SA; the catalogue parser refuses anything else, and Creative
+  Commons entries carry their copyright line into the licence note of the stored translation. Three texts of the
+  source collection were left out (two with a doubtful public-domain status in the European Union, one unfit for
+  projection); the page names them.
+- Checked for real from the build container: all 41 translations downloaded, verified and converted in about half a
+  minute (1.14 million verses, library about 190 MB); spot checks of well-known verses in every translation. Text
+  defects that come from the source files are recorded as remarks in the catalogue.
+- No Bible text is in the repository: the tests serve invented text through a fake HTTP handler.
+- Not done here, on purpose: the screen in the app. The operator interface is being renewed in parallel, and the new
+  Bible screen will call `BibleDownloader` (`GetStatusAsync`, `InstallAsync`, `InstallManyAsync` with progress and
+  cancel) and show each translation's licence note. Until then the tool is `pfc-bibles`, which ships with the app.
+- Open: a French public-domain translation (the collection has none; it needs a second pinned source); whether the
+  catalogue should also be refreshable without a new PfC release.
