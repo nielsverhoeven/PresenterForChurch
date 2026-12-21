@@ -34,6 +34,13 @@ public class BibleReferenceTests
     [InlineData("1 Jean 4:8", 62, 4, 8, 4, 8)]
     [InlineData("Ésaïe 53:5", 23, 53, 5, 53, 5)]
     [InlineData("Cantique des cantiques 2:4", 22, 2, 4, 2, 4)]
+    [InlineData("És 53:5", 23, 53, 5, 53, 5)]
+    [InlineData("Es 4:14", 17, 4, 14, 4, 14)]
+    [InlineData("1. Mos 1,1", 1, 1, 1, 1, 1)]
+    [InlineData("1er Rois 8:27", 11, 8, 27, 8, 27)]
+    [InlineData("2ème Corinthiens 5:17", 47, 5, 17, 5, 17)]
+    [InlineData("1e Kor 13:4", 46, 13, 4, 13, 4)]
+    [InlineData("Gen 1.1-2.3", 1, 1, 1, 2, 3)]
     [InlineData("Genese 1:1", 1, 1, 1, 1, 1)]
     [InlineData("2 Korintiers 5:17", 47, 5, 17, 5, 17)]
     [InlineData("2 Rois 5:1", 12, 5, 1, 5, 1)]
@@ -53,6 +60,7 @@ public class BibleReferenceTests
     [InlineData("John 3:21-16")]
     [InlineData("John 0:1")]
     [InlineData("John 3:")]
+    [InlineData("Joh 3,16-18.20")]
     [InlineData("3:16")]
     public void RejectsInvalid(string text) => Assert.False(BibleReference.TryParse(text, out _));
 

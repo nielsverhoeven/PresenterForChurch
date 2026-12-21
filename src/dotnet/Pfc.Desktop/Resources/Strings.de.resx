@@ -33,14 +33,14 @@
   <data name="Align.Right" xml:space="preserve"><value>Rechts</value></data>
   <data name="Align.Top" xml:space="preserve"><value>Oben</value></data>
   <data name="Arrangement.Add" xml:space="preserve"><value>Abschnitt hinzufügen</value></data>
-  <data name="Arrangement.DefaultName" xml:space="preserve"><value>Ablauf im Gottesdienst</value></data>
+  <data name="Arrangement.DefaultName" xml:space="preserve"><value>Liedablauf im Gottesdienst</value></data>
   <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Nach vorne verschieben</value></data>
   <data name="Arrangement.MoveRight" xml:space="preserve"><value>Nach hinten verschieben</value></data>
   <data name="Arrangement.NameHint" xml:space="preserve"><value>Name</value></data>
   <data name="Arrangement.Natural" xml:space="preserve"><value>Abschnitte der Reihe nach</value></data>
-  <data name="Arrangement.Remove" xml:space="preserve"><value>Aus dem Ablauf entfernen</value></data>
+  <data name="Arrangement.Remove" xml:space="preserve"><value>Aus dem Liedablauf entfernen</value></data>
   <data name="Arrangement.Save" xml:space="preserve"><value>Speichern</value></data>
-  <data name="Arrangement.Title" xml:space="preserve"><value>Ablauf</value></data>
+  <data name="Arrangement.Title" xml:space="preserve"><value>Liedablauf</value></data>
   <data name="Common.Browse" xml:space="preserve"><value>Durchsuchen…</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Schließen</value></data>
@@ -132,13 +132,13 @@
   <data name="Remote.PairHelp" xml:space="preserve"><value>Öffnen Sie die Remote-App auf dem Telefon oder Tablet und geben Sie diesen Code ein oder scannen Sie den QR-Code.</value></data>
   <data name="Remote.PairTitle" xml:space="preserve"><value>GERÄT KOPPELN</value></data>
   <data name="Remote.Paired" xml:space="preserve"><value>Gekoppelte Geräte</value></data>
-  <data name="Remote.Revoke" xml:space="preserve"><value>Entziehen</value></data>
-  <data name="Remote.Revoked" xml:space="preserve"><value>Entzogen</value></data>
+  <data name="Remote.Revoke" xml:space="preserve"><value>Sperren</value></data>
+  <data name="Remote.Revoked" xml:space="preserve"><value>Gesperrt</value></data>
   <data name="Remote.Role" xml:space="preserve"><value>Rolle</value></data>
   <data name="Remote.StatusPaired" xml:space="preserve"><value>Gekoppelt</value></data>
   <data name="Role.Operator" xml:space="preserve"><value>Bediener</value></data>
   <data name="Role.Remote" xml:space="preserve"><value>Remote</value></data>
-  <data name="Role.StageViewer" xml:space="preserve"><value>Bühnenansicht</value></data>
+  <data name="Role.StageViewer" xml:space="preserve"><value>Betrachter</value></data>
   <data name="Screen.Outputs" xml:space="preserve"><value>Ausgaben</value></data>
   <data name="Screen.Remote" xml:space="preserve"><value>Remote-Geräte</value></data>
   <data name="Screen.Settings" xml:space="preserve"><value>Einstellungen</value></data>
@@ -203,28 +203,28 @@
   <data name="Settings.To" xml:space="preserve"><value>bis</value></data>
   <data name="Settings.Transition" xml:space="preserve"><value>Standardübergang</value></data>
   <data name="Settings.TransitionMs" xml:space="preserve"><value>Dauer der Überblendung (ms)</value></data>
-  <data name="SongEditor.AddArrangement" xml:space="preserve"><value>Ablauf hinzufügen</value></data>
+  <data name="SongEditor.AddArrangement" xml:space="preserve"><value>Hinzufügen</value></data>
   <data name="SongEditor.AddSection" xml:space="preserve"><value>Abschnitt hinzufügen</value></data>
-  <data name="SongEditor.Arrangements" xml:space="preserve"><value>ABLÄUFE</value></data>
+  <data name="SongEditor.Arrangements" xml:space="preserve"><value>LIEDABLÄUFE</value></data>
   <data name="SongEditor.Authors" xml:space="preserve"><value>Autoren</value></data>
   <data name="SongEditor.AuthorsHint" xml:space="preserve"><value>Mit ; trennen</value></data>
   <data name="SongEditor.Ccli" xml:space="preserve"><value>CCLI-Liednummer</value></data>
   <data name="SongEditor.ConfirmDelete" xml:space="preserve"><value>Zum Löschen erneut klicken</value></data>
   <data name="SongEditor.Copyright" xml:space="preserve"><value>Copyright</value></data>
   <data name="SongEditor.CustomName" xml:space="preserve"><value>Name</value></data>
-  <data name="SongEditor.DefaultArrangement" xml:space="preserve"><value>Standardablauf</value></data>
+  <data name="SongEditor.DefaultArrangement" xml:space="preserve"><value>Standard-Liedablauf</value></data>
   <data name="SongEditor.Delete" xml:space="preserve"><value>Lied löschen</value></data>
   <data name="SongEditor.Edit" xml:space="preserve"><value>Lied bearbeiten</value></data>
-  <data name="SongEditor.ErrArrangementName" xml:space="preserve"><value>Jeder Ablauf braucht einen Namen.</value></data>
+  <data name="SongEditor.ErrArrangementName" xml:space="preserve"><value>Jeder Liedablauf braucht einen Namen.</value></data>
   <data name="SongEditor.ErrDuplicate" xml:space="preserve"><value>Zwei Abschnitte heißen beide {0}.</value></data>
   <data name="SongEditor.ErrNumber" xml:space="preserve"><value>Die Nummer im Liederbuch muss eine ganze Zahl sein.</value></data>
   <data name="SongEditor.ErrTitle" xml:space="preserve"><value>Geben Sie einen Titel ein.</value></data>
-  <data name="SongEditor.ErrUnknownLabel" xml:space="preserve"><value>Der Ablauf {0} verwendet {1}, aber das ist kein Abschnitt dieses Liedes.</value></data>
+  <data name="SongEditor.ErrUnknownLabel" xml:space="preserve"><value>Der Liedablauf {0} verwendet {1}, aber das ist kein Abschnitt dieses Liedes.</value></data>
   <data name="SongEditor.Kind" xml:space="preserve"><value>Art</value></data>
   <data name="SongEditor.Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="SongEditor.New" xml:space="preserve"><value>Neues Lied</value></data>
   <data name="SongEditor.Number" xml:space="preserve"><value>Nummer</value></data>
-  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Liedtext dieses Abschnitts, eine Zeile pro Reihe</value></data>
+  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Liedtext dieses Abschnitts, jede Liedzeile in einer eigenen Zeile</value></data>
   <data name="SongEditor.SectionNumber" xml:space="preserve"><value>Nummer</value></data>
   <data name="SongEditor.SectionText" xml:space="preserve"><value>Text des Abschnitts</value></data>
   <data name="SongEditor.Sections" xml:space="preserve"><value>Abschnitte</value></data>
@@ -281,7 +281,7 @@ Zweite Zeile der Beispielfolie</value></data>
   <data name="Top.SearchHint" xml:space="preserve"><value>Lieder suchen…  (Strg+F)</value></data>
   <data name="Top.Service" xml:space="preserve"><value>Gottesdienst</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Schnitt</value></data>
-  <data name="Transition.Fade" xml:space="preserve"><value>Überblenden</value></data>
+  <data name="Transition.Fade" xml:space="preserve"><value>Überblendung</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>Darf „{0}“ ({1}) Presenter for Church als {2} bedienen?</value></data>
   <data name="Pairing.Allow" xml:space="preserve"><value>Zulassen</value></data>
   <data name="Pairing.Deny" xml:space="preserve"><value>Ablehnen</value></data>

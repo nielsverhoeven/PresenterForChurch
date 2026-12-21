@@ -169,7 +169,8 @@ public sealed partial record BibleReference(int Book, int StartChapter, int Star
     [GeneratedRegex(@"\G\p{L}[\p{L}\. ]*?(?=\s*\d|\s*$)", RegexOptions.CultureInvariant)]
     private static partial Regex NameRegex();
 
-    [GeneratedRegex(@"^(?<c1>\d+)\s*(?:[:,.]\s*(?<v1>\d+))?\s*(?:-\s*(?<a>\d+)\s*(?:[:,.]\s*(?<b>\d+))?)?$", RegexOptions.CultureInvariant)]
+    // One separator per reference: in German "3,16-18.20" the dot means "and", so mixing them is refused rather than misread.
+    [GeneratedRegex(@"^(?<c1>\d+)\s*(?:(?<sep>[:,.])\s*(?<v1>\d+))?\s*(?:-\s*(?<a>\d+)\s*(?:(?(sep)\k<sep>|[:,.])\s*(?<b>\d+))?)?$", RegexOptions.CultureInvariant)]
     private static partial Regex RefRegex();
 }
 

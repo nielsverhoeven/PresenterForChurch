@@ -50,7 +50,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     private string _bibleName = string.Empty;
 
     [ObservableProperty]
-    private string _bibleLanguage = "nl";
+    private string _bibleLanguage = Loc.Language;
 
     [ObservableProperty]
     private string _bibleStatus = string.Empty;

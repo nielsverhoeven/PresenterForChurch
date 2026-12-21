@@ -10,16 +10,16 @@ public static class BibleBooks
     // number|English|Dutch|German|French|extra aliases (for numbered books without the number)
     private static readonly string[] Table =
     [
-        "1|Genesis|Genesis|1. Mose|Genèse|gen,ge,gn",
-        "2|Exodus|Exodus|2. Mose|Exode|ex,exo,exod",
-        "3|Leviticus|Leviticus|3. Mose|Lévitique|lev,le,lv",
-        "4|Numbers|Numeri|4. Mose|Nombres|num,nu,numb,nm,nb,nomb",
-        "5|Deuteronomy|Deuteronomium|5. Mose|Deutéronome|deut,dt,deu,dtn",
+        "1|Genesis|Genesis|1. Mose|Genèse|gen,ge,gn,1mo,1mos",
+        "2|Exodus|Exodus|2. Mose|Exode|ex,exo,exod,2mo,2mos",
+        "3|Leviticus|Leviticus|3. Mose|Lévitique|lev,le,lv,3mo,3mos",
+        "4|Numbers|Numeri|4. Mose|Nombres|num,nu,numb,nm,nb,nomb,4mo,4mos",
+        "5|Deuteronomy|Deuteronomium|5. Mose|Deutéronome|deut,dt,deu,dtn,5mo,5mos",
         "6|Joshua|Jozua|Josua|Josué|joz,jos,josh",
         "7|Judges|Richteren|Richter|Juges|richt,ri,judg,jdg,jg,rich,juge",
-        "8|Ruth|Ruth|Rut|Ruth|ru,rut,rth",
-        "9|1 Samuel|1 Samuël|1. Samuel|1 Samuel|sam,sa,sm",
-        "10|2 Samuel|2 Samuël|2. Samuel|2 Samuel|sam,sa,sm",
+        "8|Ruth|Ruth|Rut|Ruth|ru,rut,rth,rt",
+        "9|1 Samuel|1 Samuël|1. Samuel|1 Samuel|sam,sa,sm,s",
+        "10|2 Samuel|2 Samuël|2. Samuel|2 Samuel|sam,sa,sm,s",
         "11|1 Kings|1 Koningen|1. Könige|1 Rois|kon,kgs,ki,kg,konige,koenige,roi,rois,r",
         "12|2 Kings|2 Koningen|2. Könige|2 Rois|kon,kgs,ki,kg,konige,koenige,roi,rois,r",
         "13|1 Chronicles|1 Kronieken|1. Chronik|1 Chroniques|kron,kr,chron,chr,ch,chronik,chronicles,chroniques",
@@ -30,30 +30,30 @@ public static class BibleBooks
         "18|Job|Job|Hiob|Job|jb,hi,hiob,ijob",
         "19|Psalms|Psalmen|Psalm|Psaumes|ps,psa,psalm,pss,psl,psaume",
         "20|Proverbs|Spreuken|Sprüche|Proverbes|spr,sp,prov,pr,prv,sprueche",
-        "21|Ecclesiastes|Prediker|Prediger|Ecclésiaste|pred,eccl,ecc,qoh,koh,kohelet,qohelet",
-        "22|Song of Solomon|Hooglied|Hoheslied|Cantique des cantiques|hoogl,hgl,hl,song,sos,sng,songofsongs,hld,hohelied,ct,cant,cantique",
-        "23|Isaiah|Jesaja|Jesaja|Ésaïe|jes,js,isa,is,esaie,esa",
+        "21|Ecclesiastes|Prediker|Prediger|Ecclésiaste|pred,eccl,ecc,qoh,koh,kohelet,qohelet,qo,ec",
+        "22|Song of Solomon|Hooglied|Hoheslied|Cantique des cantiques|hoogl,hgl,hl,song,sos,sng,songofsongs,hld,hohelied,ct,cant,cantique,hoh,ca",
+        "23|Isaiah|Jesaja|Jesaja|Ésaïe|jes,js,isa,is,esaie,esa,isaie",
         "24|Jeremiah|Jeremia|Jeremia|Jérémie|jer,je,jr",
-        "25|Lamentations|Klaagliederen|Klagelieder|Lamentations|klaagl,klg,kl,lam,la,klgl",
+        "25|Lamentations|Klaagliederen|Klagelieder|Lamentations|klaagl,klg,kl,lam,la,klgl,lm",
         "26|Ezekiel|Ezechiël|Hesekiel|Ézéchiel|ez,eze,ezek,hes,ezechiel,ezech",
         "27|Daniel|Daniël|Daniel|Daniel|dan,da,dn",
         "28|Hosea|Hosea|Hosea|Osée|hos,ho,os",
         "29|Joel|Joël|Joel|Joël|joe,jl",
         "30|Amos|Amos|Amos|Amos|am,amo",
-        "31|Obadiah|Obadja|Obadja|Abdias|ob,obad,oba,abd,ab",
+        "31|Obadiah|Obadja|Obadja|Abdias|ob,obad,oba,abd,ab,obd",
         "32|Jonah|Jona|Jona|Jonas|jon,jnh,jona,jonas",
         "33|Micah|Micha|Micha|Michée|mi,mic,mich",
         "34|Nahum|Nahum|Nahum|Nahum|nah,na",
-        "35|Habakkuk|Habakuk|Habakuk|Habacuc|hab,hb",
+        "35|Habakkuk|Habakuk|Habakuk|Habacuc|hab,hb,ha",
         "36|Zephaniah|Zefanja|Zefanja|Sophonie|zef,zeph,zep,zephanja,so,soph",
         "37|Haggai|Haggai|Haggai|Aggée|hag,hg,agg,ag",
         "38|Zechariah|Zacharia|Sacharja|Zacharie|zach,zac,zech,zec,sach,za",
         "39|Malachi|Maleachi|Maleachi|Malachie|mal,ml",
-        "40|Matthew|Matteüs|Matthäus|Matthieu|mat,matt,mt,mattheus,matthaeus,mth",
+        "40|Matthew|Matteüs|Matthäus|Matthieu|mat,matt,mt,mattheus,matthaeus,mth,matth",
         "41|Mark|Marcus|Markus|Marc|mar,mrk,mk,mc,marc,markus",
         "42|Luke|Lucas|Lukas|Luc|luc,lu,lk,lc,luk,lukas",
         "43|John|Johannes|Johannes|Jean|joh,jn,jhn,jean",
-        "44|Acts|Handelingen|Apostelgeschichte|Actes|hand,hnd,hd,act,ac,apg,apostelgeschichte",
+        "44|Acts|Handelingen|Apostelgeschichte|Actes|hand,hnd,hd,act,ac,apg,apostelgeschichte,actesdesapotres",
         "45|Romans|Romeinen|Römer|Romains|rom,ro,rm,roemer,roem",
         "46|1 Corinthians|1 Korintiërs|1. Korinther|1 Corinthiens|kor,cor,co,korinthe",
         "47|2 Corinthians|2 Korintiërs|2. Korinther|2 Corinthiens|kor,cor,co,korinthe",
@@ -68,14 +68,14 @@ public static class BibleBooks
         "56|Titus|Titus|Titus|Tite|tit,tt",
         "57|Philemon|Filemon|Philemon|Philémon|filem,fm,phm,phlm,philem",
         "58|Hebrews|Hebreeën|Hebräer|Hébreux|heb,hebr,he,hebraeer",
-        "59|James|Jakobus|Jakobus|Jacques|jak,jk,jam,jas,jm,jc,jacq",
+        "59|James|Jakobus|Jakobus|Jacques|jak,jk,jam,jas,jm,jc,jacq,jac,ja",
         "60|1 Peter|1 Petrus|1. Petrus|1 Pierre|pet,pe,petr,pt,pi,p",
         "61|2 Peter|2 Petrus|2. Petrus|2 Pierre|pet,pe,petr,pt,pi,p",
         "62|1 John|1 Johannes|1. Johannes|1 Jean|joh,jn,jhn,jo,je",
         "63|2 John|2 Johannes|2. Johannes|2 Jean|joh,jn,jhn,jo,je",
         "64|3 John|3 Johannes|3. Johannes|3 Jean|joh,jn,jhn,jo,je",
         "65|Jude|Judas|Judas|Jude|jud,jd",
-        "66|Revelation|Openbaring|Offenbarung|Apocalypse|openb,op,rev,re,apoc,apocalyps,offb,off,ap",
+        "66|Revelation|Openbaring|Offenbarung|Apocalypse|openb,op,rev,re,apoc,apocalyps,offb,off,ap,offenb,apk",
     ];
 
     /// <summary>Languages of the name columns of <see cref="Table"/>; the first one is the fallback.</summary>
@@ -147,11 +147,18 @@ public static class BibleBooks
             rest = t[m.Length..];
         }
 
+        // "És" is Isaiah in French; without its accent "Es" is Esther.
+        if (prefix.Length == 0 && rest.TrimEnd('.', ' ') is "És" or "és" or "ÉS")
+        {
+            book = 23;
+            return true;
+        }
+
         return Lookup.TryGetValue(prefix + Key(rest), out book);
     }
 
     internal static readonly System.Text.RegularExpressions.Regex PrefixRegex = new(
-        @"^(?<p>[1-5]\s*\.?\s*(?=\p{L})|(?:iii|ii|i)(?=[\s\.])\.?\s*|[1-3]e\s*\.?\s*(?=\p{L})|eerste\s+|tweede\s+|derde\s+|first\s+|second\s+|third\s+)",
+        @"^(?<p>[1-3](?:er|re|[èe]?me|e)(?:\s*\.\s*|\s+)(?=\p{L})|[1-5]\s*\.?\s*(?=\p{L})|(?:iii|ii|i)(?=[\s\.])\.?\s*|eerste\s+|tweede\s+|derde\s+|first\s+|second\s+|third\s+)",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     internal static string NumeralToDigit(string p)
@@ -159,8 +166,8 @@ public static class BibleBooks
         string s = new string(p.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
         return s switch
         {
-            "1" or "i" or "1e" or "eerste" or "first" => "1",
-            "2" or "ii" or "2e" or "tweede" or "second" => "2",
+            "1" or "i" or "1e" or "1er" or "1re" or "eerste" or "first" => "1",
+            "2" or "ii" or "2e" or "2eme" or "2ème" or "tweede" or "second" => "2",
             "4" or "5" => s, // 4. and 5. Mose
             _ => "3",
         };

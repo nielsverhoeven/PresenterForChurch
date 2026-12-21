@@ -33,9 +33,9 @@
   <data name="Align.Right" xml:space="preserve"><value>Droite</value></data>
   <data name="Align.Top" xml:space="preserve"><value>Haut</value></data>
   <data name="Arrangement.Add" xml:space="preserve"><value>Ajouter une section</value></data>
-  <data name="Arrangement.DefaultName" xml:space="preserve"><value>Ordre du culte</value></data>
-  <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Avancer</value></data>
-  <data name="Arrangement.MoveRight" xml:space="preserve"><value>Reculer</value></data>
+  <data name="Arrangement.DefaultName" xml:space="preserve"><value>Ordre pour le culte</value></data>
+  <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Placer plus tôt</value></data>
+  <data name="Arrangement.MoveRight" xml:space="preserve"><value>Placer plus tard</value></data>
   <data name="Arrangement.NameHint" xml:space="preserve"><value>Nom</value></data>
   <data name="Arrangement.Natural" xml:space="preserve"><value>Sections dans l’ordre</value></data>
   <data name="Arrangement.Remove" xml:space="preserve"><value>Retirer de l’ordre</value></data>
@@ -137,8 +137,8 @@
   <data name="Remote.Role" xml:space="preserve"><value>Rôle</value></data>
   <data name="Remote.StatusPaired" xml:space="preserve"><value>Associé</value></data>
   <data name="Role.Operator" xml:space="preserve"><value>Opérateur</value></data>
-  <data name="Role.Remote" xml:space="preserve"><value>À distance</value></data>
-  <data name="Role.StageViewer" xml:space="preserve"><value>Vue de scène</value></data>
+  <data name="Role.Remote" xml:space="preserve"><value>Télécommande</value></data>
+  <data name="Role.StageViewer" xml:space="preserve"><value>Spectateur</value></data>
   <data name="Screen.Outputs" xml:space="preserve"><value>Sorties</value></data>
   <data name="Screen.Remote" xml:space="preserve"><value>Appareils distants</value></data>
   <data name="Screen.Settings" xml:space="preserve"><value>Paramètres</value></data>
@@ -154,8 +154,8 @@
   <data name="Service.ConfirmDelete" xml:space="preserve"><value>Cliquez à nouveau pour supprimer</value></data>
   <data name="Service.DefaultName" xml:space="preserve"><value>Culte du dimanche</value></data>
   <data name="Service.Delete" xml:space="preserve"><value>Supprimer</value></data>
-  <data name="Service.MoveDown" xml:space="preserve"><value>Descendre (Alt+Bas)</value></data>
-  <data name="Service.MoveUp" xml:space="preserve"><value>Monter (Alt+Haut)</value></data>
+  <data name="Service.MoveDown" xml:space="preserve"><value>Descendre (Alt+Flèche bas)</value></data>
+  <data name="Service.MoveUp" xml:space="preserve"><value>Monter (Alt+Flèche haut)</value></data>
   <data name="Service.Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Service.New" xml:space="preserve"><value>Nouveau culte</value></data>
   <data name="Service.NewName" xml:space="preserve"><value>Nouveau culte</value></data>
@@ -163,7 +163,7 @@
   <data name="Service.Remove" xml:space="preserve"><value>Retirer du culte (Suppr)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Renommer</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} diapos</value></data>
-  <data name="Settings.BibleDone" xml:space="preserve"><value>{0} a été importée.</value></data>
+  <data name="Settings.BibleDone" xml:space="preserve"><value>Importation terminée : {0}</value></data>
   <data name="Settings.BibleFile" xml:space="preserve"><value>Fichier Zefania XML</value></data>
   <data name="Settings.BibleId" xml:space="preserve"><value>Identifiant de la traduction</value></data>
   <data name="Settings.BibleLanguage" xml:space="preserve"><value>Langue</value></data>
@@ -195,7 +195,7 @@
   <data name="Settings.PickLegacyFolder" xml:space="preserve"><value>Choisir le dossier des anciennes données</value></data>
   <data name="Settings.PickLogo" xml:space="preserve"><value>Choisir l’image du logo</value></data>
   <data name="Settings.PreviewMode" xml:space="preserve"><value>Mode aperçu</value></data>
-  <data name="Settings.PreviewModeHelp" xml:space="preserve"><value>Un clic place une diapo dans la colonne Aperçu ; Passer en direct (Ctrl+Entrée) l’affiche en direct.</value></data>
+  <data name="Settings.PreviewModeHelp" xml:space="preserve"><value>Un clic place une diapo dans la colonne « Aperçu » ; « Passer en direct » (Ctrl+Entrée) l’affiche en direct.</value></data>
   <data name="Settings.ReportSaved" xml:space="preserve"><value>Enregistré dans {0}</value></data>
   <data name="Settings.RestartNeeded" xml:space="preserve"><value>Redémarrez l’application pour appliquer la nouvelle langue.</value></data>
   <data name="Settings.SaveReport" xml:space="preserve"><value>Enregistrer le rapport CCLI</value></data>
@@ -224,7 +224,7 @@
   <data name="SongEditor.Language" xml:space="preserve"><value>Langue</value></data>
   <data name="SongEditor.New" xml:space="preserve"><value>Nouveau chant</value></data>
   <data name="SongEditor.Number" xml:space="preserve"><value>Numéro</value></data>
-  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Paroles de cette section, une ligne par rangée</value></data>
+  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Paroles de cette section, un vers par ligne</value></data>
   <data name="SongEditor.SectionNumber" xml:space="preserve"><value>Numéro</value></data>
   <data name="SongEditor.SectionText" xml:space="preserve"><value>Texte de la section</value></data>
   <data name="SongEditor.Sections" xml:space="preserve"><value>Sections</value></data>
@@ -236,7 +236,7 @@
   <data name="Status.CcliMissing" xml:space="preserve"><value>Licence CCLI non renseignée</value></data>
   <data name="Status.Ndi" xml:space="preserve"><value>NDI : {0} sources, {1} réc.</value></data>
   <data name="Status.NdiMissing" xml:space="preserve"><value>Runtime NDI manquant</value></data>
-  <data name="Status.Remote" xml:space="preserve"><value>Télécommande : {0} connectés</value></data>
+  <data name="Status.Remote" xml:space="preserve"><value>Télécommande : {0} connecté(s)</value></data>
   <data name="Themes.Alignment" xml:space="preserve"><value>Alignement</value></data>
   <data name="Themes.BackgroundColor" xml:space="preserve"><value>Couleur d’arrière-plan</value></data>
   <data name="Themes.BackgroundImage" xml:space="preserve"><value>Image d’arrière-plan (facultatif)</value></data>
