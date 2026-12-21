@@ -16,7 +16,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "pfc-engine", version, about = "PfC render engine")]
+#[command(name = "pfc-engine", version = engine::VERSION, about = "PfC render engine")]
 struct Cli {
     #[command(subcommand)]
     command: Command,

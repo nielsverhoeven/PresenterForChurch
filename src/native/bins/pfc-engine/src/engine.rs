@@ -15,12 +15,19 @@ use pfc_ipc::{read_message, write_message, FrameError, PROTOCOL_VERSION};
 use pfc_out::display::{self, DisplayCfg, DisplayCommand, DisplayProxy};
 use pfc_out::ring::{RingConfig, RingKind, RingOutput};
 use pfc_out::{Event, EventSink, SceneCmd, State};
-use pfc_render::{Profile, Resources};
+use pfc_render::{PrewarmTarget, Prewarmer, Profile, Resources};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
+
+/// Version reported in `Ready` and by `--version`: `PFC_VERSION` at build time (set by the
+/// release pipeline), else the Cargo package version.
+pub const VERSION: &str = match option_env!("PFC_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 /// Pending `SceneApplied` replies kept at most.
 const MAX_PENDING: usize = 16;
@@ -40,6 +47,18 @@ where
     W: Write + Send + 'static,
 {
     let res = Resources::new(true);
+    {
+        // Font loading and shaping state take hundreds of ms with system fonts; do it while the
+        // client is still sending Configure.
+        let res = res.clone();
+        let _ = std::thread::Builder::new()
+            .name("warm-up".into())
+            .spawn(move || {
+                let t = std::time::Instant::now();
+                res.warm_up();
+                eprintln!("pfc-engine: warm-up took {:?}", t.elapsed());
+            });
+    }
     let (tx, rx) = mpsc::channel::<Input>();
 
     let sink: EventSink = {
@@ -99,6 +118,7 @@ where
         warned: HashSet::new(),
         fonts_loaded: HashSet::new(),
         sink: sink.clone(),
+        prewarmer: Prewarmer::new(&res).ok(),
     };
     let controller_thread = std::thread::Builder::new()
         .name("controller".into())
@@ -139,6 +159,8 @@ struct Controller<W: Write> {
     warned: HashSet<String>,
     fonts_loaded: HashSet<String>,
     sink: EventSink,
+    /// `None` when the thread could not be started: Prewarm is then ignored.
+    prewarmer: Option<Prewarmer>,
 }
 
 impl<W: Write> Controller<W> {
@@ -165,7 +187,7 @@ impl<W: Write> Controller<W> {
 
     fn run(mut self, rx: Receiver<Input>) -> Result<()> {
         let ready = from_engine::Msg::Ready(pb::Ready {
-            engine_version: env!("CARGO_PKG_VERSION").to_string(),
+            engine_version: VERSION.to_string(),
             protocol_version: PROTOCOL_VERSION,
         });
         if !self.send(ready) {
@@ -204,6 +226,10 @@ impl<W: Write> Controller<W> {
             Some(to_engine::Msg::SetScene(s)) => self.set_scene(s),
             Some(to_engine::Msg::Ping(p)) => {
                 self.send(from_engine::Msg::Pong(pb::Pong { nonce: p.nonce }))
+            }
+            Some(to_engine::Msg::Prewarm(p)) => {
+                self.prewarm(p);
+                true
             }
             Some(to_engine::Msg::Shutdown(_)) => false,
             None => self.error("protocol", "empty message"),
@@ -365,6 +391,29 @@ impl<W: Write> Controller<W> {
             }
             None => Err("output has no target".into()),
         }
+    }
+
+    /// Hands the hint to the background thread; never blocks.
+    fn prewarm(&mut self, p: pb::Prewarm) {
+        let Some(pre) = &self.prewarmer else { return };
+        let mut targets: Vec<PrewarmTarget> = Vec::new();
+        for o in &self.outputs {
+            let Ok(profile) = Profile::try_from(o.profile) else {
+                continue;
+            };
+            if o.width < 2 || o.height < 2 || o.target.is_none() {
+                continue;
+            }
+            let t = PrewarmTarget {
+                profile,
+                width: o.width,
+                height: o.height,
+            };
+            if !targets.contains(&t) {
+                targets.push(t);
+            }
+        }
+        pre.submit(p.scenes, targets);
     }
 
     fn set_scene(&mut self, s: pb::SetScene) -> bool {

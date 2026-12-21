@@ -61,6 +61,11 @@ impl<C: Clock> Pacer<C> {
         &self.clock
     }
 
+    /// Grid time of the frame `next_tick` will return (unless the caller is already late).
+    pub fn next_deadline(&self) -> Ticks {
+        self.rate.time_of(self.next_index)
+    }
+
     /// Waits for the next deadline and returns the frame to produce.
     pub fn next_tick(&mut self) -> Tick {
         let deadline = self.rate.time_of(self.next_index);

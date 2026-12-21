@@ -16,7 +16,7 @@ use cosmic_text::{
 use pfc_ipc::v1 as pb;
 use pfc_ipc::ProstMessage;
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tiny_skia::{
     Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform,
 };
@@ -82,6 +82,9 @@ pub struct TextEngine {
     cache: HashMap<Key, Entry>,
     cache_bytes: usize,
     clock: u64,
+    /// Set on the engine of the prewarm thread: rasterises with its own font system, but looks
+    /// up and stores results in this shared engine's cache, holding its lock only briefly.
+    upstream: Option<Arc<Mutex<TextEngine>>>,
     /// Number of cache misses (rasterisations) so far; for tests and statistics.
     pub misses: u64,
 }
@@ -108,10 +111,44 @@ impl TextEngine {
             cache: HashMap::new(),
             cache_bytes: 0,
             clock: 0,
+            upstream: None,
             misses: 0,
         };
         e.refresh_families();
         e
+    }
+
+    /// An engine for a background thread: it never rasterises under the lock of `upstream`.
+    pub fn new_prewarm(system_fonts: bool, upstream: Arc<Mutex<TextEngine>>) -> Self {
+        let mut e = Self::new(system_fonts);
+        e.upstream = Some(upstream);
+        e
+    }
+
+    fn lookup(&mut self, key: &Key) -> Option<Option<Arc<TextBitmap>>> {
+        self.clock += 1;
+        let clock = self.clock;
+        self.cache.get_mut(key).map(|e| {
+            e.used = clock;
+            e.bitmap.clone()
+        })
+    }
+
+    fn insert(&mut self, key: Key, bitmap: Option<Arc<TextBitmap>>) {
+        let bytes = bitmap.as_ref().map_or(0, |b| b.pixmap.data().len());
+        self.clock += 1;
+        if let Some(old) = self.cache.insert(
+            key,
+            Entry {
+                bitmap,
+                used: self.clock,
+                bytes,
+            },
+        ) {
+            self.cache_bytes -= old.bytes;
+        }
+        self.cache_bytes += bytes;
+        self.evict();
     }
 
     fn refresh_families(&mut self) {
@@ -171,24 +208,26 @@ impl TextEngine {
             area,
             out,
         };
-        self.clock += 1;
-        if let Some(e) = self.cache.get_mut(&key) {
-            e.used = self.clock;
-            return e.bitmap.clone();
+        if let Some(up) = self.upstream.clone() {
+            // Prewarm path: the shared lock is held for a lookup and an insert only, never
+            // while rasterising, so that a live SetScene is not delayed.
+            let hit = up.lock().unwrap_or_else(|e| e.into_inner()).lookup(&key);
+            if let Some(b) = hit {
+                return b;
+            }
+            self.misses += 1;
+            let bitmap = self.rasterise(text, style, area, out).map(Arc::new);
+            up.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(key, bitmap.clone());
+            return bitmap;
+        }
+        if let Some(b) = self.lookup(&key) {
+            return b;
         }
         self.misses += 1;
         let bitmap = self.rasterise(text, style, area, out).map(Arc::new);
-        let bytes = bitmap.as_ref().map_or(0, |b| b.pixmap.data().len());
-        self.cache_bytes += bytes;
-        self.cache.insert(
-            key,
-            Entry {
-                bitmap: bitmap.clone(),
-                used: self.clock,
-                bytes,
-            },
-        );
-        self.evict();
+        self.insert(key, bitmap.clone());
         bitmap
     }
 

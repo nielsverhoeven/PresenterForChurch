@@ -38,6 +38,7 @@ message ToEngine {
     SetScene set_scene = 2;
     Ping ping = 3;
     Shutdown shutdown = 4;
+    Prewarm prewarm = 5;
   }
 }
 
@@ -128,6 +129,14 @@ message SetScene {
   uint64 scene_id = 1;
   Transition transition = 2;
   Scene scene = 3;
+}
+
+// Hint: scenes that are likely to be shown next (typically the next two slides and the previous
+// one). The engine rasterises their text into its cache at low priority so that a later SetScene
+// with the same slide content is a cache hit. Never changes what is on any output. A new Prewarm
+// replaces any pending work of an earlier one.
+message Prewarm {
+  repeated Scene scenes = 1;
 }
 
 message Transition {

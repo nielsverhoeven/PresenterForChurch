@@ -22,6 +22,16 @@ last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio t
 - **stdin reader** → **controller** (owns the output set, writes all replies to stdout) → one **worker per ring**.
 - stdout carries *only* protocol frames. Logs go to stderr (`eprintln!`). Never `println!` in the engine.
 
+## Latency and caches
+- A ring worker waits for its grid deadline with `recv_timeout`, so a `SetScene` is **composed on arrival** and the
+  newest composite is ready for the very next grid tick; frames are still published only on the grid (the last 2 ms
+  before a deadline belong to the pacer).
+- `Prewarm` goes to `pfc-render::Prewarmer` (one thread, newest request wins). It rasterises with its **own** font system
+  (`Resources::prewarm_resources`) and takes the shared raster cache lock only for a lookup and an insert, never while
+  rasterising, so a live `SetScene` is never delayed. The cache is LRU-bounded (96 entries, 160 MB). Images are not prewarmed.
+- `Resources::warm_up` runs on a thread at start-up (fonts, shaping state) while the client is still sending `Configure`.
+- Version: `PFC_VERSION` at build time, else the Cargo package version (`Ready.engine_version`, `--version`).
+
 ## Rules
 - `unsafe` only in designated crates (`pfc-shm` now; later `pfc-abi`, `pfc-gpu-interop`, `pfc-ffmpeg-sys`).
 - The NDI runtime never loads in the engine (boundary rule G-4); frames leave only through `pfc-shm`.

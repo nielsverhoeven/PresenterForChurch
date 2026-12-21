@@ -15,6 +15,7 @@ mod cpu;
 mod fonts;
 mod geom;
 mod images;
+mod prewarm;
 mod stage;
 mod text;
 
@@ -22,6 +23,7 @@ pub use cpu::{CpuCompositor, Resources};
 pub use fonts::BUNDLED_FAMILY;
 pub use geom::IRect;
 pub use pfc_ipc::v1::Profile;
+pub use prewarm::{PrewarmTarget, Prewarmer};
 pub use text::TextEngine;
 
 use pfc_ipc::v1 as pb;

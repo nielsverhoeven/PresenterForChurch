@@ -305,3 +305,76 @@ fn scene_json_accepts_scene_and_set_scene() {
     assert!(b.blank);
     assert!(load_scene_json("{nope").is_err());
 }
+
+#[test]
+fn prewarm_makes_a_later_set_scene_a_cache_hit_and_changes_no_output() {
+    let res = Resources::new(false);
+    let target = PrewarmTarget {
+        profile: Profile::Audience,
+        width: 1280,
+        height: 720,
+    };
+    let scene = {
+        let mut s = text_scene();
+        let slide = s.slide.as_mut().unwrap();
+        slide.text = "Prewarmed placeholder text\nwith a second line\nand a third one".into();
+        let style = slide.style.as_mut().unwrap();
+        style.outline_width = 0.004;
+        style.shadow = Some(pb::Shadow {
+            color: None,
+            offset: 0.004,
+            blur: 0.008,
+        });
+        s
+    };
+    let pre = Prewarmer::new(&res).unwrap();
+    let mut live = CpuCompositor::new(res.clone(), Profile::Audience, 1280, 720);
+    let before = live.frame().generation;
+
+    // Cold reference with a different cache.
+    let cold_res = Resources::new(false);
+    let mut cold = CpuCompositor::new(cold_res.clone(), Profile::Audience, 1280, 720);
+    let cold_out = cold.set_scene(&scene, None, &ctx(Instant::now()));
+
+    pre.submit(vec![scene.clone()], vec![target]);
+    assert!(pre.wait_idle(Duration::from_secs(20)));
+    assert_eq!(live.frame().generation, before, "prewarm shows nothing");
+    assert_eq!(
+        res.text_misses(),
+        0,
+        "the live engine rasterised nothing yet"
+    );
+
+    let warm_out = live.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(res.text_misses(), 0, "cache hit");
+    assert!(
+        warm_out.render_micros * 2 < cold_out.render_micros,
+        "warm {} us vs cold {} us",
+        warm_out.render_micros,
+        cold_out.render_micros
+    );
+    // Same pixels as a cold render.
+    assert_eq!(live.frame().data, cold.frame().data);
+}
+
+#[test]
+fn a_new_prewarm_replaces_pending_work() {
+    let res = Resources::new(false);
+    let pre = Prewarmer::new(&res).unwrap();
+    let t = PrewarmTarget {
+        profile: Profile::Audience,
+        width: 640,
+        height: 360,
+    };
+    let scenes: Vec<_> = (0..40)
+        .map(|i| {
+            let mut s = text_scene();
+            s.slide.as_mut().unwrap().text = format!("Placeholder number {i}");
+            s
+        })
+        .collect();
+    pre.submit(scenes, vec![t]);
+    pre.submit(vec![text_scene()], vec![t]);
+    assert!(pre.wait_idle(Duration::from_secs(30)));
+    assert!(pre.jobs_done() >= 1);
+}

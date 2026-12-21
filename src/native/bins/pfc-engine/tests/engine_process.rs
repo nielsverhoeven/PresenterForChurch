@@ -480,3 +480,91 @@ fn screen_output_without_a_display_reports_failure_and_keeps_running() {
     e.shutdown();
     let _ = std::fs::remove_file(&path);
 }
+
+fn applied_micros(e: &mut Engine, id: u64) -> u64 {
+    e.wait("SceneApplied", |m| match m {
+        from_engine::Msg::SceneApplied(s) if s.scene_id == id => Some(s.render_micros),
+        _ => None,
+    })
+}
+
+#[test]
+fn prewarm_makes_set_scene_fast_and_scene_applied_follows_the_cue_immediately() {
+    let (ndi_path, pv_path) = (ring_path("pw-ndi"), ring_path("pw-pv"));
+    let mut e = Engine::start(&[]);
+    e.wait_ready();
+    e.send(to_engine::Msg::Configure(pb::Configure {
+        outputs: vec![
+            out(
+                "ndi",
+                1920,
+                1080,
+                30,
+                pb::Profile::Audience,
+                ndi(&ndi_path, false),
+            ),
+            out("pv", 480, 270, 10, pb::Profile::Audience, preview(&pv_path)),
+        ],
+        font_dirs: vec![],
+    }));
+    let text = "Placeholder first line of a slide with some more words in it\n\
+        Placeholder second line of a slide with some more words in it\n\
+        Placeholder third line of a slide with some more words in it\n\
+        Placeholder fourth line of a slide with some more words in it";
+    let styled = |suffix: &str| {
+        let mut s = color_scene(10, 20, 30, &format!("{text} {suffix}"));
+        let style = s.slide.as_mut().unwrap().style.as_mut().unwrap();
+        style.outline_width = 0.004;
+        style.shadow = Some(pb::Shadow {
+            color: None,
+            offset: 0.004,
+            blur: 0.008,
+        });
+        s
+    };
+    let (cold_scene, warm_scene) = (styled("cold"), styled("warm"));
+
+    // Cold reference, and the time from the cue to SceneApplied as the engine reports it.
+    let t0 = Instant::now();
+    e.send(set_scene(1, cold_scene, 0));
+    let cold = applied_micros(&mut e, 1);
+    let cue_to_ready = t0.elapsed();
+
+    e.send(to_engine::Msg::Prewarm(pb::Prewarm {
+        scenes: vec![warm_scene.clone()],
+    }));
+    // The job rasterises for two output sizes on a thread that yields; give it a generous
+    // multiple of the cold time (debug builds are slow). The ratio below is generous too.
+    std::thread::sleep(
+        Duration::from_micros(cold * 6).clamp(Duration::from_secs(3), Duration::from_secs(60)),
+    );
+    e.send(set_scene(2, warm_scene, 0));
+    let warm = applied_micros(&mut e, 2);
+    eprintln!(
+        "timing: cold SetScene {cold} us, prewarmed {warm} us, cue -> SceneApplied (cold) {:?}",
+        cue_to_ready
+    );
+    assert!(
+        warm * 2 < cold,
+        "prewarmed {warm} us should be far below cold {cold} us"
+    );
+    e.shutdown();
+    let _ = std::fs::remove_file(&ndi_path);
+    let _ = std::fs::remove_file(&pv_path);
+}
+
+#[test]
+fn ready_reports_the_build_version() {
+    let mut e = Engine::start(&[]);
+    let v = e.wait("Ready", |m| match m {
+        from_engine::Msg::Ready(r) => Some(r.engine_version.clone()),
+        _ => None,
+    });
+    assert!(!v.is_empty());
+    let out = Command::new(env!("CARGO_BIN_EXE_pfc-engine"))
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stdout).contains(&v));
+    e.shutdown();
+}

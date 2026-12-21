@@ -17,22 +17,90 @@ use tiny_skia::{Color, Paint, Pixmap, PixmapPaint, Rect, Transform};
 /// Fonts, glyph cache, text raster cache and image cache, shared by all compositors of a
 /// process so that the same slide is rasterised once for all outputs of the same size.
 pub struct Resources {
-    pub(crate) text: Mutex<TextEngine>,
+    pub(crate) text: Arc<Mutex<TextEngine>>,
     pub(crate) images: Mutex<ImageCache>,
+    system_fonts: bool,
+    font_dirs: Mutex<Vec<std::path::PathBuf>>,
+    /// Lazily created resources of the prewarm thread (own font system, shared text cache).
+    prewarm: Mutex<Option<Arc<Resources>>>,
 }
 
 impl Resources {
     /// `system_fonts = false` gives the deterministic bundled-font-only setup of golden frames.
     pub fn new(system_fonts: bool) -> Arc<Self> {
         Arc::new(Self {
-            text: Mutex::new(TextEngine::new(system_fonts)),
+            text: Arc::new(Mutex::new(TextEngine::new(system_fonts))),
             images: Mutex::new(ImageCache::default()),
+            system_fonts,
+            font_dirs: Mutex::new(Vec::new()),
+            prewarm: Mutex::new(None),
         })
     }
 
     /// Makes the fonts in `dir` available to themes; returns the number of faces added.
     pub fn add_font_dir(&self, dir: &Path) -> usize {
-        self.text().add_font_dir(dir)
+        let n = self.text().add_font_dir(dir);
+        self.font_dirs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(dir.to_path_buf());
+        if let Some(p) = self
+            .prewarm
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            p.text().add_font_dir(dir);
+        }
+        n
+    }
+
+    /// Loads fonts and builds shaping/glyph state by laying out a short text, so that the first
+    /// real slide does not pay for it (with system fonts this is several hundred ms). Call it
+    /// on a thread at start-up; a `SetScene` that arrives meanwhile waits for it.
+    pub fn warm_up(&self) {
+        let style = pb::TextStyle {
+            size: 0.07,
+            ..Default::default()
+        };
+        let bold = pb::TextStyle {
+            bold: true,
+            ..style.clone()
+        };
+        let area = IRect::new(0, 0, 1920, 1080);
+        let mut t = self.text();
+        for st in [&style, &bold] {
+            let _ = t.render("Warm up 0123", st, area, (1920, 1080));
+        }
+        t.clear_cache();
+        t.misses = 0;
+    }
+
+    /// Resources for a background thread that rasterises text *into this cache* without
+    /// holding its lock while doing so (see `Prewarmer`). Created on first use.
+    pub fn prewarm_resources(&self) -> Arc<Resources> {
+        let mut slot = self.prewarm.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(r) = slot.as_ref() {
+            return r.clone();
+        }
+        let mut engine = TextEngine::new_prewarm(self.system_fonts, self.text.clone());
+        for d in self
+            .font_dirs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            engine.add_font_dir(d);
+        }
+        let r = Arc::new(Resources {
+            text: Arc::new(Mutex::new(engine)),
+            images: Mutex::new(ImageCache::default()),
+            system_fonts: self.system_fonts,
+            font_dirs: Mutex::new(Vec::new()),
+            prewarm: Mutex::new(None),
+        });
+        *slot = Some(r.clone());
+        r
     }
 
     pub(crate) fn text(&self) -> MutexGuard<'_, TextEngine> {
@@ -92,6 +160,32 @@ impl CpuCompositor {
         let mut warnings = Vec::new();
         c.shown = c.render_scene(&pb::Scene::default(), &ctx, &mut warnings);
         c
+    }
+
+    /// Rasterises the text of `scene` into the shared cache without showing anything. Images
+    /// are left out (they have their own cache). Meant for a compositor built on
+    /// `Resources::prewarm_resources`.
+    pub fn prewarm(&self, scene: &pb::Scene, wall_unix_ms: i64) {
+        let mut s = scene.clone();
+        if let Some(b) = s.background.as_mut() {
+            b.image_path.clear();
+        }
+        if s.announcement
+            .as_ref()
+            .is_some_and(|a| !a.image_path.is_empty())
+        {
+            s.announcement = None;
+        }
+        if let Some(o) = s.overlay.as_mut() {
+            o.logo_path.clear();
+        }
+        let ctx = RenderCtx {
+            now: Instant::now(),
+            wall_unix_ms,
+            utc_offset_min: 0,
+        };
+        let mut warnings = Vec::new();
+        let _ = self.render_scene(&s, &ctx, &mut warnings);
     }
 
     fn time_dependent(&self) -> bool {

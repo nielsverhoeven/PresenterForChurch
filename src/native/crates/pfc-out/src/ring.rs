@@ -8,6 +8,7 @@
 //! only when the composite changed.
 
 use crate::{render_ctx, report_warnings, Event, EventSink, SceneCmd, State};
+use pfc_core::clock::ticks_to_duration;
 use pfc_core::color::{convert_frame, PixelFormat};
 use pfc_core::{Clock, FrameRate, MonotonicUtcClock, Pacer};
 use pfc_render::{Compositor, CpuCompositor, FrameRef, Profile, Resources};
@@ -23,6 +24,8 @@ use std::time::{Duration, Instant};
 /// The preview ring is written at most this often.
 pub const PREVIEW_MAX_FPS: u32 = 10;
 const STATUS_INTERVAL: Duration = Duration::from_secs(1);
+/// Before a deadline the worker stops listening for scenes and lets the pacer wait precisely.
+const WAKE_GUARD: Duration = Duration::from_millis(2);
 
 /// Which ring format an output writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -267,6 +270,34 @@ impl Worker {
 
         self.status(State::Running, 0, 0, "");
         while !self.stop.load(Ordering::SeqCst) {
+            // Wait for the next grid deadline, but compose a scene the moment it arrives, so that
+            // the newest composite is ready for the very next tick instead of being started at
+            // it. Frames are still published only on the grid. The last `SPIN_GUARD` before the
+            // deadline belongs to the pacer's precise wait.
+            let deadline = pacer.next_deadline();
+            loop {
+                let now = pacer.clock().now();
+                if now >= deadline {
+                    break;
+                }
+                let remaining = ticks_to_duration(deadline - now);
+                if remaining <= WAKE_GUARD || self.stop.load(Ordering::SeqCst) {
+                    break;
+                }
+                match self.rx.recv_timeout(remaining - WAKE_GUARD) {
+                    Ok(mut cmd) => {
+                        while let Ok(newer) = self.rx.try_recv() {
+                            cmd = newer;
+                        }
+                        self.apply(&mut comp, &cmd, true);
+                    }
+                    Err(mpsc::RecvTimeoutError::Timeout) => break,
+                    Err(mpsc::RecvTimeoutError::Disconnected) => {
+                        std::thread::sleep(remaining.saturating_sub(WAKE_GUARD));
+                        break;
+                    }
+                }
+            }
             let tick = pacer.next_tick();
             grid_skipped += tick.skipped;
 
@@ -400,6 +431,49 @@ mod tests {
             .unwrap()
             .iter()
             .any(|e| matches!(e, Event::SceneApplied { scene_id: 7, .. }))));
+        out.stop();
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_scene_is_composed_on_arrival_not_at_the_next_tick_and_frames_stay_on_the_grid() {
+        // 5 fps: a frame period of 200 ms. Composing at the tick would take up to 200 ms.
+        let path = ring_path("latency");
+        let (sink, log) = collect();
+        let out = RingOutput::spawn(
+            RingConfig {
+                id: "lat".into(),
+                profile: Profile::Audience,
+                width: 160,
+                height: 90,
+                fps: "5".parse().unwrap(),
+                path: path.clone(),
+                kind: RingKind::Ndi { alpha: false },
+                slots: 3,
+            },
+            Resources::new(false),
+            sink,
+            None,
+        )
+        .unwrap();
+        let reader = Reader::open(&path).unwrap();
+        assert!(wait_for(|| reader.try_claim(0).is_some()));
+        let mut worst = Duration::ZERO;
+        for id in 1..=6u64 {
+            std::thread::sleep(Duration::from_millis(37 * id)); // different grid phases
+            let sent = Instant::now();
+            out.set_scene(blue_scene(id));
+            assert!(wait_for(|| log.lock().unwrap().iter().any(
+                |e| matches!(e, Event::SceneApplied { scene_id, .. } if *scene_id == id)
+            )));
+            worst = worst.max(sent.elapsed());
+        }
+        eprintln!("cue -> composite ready (worst of 6, 5 fps ring): {worst:?}");
+        assert!(worst < Duration::from_millis(60), "worst {worst:?}");
+        // Published frames carry grid timecodes: consecutive sequence numbers advance by one
+        // frame period (200 ms = 2_000_000 ticks).
+        let c = reader.try_claim(0).unwrap();
+        assert_eq!(c.info.timecode % 2_000_000, 0, "timecode on the 5 fps grid");
         out.stop();
         std::fs::remove_file(&path).unwrap();
     }
