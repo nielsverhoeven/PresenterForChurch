@@ -129,15 +129,18 @@ public class WorkspaceTests
         // No song selected: the shortcut does nothing.
         await env.Main.Workspace.AddItemAsync(new TextSlidesItem("Welcome", ["Welcome"]));
         env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[0].ItemId), CommandOrigin.Operator);
-        int shown = env.Screens.Shown.Count;
         await env.Main.EditSelectedSongCommand.ExecuteAsync(null);
-        Assert.Equal(shown, env.Screens.Shown.Count);
+        Assert.Null(env.Main.EditWorkspace.Song);
+        Assert.True(env.Main.IsShowWorkspace);
 
         await env.Main.Workspace.AddItemAsync(new SongItem(env.Song1, "Standard"));
         env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[1].ItemId), CommandOrigin.Operator);
         env.Main.Handle(new KeyAction(KeyCommand.EditSong));
-        await TestEnv.WaitForAsync(() => env.Screens.Shown.Count == shown + 1);
-        Assert.IsType<SongEditorViewModel>(env.Screens.Shown[^1]);
+        // The song opens in the Edit workspace of the main window, not in a window of its own.
+        await TestEnv.WaitForAsync(() => env.Main.EditWorkspace.Song is not null);
+        Assert.Equal(env.Song1, env.Main.EditWorkspace.Song!.SongId);
+        Assert.True(env.Main.IsEditWorkspace);
+        Assert.DoesNotContain(env.Screens.Shown, s => s is SongEditorViewModel);
     }
 
     [Fact]
