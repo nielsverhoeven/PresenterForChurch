@@ -182,8 +182,10 @@
   <data name="Settings.ImportDone" xml:space="preserve"><value>{0} liederen gelezen: {1} nieuw, {2} bijgewerkt, {3} niet geïmporteerd. Rapport: {4}</value></data>
   <data name="Settings.ImportFailed" xml:space="preserve"><value>Mislukt: {0}</value></data>
   <data name="Settings.ImportRunning" xml:space="preserve"><value>Bezig met importeren…</value></data>
+  <data name="Settings.ImportServices" xml:space="preserve"><value>Ook de diensten (liturgieën) in deze map en de mappen daaronder importeren. Bestanden die alleen online staan, worden eerst gedownload.</value></data>
+  <data name="Settings.ImportServicesDone" xml:space="preserve"><value>{0} diensten gelezen: {1} nieuw, {2} vervangen, {3} onderdelen niet geïmporteerd (zie het rapport).</value></data>
   <data name="Settings.ImportSongs" xml:space="preserve"><value>LIEDEREN IMPORTEREN UIT HET OUDE SYSTEEM</value></data>
-  <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Kies de map met de oude gegevens. De bestanden worden alleen gelezen. Naast de bibliotheek wordt een rapport bewaard.</value></data>
+  <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Kies de map met de oude gegevens, of een map daarboven: de nieuwste gegevensmap wordt vanzelf gevonden. De bestanden worden alleen gelezen. Naast de bibliotheek wordt een rapport bewaard.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings.LegacyFolder" xml:space="preserve"><value>Map met de oude gegevens</value></data>
   <data name="Settings.Licence" xml:space="preserve"><value>LICENTIE</value></data>

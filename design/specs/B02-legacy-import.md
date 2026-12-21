@@ -15,7 +15,8 @@ intermediate JSON format that B07 reads).
 - In: `Pfc.Import` (CLI and library): read the legacy song database (a song table and a lyrics table with RTF);
   RTF to plain text with line breaks; recognise section labels (including Dutch: Couplet, Refrein, Brug, Slot);
   CCLI number from the CCLI number field; authors and copyright; a report of everything not recognised.
-- Out: schedules (importing legacy schedules is a later spec, after inventory 0.4), media.
+- Also in (added 2026-12-21): legacy schedules as services, with their pictures (see `Pfc.Import/AGENTS.md`).
+- Out: video items, legacy themes and Bibles, schedules in the old format.
 - Data handling: the intermediate JSON and the HTML comparison view contain real lyrics, so they live only outside
   any repo and encrypted.
 

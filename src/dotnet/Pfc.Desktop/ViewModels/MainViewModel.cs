@@ -403,6 +403,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Reloads the themes everywhere after they changed outside the theme screen (for example by an import).</summary>
+    internal Task NotifyThemesChangedAsync() => OnThemesChangedAsync();
+
     private async Task OnThemesChangedAsync()
     {
         try

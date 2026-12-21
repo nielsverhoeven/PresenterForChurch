@@ -14,10 +14,14 @@ public sealed record LegacySong(
     string? Administrator,
     string? ReferenceNumber,
     string? VendorId,
-    IReadOnlyList<string> WordsRtf);
+    IReadOnlyList<string> WordsRtf,
+    string? ItemUid = null);
 
 /// <summary>The contents of the legacy song library.</summary>
-public sealed record LegacyLibrary(IReadOnlyList<LegacySong> Songs, IReadOnlyList<string> Notes);
+/// <param name="Songs">The song records.</param>
+/// <param name="Notes">Notes about the source (missing columns, which folder was used, ...).</param>
+/// <param name="DataFolder">The folder the databases were read from.</param>
+public sealed record LegacyLibrary(IReadOnlyList<LegacySong> Songs, IReadOnlyList<string> Notes, string DataFolder = "");
 
 /// <summary>Reads the legacy song databases read-only. Never modifies the source.</summary>
 public static class LegacyReader
@@ -25,10 +29,18 @@ public static class LegacyReader
     /// <summary>Name of the custom collation the legacy databases use.</summary>
     public const string CollationName = "UTF8_U_CI";
 
-    /// <summary>Locates <c>Songs.db</c> and <c>SongWords.db</c> in the folder (or in a <c>Data</c> subfolder).</summary>
-    public static (string Songs, string Words) FindFiles(string folder)
+    /// <summary>
+    /// Locates <c>Songs.db</c> and <c>SongWords.db</c>. The folder may be the data folder itself, a folder with a <c>Data</c>
+    /// subfolder, or any folder above the legacy profile layout (<c>Profiles/&lt;profile&gt;/v6.1/Databases/Data</c>); then the
+    /// most recently written song database outside backup ("Archive") folders is used.
+    /// </summary>
+    public static (string Songs, string Words) FindFiles(string folder) => FindFiles(folder, out _);
+
+    /// <summary>Same as <see cref="FindFiles(string)"/>, and lists other candidate data folders that were not used.</summary>
+    public static (string Songs, string Words) FindFiles(string folder, out IReadOnlyList<string> otherCandidates)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        otherCandidates = [];
         foreach (string dir in new[] { folder, Path.Combine(folder, "Data") })
         {
             if (!Directory.Exists(dir))
@@ -44,14 +56,40 @@ public static class LegacyReader
             }
         }
 
+        if (Directory.Exists(folder))
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive, MaxRecursionDepth = 8 };
+            List<string> found = Directory.EnumerateFiles(folder, "Songs.db", options)
+                .Where(f => !IsBackupPath(Path.GetRelativePath(folder, f)))
+                .OrderByDescending(f => File.GetLastWriteTimeUtc(f))
+                .ThenBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (found.Count > 0)
+            {
+                string dir = Path.GetDirectoryName(found[0])!;
+                otherCandidates = found.Skip(1).Select(f => Path.GetDirectoryName(f)!).ToList();
+                return (found[0], Find(dir, "SongWords.db") ?? string.Empty);
+            }
+        }
+
         throw new FileNotFoundException("Songs.db was not found in the legacy data folder.");
     }
+
+    internal static bool IsBackupPath(string relative) =>
+        relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(p => p.Equals("Archive", StringComparison.OrdinalIgnoreCase) || p.Equals("Backup", StringComparison.OrdinalIgnoreCase) || p.Equals("Backups", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Reads all songs and their lyrics (RTF).</summary>
     public static LegacyLibrary Read(string folder)
     {
-        (string songsPath, string wordsPath) = FindFiles(folder);
+        (string songsPath, string wordsPath) = FindFiles(folder, out IReadOnlyList<string> others);
         var notes = new List<string>();
+        string dataFolder = Path.GetDirectoryName(Path.GetFullPath(songsPath)) ?? folder;
+        if (others.Count > 0)
+        {
+            notes.Add($"{others.Count.ToString(CultureInfo.InvariantCulture)} other legacy data folder(s) were found; the most recently written one was used: " +
+                      Path.GetRelativePath(Path.GetFullPath(folder), dataFolder) + ".");
+        }
         var songs = new List<LegacySong>();
         Dictionary<long, List<string>> words = [];
 
@@ -103,9 +141,9 @@ public static class LegacyReader
             throw new InvalidDataException("Table 'song' was not found in Songs.db.");
         }
 
-        string[] wanted = ["title", "author", "copyright", "administrator", "reference_number", "vendor_id"];
+        string[] wanted = ["title", "author", "copyright", "administrator", "reference_number", "vendor_id", "song_item_uid"];
         string[] present = wanted.Where(songCols.Contains).ToArray();
-        foreach (string missing in wanted.Where(c => !songCols.Contains(c)))
+        foreach (string missing in wanted.Where(c => !songCols.Contains(c) && c != "song_item_uid"))
         {
             notes.Add($"Column 'song.{missing}' is missing in Songs.db; it was treated as empty.");
         }
@@ -124,14 +162,14 @@ public static class LegacyReader
                 }
 
                 songs.Add(new LegacySong(rowId, Get("title"), Get("author"), Get("copyright"), Get("administrator"),
-                    Get("reference_number"), Get("vendor_id"), words.TryGetValue(rowId, out List<string>? w) ? w : []));
+                    Get("reference_number"), Get("vendor_id"), words.TryGetValue(rowId, out List<string>? w) ? w : [], Get("song_item_uid")));
             }
         }
 
-        return new LegacyLibrary(songs, notes);
+        return new LegacyLibrary(songs, notes, dataFolder);
     }
 
-    private static SqliteConnection OpenReadOnly(string path)
+    internal static SqliteConnection OpenReadOnly(string path)
     {
         var cs = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
         var c = new SqliteConnection(cs);
@@ -140,7 +178,7 @@ public static class LegacyReader
         return c;
     }
 
-    private static HashSet<string> Columns(SqliteConnection c, string table)
+    internal static HashSet<string> Columns(SqliteConnection c, string table)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using SqliteCommand cmd = c.CreateCommand();
@@ -154,7 +192,7 @@ public static class LegacyReader
         return set;
     }
 
-    private static string? Text(SqliteDataReader r, int ordinal)
+    internal static string? Text(SqliteDataReader r, int ordinal)
     {
         if (r.IsDBNull(ordinal))
         {

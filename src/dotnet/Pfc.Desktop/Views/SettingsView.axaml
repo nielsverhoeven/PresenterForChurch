@@ -64,6 +64,7 @@
               <Button Grid.Column="2" Content="{res:T Common.Browse}" Command="{Binding PickLegacyFolderCommand}" />
               <Button Grid.Column="4" Classes="primary" Content="{res:T Settings.Import}" Command="{Binding ImportLegacyCommand}" IsEnabled="{Binding !ImportBusy}" />
             </Grid>
+            <CheckBox Content="{res:T Settings.ImportServices}" IsChecked="{Binding ImportSchedules}" Margin="0,4,0,0" />
             <ProgressBar IsIndeterminate="True" IsVisible="{Binding ImportBusy}" Margin="0,4,0,0" />
             <TextBlock Text="{Binding ImportSummary}" TextWrapping="Wrap" />
           </StackPanel>
