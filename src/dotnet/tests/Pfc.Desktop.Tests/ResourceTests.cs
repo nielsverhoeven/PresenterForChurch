@@ -45,6 +45,92 @@ public partial class ResourceTests
         }
     }
 
+    /// <summary>Every table (the general one and one per area) in every language.</summary>
+    public static TheoryData<string, string> TablesAndLanguages
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (string table in Loc.TableNames)
+            {
+                foreach (UiLanguage language in UiLanguages.All)
+                {
+                    data.Add(table, language.Code);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    [Fact]
+    public void There_is_a_table_for_every_area_of_the_window()
+    {
+        Assert.Equal(["Shell", "Sources", "Slides", "Live", "Settings", "Edit", "Bible"], Loc.Areas);
+        Assert.Equal(1 + Loc.Areas.Count, Loc.TableNames.Count);
+        foreach (string area in Loc.Areas)
+        {
+            foreach (UiLanguage language in UiLanguages.All)
+            {
+                string file = area + (language.Code == UiLanguages.Default ? string.Empty : "." + language.Code) + ".resx";
+                Assert.True(File.Exists(Path.Combine(DesktopDir(), "Resources", "Areas", file)), "Missing file: Resources/Areas/" + file);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(TablesAndLanguages))]
+    public void Every_table_has_the_keys_of_its_English_table_and_no_empty_value(string table, string language)
+    {
+        IReadOnlyDictionary<string, string> en = Loc.Table(table, UiLanguages.Default);
+        IReadOnlyDictionary<string, string> other = Loc.Table(table, language);
+        Assert.True(!en.Keys.Except(other.Keys).Any(), $"Missing in {table} ({language}): " + string.Join(", ", en.Keys.Except(other.Keys)));
+        Assert.True(!other.Keys.Except(en.Keys).Any(), $"Only in {table} ({language}): " + string.Join(", ", other.Keys.Except(en.Keys)));
+        foreach ((string key, string value) in other)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{table} ({language}) {key}");
+            Assert.True(Placeholders(en[key]) == Placeholders(value), $"{table} ({language}) {key}: {value}");
+        }
+    }
+
+    [Fact]
+    public void A_key_is_in_one_table_only_and_area_keys_start_with_the_area()
+    {
+        var owner = new Dictionary<string, string>();
+        var problems = new List<string>();
+        foreach (string table in Loc.TableNames)
+        {
+            foreach (string key in Loc.Table(table, UiLanguages.Default).Keys)
+            {
+                if (!owner.TryAdd(key, table))
+                {
+                    problems.Add($"{key} is in {owner[key]} and in {table}");
+                }
+
+                if (table != Loc.GeneralTable && !key.StartsWith(table["Areas.".Length..] + ".", StringComparison.Ordinal))
+                {
+                    problems.Add($"{key} in {table} does not start with the name of the area");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        // The merged view that the application uses holds every key of every table.
+        Assert.Equal(owner.Count, Loc.Table(UiLanguages.Default).Count);
+    }
+
+    [Theory]
+    [InlineData("Shell.Workspace.Show", "Show", "Presenteren", "Präsentieren", "Présenter")]
+    [InlineData("Live.Key.Take", "Ctrl+Enter", "Ctrl+Enter", "Strg+Enter", "Ctrl+Entrée")]
+    public void Strings_of_an_area_table_are_found_in_every_language(string key, string en, string nl, string de, string fr)
+    {
+        Assert.Equal(en, Loc.Get(key, "en"));
+        Assert.Equal(nl, Loc.Get(key, "nl"));
+        Assert.Equal(de, Loc.Get(key, "de"));
+        Assert.Equal(fr, Loc.Get(key, "fr"));
+        Assert.Equal(en, Loc.Get(key, "xx"));
+    }
+
     [Fact]
     public void The_language_choice_lists_every_language_and_unknown_codes_become_English()
     {

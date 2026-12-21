@@ -16,7 +16,7 @@
       <Button Classes="primary" Command="{Binding TakeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="36">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Text="{res:T Preview.Take}" FontWeight="SemiBold" />
-          <TextBlock Text="Ctrl+Enter" FontSize="{StaticResource FontHeader}" VerticalAlignment="Center" Opacity="0.85" />
+          <TextBlock Text="{res:T Live.Key.Take}" FontSize="{StaticResource FontHeader}" VerticalAlignment="Center" Opacity="0.85" />
         </StackPanel>
       </Button>
     </StackPanel>

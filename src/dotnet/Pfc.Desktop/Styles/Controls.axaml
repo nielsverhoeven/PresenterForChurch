@@ -116,7 +116,13 @@
     <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
   </Style>
+  <!-- Coloured text is not used on Bg4 (too little contrast): a dangerous action sits on a darker button. -->
   <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource Bg1Brush}" />
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Bg0Brush}" />
     <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
   </Style>
   <Style Selector="Button.icon">
@@ -178,6 +184,13 @@
   <Style Selector="ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource Bg4Brush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextStrongBrush}" />
+  </Style>
+  <!-- Muted text is not used on Bg4 (too little contrast): under the pointer it becomes normal text. -->
+  <Style Selector="ListBoxItem:pointerover:not(:selected) TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover:not(:selected) c|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />
   </Style>
 
   <!-- Inputs -->

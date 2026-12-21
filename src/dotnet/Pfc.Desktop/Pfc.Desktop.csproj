@@ -30,6 +30,8 @@
   <ItemGroup>
     <!-- Every language is embedded in the assembly itself (Strings, Strings.nl, ...): no satellite assemblies. -->
     <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.%(Filename)" />
+    <!-- One table per area of the window (Shell, Sources, ...), owned by the work package of that area. -->
+    <EmbeddedResource Update="Resources\Areas\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.Areas.%(Filename)" />
     <InternalsVisibleTo Include="Pfc.Desktop.Tests" />
   </ItemGroup>
 </Project>
