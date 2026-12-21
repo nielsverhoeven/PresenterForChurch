@@ -205,7 +205,7 @@ public sealed class NavigationTests
         var server = new PairedServer("Fake", "127.0.0.1", fake.Port, fake.Spki, "token", "d1", Roles.Remote);
         await using var session = new RemoteSession(new InMemorySecureStore(), new DeviceIdentity("Phone", Platforms.Android), _ => ServerRig.Fast());
         await session.UseAsync(server);
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
         await Wait.PropertyAsync(control, () => control.CanControl, c => c, "can control");
 
         await control.NextCommand.ExecuteAsync(null);

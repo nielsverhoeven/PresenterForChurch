@@ -260,6 +260,8 @@ jobs:
             [ -n "$version" ] || continue
             app=$(find /Applications -maxdepth 1 -name "Xcode_${version%%.*}.*.app" ! -name '*beta*' | sort -rV | head -1)
             [ -n "$app" ] || continue
+            # The image has two names per Xcode (26.6 and 26.6.0), one a link; the tools need the real folder.
+            app=$(cd "$app" && pwd -P)
             xcode=$(basename "$app" .app)
             xcode=${xcode#Xcode_}
             # Usable when this Xcode is not older than the version the workload targets.

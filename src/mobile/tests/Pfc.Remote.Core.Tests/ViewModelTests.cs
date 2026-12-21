@@ -9,7 +9,7 @@ namespace Pfc.Remote.Core.Tests;
 public sealed class ViewModelTests
 {
     private static PairingViewModel NewPairing(ServerRig rig, RemoteSession session, FakeDiscovery discovery, bool scan = true) =>
-        new(session, new PairingClient(new DeviceIdentity("Phone", Platforms.Android), TimeSpan.FromSeconds(5)), discovery, new ImmediateDispatcher(), scan);
+        new(session, new PairingClient(new DeviceIdentity("Phone", Platforms.Android), TimeSpan.FromSeconds(5)), discovery, new TestDispatcher(), scan);
 
     [Fact]
     public async Task Pairing_with_a_typed_code_connects_the_session()
@@ -114,7 +114,7 @@ public sealed class ViewModelTests
         RemoteSession session = ServerRig.NewSession();
         await session.UseAsync(server);
         await Wait.ConnectedAsync(session);
-        var dispatcher = new ImmediateDispatcher();
+        var dispatcher = new TestDispatcher();
         var control = new ControlViewModel(session, new RecordingHaptics(), dispatcher);
         var settings = new SettingsViewModel(session, new InMemorySettingsStore(), dispatcher);
         Assert.True((await session.GotoItemAsync("song-1")).IsOk);
@@ -180,8 +180,8 @@ public sealed class ViewModelTests
         await using ServerRig rig = await ServerRig.StartAsync();
         await using RemoteSession session = ServerRig.NewSession(); // not paired
         var haptics = new RecordingHaptics();
-        using var control = new ControlViewModel(session, haptics, new ImmediateDispatcher());
-        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, haptics, new TestDispatcher());
+        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new TestDispatcher());
         var router = new KeyRouter(control, settings) { IsActive = true };
 
         Assert.True(router.TryHandle(RemoteKey.Right, false));
@@ -198,7 +198,7 @@ public sealed class ViewModelTests
         await using ServerRig rig = await ServerRig.StartAsync();
         await using RemoteSession session = ServerRig.NewSession();
         var store = new InMemorySettingsStore();
-        using (var first = new SettingsViewModel(session, store, new ImmediateDispatcher()))
+        using (var first = new SettingsViewModel(session, store, new TestDispatcher()))
         {
             Assert.True(first.VolumeKeysEnabled);
             Assert.True(first.KeepScreenOn);
@@ -206,7 +206,7 @@ public sealed class ViewModelTests
             first.KeepScreenOn = false;
         }
 
-        using var second = new SettingsViewModel(session, store, new ImmediateDispatcher());
+        using var second = new SettingsViewModel(session, store, new TestDispatcher());
         Assert.False(second.VolumeKeysEnabled);
         Assert.False(second.KeepScreenOn);
     }
@@ -217,7 +217,7 @@ public sealed class ViewModelTests
         await using ServerRig rig = await ServerRig.StartAsync();
         PairedServer server = await rig.PairAsync();
         await using RemoteSession session = ServerRig.NewSession();
-        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new ImmediateDispatcher());
+        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new TestDispatcher());
         var keepAwake = new RecordingKeepAwake();
         using var coordinator = new KeepAwakeCoordinator(session, settings, keepAwake);
         Assert.False(keepAwake.Current);
@@ -242,7 +242,7 @@ public sealed class ViewModelTests
         await using ServerRig rig = await ServerRig.StartAsync();
         PairedServer server = await rig.PairAsync();
         await using RemoteSession session = ServerRig.NewSession();
-        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new ImmediateDispatcher());
+        using var settings = new SettingsViewModel(session, new InMemorySettingsStore(), new TestDispatcher());
         Assert.False(settings.ForgetCommand.CanExecute(null));
         await session.UseAsync(server);
         await Wait.ConnectedAsync(session);

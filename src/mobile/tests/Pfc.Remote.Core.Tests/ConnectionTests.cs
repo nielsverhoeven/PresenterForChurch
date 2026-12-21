@@ -42,9 +42,9 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
         var haptics = new RecordingHaptics();
-        using var control = new ControlViewModel(session, haptics, new ImmediateDispatcher());
-        using var service = new ServiceViewModel(session, haptics, new ImmediateDispatcher());
-        using var slides = new SlidesViewModel(session, haptics, new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, haptics, new TestDispatcher());
+        using var service = new ServiceViewModel(session, haptics, new TestDispatcher());
+        using var slides = new SlidesViewModel(session, haptics, new TestDispatcher());
 
         // Nothing is live yet.
         Assert.Equal(AppResources.Get("Control_NothingLive"), control.LiveText);
@@ -99,7 +99,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await using ServerRig rig = await ServerRig.StartAsync();
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
 
         Assert.True((await session.GotoItemAsync("song-1")).IsOk);
         await Wait.PropertyAsync(control, () => control.NextLabel, l => l.Contains('C', StringComparison.Ordinal), "next label");
@@ -117,8 +117,8 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         (RemoteSession b, _) = await ConnectAsync(rig, "Phone B");
         await using RemoteSession guardA = a;
         await using RemoteSession guardB = b;
-        using var controlA = new ControlViewModel(a, new RecordingHaptics(), new ImmediateDispatcher());
-        using var controlB = new ControlViewModel(b, new RecordingHaptics(), new ImmediateDispatcher());
+        using var controlA = new ControlViewModel(a, new RecordingHaptics(), new TestDispatcher());
+        using var controlB = new ControlViewModel(b, new RecordingHaptics(), new TestDispatcher());
 
         await Wait.PropertyAsync(controlA, () => controlA.OtherDevices, n => n == 1, "A sees B");
         await Wait.PropertyAsync(controlB, () => controlB.OtherDevices, n => n == 1, "B sees A");
@@ -144,7 +144,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await using ServerRig rig = await ServerRig.StartAsync();
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
 
         await control.ToggleBlankCommand.ExecuteAsync(null);
         await Wait.PropertyAsync(control, () => control.IsBlank, v => v, "blank on");
@@ -165,7 +165,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await using ServerRig rig = await ServerRig.StartAsync();
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
-        var dispatcher = new ImmediateDispatcher();
+        var dispatcher = new TestDispatcher();
         using var control = new ControlViewModel(session, new RecordingHaptics(), dispatcher);
         using var service = new ServiceViewModel(session, new RecordingHaptics(), dispatcher);
         using var slides = new SlidesViewModel(session, new RecordingHaptics(), dispatcher);
@@ -233,7 +233,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await using ServerRig rig = await ServerRig.StartAsync();
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
         Assert.True((await session.GotoItemAsync("song-1")).IsOk);
         await Wait.PropertyAsync(control, () => control.ItemTitle, t => t.Length > 0, "live");
 
@@ -291,7 +291,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await session.UseAsync(server);
         await Wait.ConnectedAsync(session);
         Assert.NotNull(await store.GetAsync(RemoteSession.StoreKey));
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
         int pairingChanged = 0;
         session.PairingChanged += () => Interlocked.Increment(ref pairingChanged);
 
@@ -356,7 +356,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         var server = new PairedServer("Fake", "127.0.0.1", fake.Port, fake.Spki, "token", "d1", Roles.Remote);
         await using var session = new RemoteSession(new InMemorySecureStore(), new DeviceIdentity("Phone", Platforms.Android), _ => ServerRig.Fast());
         await session.UseAsync(server);
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
 
         RemoteState s = await Wait.StateAsync(session, x => x.Status == ConnectionStatus.UnsupportedVersion, "unsupported");
 
@@ -372,8 +372,8 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         (RemoteSession session, _) = await ConnectAsync(rig, "Stage screen", Roles.StageViewer);
         await using RemoteSession sessionGuard = session;
         var haptics = new RecordingHaptics();
-        using var control = new ControlViewModel(session, haptics, new ImmediateDispatcher());
-        using var service = new ServiceViewModel(session, haptics, new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, haptics, new TestDispatcher());
+        using var service = new ServiceViewModel(session, haptics, new TestDispatcher());
         rig.Show.Execute(new ItemGoto("song-1"), CommandOrigin.Operator);
         await Wait.PropertyAsync(control, () => control.ItemTitle, t => t == "Placeholder Song One", "watching");
         long seq = rig.Show.State.Seq;
@@ -397,7 +397,7 @@ public sealed class ConnectionTests(ITestOutputHelper output)
         await using ServerRig rig = await ServerRig.StartAsync();
         (RemoteSession session, _) = await ConnectAsync(rig);
         await using RemoteSession sessionGuard = session;
-        using var service = new ServiceViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var service = new ServiceViewModel(session, new RecordingHaptics(), new TestDispatcher());
         Assert.Equal(6, service.Items.Count);
 
         Pfc.Domain.CompiledService original = DemoService.Create();

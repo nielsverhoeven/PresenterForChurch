@@ -141,6 +141,26 @@ internal sealed class ServerRig : IAsyncDisposable
     }
 }
 
+/// <summary>
+/// The dispatcher of the tests: runs the action at once, like <see cref="ImmediateDispatcher"/>, but one at a time under
+/// <see cref="Gate"/>. A view model sets its properties one by one on the thread that delivers a state; a test that reads
+/// under the same gate (<see cref="Wait.PropertyAsync{T}"/> does) never sees a half-applied state. In the app the UI thread
+/// gives the same guarantee.
+/// </summary>
+internal sealed class TestDispatcher : IUiDispatcher
+{
+    public static readonly object Gate = new();
+
+    public void Post(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        lock (Gate)
+        {
+            action();
+        }
+    }
+}
+
 internal static class Wait
 {
     public static readonly TimeSpan Default = TimeSpan.FromSeconds(10);
@@ -226,7 +246,15 @@ internal static class Wait
                 vm.PropertyChanged += handler;
             },
             _ => vm.PropertyChanged -= handler,
-            read, condition, null, what);
+            () =>
+            {
+                // Under the gate of the test dispatcher: not in the middle of an update that is being applied.
+                lock (TestDispatcher.Gate)
+                {
+                    return read();
+                }
+            },
+            condition, null, what);
     }
 
     public static async Task ShowSeqAsync(ShowController show, long seq)

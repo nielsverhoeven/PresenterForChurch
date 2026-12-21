@@ -23,7 +23,7 @@ public sealed class HardeningTests
         PairingOffer offer = rig.Offer();
         await using var session = new RemoteSession(new ThrowingStore(), new DeviceIdentity("Phone", Platforms.Android), _ => ServerRig.Fast());
         using var vm = new PairingViewModel(session, new PairingClient(new DeviceIdentity("Phone", Platforms.Android), TimeSpan.FromSeconds(5)),
-            new FakeDiscovery(), new ImmediateDispatcher(), canScanQr: true);
+            new FakeDiscovery(), new TestDispatcher(), canScanQr: true);
 
         await vm.PairWithQrAsync(offer.QrPayload);
 
@@ -49,7 +49,7 @@ public sealed class HardeningTests
         PairingOffer offer = rig.Offer();
         await using var session = ServerRig.NewSession();
         using var vm = new PairingViewModel(session, new PairingClient(new DeviceIdentity("Phone", Platforms.Android), TimeSpan.FromSeconds(5)),
-            new FakeDiscovery(), new ImmediateDispatcher(), canScanQr: true);
+            new FakeDiscovery(), new TestDispatcher(), canScanQr: true);
 
         Task pairing = vm.PairWithQrAsync(offer.QrPayload);
         await asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -74,7 +74,7 @@ public sealed class HardeningTests
         var unknown = real with { Token = "a-token-this-server-never-issued" };
         var store = new InMemorySecureStore();
         await using var session = new RemoteSession(store, new DeviceIdentity("Phone", Platforms.Android), _ => ServerRig.Fast());
-        using var control = new ControlViewModel(session, new RecordingHaptics(), new ImmediateDispatcher());
+        using var control = new ControlViewModel(session, new RecordingHaptics(), new TestDispatcher());
         await session.UseAsync(unknown);
 
         await Wait.StateAsync(session, s => s.Status == ConnectionStatus.Unauthorized, "unauthorized");
