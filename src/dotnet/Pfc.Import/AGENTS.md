@@ -14,6 +14,12 @@ OpenLyrics 0.9. Library plus console tool `pfc-import`.
   `TextSlidesItem`, `ImageItem`; pictures are copied to the media folder (default `media` next to the library); a full-slide
   picture behind text becomes a theme named "Imported background: ...". Video and slide-show items are reported only.
 
+SongSelect (`analysis/ccli-integration.md`)
+- `SongSelectFile`: reads what a signed-in SongSelect user downloads (lyrics text, `.usr`, ChordPro) or copies, into a `Song`
+  with authors, copyright, CCLI song number and source key `ccli:<number>`. `SongSelectDownloadWatcher` reports new downloads in
+  a folder; `SongSelectImporter` adds the song or replaces the one with the same number.
+- This code never talks to the SongSelect site: no requests, no page reading. Keep it that way (terms of use).
+
 Boundaries
 - The legacy files are opened read-only and never modified; the custom collation `UTF8_U_CI` is registered on the connection.
 - Own tolerant RTF reader (`RtfReader`); no third-party RTF library.

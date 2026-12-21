@@ -238,7 +238,37 @@
   brings it together.
 - The comparison with the current app was made from the version 0.1 screenshots in `docs/images`. No code was changed.
 
-## 2026-12-21 (session 14: German and French)
+## 2026-12-21 (session 14: donation button)
+
+- Niels asked for the PayPal donation button and pointed to his other public repository for the link (D13).
+- The README has the button under the title and in a new section *Support the project*; `.github/FUNDING.yml` makes
+  GitHub show a Sponsor button on the repository.
+
+## 2026-12-21 (session 15: logo)
+
+- Niels chose the logo from seven concepts: a window of slides whose light panes form a cross (D14).
+- The masters are in `design/brand/`, with a simplified drawing for 32 px and below. The Windows app (executable and
+  every window), the installer, and the remote app (icon and splash) use it; the README shows it.
+- Open: look at the icon on a real iPhone and Android phone. A trademark search was limited to a quick web search.
+
+## 2026-12-21 (session 16: songs from CCLI SongSelect)
+
+- Niels asked whether PfC can be linked to CCLI, and otherwise for a browser in the app with an Import button.
+- Research (`analysis/ccli-integration.md`): the SongSelect partner API is closed to new partners, so there is no API
+  route. The SongSelect terms give a subscriber online access and downloads, with a weekly limit, and the site guards
+  against automated clients. Reading the pages from the app was therefore not built.
+- Built: the screen *Import from SongSelect* (menu). It shows SongSelect in the platform web view; the user signs in
+  and uses the site's own download button; PfC watches the download folder, shows the song it found and stores it on
+  **Import**, optionally straight into the open service. A file picker and "paste copied lyrics" do the same. Lyrics
+  text, `.usr` and ChordPro are read; title, authors, copyright, CCLI song number and sections are stored. A song with
+  the same CCLI number is replaced and keeps its id, songbook and fitting arrangements.
+- Tests use invented text only. Not yet tried with a real SongSelect account (sign-in in the web view, today's exact
+  download layout): that is for Niels on the Windows PC. If the web view is refused by the site, *Open in my own
+  browser* gives the same result.
+- For the interface renewal (UX packages): the entry point is one menu item bound to `OpenSongSelectCommand`; the screen
+  is self-contained (`SongSelectViewModel`, `SongSelectView`).
+
+## 2026-12-21 (session 17: German and French)
 
 - Ask from Niels: support German and French next to English and Dutch.
 - The operator app, the remote app and the Windows installer now come in the four languages. The operator app keeps its

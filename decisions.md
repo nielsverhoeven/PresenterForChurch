@@ -65,9 +65,11 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 | D10 | Repository | One public repository `PresenterForChurch` for documents and code; no separate `pfc` repo; earlier research and analyses archived privately; history restarted without references to the congregation or other products | Supersedes BP19, BP20 (account part) and BP40 |
 | D11 | Version 0.1 | **Build a working version 0.1 autonomously** from the agreed design, in one go, and review it afterwards | `design/v0.1-scope.md` lists what it contains and the behaviour choices made on the way that still need Niels' review |
 | D12 | Operator interface | **Renew the operator interface**, strongly inspired by the colour scheme, navigation and menu structure of a commercial reference, without rebuilding it | Plan in `design/07-ui-refresh.md`; built as packages UX0–UX8. The detailed choices in it are proposals for Niels' review |
+| D13 | Donations | **A PayPal donation button** in the README and as the repository's Sponsor button | `.github/FUNDING.yml`; the same link as in Niels' other public repository. A donation buys no support, features or other licence |
+| D14 | Logo | **"Window of slides"**: a church window in which every pane is a slide and the light panes form a cross; chosen by Niels from seven concepts | Masters in `design/brand/`; used for the Windows app, the installer and the remote app |
 
-## 2026-12-21 (session 14)
+## 2026-12-21 (session 17)
 
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
-| D13 | Languages of the user interface | **English, Dutch, German and French** | Operator app, remote app and installer; every new string needs all four languages (checked by tests). The repository itself stays in English |
+| D15 | Languages of the user interface | **English, Dutch, German and French** | Operator app, remote app and installer; every new string needs all four languages (checked by tests). The repository itself stays in English |

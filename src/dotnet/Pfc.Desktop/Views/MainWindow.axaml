@@ -97,6 +97,7 @@
             <MenuItem Header="{res:T Screen.Themes}" Command="{Binding OpenThemesCommand}" />
             <MenuItem Header="{res:T Screen.Outputs}" Command="{Binding OpenOutputsCommand}" />
             <MenuItem Header="{res:T Screen.Remote}" Command="{Binding OpenRemoteCommand}" />
+            <MenuItem Header="{res:T Screen.SongSelect}" Command="{Binding OpenSongSelectCommand}" />
             <MenuItem Header="{res:T Screen.Settings}" Command="{Binding OpenSettingsCommand}" />
           </MenuFlyout>
         </Button.Flyout>

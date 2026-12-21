@@ -313,4 +313,46 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Settings.CsvComma" xml:space="preserve"><value>Le fichier utilise des virgules entre les colonnes (UTF-8).</value></data>
   <data name="Problem.SongNotFound" xml:space="preserve"><value>Chant introuvable dans la bibliothèque</value></data>
   <data name="Problem.PassageNotAvailable" xml:space="preserve"><value>Passage non disponible : importez la traduction dans les Paramètres</value></data>
+  <data name="Screen.SongSelect" xml:space="preserve"><value>Importer depuis SongSelect</value></data>
+  <data name="SongSelect.Back" xml:space="preserve"><value>Précédent</value></data>
+  <data name="SongSelect.Forward" xml:space="preserve"><value>Suivant</value></data>
+  <data name="SongSelect.Reload" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="SongSelect.Home" xml:space="preserve"><value>SongSelect</value></data>
+  <data name="SongSelect.Address" xml:space="preserve"><value>Adresse de la page affichée</value></data>
+  <data name="SongSelect.OpenInBrowser" xml:space="preserve"><value>Ouvrir dans mon navigateur</value></data>
+  <data name="SongSelect.NoBrowserTitle" xml:space="preserve"><value>PAS DE NAVIGATEUR INTÉGRÉ SUR CET ORDINATEUR</value></data>
+  <data name="SongSelect.NoBrowserHelp" xml:space="preserve"><value>Ouvrez SongSelect dans votre navigateur, connectez-vous et téléchargez-y les paroles du chant. Le chant apparaît dans la liste à droite dès que le téléchargement est terminé.</value></data>
+  <data name="SongSelect.HowTitle" xml:space="preserve"><value>COMMENT ÇA MARCHE</value></data>
+  <data name="SongSelect.How" xml:space="preserve"><value>1. Connectez-vous à SongSelect avec le compte de votre église.
+2. Cherchez le chant et ouvrez la page des paroles.
+3. Cliquez sur le bouton de téléchargement de SongSelect.
+4. Le chant apparaît ci-dessous. Cliquez sur Importer.</value></data>
+  <data name="SongSelect.Watching" xml:space="preserve"><value>Surveille les téléchargements dans {0}</value></data>
+  <data name="SongSelect.NotWatching" xml:space="preserve"><value>Le dossier {0} ne peut pas être surveillé. Choisissez le dossier où arrivent vos téléchargements.</value></data>
+  <data name="SongSelect.ChangeFolder" xml:space="preserve"><value>Dossier de téléchargement…</value></data>
+  <data name="SongSelect.Rescan" xml:space="preserve"><value>Chercher à nouveau</value></data>
+  <data name="SongSelect.OpenFile" xml:space="preserve"><value>Ouvrir un fichier…</value></data>
+  <data name="SongSelect.Paste" xml:space="preserve"><value>Coller les paroles copiées</value></data>
+  <data name="SongSelect.Songs" xml:space="preserve"><value>CHANTS TÉLÉCHARGÉS</value></data>
+  <data name="SongSelect.CandidateSummary" xml:space="preserve"><value>CCLI {0} · {1} sections · {2}</value></data>
+  <data name="SongSelect.StateNew" xml:space="preserve"><value>Nouveau</value></data>
+  <data name="SongSelect.StateExists" xml:space="preserve"><value>Déjà dans la bibliothèque</value></data>
+  <data name="SongSelect.StateImported" xml:space="preserve"><value>Importé</value></data>
+  <data name="SongSelect.Authors" xml:space="preserve"><value>Auteurs</value></data>
+  <data name="SongSelect.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="SongSelect.SectionsLabel" xml:space="preserve"><value>Sections</value></data>
+  <data name="SongSelect.AddToService" xml:space="preserve"><value>Ajouter aussi au culte ouvert</value></data>
+  <data name="SongSelect.Import" xml:space="preserve"><value>Importer</value></data>
+  <data name="SongSelect.Replace" xml:space="preserve"><value>Remplacer le chant dans la bibliothèque</value></data>
+  <data name="SongSelect.Found" xml:space="preserve"><value>Trouvé : {0}. Cliquez sur Importer pour l’enregistrer.</value></data>
+  <data name="SongSelect.DoneCreated" xml:space="preserve"><value>{0} est dans la bibliothèque.</value></data>
+  <data name="SongSelect.DoneReplaced" xml:space="preserve"><value>{0} a été remplacé dans la bibliothèque.</value></data>
+  <data name="SongSelect.DoneAdded" xml:space="preserve"><value>Il a été ajouté au culte.</value></data>
+  <data name="SongSelect.Failed" xml:space="preserve"><value>Cela n’a pas fonctionné : {0}</value></data>
+  <data name="SongSelect.NotASong" xml:space="preserve"><value>{0} n’est pas un téléchargement SongSelect (paroles, .usr ou ChordPro).</value></data>
+  <data name="SongSelect.PickFile" xml:space="preserve"><value>Choisissez un fichier téléchargé depuis SongSelect</value></data>
+  <data name="SongSelect.PickFolder" xml:space="preserve"><value>Choisissez le dossier où arrivent vos téléchargements</value></data>
+  <data name="SongSelect.Clipboard" xml:space="preserve"><value>presse-papiers</value></data>
+  <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>Le presse-papiers ne contient pas de chant. Utilisez d’abord le bouton de copie sur la page des paroles de SongSelect.</value></data>
+  <data name="SongSelect.Terms" xml:space="preserve"><value>Vous avez besoin d’un abonnement SongSelect et d’une licence d’église valide. Presenter for Church ne lit que ce que vous téléchargez vous-même ; chaque téléchargement compte dans la limite de votre abonnement, et l’utilisation des chants se déclare à CCLI comme d’habitude.</value></data>
 </root>

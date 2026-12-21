@@ -8,6 +8,7 @@
     <RootNamespace>Pfc.Desktop</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\pfc.ico</ApplicationIcon>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <!-- A desktop app wants real culture data (Dutch dates); the UI strings themselves do not depend on it. -->
     <InvariantGlobalization>false</InvariantGlobalization>
@@ -17,6 +18,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
@@ -28,6 +30,7 @@
     <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
     <!-- Every language is embedded in the assembly itself (Strings, Strings.nl, ...): no satellite assemblies. -->
     <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.%(Filename)" />
     <InternalsVisibleTo Include="Pfc.Desktop.Tests" />
