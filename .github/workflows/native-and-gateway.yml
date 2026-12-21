@@ -57,7 +57,8 @@ jobs:
       - name: End-to-end without NDI (engine restart, dry-run gateway)
         shell: bash
         run: |
-          ext=$([ "$RUNNER_OS" = Windows ] && echo .exe)
+          ext=""
+          if [ "$RUNNER_OS" = Windows ]; then ext=.exe; fi
           ring="$RUNNER_TEMP/e2e.ring"
           src/dotnet/out/Pfc.NdiGateway$ext --ring "$ring" --dry-run --seconds 12 --stats 3 2> gw.log &
           sleep 1
