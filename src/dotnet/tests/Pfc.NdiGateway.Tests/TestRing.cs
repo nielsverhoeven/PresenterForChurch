@@ -58,7 +58,14 @@ internal sealed class TestRing : IDisposable
         WriteAt(offset, b);
     }
 
-    public byte[] ReadAll() => File.ReadAllBytes(Path);
+    // File.ReadAllBytes would ask for exclusive write access, which Windows refuses while the ring is mapped.
+    public byte[] ReadAll()
+    {
+        using var fs = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var buf = new byte[fs.Length];
+        fs.ReadExactly(buf);
+        return buf;
+    }
 
     public ulong ReaderSlots => BinaryPrimitives.ReadUInt64LittleEndian(ReadAll().AsSpan(192));
     public uint Receivers => BinaryPrimitives.ReadUInt32LittleEndian(ReadAll().AsSpan(200));
