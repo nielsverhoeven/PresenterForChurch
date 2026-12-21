@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:live="using:Pfc.Desktop.Views.Live"
+             x:Class="Pfc.Desktop.Views.Live.PreviewColumnView"
+             x:DataType="vm:MainViewModel">
+  <!-- Preview mode only: the slide that is ready, and Take to put it live. -->
+  <Border Background="{StaticResource Bg1Brush}" Width="270" Padding="10,7,10,10">
+    <StackPanel Spacing="8">
+      <TextBlock Classes="header" Text="{res:T Panel.Preview}" />
+      <c:SlideThumbnail Width="250" Height="141" Text="{Binding PreviewTile.Text}" Label="{Binding PreviewTile.Label}" SlideTheme="{Binding PreviewTile.Theme}" IsPreview="{Binding PreviewTile, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Button Classes="primary" Command="{Binding TakeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="36">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{res:T Preview.Take}" FontWeight="SemiBold" />
+          <TextBlock Text="Ctrl+Enter" FontSize="{StaticResource FontHeader}" VerticalAlignment="Center" Opacity="0.85" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

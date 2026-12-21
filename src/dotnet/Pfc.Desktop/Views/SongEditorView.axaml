@@ -2,6 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:vm="using:Pfc.Desktop.ViewModels"
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.SongEditorView"
@@ -52,10 +53,10 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="2">
-              <Button Classes="icon" Command="{Binding AddSectionCommand}" ToolTip.Tip="{res:T SongEditor.AddSection}" AutomationProperties.Name="{res:T SongEditor.AddSection}"><PathIcon Data="{StaticResource IconPlus}" Width="16" Height="16" /></Button>
-              <Button Classes="icon" Command="{Binding MoveSectionUpCommand}" AutomationProperties.Name="{res:T Service.MoveUp}"><PathIcon Data="{StaticResource IconUp}" Width="16" Height="16" /></Button>
-              <Button Classes="icon" Command="{Binding MoveSectionDownCommand}" AutomationProperties.Name="{res:T Service.MoveDown}"><PathIcon Data="{StaticResource IconDown}" Width="16" Height="16" /></Button>
-              <Button Classes="icon" Command="{Binding RemoveSectionCommand}" AutomationProperties.Name="{res:T Service.Remove}"><PathIcon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
+              <Button Classes="icon" Command="{Binding AddSectionCommand}" ToolTip.Tip="{res:T SongEditor.AddSection}" AutomationProperties.Name="{res:T SongEditor.AddSection}"><c:Icon Data="{StaticResource IconPlus}" Width="16" Height="16" /></Button>
+              <Button Classes="icon" Command="{Binding MoveSectionUpCommand}" AutomationProperties.Name="{res:T Service.MoveUp}"><c:Icon Data="{StaticResource IconUp}" Width="16" Height="16" /></Button>
+              <Button Classes="icon" Command="{Binding MoveSectionDownCommand}" AutomationProperties.Name="{res:T Service.MoveDown}"><c:Icon Data="{StaticResource IconDown}" Width="16" Height="16" /></Button>
+              <Button Classes="icon" Command="{Binding RemoveSectionCommand}" AutomationProperties.Name="{res:T Service.Remove}"><c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
             </StackPanel>
           </Grid>
         </Border>
@@ -76,7 +77,7 @@
               <TextBox Text="{Binding CustomName}" Width="150" />
             </StackPanel>
             <StackPanel VerticalAlignment="Bottom">
-              <TextBlock Text="{Binding Label}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="8,0,0,4" />
+              <TextBlock Text="{Binding Label}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentTextBrush}" Margin="8,0,0,4" />
             </StackPanel>
           </StackPanel>
           <TextBox Grid.Row="1" Margin="0,8,0,0" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" AutomationProperties.Name="{res:T SongEditor.SectionText}" PlaceholderText="{res:T SongEditor.SectionHint}" />
@@ -94,7 +95,7 @@
                 <Grid ColumnDefinitions="180,8,*,Auto" Margin="0,0,0,4">
                   <TextBox Text="{Binding Name}" PlaceholderText="{res:T Arrangement.NameHint}" />
                   <TextBox Grid.Column="2" Text="{Binding LabelsText}" PlaceholderText="V1 R V2 R" />
-                  <Button Grid.Column="3" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:SongEditorViewModel)DataContext).RemoveArrangementCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{res:T Service.Remove}"><PathIcon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
+                  <Button Grid.Column="3" Classes="icon" Command="{Binding $parent[ItemsControl].((vm:SongEditorViewModel)DataContext).RemoveArrangementCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{res:T Service.Remove}"><c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" /></Button>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

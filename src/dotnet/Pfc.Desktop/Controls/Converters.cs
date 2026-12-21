@@ -21,7 +21,7 @@ public static class Converters
             StatusLevel.Green => "OkBrush",
             StatusLevel.Orange => "WarnBrush",
             StatusLevel.Red => "BadBrush",
-            _ => "GreyBrush",
+            _ => "IdleBrush",
         };
         return Lookup(key) as IBrush;
     });

@@ -107,7 +107,7 @@ public sealed partial class SlideGridViewModel : ObservableObject
         _onError = onError;
         _prefs.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(UiPreferences.GridSize))
+            if (e.PropertyName == nameof(UiPreferences.TileWidth))
             {
                 OnPropertyChanged(nameof(TileWidth));
                 OnPropertyChanged(nameof(TileHeight));
@@ -123,8 +123,8 @@ public sealed partial class SlideGridViewModel : ObservableObject
     /// <summary>The tiles of the selected item.</summary>
     public ObservableCollection<SlideTileViewModel> Tiles { get; } = [];
 
-    /// <summary>Tile width for the chosen size (S/M/L).</summary>
-    public double TileWidth => _prefs.GridSize switch { "S" => 150, "L" => 300, _ => 210 };
+    /// <summary>Tile width from the preferences.</summary>
+    public double TileWidth => _prefs.TileWidth;
 
     /// <summary>Tile height (16:9).</summary>
     public double TileHeight => TileWidth * 9 / 16;
