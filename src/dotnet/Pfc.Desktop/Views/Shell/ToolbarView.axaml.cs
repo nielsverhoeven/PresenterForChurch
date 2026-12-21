@@ -13,12 +13,9 @@ public sealed partial class ToolbarView : UserControl
     {
         InitializeComponent();
         ThemesButton.Click += (_, _) => OpenThemes();
-        foreach (Button button in new[] { AudienceButton, NdiButton, PhonesButton })
+        foreach (Control content in new[] { AudienceButton, NdiButton, PhonesButton }.Select(b => (b.Flyout as Flyout)?.Content).OfType<Control>())
         {
-            if (button.Flyout is Flyout { Content: Control content })
-            {
-                MenuBarView.ForwardOutputKeys(content);
-            }
+            MenuBarView.ForwardOutputKeys(content);
         }
     }
 

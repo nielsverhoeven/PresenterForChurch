@@ -332,8 +332,8 @@ public class ShellTests
         Assert.Null(vm.AudienceHint);
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
         Assert.True(env.Prefs.AudienceScreenEnabled);
-        Assert.True(outputs.Applied!.AudienceScreenEnabled);
-        Assert.Equal(env.Host.OutputHost.Monitors[1].Rect, outputs.Applied.AudienceMonitorRect);
+        Assert.Equal(true, outputs.Applied?.AudienceScreenEnabled);
+        Assert.Equal(env.Host.OutputHost.Monitors[1].Rect, outputs.Applied?.AudienceMonitorRect);
         Assert.Equal(AudienceScreenState.Starting, vm.AudienceState);
         Assert.False(vm.IsAudienceScreenOn);
         Assert.Equal(StatusLevel.Orange, vm.AudienceLevel);
@@ -369,14 +369,14 @@ public class ShellTests
         outputs.ApplyError = new IOException("engine busy");
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
         Assert.True(env.Prefs.AudienceScreenEnabled);
-        Assert.True(outputs.Applied.AudienceScreenEnabled);
+        Assert.Equal(true, outputs.Applied?.AudienceScreenEnabled);
         Assert.True(vm.IsAudienceScreenOn);
         Assert.NotNull(vm.ErrorMessage);
 
         // Off again: the host is told, and "off" shows once the engine no longer shows the screen.
         outputs.ApplyError = null;
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.False(outputs.Applied.AudienceScreenEnabled);
+        Assert.Equal(false, outputs.Applied?.AudienceScreenEnabled);
         Assert.False(env.Prefs.AudienceScreenEnabled);
         Assert.True(vm.IsAudienceScreenOn);
         outputs.Outputs = ndi;
@@ -390,7 +390,7 @@ public class ShellTests
         await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
         Assert.Equal(shown + 1, env.Screens.Shown.Count);
         Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.NotEqual("half ty", outputs.Applied.StreamNdiName);
+        Assert.NotEqual("half ty", outputs.Applied?.StreamNdiName);
 
         // The popovers list what there is.
         Assert.Equal(3, vm.NdiLines.Count);
