@@ -27,6 +27,7 @@
     <ProjectReference Include="..\Pfc.Show\Pfc.Show.csproj" />
     <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
     <ProjectReference Include="..\Pfc.Import\Pfc.Import.csproj" />
+    <ProjectReference Include="..\Pfc.Bibles\Pfc.Bibles.csproj" />
     <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
   </ItemGroup>
   <ItemGroup>

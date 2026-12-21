@@ -26,4 +26,59 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Bible.AddToService" xml:space="preserve"><value>Aan dienst toevoegen</value></data>
+  <data name="Bible.AddToServiceTip" xml:space="preserve"><value>Voegt het gedeelte toe aan het einde van de dienst. Wat live is, blijft live.</value></data>
+  <data name="Bible.Added" xml:space="preserve"><value>{0} is aan de dienst toegevoegd.</value></data>
+  <data name="Bible.BookMissing" xml:space="preserve"><value>{0} staat niet in deze vertaling.</value></data>
+  <data name="Bible.Books" xml:space="preserve"><value>BOEKEN</value></data>
+  <data name="Bible.ChapterMissing" xml:space="preserve"><value>Dat hoofdstuk bestaat niet: {0} heeft in deze vertaling {1} hoofdstukken.</value></data>
+  <data name="Bible.Chapters" xml:space="preserve"><value>HOOFDSTUKKEN</value></data>
+  <data name="Bible.Counts" xml:space="preserve"><value>verzen: {0}, dia's: {1}</value></data>
+  <data name="Bible.Download.Back" xml:space="preserve"><value>Terug naar de Bijbel</value></data>
+  <data name="Bible.Download.Cancelled" xml:space="preserve"><value>Geannuleerd</value></data>
+  <data name="Bible.Download.Choose" xml:space="preserve"><value>{0} kiezen</value></data>
+  <data name="Bible.Download.Done" xml:space="preserve"><value>Geïnstalleerd</value></data>
+  <data name="Bible.Download.Downloading" xml:space="preserve"><value>Downloaden: {0} van {1}</value></data>
+  <data name="Bible.Download.Failed" xml:space="preserve"><value>Mislukt</value></data>
+  <data name="Bible.Download.Importing" xml:space="preserve"><value>Toevoegen aan de bibliotheek</value></data>
+  <data name="Bible.Download.Install" xml:space="preserve"><value>Downloaden</value></data>
+  <data name="Bible.Download.InstallChecked" xml:space="preserve"><value>Selectie downloaden</value></data>
+  <data name="Bible.Download.Installed" xml:space="preserve"><value>Geïnstalleerd</value></data>
+  <data name="Bible.Download.Intro" xml:space="preserve"><value>Deze vertalingen zijn publiek domein of hebben een Creative Commons-licentie: iedereen mag ze gebruiken. Een vertaling waarvoor u een licentie van de uitgever hebt, importeert u uit een bestand via Instellingen.</value></data>
+  <data name="Bible.Download.Languages" xml:space="preserve"><value>Vertalingen per taal</value></data>
+  <data name="Bible.Download.Megabytes" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Bible.Download.ResultCancelled" xml:space="preserve"><value>Geannuleerd. Geïnstalleerd: {0}.</value></data>
+  <data name="Bible.Download.ResultDone" xml:space="preserve"><value>Klaar. Geïnstalleerd: {0}.</value></data>
+  <data name="Bible.Download.ResultFailed" xml:space="preserve"><value>Geïnstalleerd: {0}. Mislukt: {1}. Voor de mislukte is de bibliotheek ongewijzigd.</value></data>
+  <data name="Bible.Download.Source" xml:space="preserve"><value>Bron: {0}. Licenties gecontroleerd op {1}.</value></data>
+  <data name="Bible.Download.Summary" xml:space="preserve"><value>{0} van {1} geïnstalleerd</value></data>
+  <data name="Bible.Download.Title" xml:space="preserve"><value>Gratis bijbels downloaden</value></data>
+  <data name="Bible.Download.Verifying" xml:space="preserve"><value>Bestand controleren</value></data>
+  <data name="Bible.Download.Waiting" xml:space="preserve"><value>Wacht</value></data>
+  <data name="Bible.Empty" xml:space="preserve"><value>Er staat nog geen bijbelvertaling in de bibliotheek.</value></data>
+  <data name="Bible.Hint" xml:space="preserve"><value>Typ een verwijzing en druk op Enter, of kies een boek.</value></data>
+  <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Publiek domein</value></data>
+  <data name="Bible.LicenceLabel" xml:space="preserve"><value>Licentie van deze vertaling:</value></data>
+  <data name="Bible.Lookup" xml:space="preserve"><value>Gedeelte tonen</value></data>
+  <data name="Bible.Next" xml:space="preserve"><value>Volgend gedeelte</value></data>
+  <data name="Bible.NoNext" xml:space="preserve"><value>Dit is het laatste gedeelte van deze vertaling.</value></data>
+  <data name="Bible.NoPrevious" xml:space="preserve"><value>Dit is het eerste gedeelte van deze vertaling.</value></data>
+  <data name="Bible.NoTranslation" xml:space="preserve"><value>Kies eerst een vertaling.</value></data>
+  <data name="Bible.OpenDownloads" xml:space="preserve"><value>Gratis bijbels downloaden…</value></data>
+  <data name="Bible.OpenImport" xml:space="preserve"><value>Bijbelbestand importeren…</value></data>
+  <data name="Bible.Previous" xml:space="preserve"><value>Vorig gedeelte</value></data>
+  <data name="Bible.Reference" xml:space="preserve"><value>Verwijzing</value></data>
+  <data name="Bible.ReferenceHint" xml:space="preserve"><value>Johannes 3:16-21</value></data>
+  <data name="Bible.ReferenceInvalid" xml:space="preserve"><value>Dit is geen bijbelverwijzing. Typ bijvoorbeeld: Johannes 3:16-21</value></data>
+  <data name="Bible.Scope.Bible" xml:space="preserve"><value>Hele Bijbel</value></data>
+  <data name="Bible.Scope.NewTestament" xml:space="preserve"><value>Nieuwe Testament</value></data>
+  <data name="Bible.Scope.Part" xml:space="preserve"><value>Deel van de Bijbel</value></data>
+  <data name="Bible.ShowFailed" xml:space="preserve"><value>Het gedeelte kon niet worden getoond.</value></data>
+  <data name="Bible.ShowNow" xml:space="preserve"><value>Nu tonen</value></data>
+  <data name="Bible.ShowNowTip" xml:space="preserve"><value>Voegt het gedeelte toe na het onderdeel dat live is en toont meteen de eerste dia.</value></data>
+  <data name="Bible.TooLong" xml:space="preserve"><value>Dit gedeelte heeft {0} verzen. Kies hooguit {1} verzen tegelijk.</value></data>
+  <data name="Bible.Translation" xml:space="preserve"><value>Vertaling</value></data>
+  <data name="Bible.VerseMissing" xml:space="preserve"><value>Dat vers bestaat niet: {0} {1} heeft in deze vertaling {2} verzen.</value></data>
+  <data name="Bible.Verses" xml:space="preserve"><value>VERZEN</value></data>
+  <data name="Bible.VersesHint" xml:space="preserve"><value>Klik op een vers. Shift+klik selecteert tot en met dat vers.</value></data>
 </root>

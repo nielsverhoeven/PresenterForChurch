@@ -8,6 +8,40 @@ using Pfc.Domain;
 
 namespace Pfc.Storage;
 
+/// <summary>
+/// What a translation contains: per book the last verse number of every chapter. Lets the user interface offer books, chapters
+/// and verses to click and check a reference without reading any text.
+/// </summary>
+public sealed class BibleOutline
+{
+    private readonly SortedDictionary<int, int[]> _books;
+
+    internal BibleOutline(SortedDictionary<int, int[]> books) => _books = books;
+
+    /// <summary>An outline without books.</summary>
+    public static BibleOutline Empty { get; } = new([]);
+
+    /// <summary>The book numbers (<see cref="BibleBooks"/>) the translation has verses for, in Bible order.</summary>
+    public IReadOnlyCollection<int> Books => _books.Keys;
+
+    /// <summary>True when the translation has the book.</summary>
+    public bool HasBook(int book) => _books.ContainsKey(book);
+
+    /// <summary>The highest chapter number of a book; 0 when the translation does not have the book.</summary>
+    public int ChapterCount(int book) => _books.TryGetValue(book, out int[]? chapters) ? chapters.Length : 0;
+
+    /// <summary>The highest verse number of a chapter; 0 when the translation does not have the chapter.</summary>
+    public int LastVerse(int book, int chapter) =>
+        _books.TryGetValue(book, out int[]? chapters) && chapter >= 1 && chapter <= chapters.Length ? chapters[chapter - 1] : 0;
+
+    /// <summary>The book after (<paramref name="step"/> 1) or before (-1) a book that the translation has, or 0.</summary>
+    public int NeighbourBook(int book, int step)
+    {
+        IEnumerable<int> candidates = step > 0 ? _books.Keys.Where(b => b > book) : _books.Keys.Where(b => b < book).Reverse();
+        return candidates.FirstOrDefault();
+    }
+}
+
 /// <summary>Bible translations: Zefania XML import, import of verse streams from other readers, and passage lookup.</summary>
 public sealed class BibleRepository
 {
@@ -81,6 +115,47 @@ public sealed class BibleRepository
             cmd.CommandText = "SELECT COUNT(*) FROM bible_verse WHERE translation_id = $t";
             cmd.Parameters.AddWithValue("$t", translationId);
             return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }, cancellationToken);
+
+    /// <summary>The books, chapters and last verse numbers of a translation; empty when it is not installed.</summary>
+    public Task<BibleOutline> GetOutlineAsync(string translationId, CancellationToken cancellationToken = default) =>
+        _db.RunAsync(c =>
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT book, chapter, MAX(verse) FROM bible_verse WHERE translation_id = $t GROUP BY book, chapter ORDER BY book, chapter";
+            cmd.Parameters.AddWithValue("$t", translationId);
+            var books = new SortedDictionary<int, List<int>>();
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                int book = r.GetInt32(0);
+                int chapter = r.GetInt32(1);
+                if (chapter < 1 || chapter > 200)
+                {
+                    continue;
+                }
+
+                if (!books.TryGetValue(book, out List<int>? chapters))
+                {
+                    books[book] = chapters = [];
+                }
+
+                // A chapter that is missing in the file keeps 0 verses.
+                while (chapters.Count < chapter)
+                {
+                    chapters.Add(0);
+                }
+
+                chapters[chapter - 1] = r.GetInt32(2);
+            }
+
+            var result = new SortedDictionary<int, int[]>();
+            foreach ((int book, List<int> chapters) in books)
+            {
+                result[book] = [.. chapters];
+            }
+
+            return new BibleOutline(result);
         }, cancellationToken);
 
     /// <summary>The verses of a reference, or null when the translation is not installed.</summary>
