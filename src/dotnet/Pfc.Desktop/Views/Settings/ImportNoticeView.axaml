@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  A strip at the bottom of the main window with the result of work of the settings window that ended while that window was
+  closed (an import). Never a dialog: "Show" opens the page, the cross removes the strip.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.ImportNoticeView"
+             x:DataType="vm:MainViewModel"
+             IsVisible="{Binding HasSettingsNotice}">
+  <Border Classes="settingsNotice">
+    <Grid ColumnDefinitions="Auto,10,*,10,Auto,4,Auto">
+      <c:Icon Data="{StaticResource IconImport}" Width="16" Height="16" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="2" Classes="strong" Text="{Binding SettingsNotice}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      <Button Grid.Column="4" Content="{res:T Settings.Notice.Show}" Command="{Binding ShowSettingsNoticePageCommand}" />
+      <Button Grid.Column="6" Classes="icon" Command="{Binding DismissSettingsNoticeCommand}" AutomationProperties.Name="{res:T Common.Close}">
+        <c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>

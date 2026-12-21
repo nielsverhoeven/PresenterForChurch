@@ -75,6 +75,9 @@ jobs:
       version: ${{ needs.version.outputs.version }}
       ref: ${{ needs.version.outputs.sha }}
       package: true
+      # A release has no iOS file and ci.yml already compile-checks iOS on main, so a shortage of
+      # macOS runners must not hold up the release.
+      ios: false
 
   publish:
     name: publish

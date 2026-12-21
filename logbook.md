@@ -283,3 +283,40 @@
 - Still English: the import reports, technical error details, the column headings of the CCLI export, the user guide.
 - Open: a native speaker has not read the German and French texts yet. The translated iOS permission prompts have not
   been seen on a device.
+
+## 2026-12-21 (session 18: download of free Bible translations)
+
+- Ask from Niels: a function that downloads all publicly available Bibles from the internet (D16).
+- New module `Pfc.Bibles` with the console tool `pfc-bibles`: a catalogue of 41 translations in 22 languages
+  (`catalog.json`), a downloader (HTTPS, pinned revision, exact size and SHA-256 checked before anything is read, one
+  transaction per translation) and readers for OSIS and USFX; Zefania files use the existing import.
+  `BibleRepository.ImportVersesAsync` stores a verse stream. `docs/bible-downloads.md` is the page for people, with
+  the licence of every translation.
+- Licence rule: only public domain, CC BY and CC BY-SA; the catalogue parser refuses anything else, and Creative
+  Commons entries carry their copyright line into the licence note of the stored translation. Three texts of the
+  source collection were left out (two with a doubtful public-domain status in the European Union, one unfit for
+  projection); the page names them.
+- Checked for real from the build container: all 41 translations downloaded, verified and converted in about half a
+  minute (1.14 million verses, library about 190 MB); spot checks of well-known verses in every translation. The
+  main text defects that come from the source files are recorded as remarks in the catalogue.
+- Review (independent, with its own converter compared verse by verse against the result): no verse missing or
+  extra in the 36 OSIS and USFX files. Fixed after it: inline cross-references and acrostic headings that ended up
+  in verse text, punctuation stored as control characters in one source, a download that stalls (now given up after
+  a minute without data), a redirect to another server (refused), and library errors that stopped a whole batch.
+- No Bible text is in the repository: the tests serve invented text through a fake HTTP handler.
+- Not done here, on purpose: the screen in the app. The operator interface is being renewed in parallel, and the new
+  Bible screen will call `BibleDownloader` (`GetStatusAsync`, `InstallAsync`, `InstallManyAsync` with progress and
+  cancel) and show each translation's licence note. Until then the tool is `pfc-bibles`, which ships with the app.
+- Open: a French public-domain translation (the collection has none; it needs a second pinned source); whether the
+  catalogue should also be refreshable without a new PfC release.
+
+## 2026-12-21 (session 19: dependency updates)
+
+- Ask from Niels: analyse the Dependabot pull requests and bring them into the code base.
+- Updated: protobuf runtime and `Grpc.Tools`, `Microsoft.Data.Sqlite` 11 with SQLite 3.53 (the package supports .NET 10),
+  the MVVM toolkit in the remote app, the test SDK 18, the xunit runner and the .NET analyzers 11.
+- The new protobuf runtime has a global namespace `Pb`, so the alias for the engine contract is now `EngineV1`.
+- `ci-gate` let failed tests through when no macOS runner was available; only passed or skipped jobs count now. The
+  release no longer waits for the iOS compile check.
+- Two tests that restart the engine could read the state between the old and the new process; they now wait for the new
+  process id.

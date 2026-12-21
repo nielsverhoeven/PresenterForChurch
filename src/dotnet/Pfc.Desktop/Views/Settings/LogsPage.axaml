@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.LogsPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20">
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.LogFolder}" Help="{res:T Settings.LogsHelp}">
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Text="{Binding LogFolder, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="{res:T Settings.Row.LogFolder}" />
+          <Button Grid.Column="2" Content="{res:T Settings.OpenLogFolder}" Command="{Binding OpenLogFolderCommand}" />
+        </Grid>
+      </s:SettingRow>
+      <TextBlock Classes="settingsStatus warn" Text="{Binding LogStatus}" IsVisible="{Binding LogStatus, Converter={x:Static c:Converters.NotEmpty}}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -101,22 +101,20 @@ public class WorkspaceTests
     public async Task Settings_pages_open_the_window_of_that_page()
     {
         await using TestEnv env = await TestEnv.CreateAsync();
-        await env.Main.OpenSettings(SettingsPage.Outputs);
-        Assert.IsType<OutputsViewModel>(env.Screens.Shown[^1]);
-        await env.Main.OpenSettings(SettingsPage.Phones);
-        await TestEnv.WaitForAsync(() => env.Screens.Shown[^1] is RemoteViewModel);
-        foreach (SettingsPage page in new[] { SettingsPage.General, SettingsPage.Slides, SettingsPage.Import, SettingsPage.Ccli, SettingsPage.Logs })
+        foreach (SettingsPage page in Enum.GetValues<SettingsPage>())
         {
             int before = env.Screens.Shown.Count;
             await env.Main.OpenSettings(page);
             Assert.Equal(before + 1, env.Screens.Shown.Count);
-            Assert.IsType<SettingsViewModel>(env.Screens.Shown[^1]);
+            Assert.Same(env.Main.Settings, env.Screens.Shown[^1]);
+            Assert.Equal(page, env.Main.Settings.CurrentPage);
         }
 
         // The commands of version 0.1 go through the same meeting point.
         env.Main.OpenOutputsCommand.Execute(null);
-        Assert.IsType<OutputsViewModel>(env.Screens.Shown[^1]);
+        Assert.Equal(SettingsPage.Outputs, env.Main.Settings.CurrentPage);
         env.Main.Handle(new KeyAction(KeyCommand.OpenSettings));
+        Assert.Equal(SettingsPage.General, env.Main.Settings.CurrentPage);
         Assert.IsType<SettingsViewModel>(env.Screens.Shown[^1]);
     }
 

@@ -164,6 +164,11 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
             }
 
             Present(themes: false);
+            if (same)
+            {
+                SelectAskedSection();
+            }
+
             return true;
         }
 
@@ -192,11 +197,27 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
 
                 SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.Default, () => main.Prefs.SectionColorOverrides));
                 Present(themes: false);
+                SelectAskedSection();
             });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             main.ReportError(ex);
+        }
+    }
+
+    /// <summary>"Edit this section" in the slide menu names a section: the editor opens with that section selected.</summary>
+    private void SelectAskedSection()
+    {
+        if (_main?.Grid.SectionToEdit is not { } label || Song is not { } editor)
+        {
+            return;
+        }
+
+        _main.Grid.SectionToEdit = null;
+        if (editor.Sections.FirstOrDefault(s => string.Equals(s.Label, label, StringComparison.OrdinalIgnoreCase)) is { } section)
+        {
+            editor.SelectedSection = section;
         }
     }
 

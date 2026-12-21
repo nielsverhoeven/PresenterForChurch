@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:live="using:Pfc.Desktop.Views.Live"
+             x:Class="Pfc.Desktop.Views.Live.LiveInputsView"
+             x:DataType="vm:MainViewModel">
+  <!--
+    The quick inputs: Stage message, Name and role, Notice and Message. A tab carries a dot while its layer is on screen.
+    Enter shows, Escape gives the keys back to the slides.
+  -->
+  <StackPanel Margin="8,7,8,10" Spacing="5">
+    <ItemsControl x:Name="Tabs" ItemsSource="{Binding Inputs}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:PromptViewModel">
+          <Button Classes="livetab" Classes.active="{Binding IsSelected}" ToolTip.Tip="{Binding Tip}"
+                  Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SelectInputCommand}" CommandParameter="{Binding}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
+              <Ellipse Classes="on" IsVisible="{Binding IsOn}" />
+              <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <TextBox x:Name="PromptText" Text="{Binding SelectedInput.Text}" PlaceholderText="{Binding SelectedInput.TextLabel}"
+             AutomationProperties.Name="{Binding SelectedInput.TextLabel}" />
+    <TextBox x:Name="PromptRole" Text="{Binding SelectedInput.Subtitle}" PlaceholderText="{res:T Prompt.Role}"
+             AutomationProperties.Name="{res:T Prompt.Role}" IsVisible="{Binding SelectedInput.HasSubtitle}" />
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+      <Button x:Name="ShowButton" Classes="primary" Content="{res:T Prompt.Show}" Command="{Binding SelectedInput.SubmitCommand}"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button x:Name="ClearButton" Grid.Column="1" Content="{res:T Prompt.Clear}" Command="{Binding SelectedInput.ClearOutputCommand}"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+    </Grid>
+    <TextBlock Classes="muted" Text="{Binding SelectedInput.StateText}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+               FontSize="{StaticResource FontSecondary}" />
+    <TextBlock Classes="muted" Text="{res:T Live.Input.Hint}" TextWrapping="Wrap" FontSize="{StaticResource FontHeader}" />
+  </StackPanel>
+</UserControl>

@@ -602,8 +602,8 @@ public class MainViewModelTests
         Assert.Collection(
             env.Screens.Shown,
             s => Assert.IsType<SettingsViewModel>(s),
-            s => Assert.IsType<OutputsViewModel>(s),
-            s => Assert.IsType<RemoteViewModel>(s));
+            s => Assert.Same(env.Main.Settings, s),
+            s => Assert.Same(env.Main.Settings, s));
 
         // The themes and the song editor are no windows any more: they open in the Edit workspace.
         await env.Main.OpenThemesCommand.ExecuteAsync(null);

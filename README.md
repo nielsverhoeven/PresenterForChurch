@@ -149,6 +149,7 @@ them does not take the show down.
 | `schema/` | The contracts between the parts: engine protocol, shared-memory rings, remote protocol |
 | `tests/`, `tools/` | Golden frames for the engine, and the build, run and CI scripts |
 | `docs/getting-started.md` | User guide for version 0.1 |
+| `docs/bible-downloads.md` | Free Bible translations that PfC can download, with the licence of each |
 | `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |
 | `decisions.md` | Decisions by Niels per session |

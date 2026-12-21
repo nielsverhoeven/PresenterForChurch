@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
-# Publish the desktop app, the headless host and the import tool, self-contained, into one folder
+# Publish the desktop app, the headless host, the import tool and the Bible download tool, self-contained, into one folder
 # (src/dotnet/out/app). They share the runtime, so one copy of every library is enough - but only if the copies really
 # are the same: each app is published to its own staging folder first, and a file that exists in more than one of them
 # must have identical content (same runtime pack, same build of the shared assemblies), otherwise this script fails
@@ -12,7 +12,7 @@ rid="${1:?usage: publish-app.sh <rid>}"
 version="${PFC_VERSION:-0.0.0-dev}"
 cd "$(dirname "$0")/../../src/dotnet"
 
-projects=(Pfc.Desktop Pfc.Host Pfc.Import)
+projects=(Pfc.Desktop Pfc.Host Pfc.Import Pfc.Bibles)
 staging="out/staging"
 final="out/app"
 rm -rf "$staging" "$final"

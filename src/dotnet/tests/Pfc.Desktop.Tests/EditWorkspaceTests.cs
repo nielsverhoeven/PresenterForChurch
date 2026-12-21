@@ -562,8 +562,7 @@ public class EditWorkspaceTests
             Button songMode = window.EditWorkspace.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SongMode");
             Button themesMode = window.EditWorkspace.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ThemesMode");
             Assert.True(themesMode.Classes.Contains("active") && !songMode.Classes.Contains("active"));
-            songMode.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            songMode.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(songMode)).Invoke();
             Shots.Settle();
             Assert.True(songMode.Classes.Contains("active") && !themesMode.Classes.Contains("active"));
             window.Close();
