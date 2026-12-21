@@ -31,19 +31,23 @@ calendars, P90 estimates, stop rules or capacity questions. Do present technical
 | `plan/` | **`plan-v0.3.md` is current** (build order in phases) |
 | `logbook.md` | What was done per session |
 | `START-HERE.md` | Setting the project up on another device |
+| `src/`, `schema/`, `tests/`, `tools/`, `docs/` | The code (engine, .NET apps, remote app), contracts, golden frames, scripts, user guide |
 | `CONTRIBUTING.md` | Pull request rules, commit convention, versions and releases, build layout for CI |
 
 Earlier research and analyses are archived privately and are not part of this repository.
 
 ## Status (updated 21-12-2026)
 
-Target architecture v1.1, plan v0.3 and design v0.1 are done. PfC is built from scratch, with NDI output
-and a remote app for iOS and Android (one .NET MAUI app) as hard MVP requirements. Phase 0 of plan v0.3 has
-**not started yet**. First work: the code foundation (B01), the legacy import (B02, `Pfc.Import`),
-`Pfc.Probe` v0 (B03), then the spikes S1 and S3. Niels supplies: an encrypted copy of the legacy system's
-data folder (outside every repo), the choice of the production PC (GPU, Windows build), the inventory of
-current usage with the team and the licence applications (Bible translations, CCLI). Whether development
-happens on a home server is still open in `analysis/development-environment.md`.
+Target architecture v1.1, plan v0.3 and design v0.1 are done, and **version 0.1 of the application is built**
+(`design/v0.1-scope.md` says what it contains and where it simplifies the design; `docs/getting-started.md` says
+how to run it). Code: Rust engine in `src/native`, .NET projects in `src/dotnet` (`Pfc.sln`), the MAUI remote app
+in `src/mobile`; every module has an `AGENTS.md`. Next: Niels tests v0.1 on the Windows PC and on his phones
+(audience screen, NDI with a real receiver, pairing, legacy import on the real library), then the items left out
+of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. Niels
+supplies: an encrypted copy of the legacy system's data folder (outside every repo), the choice of the
+production PC (GPU, Windows build), the inventory of current usage with the team and the licence applications
+(Bible translations, CCLI). Whether development happens on a home server is still open in
+`analysis/development-environment.md`.
 
 ## Rules
 

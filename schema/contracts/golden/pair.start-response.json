@@ -1,0 +1,7 @@
+{
+  "pairingId": "pairing-1",
+  "serverName": "Sample server",
+  "spkiHash": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "proof": "cHJvb2YtcGxhY2Vob2xkZXI=",
+  "serverNonce": "ICEiIyQlJicoKSorLC0uLw=="
+}

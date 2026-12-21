@@ -12,6 +12,8 @@ An empty but complete code layout in this repository in which agents can build s
 licence per path, and a pointer to the design.
 
 ## Scope
+- Build discipline (A5): an agent note per module, layer checks in CI, render and soak benchmark harnesses with
+  budgets, and a fake for every native seam (engine, gateway, NDI runtime).
 - In: repo layout from `05-system.md`; Cargo workspace and `Pfc.sln` with empty projects that build; a separate
   `Pfc.Mobile.sln` for the MAUI app (B10), because iOS only builds on macOS; CI (Windows, Linux per push; macOS
   nightly); the mobile build runs in a macOS job or the existing iOS pipeline; `REUSE.toml` with the licence per

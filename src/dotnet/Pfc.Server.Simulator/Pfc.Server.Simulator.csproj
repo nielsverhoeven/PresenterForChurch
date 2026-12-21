@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Description>Runs the remote-control server against a demo service without an engine, for developing and testing the remote app</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Server\Pfc.Server.csproj" />
+  </ItemGroup>
+</Project>

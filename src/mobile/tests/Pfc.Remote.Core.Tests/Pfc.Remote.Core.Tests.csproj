@@ -1,0 +1,27 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Test method names use underscores. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <!-- The Dutch strings are checked by name ("nl"); without ICU data the culture would otherwise be refused. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Pfc.Remote.Core\Pfc.Remote.Core.csproj" />
+    <!-- The tests run against the real server, in-process. These references belong to the test project only. -->
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Server\Pfc.Server.csproj" />
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\..\..\dotnet\Pfc.Domain\Pfc.Domain.csproj" />
+  </ItemGroup>
+</Project>

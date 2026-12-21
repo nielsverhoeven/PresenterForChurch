@@ -1,0 +1,55 @@
+{
+  "type": "snapshot",
+  "seq": 41,
+  "service": {
+    "id": "svc-1",
+    "name": "Sample service",
+    "items": [
+      {
+        "id": "item-1",
+        "kind": "text",
+        "title": "Welcome",
+        "slideCount": 1
+      },
+      {
+        "id": "item-2",
+        "kind": "song",
+        "title": "Sample song",
+        "slideCount": 2
+      },
+      {
+        "id": "item-3",
+        "kind": "reading",
+        "title": "Sample reading",
+        "slideCount": 3
+      }
+    ]
+  },
+  "state": {
+    "itemId": "item-2",
+    "itemTitle": "Sample song",
+    "slideIndex": 0,
+    "label": "V1",
+    "text": "First line of the slide\nSecond line of the slide",
+    "next": {
+      "itemId": "item-2",
+      "slideIndex": 1,
+      "label": "Chorus",
+      "text": "Placeholder chorus line"
+    },
+    "slides": [
+      {
+        "index": 0,
+        "label": "V1",
+        "text": "First line of the slide\nSecond line of the slide"
+      },
+      {
+        "index": 1,
+        "label": "Chorus",
+        "text": "Placeholder chorus line"
+      }
+    ],
+    "blank": false,
+    "logo": false
+  }
+}

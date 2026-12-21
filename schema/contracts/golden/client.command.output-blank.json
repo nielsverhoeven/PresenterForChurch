@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "requestId": "req-5",
+  "name": "output.blank",
+  "args": {
+    "on": true
+  }
+}

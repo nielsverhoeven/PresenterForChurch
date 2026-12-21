@@ -1,0 +1,9 @@
+{
+  "stage": {
+    "currentText": "Small text under the clock",
+    "itemTitle": "Placeholder item title",
+    "showClock": true,
+    "timerEndUnixMs": "1699999990000",
+    "layout": 2
+  }
+}

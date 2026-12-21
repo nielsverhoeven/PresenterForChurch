@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pfc.Desktop.ViewModels"
+        xmlns:v="using:Pfc.Desktop.Views"
+        x:Class="Pfc.Desktop.Views.ScreenWindow"
+        Width="1040" Height="720" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:SongEditorViewModel"><v:SongEditorView /></DataTemplate>
+    <DataTemplate DataType="vm:ThemesViewModel"><v:ThemesView /></DataTemplate>
+    <DataTemplate DataType="vm:OutputsViewModel"><v:OutputsView /></DataTemplate>
+    <DataTemplate DataType="vm:RemoteViewModel"><v:RemoteView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+  </Window.DataTemplates>
+  <ContentControl x:Name="Host" />
+</Window>

@@ -1,0 +1,416 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Engine.V1;
+
+namespace Pfc.Engine.Client;
+
+/// <summary>Which layers an output shows (design 03-outputs-and-ndi.md).</summary>
+public enum OutputProfile { Audience, Stream, Stage }
+
+/// <summary>A rational frame rate, for example 60/1 or 60000/1001.</summary>
+public readonly record struct FrameRate(uint Num, uint Den = 1)
+{
+    /// <summary>60 fps.</summary>
+    public static FrameRate Fps60 => new(60);
+
+    /// <summary>30 fps.</summary>
+    public static FrameRate Fps30 => new(30);
+
+    /// <summary>10 fps (preview).</summary>
+    public static FrameRate Fps10 => new(10);
+
+    /// <summary>The rate as a number.</summary>
+    public double AsDouble => Den == 0 ? 0 : (double)Num / Den;
+
+    /// <inheritdoc />
+    public override string ToString() => $"{Num}/{Den}";
+}
+
+/// <summary>Where an output goes.</summary>
+public abstract record OutputTarget;
+
+/// <summary>A monitor's rectangle in the virtual desktop, in physical pixels.</summary>
+public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
+
+/// <summary>A screen window.</summary>
+/// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); the second choice after <paramref name="Rect"/>.</param>
+/// <param name="Fullscreen">Borderless fullscreen on that monitor.</param>
+/// <param name="Windowed">A normal resizable window (debugging); wins over <paramref name="Fullscreen"/>.</param>
+/// <param name="Rect">Position and size of the monitor the operator chose; the engine matches this first. Never falls back to another monitor.</param>
+public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null) : OutputTarget;
+
+/// <summary>An NDI source: a shared-memory ring for a <c>Pfc.NdiGateway</c>.</summary>
+/// <param name="SourceName">NDI source name, for example "PFC Audience".</param>
+/// <param name="Alpha">UYVA (with alpha) instead of UYVY.</param>
+/// <param name="RingPath">Ring file; filled in by <see cref="OutputPlan"/>.</param>
+public sealed record NdiTarget(string SourceName, bool Alpha, string RingPath) : OutputTarget;
+
+/// <summary>A small BGRA ring for the operator UI.</summary>
+/// <param name="RingPath">Ring file; filled in by <see cref="OutputPlan"/>.</param>
+public sealed record PreviewTarget(string RingPath) : OutputTarget;
+
+/// <summary>One output of the engine.</summary>
+/// <param name="Id">Stable id, used in status reports.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Profile">Which layers it shows.</param>
+/// <param name="Width">Pixels (even for NDI).</param>
+/// <param name="Height">Pixels.</param>
+/// <param name="Fps">Frame rate.</param>
+/// <param name="Target">Where the frames go.</param>
+public sealed record OutputDefinition(string Id, string Name, OutputProfile Profile, int Width, int Height, FrameRate Fps, OutputTarget Target)
+{
+    /// <summary>The kind of the target, for UI code.</summary>
+    public string Kind => Target switch { ScreenTarget => "screen", NdiTarget => "ndi", PreviewTarget => "preview", _ => "unknown" };
+
+    /// <summary>The protocol message for this output.</summary>
+    public Output ToProto()
+    {
+        var o = new Output
+        {
+            Id = Id,
+            Profile = Profile switch
+            {
+                OutputProfile.Stream => V1.Profile.Stream,
+                OutputProfile.Stage => V1.Profile.Stage,
+                _ => V1.Profile.Audience,
+            },
+            Width = (uint)Width,
+            Height = (uint)Height,
+            Fps = new Rational { Num = Fps.Num, Den = Fps.Den },
+        };
+        switch (Target)
+        {
+            case ScreenTarget s:
+                o.Display = new Display { MonitorIndex = s.MonitorIndex, Fullscreen = s.Fullscreen, WindowedDebug = s.Windowed };
+                if (s.Rect is { } r)
+                {
+                    o.Display.MonitorRect = new V1.MonitorRect { X = r.X, Y = r.Y, Width = (uint)r.Width, Height = (uint)r.Height };
+                }
+
+
+                break;
+            case NdiTarget n:
+                o.NdiRing = new NdiRing { Path = n.RingPath, Alpha = n.Alpha };
+                break;
+            case PreviewTarget p:
+                o.PreviewRing = new PreviewRing { Path = p.RingPath };
+                break;
+            default:
+                throw new InvalidOperationException("Unknown output target.");
+        }
+
+        return o;
+    }
+}
+
+/// <summary>Options of <see cref="OutputPlan.CreateDefault"/>.</summary>
+public sealed record OutputPlanOptions
+{
+    /// <summary>Add a fullscreen Audience window.</summary>
+    public bool AudienceScreen { get; init; }
+
+    /// <summary>Monitor for the audience window (second choice after <see cref="AudienceMonitorRect"/>).</summary>
+    public int AudienceMonitorIndex { get; init; }
+
+    /// <summary>Position and size of the chosen monitor, matched first by the engine.</summary>
+    public MonitorRect? AudienceMonitorRect { get; init; }
+
+    /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
+    public bool AudienceScreenWindowed { get; init; }
+
+    /// <summary>Add the three NDI sources.</summary>
+    public bool Ndi { get; init; } = true;
+
+    /// <summary>Add the three small preview rings.</summary>
+    public bool Previews { get; init; } = true;
+
+    /// <summary>NDI name of the audience source.</summary>
+    public string AudienceSourceName { get; init; } = "PFC Audience";
+
+    /// <summary>NDI name of the stream (alpha) source.</summary>
+    public string StreamSourceName { get; init; } = "PFC Stream";
+
+    /// <summary>NDI name of the stage source.</summary>
+    public string StageSourceName { get; init; } = "PFC Stage";
+
+    /// <summary>Width of the preview rings (even).</summary>
+    public int PreviewWidth { get; init; } = 480;
+
+    /// <summary>Height of the preview rings.</summary>
+    public int PreviewHeight { get; init; } = 270;
+}
+
+/// <summary>The set of outputs the host runs, with the ring files in a per-run folder.</summary>
+public sealed class OutputPlan
+{
+    /// <summary>Output ids of the default plan.</summary>
+    public static class Ids
+    {
+        /// <summary>Audience window.</summary>
+        public const string AudienceScreen = "screen-audience";
+
+        /// <summary>NDI audience source.</summary>
+        public const string NdiAudience = "ndi-audience";
+
+        /// <summary>NDI stream source.</summary>
+        public const string NdiStream = "ndi-stream";
+
+        /// <summary>NDI stage source.</summary>
+        public const string NdiStage = "ndi-stage";
+
+        /// <summary>Audience preview ring.</summary>
+        public const string PreviewAudience = "preview-audience";
+
+        /// <summary>Stream preview ring.</summary>
+        public const string PreviewStream = "preview-stream";
+
+        /// <summary>Stage preview ring.</summary>
+        public const string PreviewStage = "preview-stage";
+    }
+
+    private OutputPlan(IReadOnlyList<OutputDefinition> outputs) => Outputs = outputs;
+
+    /// <summary>All outputs.</summary>
+    public IReadOnlyList<OutputDefinition> Outputs { get; }
+
+    /// <summary>The outputs that need a gateway.</summary>
+    public IEnumerable<OutputDefinition> NdiOutputs => Outputs.Where(o => o.Target is NdiTarget);
+
+    /// <summary>The preview outputs.</summary>
+    public IEnumerable<OutputDefinition> PreviewOutputs => Outputs.Where(o => o.Target is PreviewTarget);
+
+    /// <summary>Finds an output by id; null when absent.</summary>
+    public OutputDefinition? Find(string id) => Outputs.FirstOrDefault(o => o.Id == id);
+
+    /// <summary>Creates a plan from explicit outputs.</summary>
+    public static OutputPlan Create(IEnumerable<OutputDefinition> outputs)
+    {
+        ArgumentNullException.ThrowIfNull(outputs);
+        var list = outputs.ToList();
+        var dup = list.GroupBy(o => o.Id).FirstOrDefault(g => g.Count() > 1);
+        if (dup is not null)
+        {
+            throw new ArgumentException($"Duplicate output id '{dup.Key}'.", nameof(outputs));
+        }
+
+        return new OutputPlan(list);
+    }
+
+    /// <summary>
+    /// The v0.1 default (design 03): optional Audience screen; NDI "PFC Audience" 1080p30 UYVY, "PFC Stream" 1080p60
+    /// UYVA, "PFC Stage" 1080p30 UYVY; three preview rings. Ring files are created in <paramref name="rings"/>.
+    /// </summary>
+    public static OutputPlan CreateDefault(RingDirectory rings, OutputPlanOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(rings);
+        options ??= new OutputPlanOptions();
+        var list = new List<OutputDefinition>();
+        if (options.AudienceScreen)
+        {
+            list.Add(new OutputDefinition(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, 1920, 1080, FrameRate.Fps60,
+                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect)));
+        }
+
+        if (options.Ndi)
+        {
+            list.Add(new OutputDefinition(Ids.NdiAudience, options.AudienceSourceName, OutputProfile.Audience, 1920, 1080, FrameRate.Fps30,
+                new NdiTarget(options.AudienceSourceName, false, rings.PathFor(Ids.NdiAudience))));
+            list.Add(new OutputDefinition(Ids.NdiStream, options.StreamSourceName, OutputProfile.Stream, 1920, 1080, FrameRate.Fps60,
+                new NdiTarget(options.StreamSourceName, true, rings.PathFor(Ids.NdiStream))));
+            list.Add(new OutputDefinition(Ids.NdiStage, options.StageSourceName, OutputProfile.Stage, 1920, 1080, FrameRate.Fps30,
+                new NdiTarget(options.StageSourceName, false, rings.PathFor(Ids.NdiStage))));
+        }
+
+        if (options.Previews)
+        {
+            list.Add(new OutputDefinition(Ids.PreviewAudience, "Audience preview", OutputProfile.Audience, options.PreviewWidth, options.PreviewHeight, FrameRate.Fps10,
+                new PreviewTarget(rings.PathFor(Ids.PreviewAudience))));
+            list.Add(new OutputDefinition(Ids.PreviewStream, "Stream preview", OutputProfile.Stream, options.PreviewWidth, options.PreviewHeight, FrameRate.Fps10,
+                new PreviewTarget(rings.PathFor(Ids.PreviewStream))));
+            list.Add(new OutputDefinition(Ids.PreviewStage, "Stage preview", OutputProfile.Stage, options.PreviewWidth, options.PreviewHeight, FrameRate.Fps10,
+                new PreviewTarget(rings.PathFor(Ids.PreviewStage))));
+        }
+
+        return Create(list);
+    }
+}
+
+/// <summary>
+/// A per-run folder for ring files. Rings are small sparse files that live as long as the app runs; the folder is
+/// removed on dispose (best effort: on Windows a file that a process still maps cannot be deleted).
+/// </summary>
+public sealed class RingDirectory : IDisposable
+{
+    private RingDirectory(string path) => Path = path;
+
+    /// <summary>The folder.</summary>
+    public string Path { get; }
+
+    /// <summary>
+    /// Creates a unique folder. Default location: <c>/dev/shm</c> on Linux when present (memory only), else the
+    /// user's temporary folder (on Windows the engine marks the files temporary so the pages stay in memory).
+    /// </summary>
+    public static RingDirectory Create(string? parent = null)
+    {
+        parent ??= OperatingSystem.IsLinux() && Directory.Exists("/dev/shm") ? "/dev/shm" : System.IO.Path.GetTempPath();
+        CleanStale(parent);
+        string path = System.IO.Path.Combine(parent, FolderNameFor(Environment.ProcessId));
+        Directory.CreateDirectory(path);
+        return new RingDirectory(path);
+    }
+
+    /// <summary>A new folder name for a running process: <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c> (start 0 when it cannot be read).</summary>
+    internal static string FolderNameFor(int pid)
+    {
+        string start = ProcessStart(pid) is { Known: true } owner ? owner.Token.ToString("x", System.Globalization.CultureInfo.InvariantCulture) : "0";
+        return $"pfc-{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}-{start}-{Guid.NewGuid():N}";
+    }
+
+    /// <summary>
+    /// Deletes ring folders (31–35 MB each) that a crashed run left behind. A folder is named
+    /// <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c>, where <c>start</c> is the moment its process started as the operating
+    /// system records it. It is stale when no process with that pid exists, or when the process with that pid started at
+    /// another moment (the pid was reused). The name of the process plays no part: the owner may be the app, the headless
+    /// host or a test runner, and several of them may run side by side. A process that may not be inspected keeps its
+    /// folder. Errors are ignored (on Windows a file that is still mapped cannot be deleted).
+    /// </summary>
+    /// <returns>The number of folders removed.</returns>
+    public static int CleanStale(string parent)
+    {
+        int removed = 0;
+        try
+        {
+            foreach (string dir in Directory.EnumerateDirectories(parent, "pfc-*"))
+            {
+                if (!TryParseName(System.IO.Path.GetFileName(dir), out int pid, out long? start) || pid == Environment.ProcessId || OwnerIsAlive(pid, start))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Directory.Delete(dir, recursive: true);
+                    removed++;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Still mapped (Windows) or not ours to delete: leave it.
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+            // The parent is not readable: nothing to clean.
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Reads <c>pfc-&lt;pid&gt;-&lt;start&gt;-&lt;guid&gt;</c>; also the earlier form without the start moment, which gives a null
+    /// <paramref name="start"/>. Anything else is not a ring folder.
+    /// </summary>
+    private static bool TryParseName(string name, out int pid, out long? start)
+    {
+        pid = 0;
+        start = null;
+        string[] parts = name.Split('-');
+        if (parts.Length is not (3 or 4) || parts[0] != "pfc"
+            || !int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out pid)
+            || parts[^1].Length != 32 || !parts[^1].All(Uri.IsHexDigit))
+        {
+            return false;
+        }
+
+        if (parts.Length == 4)
+        {
+            if (!long.TryParse(parts[2], System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out long token))
+            {
+                return false;
+            }
+
+            start = token;
+        }
+
+        return true;
+    }
+
+    /// <summary>True when the process that made the folder still runs (or cannot be inspected), so the folder must stay.</summary>
+    private static bool OwnerIsAlive(int pid, long? start)
+    {
+        (bool Exists, bool Known, long Token) now = ProcessStart(pid);
+        if (!now.Exists)
+        {
+            return false;
+        }
+
+        // Without a start moment on either side there is nothing to compare: a live process keeps the folder.
+        return !now.Known || start is null or 0 || now.Token == start;
+    }
+
+    /// <summary>
+    /// The moment a process started, as a number that every process on this machine reads the same: on Linux the start
+    /// time in clock ticks since boot from <c>/proc</c> (exact, and not shifted when the wall clock is corrected),
+    /// elsewhere the start time the operating system recorded.
+    /// </summary>
+    private static (bool Exists, bool Known, long Token) ProcessStart(int pid)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            try
+            {
+                // "pid (name) state ppid ... starttime ...": the name may contain spaces and brackets, so count from the last ')'.
+                string stat = File.ReadAllText($"/proc/{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}/stat");
+                string[] fields = stat[(stat.LastIndexOf(')') + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return fields.Length > 19 && long.TryParse(fields[19], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long ticks)
+                    ? (true, true, ticks)
+                    : (true, false, 0);
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return (false, false, 0);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return (true, false, 0);
+            }
+        }
+
+        try
+        {
+            using System.Diagnostics.Process p = System.Diagnostics.Process.GetProcessById(pid);
+            return p.HasExited ? (false, false, 0) : (true, true, p.StartTime.ToUniversalTime().Ticks);
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+        {
+            return (false, false, 0); // no such process (any more)
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return (true, false, 0); // one we may not inspect, for example of another user
+        }
+    }
+
+    /// <summary>Ring file path for an output id.</summary>
+    public string PathFor(string outputId)
+    {
+        foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+        {
+            outputId = outputId.Replace(c, '_');
+        }
+
+        return System.IO.Path.Combine(Path, outputId + ".ring");
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(Path, recursive: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A reader still maps a ring (Windows). The folder is under the temp folder; the OS cleans it up.
+        }
+    }
+}

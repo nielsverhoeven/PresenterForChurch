@@ -18,6 +18,7 @@ Measure what exists now (the legacy system) and later hold every PfC build to L1
 
 ## Acceptance criteria
 - [ ] AC1 Baseline measurement of the legacy system on the production PC, 1 hour, with report.
+- [ ] AC1b The same baseline repeated on the production PC class before spike S1, so hardware effects are known (A1).
 - [ ] AC2 The probe's own measurement error is determined and stated in the report.
 - [ ] AC3 No third-party code with an incompatible licence in `Pfc.Probe`.
 

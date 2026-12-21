@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <!-- iOS can only be built on macOS. -->
+    <!-- On macOS the default is iOS only, so a Mac (and the iOS CI job) needs just the iOS workload.
+         Pass -p:PfcMobileTargets=all to build both from a Mac that has both workloads. -->
+    <!-- The iOS target. The default follows the installed workload (newest Xcode); pass for example
+         -p:PfcIosTarget=net10.0-ios26.0 to build against the iOS SDK of an older Xcode, as CI does. -->
+    <PfcIosTarget Condition="'$(PfcIosTarget)' == ''">net10.0-ios</PfcIosTarget>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(PfcIosTarget)</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx')) And '$(PfcMobileTargets)' == 'all'">net10.0-android;$(PfcIosTarget)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Pfc.Remote</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <MauiStrictXamlCompilation>true</MauiStrictXamlCompilation>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- The Dutch strings are a satellite assembly selected by culture name: culture data must be available (ICU). -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <ApplicationTitle>PfC Remote</ApplicationTitle>
+    <ApplicationId>org.presenterforchurch.remote</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-android'))">29.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-ios'))">17.0</SupportedOSPlatformVersion>
+    <!-- Keep the default Android package format an APK for debug builds (sideloading). -->
+    <AndroidPackageFormat Condition="'$(Configuration)' == 'Debug'">apk</AndroidPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- App icon and splash: original vector artwork (two chevrons) in the app's dark palette. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B0D12" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B0D12" BaseSize="128,128" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <!-- QR scanning (MIT; wraps ZXing.Net, Apache-2.0). -->
+    <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Remote.Core\Pfc.Remote.Core.csproj" />
+    <ProjectReference Include="..\..\dotnet\Pfc.Contracts\Pfc.Contracts.csproj" />
+  </ItemGroup>
+</Project>

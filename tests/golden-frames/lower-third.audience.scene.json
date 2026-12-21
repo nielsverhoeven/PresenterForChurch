@@ -1,0 +1,8 @@
+{
+  "background": { "color": { "r": 40, "g": 44, "b": 52 } },
+  "lowerThird": {
+    "title": "Invented Person Name",
+    "subtitle": "Placeholder role",
+    "bandColor": { "r": 20, "g": 90, "b": 170, "a": 200 }
+  }
+}

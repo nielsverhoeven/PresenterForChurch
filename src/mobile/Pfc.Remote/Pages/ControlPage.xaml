@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:core="clr-namespace:Pfc.Remote.Core;assembly=Pfc.Remote.Core"
+             x:Class="Pfc.Remote.Pages.ControlPage"
+             x:DataType="core:ControlViewModel"
+             SizeChanged="OnSizeChanged">
+    <!-- Portrait phone: one column. Wide screens (tablet, landscape): control on the left, the service on the right. -->
+    <Grid x:Name="Root" ColumnDefinitions="*" Padding="12,8,12,12" ColumnSpacing="12">
+
+        <Grid x:Name="ControlPane" Grid.Column="0" RowDefinitions="Auto,Auto,*,1.6*,Auto" RowSpacing="10">
+
+            <!-- Banner: disconnected, reconnecting, revoked, version, view-only -->
+            <Border Grid.Row="0" IsVisible="{Binding ShowBanner}" Style="{StaticResource Card}" Padding="12,10" Stroke="{StaticResource Warning}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Label Text="{Binding BannerText}" TextColor="{StaticResource Warning}" VerticalOptions="Center" AutomationId="Banner" />
+                    <Button Grid.Column="1" Text="{Binding BannerActionText}" IsVisible="{Binding BannerHasAction}" Command="{Binding BannerActionCommand}"
+                            MinimumHeightRequest="44" FontSize="14" />
+                </Grid>
+            </Border>
+
+            <!-- Status header: item title, live slide, next slide -->
+            <Border Grid.Row="1" Style="{StaticResource Card}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnStatusTapped" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding ItemTitle}" FontSize="16" FontAttributes="Bold" LineBreakMode="TailTruncation" MaxLines="1" />
+                        <HorizontalStackLayout Grid.Column="1" Spacing="8">
+                            <Label Text="{Binding LiveLabel}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Label Text="●" TextColor="{StaticResource Live}" IsVisible="{Binding IsConnected}" VerticalOptions="Center" />
+                            <Button x:Name="SettingsButton" Text="⚙" FontSize="20" MinimumHeightRequest="44" MinimumWidthRequest="44" Padding="0"
+                                    BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}" Clicked="OnSettingsClicked"
+                                    SemanticProperties.Description="{app:Translate Control_Settings}" AutomationId="SettingsButton" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                    <Label Text="{Binding LiveText}" FontSize="22" MaxLines="5" LineBreakMode="TailTruncation" AutomationId="LiveText" />
+                    <Label Text="{Binding NextLabel}" Style="{StaticResource Caption}" FontAttributes="Bold" />
+                    <Label Text="{Binding NextText}" Style="{StaticResource Caption}" MaxLines="2" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding Feedback}" IsVisible="{Binding HasFeedback}" TextColor="{StaticResource Danger}" AutomationId="Feedback" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding OthersText}" Style="{StaticResource Caption}" FontSize="12" />
+                        <Label Grid.Column="1" Text="{Binding LatencyText}" Style="{StaticResource Caption}" FontSize="12" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- PREVIOUS and NEXT: very large; NEXT larger and lower, within thumb reach -->
+            <Button Grid.Row="2" Text="{app:Translate Control_Previous}" Style="{StaticResource StepButton}" Command="{Binding PreviousCommand}"
+                    SemanticProperties.Description="{app:Translate Control_Previous}" AutomationId="PreviousButton" />
+            <Button Grid.Row="3" Text="{app:Translate Control_Next}" Style="{StaticResource StepButton}" FontSize="40" Command="{Binding NextCommand}"
+                    BackgroundColor="{StaticResource Accent}" TextColor="{StaticResource OnAccent}"
+                    SemanticProperties.Description="{app:Translate Control_Next}" AutomationId="NextButton" />
+
+            <!-- Bottom row -->
+            <Grid Grid.Row="4" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button x:Name="BlankButton" Grid.Column="0" Text="{app:Translate Control_Blank}" Command="{Binding ToggleBlankCommand}" AutomationId="BlankButton">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsBlank}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Warning}" />
+                            <Setter Property="TextColor" Value="{StaticResource OnWarning}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button x:Name="LogoButton" Grid.Column="1" Text="{app:Translate Control_Logo}" Command="{Binding ToggleLogoCommand}" AutomationId="LogoButton">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsLogo}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Warning}" />
+                            <Setter Property="TextColor" Value="{StaticResource OnWarning}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button x:Name="ServiceButton" Grid.Column="2" Text="{app:Translate Control_Service}" Clicked="OnServiceClicked" AutomationId="ServiceButton" />
+            </Grid>
+        </Grid>
+
+        <!-- Service list: only on wide screens (the phone opens it as a page) -->
+        <Grid x:Name="ServicePane" Grid.Column="1" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Label Text="{app:Translate Service_Title}" FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="{app:Translate Control_Slides}" Clicked="OnSlidesClicked" MinimumHeightRequest="44" FontSize="14" />
+                <Button Grid.Column="2" Text="{app:Translate Control_Settings}" Clicked="OnSettingsClicked" MinimumHeightRequest="44" FontSize="14" />
+            </Grid>
+            <ContentView x:Name="ServiceHost" Grid.Row="1" />
+        </Grid>
+    </Grid>
+</ContentPage>

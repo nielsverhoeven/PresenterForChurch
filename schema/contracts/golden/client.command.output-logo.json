@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "requestId": "req-6",
+  "name": "output.logo",
+  "args": {
+    "on": false
+  }
+}

@@ -1,0 +1,35 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Presenter for Church operator desktop app (Avalonia)</Description>
+    <!-- WinExe: no console window behind the operator app on Windows (a no-op elsewhere). Diagnostics go to the log file (Services/AppLog). -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>pfc-desktop</AssemblyName>
+    <RootNamespace>Pfc.Desktop</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <!-- A desktop app wants real culture data (Dutch dates); the UI strings themselves do not depend on it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Show\Pfc.Show.csproj" />
+    <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
+    <ProjectReference Include="..\Pfc.Import\Pfc.Import.csproj" />
+    <ProjectReference Include="..\Pfc.App\Pfc.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx" ManifestResourceName="Pfc.Desktop.Resources.Strings" />
+    <EmbeddedResource Update="Resources\Strings.nl.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Desktop.Resources.StringsNl" />
+    <InternalsVisibleTo Include="Pfc.Desktop.Tests" />
+  </ItemGroup>
+</Project>

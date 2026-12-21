@@ -1,0 +1,7 @@
+{
+  "type": "result",
+  "requestId": "req-2",
+  "status": "conflict",
+  "seq": 42,
+  "error": "conflict"
+}

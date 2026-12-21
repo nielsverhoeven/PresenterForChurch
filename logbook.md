@@ -68,6 +68,31 @@
 - Terminology aligned: the per-output layer visibility profile is now called an *output profile*; the layer names
   are Background colour, Video input, Media, Slide, Announcement, Overlay, Message, Mask.
 
+## 2026-12-21 (session 9: spike S1, NDI output with alpha)
+
+- Request from Niels: start building with the NDI spike (S1, spec B05), the largest technical risk.
+- Built: `schema/shm/v1.md` (engine → gateway frame ring), Rust workspace `src/native` (`pfc-core`: rational
+  frame grid, deadline pacer, CPU reference RGBA → UYVY/UYVA; `pfc-shm`: the ring; `pfc-engine test-pattern`),
+  .NET solution `src/dotnet` (`Pfc.Interop.Shm`, `Pfc.Interop.Ndi`, NativeAOT `Pfc.NdiGateway`, tests), run notes
+  and scripts in `tools/ndi-spike`, CI workflow, `REUSE.toml` and `LICENSES/` (GPL-3.0-only, NDI exception).
+- Conventions chosen: BT.709 limited range, straight full-range alpha with alpha-weighted chroma (V-NDI-4,
+  still to confirm in a receiver); timecodes on the rational UTC grid; `clock_video = false`.
+- Verified in the cloud (no NDI runtime there): 31 Rust and 16 .NET tests, a cross-language ring test, a
+  two-thread stress test of the ring protocol (it found a slot-reuse race, fixed by putting the two reader slots in
+  one atomic word), NativeAOT publish without warnings, and an end-to-end run with an engine restart: 0 drops,
+  no timecode jump. 1080p60 UYVA on a 4-core VM: pacer wake-up p99 ≤ 40 µs, CPU conversion 4–6 ms per frame.
+- Adversarial review (opus agent): protocol and NDI struct layouts correct; findings on geometry changes, unmap
+  order, clock skew between processes, disk-backed mapping and Windows CI were fixed.
+- Open for Niels: run `tools/ndi-spike/README.md` on a Windows PC with NDI Tools (outside service times) and
+  in the streaming software on the stream PC (V-NDI-2, V-NDI-4).
+- First run on Niels' Windows PC (NDI runtime 6.4.0.2, receiver on the same PC): alpha correct in NDI Studio
+  Monitor (V-NDI-4 answered for that receiver: straight alpha), restart without black and `dropped=0`, NIC binding
+  config applied. Idle 1080p60 UYVA: 0 skipped or dropped frames, engine → send p99 ≈ 1.7 ms. Hitches only while
+  screenshots were taken. Fixed afterwards: vswhere.exe not on PATH for the NativeAOT link, argument quoting in
+  `run-spike.ps1`, a frame counter that ran out of its box, and one late frame after a restart shifting all later
+  timecodes by one frame. Still open: stream PC check (V-NDI-2), NIC visibility from a second machine, soak.
+
+
 ## 2026-12-21 (session 9: repository gates, CI and releases)
 
 - Request from Niels: set up the repository with pull request gates, rulesets, automatic checks, free CodeQL,
@@ -81,3 +106,52 @@
   tag; the first release line is 0.1. Rules are in `CONTRIBUTING.md`.
 - Rulesets on `main` and on release tags are set through the GitHub API; settings that need the web interface
   are listed in the pull request.
+
+
+## 2026-12-21 (session 10: version 0.1 of the application)
+
+- Request from Niels: work autonomously until there is a working version 0.1, built from the ground up according
+  to the design. Scope, shared contracts and the deliberate simplifications are in `design/v0.1-scope.md`
+  (deviations D-1 to D-5, for review: CPU compositor in the engine, supervisor in C#, protobuf over stdio, one
+  gateway process per NDI source, thumbnails drawn by the UI).
+- Built in three rounds of parallel agents, on top of the design recommendations and spike S1:
+  - `pfc-engine` (Rust): scene protocol `schema/engine/v1`, CPU compositor with golden frames, output profiles
+    Audience, Stream (alpha) and Stage, cut and fade, screen window, NDI rings and preview rings, prewarm.
+  - `Pfc.Domain`, `Pfc.Storage` (SQLite, FTS5), `Pfc.Import` (legacy song library, report, OpenLyrics export),
+    `Pfc.Show` (one command entry point for operator and remote).
+  - `Pfc.Engine.Client` (engine supervisor with watchdog, show bridge, NDI gateway host), `Pfc.Server` (pairing,
+    WSS state sync, REST subset, simulator), `Pfc.Contracts` with golden JSON.
+  - `Pfc.Desktop` (Avalonia operator app, NL/EN), `Pfc.App` (composition root), `Pfc.Host` (headless host).
+  - `Pfc.Remote` (MAUI, Android and iOS) with its logic in `Pfc.Remote.Core`.
+- Verified in the cloud (Linux, no GPU, no NDI runtime): 757 .NET tests and 97 Rust tests, including end-to-end
+  tests that pair a client over HTTPS, send `slide.next` over WSS and check the pixels of the preview rings, an
+  engine kill with restore, and the desktop app running on a virtual display. Measured there: search over 10,000
+  songs 4 ms on average; engine restart to picture 0.1 s; a prewarmed 1080p slide 3 ms, cold 43 ms; idle engine
+  load 5–6 % of one core with three NDI rings.
+- Two adversarial reviews (opus agents), 29 findings, all fixed. The most important ones: pairing by typed code
+  could be intercepted (now a check code on the phone and in the operator prompt, and approval is mandatory); the
+  audience window could cover the operator's screen (now off until a monitor is chosen, never another monitor);
+  a failed or hung engine was not recovered (watchdog, slow retry, restart button); Clear text changed the
+  background; theme edits changed the live picture (now only at the next slide); Logo is a real logo screen.
+- Not verified yet, needs Niels' Windows PC and phones: the audience window on a second monitor, NDI output with
+  a real receiver through the whole app, pairing and paging from a real Android phone and iPhone, the legacy
+  import on the real library, mDNS discovery on the LAN. The iOS app is compiled in CI only.
+- Not in v0.1 (see the scope file): video and audio (B06), `Pfc.Probe` (B03), installer (B11), per-NIC NDI groups,
+  measured latency norms on the production PC.
+- First run on a Windows PC (the development desktop, through a separate git worktree, nothing installed): Rust
+  and .NET build and all tests pass there, the NativeAOT gateway publishes (1.6 MB), `pfc-host --demo` and the
+  desktop app run with the real NDI runtime (three sources, the Stream source 1080p60 with alpha), keys and Blank
+  work, the app closes cleanly, and a ready-to-run folder can be built with `tools/ci/publish-app.sh`. Found and
+  fixed there and in CI on Windows, Linux and macOS:
+  - the CCLI report export threw on a computer that is not on UTC (the period is now whole local days; CI runs
+    the .NET tests in a zone with daylight saving);
+  - an NDI source without a receiver repeated its last frame at the full frame rate (8–20 % of a core per
+    source); it now repeats once per second until a receiver connects (1–1.5 %);
+  - ring folders were judged stale by process name, so two test runs side by side deleted each other's rings; a
+    ring folder now carries the start moment of its process and is stale only when that process is gone;
+  - tests that only failed on Windows (a path with backslashes inside JSON), on a busy runner (timing of single
+    calls, a view model read while it was being updated) or without the X11 keyboard library on Linux;
+  - the iOS app had never been compiled: one wrong event name, and the CI job now asks the iOS workload which
+    versions it can target and picks the matching Xcode on the runner.
+- Still open on that PC: Windows asks per program path whether the NDI gateway may use the network (answer once
+  for the installed folder); a real NDI receiver through the whole app; a second monitor; phones.

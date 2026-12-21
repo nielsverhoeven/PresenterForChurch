@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.ThemesView"
+             x:DataType="vm:ThemesViewModel">
+  <Grid ColumnDefinitions="210,16,*,16,500" Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+    <TextBlock Grid.ColumnSpan="5" Classes="title" Text="{res:T Screen.Themes}" />
+
+    <Border Grid.Row="1" Classes="card" Padding="6">
+      <Grid RowDefinitions="*,Auto" RowSpacing="6">
+        <ListBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" AutomationProperties.Name="{res:T Screen.Themes}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ThemeRowViewModel">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{res:T Themes.Default}" Classes="muted" FontSize="11" IsVisible="{Binding IsDefault}" Margin="6,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Grid.Row="1" Content="{res:T Themes.New}" Command="{Binding NewThemeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,10,0">
+        <TextBlock Classes="label" Text="{res:T Themes.Name}" Margin="0,0,0,3" />
+        <TextBox Text="{Binding Name}" />
+
+        <TextBlock Classes="section" Text="{res:T Themes.TextSection}" />
+        <Grid ColumnDefinitions="*,8,110">
+          <StackPanel>
+            <TextBlock Classes="label" Text="{res:T Themes.Font}" Margin="0,0,0,3" />
+            <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding FontFamily}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Classes="label" Text="{res:T Themes.Size}" Margin="0,0,0,3" />
+            <NumericUpDown Value="{Binding FontSize}" Minimum="12" Maximum="300" FormatString="0" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,8,*">
+          <StackPanel>
+            <TextBlock Classes="label" Text="{res:T Themes.TextColor}" />
+            <Grid ColumnDefinitions="Auto,8,*">
+              <Border Width="32" Height="32" CornerRadius="6" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Background="{Binding TextColor, Converter={x:Static c:Converters.ColorBrush}}" />
+              <TextBox Grid.Column="2" Text="{Binding TextColor}" />
+            </Grid>
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Classes="label" Text="{res:T Themes.Alignment}" />
+            <ComboBox ItemsSource="{Binding AlignmentOptions}" SelectedItem="{Binding Alignment}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,10,0,0">
+          <CheckBox Content="{res:T Themes.Bold}" IsChecked="{Binding Bold}" />
+          <CheckBox Content="{res:T Themes.Italic}" IsChecked="{Binding Italic}" />
+          <CheckBox Content="{res:T Themes.Shadow}" IsChecked="{Binding ShadowEnabled}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,8,*">
+          <StackPanel>
+            <TextBlock Classes="label" Text="{res:T Themes.OutlineWidth}" />
+            <NumericUpDown Value="{Binding OutlineWidth}" Minimum="0" Maximum="20" FormatString="0.#" Increment="0.5" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Classes="label" Text="{res:T Themes.OutlineColor}" />
+            <TextBox Text="{Binding OutlineColor}" />
+          </StackPanel>
+        </Grid>
+
+        <TextBlock Classes="section" Text="{res:T Themes.LayoutSection}" />
+        <Grid ColumnDefinitions="*,8,*">
+          <StackPanel>
+            <TextBlock Classes="label" Text="{res:T Themes.Vertical}" Margin="0,0,0,3" />
+            <ComboBox ItemsSource="{Binding VerticalOptions}" SelectedItem="{Binding VerticalAlignment}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Classes="label" Text="{res:T Themes.MaxLines}" Margin="0,0,0,3" />
+            <NumericUpDown Value="{Binding MaxLines}" Minimum="0" Maximum="20" FormatString="0" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+          <StackPanel><TextBlock Classes="label" Text="{res:T Themes.MarginLeft}" /><NumericUpDown Value="{Binding MarginLeft}" Minimum="0" Maximum="800" FormatString="0" /></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.MarginRight}" /><NumericUpDown Value="{Binding MarginRight}" Minimum="0" Maximum="800" FormatString="0" /></StackPanel>
+          <StackPanel Grid.Row="1"><TextBlock Classes="label" Text="{res:T Themes.MarginTop}" /><NumericUpDown Value="{Binding MarginTop}" Minimum="0" Maximum="800" FormatString="0" /></StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.MarginBottom}" /><NumericUpDown Value="{Binding MarginBottom}" Minimum="0" Maximum="800" FormatString="0" /></StackPanel>
+        </Grid>
+        <CheckBox Content="{res:T Themes.Footer}" IsChecked="{Binding FooterEnabled}" Margin="0,10,0,0" />
+
+        <TextBlock Classes="section" Text="{res:T Themes.BackgroundSection}" />
+        <TextBlock Classes="label" Text="{res:T Themes.BackgroundColor}" Margin="0,0,0,3" />
+        <Grid ColumnDefinitions="Auto,8,*">
+          <Border Width="32" Height="32" CornerRadius="6" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Background="{Binding BackgroundColor, Converter={x:Static c:Converters.ColorBrush}}" />
+          <TextBox Grid.Column="2" Text="{Binding BackgroundColor}" />
+        </Grid>
+        <TextBlock Classes="label" Text="{res:T Themes.BackgroundImage}" />
+        <TextBox Text="{Binding BackgroundImagePath}" PlaceholderText="{res:T Themes.BackgroundImageHint}" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Live preview -->
+    <StackPanel Grid.Row="1" Grid.Column="4" Spacing="10">
+      <TextBlock Classes="header" Text="{res:T Themes.Preview}" />
+      <c:SlideThumbnail Width="500" Height="281" Text="{Binding SampleText}" Label="V1" Footer="{res:T Themes.SampleFooter}" SlideTheme="{Binding PreviewTheme}" HideLabel="True" />
+      <c:SlideThumbnail Width="240" Height="135" Text="{Binding SampleText}" Label="V1" SlideTheme="{Binding PreviewTheme}" HorizontalAlignment="Left" />
+      <TextBlock Text="{Binding Errors}" Classes="error" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Grid.Row="2" Grid.ColumnSpan="5" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+      <Button Content="{res:T Themes.SetDefault}" Command="{Binding SetDefaultCommand}" IsEnabled="{Binding !SelectedIsDefault}" />
+      <Button Grid.Column="1" Classes="danger" Command="{Binding DeleteCommand}" IsEnabled="{Binding !SelectedIsDefault}">
+        <Grid>
+          <TextBlock Text="{res:T Themes.Delete}" IsVisible="{Binding !ConfirmingDelete}" />
+          <TextBlock Text="{res:T Themes.ConfirmDelete}" IsVisible="{Binding ConfirmingDelete}" />
+        </Grid>
+      </Button>
+      <Button Grid.Column="3" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" />
+      <Button Grid.Column="4" Classes="primary" Content="{res:T Common.Save}" Command="{Binding SaveCommand}" />
+    </Grid>
+  </Grid>
+</UserControl>

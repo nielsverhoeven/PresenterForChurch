@@ -1,0 +1,28 @@
+{
+  "type": "service.changed",
+  "seq": 44,
+  "service": {
+    "id": "svc-1",
+    "name": "Sample service",
+    "items": [
+      {
+        "id": "item-1",
+        "kind": "text",
+        "title": "Welcome",
+        "slideCount": 1
+      },
+      {
+        "id": "item-2",
+        "kind": "song",
+        "title": "Sample song",
+        "slideCount": 2
+      },
+      {
+        "id": "item-3",
+        "kind": "reading",
+        "title": "Sample reading",
+        "slideCount": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "stage": {
+    "currentText": "Current text as large as it fits",
+    "nextText": "Next: small line",
+    "itemTitle": "Placeholder item title",
+    "showClock": true,
+    "layout": 1
+  }
+}

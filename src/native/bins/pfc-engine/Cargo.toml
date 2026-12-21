@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "pfc-engine"
+description = "PfC render engine: scenes in, pixels out (windows, NDI rings, preview ring)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+pfc-core.workspace = true
+pfc-shm.workspace = true
+pfc-ipc.workspace = true
+pfc-render.workspace = true
+pfc-out.workspace = true
+image.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+pfc-core.workspace = true

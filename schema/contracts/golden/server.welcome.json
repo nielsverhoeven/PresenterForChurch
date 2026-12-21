@@ -1,0 +1,7 @@
+{
+  "type": "welcome",
+  "apiVersion": 1,
+  "serverName": "Sample server",
+  "role": "remote",
+  "deviceId": "dev-1"
+}

@@ -42,6 +42,19 @@ on the production PC happen only outside service hours and after announcing them
 
 ## Recommendations from the code analysis
 
-*To be filled in.* The thread analysing the source code for quality, buildability and performance delivers its
-conclusions here; every recommendation that changes a design choice (for example a component in another language)
-becomes a decision point in `open-questions.md`.
+Code analysis of 2026-12-21. There is no PfC code yet; the analysis measured an existing CPU-based frame path
+(raster on the UI thread, four copies per NDI frame) as a reference. It costs ~19 ms per frame at 1080p and
+~60–77 ms at 4K (p99) on a 4-core VM. That confirms the choice in `05-system.md`: the frame path native (Rust
+engine, separate NDI gateway), everything else in C#. No design choice changes, so there is no new decision point.
+The gain comes mostly from the *shape* (pixels stay on the GPU, no UI thread in the frame path, one process per
+role); the spikes must show it with numbers.
+
+| # | Recommendation | Where |
+|---|---|---|
+| A1 | Measure on the production PC (or one of the same class) early; hardware class matters more than code | B03, B05 (S1) |
+| A2 | The engine tick is a deadline on a rational grid from the start, never "sleep for the rest of the tick" | B04 |
+| A3 | Fix the UYVA alpha convention with a test frame with semi-transparent edges, checked in the stream PC's receiver | B05 |
+| A4 | Keep the native surface small: C-ABI of ~10 functions; show logic stays in C# | `05-system.md` G-2, B04 |
+| A5 | Build discipline from day one: an agent note per module, layer checks, render and soak benchmarks with budgets, a fake for every native seam | B01 |
+| A6 | `slide.next`/`slide.prev` step through **every** item type (song sections, verse groups, slides, media) and across item boundaries, not only through slide decks | B07, B09 |
+| A7 | Measure the remote button → screen time end to end with `Pfc.Probe`, not only the engine part | B09, B10 |

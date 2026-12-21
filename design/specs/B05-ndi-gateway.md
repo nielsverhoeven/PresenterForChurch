@@ -36,6 +36,7 @@ latency and stability of L3, L4, L10 and L11.
 - [ ] AC5 A source without a receiver costs no encode time (CPU measurement with and without receiver).
 - [ ] AC6 Gateway `kill` → source back under the same name ≤ 1 s; engine `kill` → receiver sees the last frame, not black, and no timecode jump.
 - [ ] AC7 Alpha is correct: lower third over a test image in the streaming software with no fringes (golden frame); depends on V-NDI-2 and V-NDI-4.
+- [ ] AC9 A test frame with semi-transparent edges (alpha 0–255 gradient) arrives correctly in the stream PC's receiver; the premultiplied/straight convention is documented in `schema/shm/v1.md` (A3).
 - [ ] AC8 Text-raster choice (BP24: Parley vs skia-safe) presented with a measurement report.
 
 ## Review by Niels

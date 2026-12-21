@@ -19,10 +19,21 @@ Everything in this repository is in English.
 | `logbook.md` | What was done per session |
 | `CLAUDE.md` | Project instructions for Claude: working model, where things are, rules, status |
 | `START-HERE.md` | Setting the project up on another device |
+| `docs/getting-started.md` | User guide for version 0.1: install, import, service, outputs, pairing a phone |
+| `src/` | The code: `native/` (engine, Rust), `dotnet/` (app, server, gateway), `mobile/` (remote app) |
 
 Note: some documents written before 21-12-2026 assume an earlier plan to start from an existing open-source
 package. That plan was dropped (see `decisions.md`, 21-12-2026); those documents are kept as they were
 written, as a record.
+
+## Status: version 0.1
+
+Version 0.1 is a working application: the operator runs a service (songs, Bible passages, text slides) from a slide
+grid; the picture goes to a screen and over the network as NDI sources (Audience, Stream with alpha, Stage); a phone
+(Android, iOS) pairs with a code and pages through the slides. The desktop app (`pfc-desktop`), the headless host
+(`pfc-host`), the engine and the NDI gateway are built and tested end to end in CI. What is not in 0.1 (video, audio,
+GPU compositing, installer) is listed in `design/v0.1-scope.md`. See [`docs/getting-started.md`](docs/getting-started.md)
+to install and run it; `tools/run-dev.sh` / `tools/run-dev.ps1` run it from source. The NDI runtime is not shipped.
 
 Working agreements:
 

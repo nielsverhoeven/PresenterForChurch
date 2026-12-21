@@ -1,0 +1,5 @@
+{
+  "type": "command",
+  "requestId": "req-8",
+  "name": "snapshot.request"
+}

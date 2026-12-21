@@ -63,3 +63,4 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 | D8 | Basis | No existing package used as a basis (see above); the legacy system keeps running until PfC is stable | Bridge phase dropped |
 | D9 | Licence | **Keep GPL-3.0-only**, with the additional permission for NDI linking (BP29), although no third-party application code is used | `REUSE.toml` per B01 |
 | D10 | Repository | One public repository `PresenterForChurch` for documents and code; no separate `pfc` repo; earlier research and analyses archived privately; history restarted without references to the congregation or other products | Supersedes BP19, BP20 (account part) and BP40 |
+| D11 | Version 0.1 | **Build a working version 0.1 autonomously** from the agreed design, in one go, and review it afterwards | `design/v0.1-scope.md` lists what it contains and the behaviour choices made on the way that still need Niels' review |

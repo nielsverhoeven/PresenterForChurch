@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:hosting="using:Pfc.Desktop.Hosting"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.OutputsView"
+             x:DataType="vm:OutputsViewModel">
+  <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+    <TextBlock Classes="title" Text="{res:T Screen.Outputs}" />
+
+    <Border Grid.Row="1" Classes="card" Background="#3B2E17" BorderBrush="{StaticResource WarnBrush}" IsVisible="{Binding NdiMissing}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{res:T Outputs.NdiMissingTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+        <TextBlock Text="{Binding NdiMessage}" TextWrapping="Wrap" Foreground="{StaticResource TextNormalBrush}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="4" Margin="0,0,10,0">
+        <TextBlock Classes="section" Text="{res:T Outputs.List}" Margin="0,4,0,4" />
+        <Border Classes="card" Padding="6">
+          <StackPanel>
+            <Grid ColumnDefinitions="26,*,90,100,140,110,*" Margin="6,2">
+              <TextBlock Grid.Column="1" Classes="header" Text="{res:T Outputs.Name}" />
+              <TextBlock Grid.Column="2" Classes="header" Text="{res:T Outputs.Kind}" />
+              <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.Profile}" />
+              <TextBlock Grid.Column="4" Classes="header" Text="{res:T Outputs.Format}" />
+              <TextBlock Grid.Column="5" Classes="header" Text="{res:T Outputs.State}" />
+              <TextBlock Grid.Column="6" Classes="header" Text="{res:T Outputs.Message}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutputRowViewModel">
+                  <Grid ColumnDefinitions="26,*,90,100,140,110,*" Margin="6,5">
+                    <Ellipse Width="10" Height="10" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding KindText}" />
+                    <TextBlock Grid.Column="3" Text="{Binding ProfileText}" />
+                    <TextBlock Grid.Column="4" Text="{Binding Format}" />
+                    <TextBlock Grid.Column="5" Text="{Binding StateText}" />
+                    <TextBlock Grid.Column="6" Text="{Binding Message}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{res:T Outputs.Empty}" Classes="muted" Margin="8,8" IsVisible="{Binding IsEmpty}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.AudienceScreen}" />
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <CheckBox Content="{res:T Outputs.AudienceEnabled}" IsChecked="{Binding Prefs.AudienceScreenEnabled}" IsEnabled="{Binding HasMonitor}" />
+            <TextBlock Text="{res:T Outputs.ChooseMonitorFirst}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasMonitor}" />
+            <TextBlock Classes="label" Text="{res:T Outputs.Monitor}" />
+            <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" MinWidth="320" HorizontalAlignment="Left">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="hosting:MonitorInfo">
+                  <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding Width}" /><Run Text="×" /><Run Text="{Binding Height}" /></TextBlock>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasSuggestion}">
+              <TextBlock Text="{Binding SuggestionText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <Button Content="{res:T Outputs.UseSuggested}" Command="{Binding UseSuggestedMonitorCommand}" />
+            </StackPanel>
+            <TextBlock Text="{res:T Outputs.NoMonitors}" Classes="muted" IsVisible="{Binding Monitors.Count, Converter={x:Static c:Converters.IsZero}}" />
+            <TextBlock Text="{res:T Outputs.MonitorHint}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.Logo}" />
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Prefs.LogoImagePath}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !NoLogo}" />
+            <TextBlock Text="{res:T Outputs.NoLogo}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding NoLogo}" />
+            <Button Content="{res:T Common.Browse}" Command="{Binding PickLogoCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.Engine}" />
+        <Border Classes="card">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="{res:T Outputs.RestartEngine}" Command="{Binding RestartEngineCommand}" />
+            <TextBlock Text="{res:T Outputs.RestartEngineHint}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="section" Text="{res:T Outputs.NdiNames}" />
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <StackPanel><TextBlock Classes="label" Text="{res:T Output.Audience}" Margin="0,0,0,3" /><TextBox Text="{Binding Prefs.AudienceNdiName}" /></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Output.Stream}" Margin="0,0,0,3" /><TextBox Text="{Binding Prefs.StreamNdiName}" /></StackPanel>
+            <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="{res:T Output.Stage}" Margin="0,0,0,3" /><TextBox Text="{Binding Prefs.StageNdiName}" /></StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+      <TextBlock Text="{Binding ApplyStatus}" Classes="muted" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" />
+      <Button Grid.Column="3" Classes="primary" Content="{res:T Outputs.Apply}" Command="{Binding ApplyCommand}" />
+    </Grid>
+  </Grid>
+</UserControl>

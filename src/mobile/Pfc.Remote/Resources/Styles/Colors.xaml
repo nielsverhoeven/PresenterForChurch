@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<?xaml-comp compile="true" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <!-- Dark palette: a lit phone in a dark auditorium must not glare. -->
+    <Color x:Key="Background">#0B0D12</Color>
+    <Color x:Key="Surface">#151922</Color>
+    <Color x:Key="SurfaceHigh">#1F2530</Color>
+    <Color x:Key="Outline">#2B3342</Color>
+    <Color x:Key="TextPrimary">#E8ECF4</Color>
+    <Color x:Key="TextSecondary">#9AA6BA</Color>
+    <Color x:Key="Accent">#4F8CFF</Color>
+    <Color x:Key="AccentPressed">#3A74E0</Color>
+    <Color x:Key="OnAccent">#06101F</Color>
+    <Color x:Key="Live">#3DDC84</Color>
+    <Color x:Key="Warning">#F2B84B</Color>
+    <Color x:Key="OnWarning">#1A1200</Color>
+    <Color x:Key="Danger">#FF6B6B</Color>
+    <Color x:Key="Disabled">#3A4252</Color>
+    <Color x:Key="OnDisabled">#7C8799</Color>
+</ResourceDictionary>

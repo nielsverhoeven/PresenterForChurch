@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:core="clr-namespace:Pfc.Remote.Core;assembly=Pfc.Remote.Core"
+             x:Class="Pfc.Remote.Pages.PairingPage"
+             x:DataType="core:PairingViewModel">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,28" Spacing="16" MaximumWidthRequest="560">
+            <Label Text="{app:Translate Pairing_Title}" FontSize="28" FontAttributes="Bold" />
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasNotice}" Stroke="{StaticResource Warning}">
+                <Label Text="{Binding NoticeText}" TextColor="{StaticResource Warning}" />
+            </Border>
+
+            <Label Text="{app:Translate Pairing_Found}" Style="{StaticResource Caption}" />
+            <Label Text="{app:Translate Pairing_NoneFound}" IsVisible="{Binding NoServers}" />
+            <CollectionView ItemsSource="{Binding Servers}" SelectionMode="Single" SelectedItem="{Binding SelectedServer, Mode=TwoWay}"
+                            IsVisible="{Binding HasServers}" HeightRequest="150">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="core:DiscoveredServer">
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,12">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
+                                <Label Text="{Binding Address}" Style="{StaticResource Caption}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Entry Text="{Binding Address}" Placeholder="{app:Translate Pairing_Address}" Keyboard="Url" ReturnType="Next"
+                   AutomationId="AddressEntry" />
+            <Entry Text="{Binding Code}" Placeholder="{app:Translate Pairing_Code}" Keyboard="Numeric" MaxLength="7" ReturnType="Go"
+                   ReturnCommand="{Binding ConnectCommand}" AutomationId="CodeEntry" />
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasCheckCode}" Stroke="{StaticResource Warning}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{app:Translate Pairing_CheckTitle}" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding CheckCode}" FontSize="44" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                           AutomationId="CheckCode" SemanticProperties.Description="{app:Translate Pairing_CheckTitle}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding ErrorText}" IsVisible="{Binding HasError}" TextColor="{StaticResource Danger}" />
+
+            <Button Text="{app:Translate Pairing_Connect}" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}"
+                    AutomationId="ConnectButton" />
+            <Button x:Name="ScanButton" Text="{app:Translate Pairing_ScanQr}" Clicked="OnScanClicked" IsVisible="{Binding CanScanQr}" />
+
+            <HorizontalStackLayout Spacing="12" IsVisible="{Binding IsBusy}">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" />
+                <Label Text="{app:Translate Pairing_Busy}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <Label Text="{app:Translate Pairing_Hint}" Style="{StaticResource Caption}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

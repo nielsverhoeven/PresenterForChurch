@@ -1,0 +1,11 @@
+{
+  "stage": {
+    "currentText": "Current line one\nCurrent line two",
+    "nextText": "Next line coming up",
+    "itemTitle": "Placeholder item title",
+    "showClock": true,
+    "timerEndUnixMs": "1700000125000",
+    "stageMessage": "Placeholder stage message",
+    "layout": 0
+  }
+}

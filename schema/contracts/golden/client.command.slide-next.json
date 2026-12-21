@@ -1,0 +1,6 @@
+{
+  "type": "command",
+  "requestId": "req-1",
+  "name": "slide.next",
+  "expectedSeq": 41
+}

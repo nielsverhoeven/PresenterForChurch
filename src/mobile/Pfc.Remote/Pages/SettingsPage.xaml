@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:app="clr-namespace:Pfc.Remote"
+             xmlns:core="clr-namespace:Pfc.Remote.Core;assembly=Pfc.Remote.Core"
+             x:Class="Pfc.Remote.Pages.SettingsPage"
+             Shell.NavBarIsVisible="True"
+             x:DataType="core:SettingsViewModel"
+             Title="{app:Translate Settings_Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16,12" Spacing="16" MaximumWidthRequest="640">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{app:Translate Settings_Server}" Style="{StaticResource Caption}" />
+                    <Label Text="{Binding ServerName}" FontSize="20" FontAttributes="Bold" />
+                    <Label Text="{Binding ServerAddress}" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="VolumeCard" Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{app:Translate Settings_VolumeKeys}" FontSize="17" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding VolumeKeysEnabled}" />
+                    </Grid>
+                    <Label Text="{app:Translate Settings_VolumeKeysHint}" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{app:Translate Settings_KeepAwake}" FontSize="17" VerticalOptions="Center" />
+                    <Switch Grid.Column="1" IsToggled="{Binding KeepScreenOn}" />
+                </Grid>
+            </Border>
+
+            <Button Text="{app:Translate Settings_Forget}" TextColor="{StaticResource Danger}" Clicked="OnForgetClicked" />
+            <Label x:Name="VersionLabel" Style="{StaticResource Caption}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Engine protocol v1: C# application (Pfc.Engine.Client)  <->  pfc-engine (Rust).
+//
+// Transport (v0.1, deviation D-3): the engine is a child process. Every message travels on its
+// stdin (ToEngine) or stdout (FromEngine) as a frame:
+//
+//     +----------------------+-----------------------------+
+//     | u32 little-endian N  | N bytes: protobuf message   |
+//     +----------------------+-----------------------------+
+//
+// stdout carries ONLY such frames; the engine writes its logs to stderr. N is limited to 16 MiB;
+// a larger length is a protocol error and the engine exits. When stdin reaches end-of-file
+// (the parent died) the engine shuts down cleanly, as for Shutdown.
+//
+// The engine keeps NO show state (boundary rule G-1): it knows the output set from the last
+// Configure and the scene from the last SetScene, nothing else. After a restart the client sends
+// Configure and then the last SetScene again. A SetScene before any Configure is stored and
+// applied as soon as outputs exist.
+//
+// Compatibility: fields are only ever added (new numbers); a receiver ignores unknown fields.
+// A breaking change creates schema/engine/v2.
+
+syntax = "proto3";
+
+package pfc.engine.v1;
+
+option csharp_namespace = "Pfc.Engine.V1";
+
+// ---------------------------------------------------------------------------------------------
+// Envelopes
+// ---------------------------------------------------------------------------------------------
+
+// Client -> engine.
+message ToEngine {
+  oneof msg {
+    Configure configure = 1;
+    SetScene set_scene = 2;
+    Ping ping = 3;
+    Shutdown shutdown = 4;
+    Prewarm prewarm = 5;
+    // Asks for a fresh `Monitors` message (added later; older engines ignore it).
+    ListMonitors list_monitors = 6;
+  }
+}
+
+// Engine -> client.
+message FromEngine {
+  oneof msg {
+    Ready ready = 1;
+    SceneApplied scene_applied = 2;
+    OutputStatus output_status = 3;
+    Error error = 4;
+    Pong pong = 5;
+    // The monitors the engine itself sees. Sent right after `Ready` and on `ListMonitors`.
+    Monitors monitors = 6;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Client -> engine
+// ---------------------------------------------------------------------------------------------
+
+// Replaces the complete output set. Outputs whose configuration is unchanged keep running
+// without a visible glitch; new ones are started, missing ones are stopped. Every output gets
+// OutputStatus messages from the moment it is configured.
+message Configure {
+  repeated Output outputs = 1;
+  // Extra folders with .ttf/.otf files that themes may refer to by family name. System fonts are
+  // always loaded; the bundled font (Inter) is the fallback when a family is not found.
+  repeated string font_dirs = 2;
+}
+
+// Output profile = which layers an output shows (design 03-outputs-and-ndi.md).
+enum Profile {
+  // All layers, on the background colour/image. Opaque.
+  AUDIENCE = 0;
+  // Slide text, lower third, announcement and message on a TRANSPARENT background (no
+  // background colour/image, no logo overlay). Meant for alpha (UYVA) NDI.
+  STREAM = 1;
+  // The stage layout on black: current and next text, item title, clock, timer, stage message.
+  STAGE = 2;
+}
+
+message Rational {
+  uint32 num = 1;
+  uint32 den = 2;  // 0 is treated as 1
+}
+
+message Output {
+  // Stable id chosen by the client; used in OutputStatus.
+  string id = 1;
+  Profile profile = 2;
+  // Pixels. For NDI rings the width must be even. For a Display output in fullscreen the engine
+  // renders at the native size of the monitor and these values are only a fallback; with
+  // windowed_debug they are the initial window size.
+  uint32 width = 3;
+  uint32 height = 4;
+  // Frame rate of the ring (NDI/preview: preview is clamped to 10 fps) or the fade redraw rate
+  // of a window. Examples: 60/1, 30/1, 60000/1001.
+  Rational fps = 5;
+  oneof target {
+    Display display = 10;
+    NdiRing ndi_ring = 11;
+    PreviewRing preview_ring = 12;
+  }
+}
+
+// A screen window.
+message Display {
+  // Index into the monitor list of the engine (`Monitors.monitors[].index`, 0 = first). The engine
+  // NEVER falls back to another monitor: an index that does not exist (and no matching
+  // `monitor_rect`) gives OutputStatus FAILED "monitor N not present" and the output keeps
+  // waiting for the monitor to appear (a new Configure retries it).
+  int32 monitor_index = 1;
+  // Borderless fullscreen on that monitor.
+  bool fullscreen = 2;
+  // A normal, resizable, decorated window of width x height. Wins over `fullscreen`.
+  bool windowed_debug = 3;
+  // (Neither flag: a borderless window of width x height at the origin of the monitor.)
+
+  // The monitor as the client saw it when the operator chose it, in physical pixels in the
+  // virtual desktop. Indices change when a monitor is plugged in or out; position and size are
+  // stable. The engine matches by this rectangle FIRST (exact x, y, width, height) and by
+  // `monitor_index` second. Absent = match by index only.
+  MonitorRect monitor_rect = 4;
+}
+
+message MonitorRect {
+  int32 x = 1;
+  int32 y = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+// A screen the engine can open a window on. (Named MonitorInfo: "Monitor" clashes with System.Threading.Monitor in C#.)
+message MonitorInfo {
+  int32 index = 1;
+  string name = 2;
+  // Physical pixels in the virtual desktop.
+  int32 x = 3;
+  int32 y = 4;
+  uint32 width = 5;
+  uint32 height = 6;
+  // Scale factor (1.0, 1.25, 1.5, ...).
+  double scale = 7;
+  bool primary = 8;
+}
+
+message Monitors {
+  repeated MonitorInfo monitors = 1;
+}
+
+message ListMonitors {}
+
+// A shared-memory ring for Pfc.NdiGateway (schema/shm/v1.md): UYVY, or UYVA when `alpha`.
+message NdiRing {
+  string path = 1;
+  bool alpha = 2;
+}
+
+// A small BGRA8 ring for the operator preview (schema/shm/v1.md, fourcc BGRA).
+message PreviewRing {
+  string path = 1;
+}
+
+message SetScene {
+  // Client-chosen, echoed in SceneApplied. Strictly increasing is recommended, not required.
+  uint64 scene_id = 1;
+  Transition transition = 2;
+  Scene scene = 3;
+}
+
+// Hint: scenes that are likely to be shown next (typically the next two slides and the previous
+// one). The engine rasterises their text into its cache at low priority so that a later SetScene
+// with the same slide content is a cache hit. Never changes what is on any output. A new Prewarm
+// replaces any pending work of an earlier one.
+message Prewarm {
+  repeated Scene scenes = 1;
+}
+
+message Transition {
+  enum Kind {
+    CUT = 0;
+    FADE = 1;
+  }
+  Kind kind = 1;
+  // Only for FADE. A FADE with duration 0 is a CUT.
+  uint32 duration_ms = 2;
+}
+
+message Ping {
+  uint64 nonce = 1;
+}
+
+message Shutdown {}
+
+// ---------------------------------------------------------------------------------------------
+// Scene: the complete, declarative content of every layer. Absent = layer empty ("cleared").
+// Layer order, bottom to top (design 05-system.md): background (0), [video 1: later], media (2,
+// the background image), slide (3), lower third (4), announcement (5), overlay (6), message (7).
+// ---------------------------------------------------------------------------------------------
+
+message Scene {
+  // Blank: black on Audience, fully transparent on Stream. Stage is not affected.
+  bool blank = 1;
+  Background background = 2;
+  TextSlide slide = 3;
+  LowerThird lower_third = 4;
+  Announcement announcement = 5;
+  Overlay overlay = 6;
+  Message message = 7;
+  // Used by the Stage profile only (all other profiles ignore it).
+  StageContent stage = 8;
+}
+
+// Colours are straight (not premultiplied) sRGB, 8 bits per channel.
+message Color {
+  uint32 r = 1;
+  uint32 g = 2;
+  uint32 b = 3;
+  // Absent = 255 (opaque). Values above 255 are clamped.
+  optional uint32 a = 4;
+}
+
+enum ImageFit {
+  // Fill the output, crop the overflow.
+  COVER = 0;
+  // Show the whole image, letterbox.
+  CONTAIN = 1;
+  // Distort to the output size.
+  STRETCH = 2;
+}
+
+enum HAlign {
+  H_CENTER = 0;
+  H_LEFT = 1;
+  H_RIGHT = 2;
+}
+
+enum VAlign {
+  V_MIDDLE = 0;
+  V_TOP = 1;
+  V_BOTTOM = 2;
+}
+
+// Layer 0 (colour) and layer 2 (image). Audience only. Absent colour = black.
+message Background {
+  Color color = 1;
+  // PNG or JPEG, absolute path. Drawn over the colour. A file that cannot be read produces an
+  // Error (code "image_load_failed") and the layer falls back to the colour.
+  string image_path = 2;
+  ImageFit fit = 3;
+}
+
+message Shadow {
+  Color color = 1;    // absent = 60 % black
+  float offset = 2;   // fraction of the output height, applied down and to the right
+  float blur = 3;     // fraction of the output height (blur radius)
+}
+
+message TextStyle {
+  // Font family name; empty or unknown = the bundled font (Inter).
+  string font_family = 1;
+  // Size of one line as a fraction of the output height, e.g. 0.07. 0 = 0.07.
+  float size = 2;
+  // Absent = white.
+  Color color = 3;
+  bool bold = 4;
+  bool italic = 5;
+  HAlign halign = 6;
+  VAlign valign = 7;
+  // Margins as fractions of the output width (x) and height (y), around the text box.
+  float margin_x = 8;
+  float margin_y = 9;
+  // Absent = no shadow.
+  Shadow shadow = 10;
+  // Outline width as a fraction of the output height (total stroke width, centred on the glyph
+  // edge; 0 = none). Drawn behind the fill.
+  float outline_width = 11;
+  Color outline_color = 12;  // absent = black
+  // Line height as a multiple of the font size. 0 = 1.2.
+  float line_spacing = 13;
+  // Shrink the font until the text fits the box (never below 25 % of `size`).
+  bool auto_shrink = 14;
+}
+
+// Layer 3.
+message TextSlide {
+  // Lines are separated by '\n'. Long lines wrap at the margins.
+  string text = 1;
+  TextStyle style = 2;
+  // Copyright/licence line, drawn with footer_style (default: small, centred, at the bottom).
+  // The main text box ends above the footer.
+  string footer = 3;
+  TextStyle footer_style = 4;
+  // Informational (e.g. "Verse 1"); not drawn on any output in v1.
+  string label = 5;
+}
+
+// Layer 4.
+message LowerThird {
+  string title = 1;
+  string subtitle = 2;
+  // Style of the title; the subtitle uses it at 65 % of the size and 85 % opacity. The
+  // vertical alignment decides the band: V_BOTTOM (default for a lower third) or V_TOP.
+  // Alignment defaults to left; margin_x/margin_y position the band.
+  TextStyle style = 3;
+  // Colour of the accent bar and of the translucent band behind the text. Absent = no band.
+  Color band_color = 4;
+}
+
+// Layer 5. An image shown full screen (CONTAIN), or a text card. Image wins when both are set.
+message Announcement {
+  string image_path = 1;
+  string text = 2;
+  // Style of the text card; absent = large, centred, white.
+  TextStyle style = 3;
+}
+
+// Layer 6: the logo screen (the Logo button; v0.1 semantics, replaces the small corner logo).
+//
+// While `logo_visible` is true:
+//  * Audience: the output shows ONLY the background colour (Background.color, black when absent;
+//    the background image is not drawn) and, when `logo_path` is set, the logo centred (CONTAIN,
+//    with a margin of 10 % of the output size). Slide text, lower third and announcement are
+//    hidden; a Message stays visible. With no logo image the output is the plain background colour.
+//  * Stream: fully transparent (text hidden).
+//  * Stage: unaffected.
+message Overlay {
+  bool logo_visible = 1;
+  // PNG or JPEG with or without alpha.
+  string logo_path = 2;
+}
+
+// Layer 7: a short notice over everything.
+message Message {
+  string text = 1;
+  TextStyle style = 2;  // absent = medium, centred, white on a dark band at the top
+}
+
+// Stage profile. Layouts: 0 = current text large, next text below it; 1 = current text only
+// with a header row (title, clock, timer); 2 = clock and timer large, text small.
+message StageContent {
+  string current_text = 1;
+  string next_text = 2;
+  string item_title = 3;
+  bool show_clock = 4;
+  // Countdown target in milliseconds since the Unix epoch; 0 = no timer. After the target the
+  // timer counts up in red with a minus sign.
+  int64 timer_end_unix_ms = 5;
+  string stage_message = 6;
+  uint32 layout = 7;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Engine -> client
+// ---------------------------------------------------------------------------------------------
+
+// First message after start-up, before any Configure.
+message Ready {
+  string engine_version = 1;
+  uint32 protocol_version = 2;  // 1
+}
+
+// Sent once per SetScene, when every running output has composed the new scene (for a FADE: the
+// start of the fade, not its end).
+message SceneApplied {
+  uint64 scene_id = 1;
+  // Largest time, in microseconds, that an output needed to compose the scene.
+  uint64 render_micros = 2;
+}
+
+enum OutputState {
+  OUTPUT_STATE_UNSPECIFIED = 0;
+  STARTING = 1;
+  RUNNING = 2;
+  // The output could not start or stopped (see message). Other outputs keep running.
+  FAILED = 3;
+  STOPPED = 4;
+}
+
+// Sent on every state change and about once per second per running output.
+message OutputStatus {
+  string output_id = 1;
+  OutputState state = 2;
+  uint64 frames_sent = 3;
+  // Ring: frames the ring had no free slot for + grid frames the engine skipped because it was
+  // late. Window: 0.
+  uint64 frames_dropped = 4;
+  // NDI receivers reported by the gateway (NDI ring only).
+  uint32 receivers = 5;
+  string message = 6;
+}
+
+message Error {
+  // Machine-readable: "protocol", "bad_configure", "image_load_failed", "font_dir", "internal".
+  string code = 1;
+  string message = 2;
+}
+
+message Pong {
+  uint64 nonce = 1;
+}

@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project>
+  <!--
+    The Avalonia build services package reports a record per build (project name, target framework, package version, ...)
+    to the vendor. This repository's builds - developer machines and CI - must not phone home, so the package's
+    "AvaloniaStats" target (BeforeTargets=CoreCompile) is redefined here, after the package's targets were imported, as a
+    target that does nothing. The scripts and CI additionally set AVALONIA_TELEMETRY_OPTOUT=1, the vendor's documented switch.
+  -->
+  <Target Name="AvaloniaStats" />
+</Project>

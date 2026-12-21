@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Pfc.Contracts</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- No platform dependencies: referenced by the server and by the MAUI app. -->
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

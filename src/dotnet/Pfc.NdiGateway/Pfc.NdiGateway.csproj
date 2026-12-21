@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only WITH LicenseRef-PfC-NDI-exception -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>NDI gateway: sends the frames of shared-memory rings as NDI sources (one process per NIC)</Description>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Interop.Shm\Pfc.Interop.Shm.csproj" />
+    <ProjectReference Include="..\Pfc.Interop.Ndi\Pfc.Interop.Ndi.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.NdiGateway.Tests" />
+  </ItemGroup>
+</Project>
