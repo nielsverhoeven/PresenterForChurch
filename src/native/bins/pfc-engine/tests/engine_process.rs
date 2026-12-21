@@ -577,6 +577,8 @@ fn ready_reports_the_build_version() {
     e.shutdown();
 }
 
+/// The `nth` monitor list the engine sends (0 = the one right after Ready).
+#[cfg(all(unix, not(target_os = "macos")))]
 fn monitors_of(e: &mut Engine, nth: usize) -> Vec<pb::MonitorInfo> {
     let mut count = 0;
     e.wait("Monitors", |m| match m {
