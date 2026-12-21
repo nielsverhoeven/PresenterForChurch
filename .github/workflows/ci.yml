@@ -57,6 +57,9 @@ jobs:
   build:
     name: build
     uses: ./.github/workflows/build.yml
+    with:
+      # Package (including the Windows installer) on pull requests too, so release packaging is tested before merge.
+      package: true
 
   ci-gate:
     # The single required check: green only when every job above passed or was skipped.

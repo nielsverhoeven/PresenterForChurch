@@ -27,6 +27,9 @@ cp LICENSE "$stage/"
 [ -f docs/getting-started.md ] && cp docs/getting-started.md "$stage/GETTING-STARTED.md"
 [ -d LICENSES ] && cp -R LICENSES "$stage/"
 printf '%s\n' "$version" > "$stage/VERSION"
+if [ "$platform" = windows-x64 ] && [ "${RUNNER_OS:-}" = Windows ]; then
+  bash "$(dirname "$0")/installer-windows.sh" "$stage" dist
+fi
 (cd dist && if command -v 7z >/dev/null; then 7z a -bd "pfc-$version-$platform.zip" "pfc-$version-$platform" >/dev/null; else zip -qr "pfc-$version-$platform.zip" "pfc-$version-$platform"; fi)
 rm -rf "$stage"
 ls -la dist
