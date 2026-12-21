@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="NdiRuntimeHint" xml:space="preserve"><value>Le runtime NDI n’est pas installé : rien n’est envoyé sur le réseau. Téléchargez NDI Tools (gratuit) sur https://ndi.video/tools/ et redémarrez Presenter for Church.</value></data>
+  <data name="EngineMissing" xml:space="preserve"><value>Le programme du moteur (pfc-engine) est introuvable. Compilez-le avec 'cargo build --release -p pfc-engine' dans src/native, ou réinstallez Presenter for Church.</value></data>
+  <data name="EngineDisabled" xml:space="preserve"><value>Le moteur est désactivé (--no-engine).</value></data>
+  <data name="EngineStartFailed" xml:space="preserve"><value>Impossible de démarrer le moteur : {0}</value></data>
+  <data name="EngineNotRunning" xml:space="preserve"><value>Le moteur ne fonctionne pas.</value></data>
+  <data name="EngineRestarting" xml:space="preserve"><value>Le moteur redémarre.</value></data>
+  <data name="EngineStarting" xml:space="preserve"><value>Le moteur démarre.</value></data>
+  <data name="WaitingForEngine" xml:space="preserve"><value>En attente du moteur.</value></data>
+  <data name="OutputFailed" xml:space="preserve"><value>La sortie a échoué.</value></data>
+  <data name="OutputStarting" xml:space="preserve"><value>Démarrage.</value></data>
+  <data name="GatewayNotStarted" xml:space="preserve"><value>La passerelle NDI n’est pas démarrée.</value></data>
+  <data name="NoReceivers" xml:space="preserve"><value>Aucun récepteur.</value></data>
+  <data name="NdiRuntimeMissing" xml:space="preserve"><value>Runtime NDI non installé</value></data>
+  <data name="GatewayFailed" xml:space="preserve"><value>Échec de la passerelle NDI : {0}</value></data>
+  <data name="GatewayRestarting" xml:space="preserve"><value>La passerelle NDI redémarre.</value></data>
+  <data name="GatewayStarting" xml:space="preserve"><value>La passerelle NDI démarre.</value></data>
+  <data name="RemoteDisabled" xml:space="preserve"><value>Le serveur de télécommande est désactivé.</value></data>
+  <data name="RemoteNotRunning" xml:space="preserve"><value>Le serveur de télécommande ne fonctionne pas.</value></data>
+  <data name="NoNetwork" xml:space="preserve"><value>Aucune connexion réseau : l’application de télécommande ne peut pas joindre cet ordinateur. Connectez-vous au réseau de l’église ; le serveur démarre tout seul.</value></data>
+  <data name="AddressNotLocal" xml:space="preserve"><value>L’adresse configurée {0} n’appartient à aucune carte réseau de cet ordinateur.</value></data>
+  <data name="RemoteStartFailed" xml:space="preserve"><value>Le serveur de télécommande n’a pas pu démarrer sur {0}:{1} (un autre programme utilise-t-il le port ?) : {2}</value></data>
+  <data name="DefaultServiceName" xml:space="preserve"><value>Culte du dimanche</value></data>
+</root>

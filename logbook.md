@@ -268,3 +268,18 @@
 - For the interface renewal (UX packages): the entry point is one menu item bound to `OpenSongSelectCommand`; the screen
   is self-contained (`SongSelectViewModel`, `SongSelectView`).
 
+## 2026-12-21 (session 17: German and French)
+
+- Ask from Niels: support German and French next to English and Dutch.
+- The operator app, the remote app and the Windows installer now come in the four languages. The operator app keeps its
+  language choice in Settings (applied on restart); the remote app follows the language of the phone. The list of
+  languages is in one place, `Pfc.Domain/UiLanguages.cs`; the tests check every language for missing keys and
+  placeholders.
+- Status messages of the engine, the NDI gateways and the remote server were English in every language; they are
+  translated now, Dutch included (`Pfc.App/Resources`).
+- Bible references: German and French book names and abbreviations are recognised ("5. Mose 6,4", "Jean 3.16"). A
+  passage is shown in the language of the Bible translation, German with a comma ("Johannes 3,16").
+- The Dutch remote app now uses the same words as the operator app ("Leeg", "Remote-apparaten").
+- Still English: the import reports, technical error details, the column headings of the CCLI export, the user guide.
+- Open: a native speaker has not read the German and French texts yet. The translated iOS permission prompts have not
+  been seen on a device.

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:live="using:Pfc.Desktop.Views.Live"
+             x:Class="Pfc.Desktop.Views.Live.LiveColumnView"
+             x:DataType="vm:MainViewModel">
+  <!-- The Live column: what the congregation sees, the output buttons beside it, and the other outputs below. -->
+  <Border Background="{StaticResource Bg2Brush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="10,7,10,5">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse Width="8" Height="8" Fill="{StaticResource LiveRedBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="header" Text="{res:T Panel.Live}" VerticalAlignment="Center" />
+            <TextBlock Classes="header" Text="{Binding Live.Views[0].Title}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+        <c:OutputView Source="{Binding Live.Views[0]}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="10,8,10,6">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="strong" Text="{Binding Live.LiveText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Live.NextText}" Foreground="{StaticResource AccentTextBrush}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Classes="clock" Text="{Binding Live.Clock}" VerticalAlignment="Top" />
+        </Grid>
+        <live:OutputButtonsView Margin="8,0,8,8" />
+        <Border Classes="sep" Height="1" />
+        <TextBlock Text="{Binding Live.Views[1].Title}" Classes="header" Margin="10,7,10,5" />
+        <c:OutputView Source="{Binding Live.Views[1]}" />
+        <TextBlock Text="{Binding Live.Views[2].Title}" Classes="header" Margin="10,7,10,5" />
+        <c:OutputView Source="{Binding Live.Views[2]}" />
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

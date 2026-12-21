@@ -58,12 +58,18 @@ RestartApplications=no
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [CustomMessages]
 en.FirewallTask=Allow the app, the remote server and NDI output through Windows Firewall (private and domain networks)
 nl.FirewallTask=De app, de remote-server en de NDI-uitvoer toestaan in Windows Firewall (privé- en domeinnetwerken)
+de.FirewallTask=Die App, den Remote-Server und die NDI-Ausgabe in der Windows-Firewall zulassen (private und Domänennetzwerke)
+fr.FirewallTask=Autoriser l'application, le serveur de télécommande et la sortie NDI dans le pare-feu Windows (réseaux privés et de domaine)
 en.NdiNote=NDI output needs the free NDI runtime (NDI Tools from ndi.video). It is not included in this installer.
 nl.NdiNote=NDI-uitvoer heeft de gratis NDI-runtime nodig (NDI Tools van ndi.video). Die zit niet in deze installer.
+de.NdiNote=Die NDI-Ausgabe benötigt die kostenlose NDI-Runtime (NDI Tools von ndi.video). Sie ist nicht in diesem Installationsprogramm enthalten.
+fr.NdiNote=La sortie NDI nécessite le runtime NDI gratuit (NDI Tools sur ndi.video). Il n'est pas inclus dans ce programme d'installation.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

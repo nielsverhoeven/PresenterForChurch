@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             xmlns:edit="using:Pfc.Desktop.Views.Edit"
+             x:Class="Pfc.Desktop.Views.Shell.ToolbarView"
+             x:DataType="vm:MainViewModel">
+  <!-- The tool bar: an icon above a word, three groups. Left what you look for, in the middle the workspaces, right the outputs. -->
+  <Border Classes="bar" Padding="6,3">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button Classes="tool" Command="{Binding SearchCommand}" AutomationProperties.Name="{res:T Shell.Tool.Search}" ToolTip.Tip="{res:T Top.SearchHint}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconSearch}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Tool.Search}" /></StackPanel>
+        </Button>
+        <Button x:Name="ThemesButton" Classes="tool" AutomationProperties.Name="{res:T Screen.Themes}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconThemes}" Width="20" Height="20" /><TextBlock Text="{res:T Screen.Themes}" /></StackPanel>
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="BottomEdgeAlignedLeft"><edit:ThemeGalleryView /></Flyout>
+          </FlyoutBase.AttachedFlyout>
+        </Button>
+      </StackPanel>
+      <Border Grid.Column="1" Classes="sep" Width="1" Margin="8,6" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+        <Button Classes="tool" Classes.active="{Binding IsShowWorkspace}" Command="{Binding OpenWorkspaceCommand}" CommandParameter="{x:Static vm:WorkspaceKind.Show}"
+                AutomationProperties.Name="{res:T Shell.Workspace.Show}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconShow}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Workspace.Show}" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Classes.active="{Binding IsEditWorkspace}" Command="{Binding OpenWorkspaceCommand}" CommandParameter="{x:Static vm:WorkspaceKind.Edit}"
+                IsVisible="{Binding EditWorkspace.IsAvailable}" AutomationProperties.Name="{res:T Shell.Workspace.Edit}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconEdit}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Workspace.Edit}" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Classes.active="{Binding IsBibleWorkspace}" Command="{Binding OpenWorkspaceCommand}" CommandParameter="{x:Static vm:WorkspaceKind.Bible}"
+                IsVisible="{Binding BibleWorkspace.IsAvailable}" AutomationProperties.Name="{res:T Shell.Workspace.Bible}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconBible}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Workspace.Bible}" /></StackPanel>
+        </Button>
+      </StackPanel>
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
+        <Button Classes="tool" Command="{Binding OpenOutputsCommand}" AutomationProperties.Name="{res:T Screen.Outputs}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconOutputs}" Width="20" Height="20" /><TextBlock Text="{res:T Screen.Outputs}" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding OpenRemoteCommand}" AutomationProperties.Name="{res:T Screen.Remote}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconPhone}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Tool.Phones}" /></StackPanel>
+        </Button>
+        <Button Classes="tool" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="{res:T Screen.Settings}">
+          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconSettings}" Width="20" Height="20" /><TextBlock Text="{res:T Screen.Settings}" /></StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

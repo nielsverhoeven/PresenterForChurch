@@ -23,10 +23,10 @@
         <StackPanel Spacing="8" IsVisible="{Binding Pairing}">
           <TextBlock Text="{Binding CodeDisplay}" FontSize="44" FontWeight="Bold" FontFamily="monospace" LetterSpacing="4" HorizontalAlignment="Center" Foreground="{StaticResource TextStrongBrush}"
                      AutomationProperties.Name="{res:T Remote.Code}" />
-          <Border Background="White" CornerRadius="6" Padding="6" HorizontalAlignment="Center">
+          <Border Classes="paper" Padding="6" HorizontalAlignment="Center">
             <Image Source="{Binding Qr}" Width="208" Height="208" />
           </Border>
-          <TextBlock Text="{Binding Countdown}" HorizontalAlignment="Center" Foreground="{StaticResource NextBlueBrush}" />
+          <TextBlock Text="{Binding Countdown}" HorizontalAlignment="Center" Foreground="{StaticResource AccentTextBrush}" />
           <Button Content="{res:T Remote.CancelPairing}" Command="{Binding CancelPairingCommand}" HorizontalAlignment="Center" />
         </StackPanel>
         <TextBlock Text="{Binding Countdown}" HorizontalAlignment="Center" Classes="muted" IsVisible="{Binding !Pairing}" />

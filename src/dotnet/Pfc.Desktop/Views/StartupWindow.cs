@@ -26,7 +26,7 @@ public sealed class StartupWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Avalonia.Thickness(20),
-            Foreground = Brushes.White,
+            Foreground = Pfc.Desktop.Controls.Tokens.Brush("TextStrong"),
         };
         Content = _text;
     }

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Slides.SlidesView"
+             x:DataType="vm:MainViewModel">
+  <!-- The Show workspace: a title strip, the arrangement of a song, and the slides on the darkest surface. -->
+  <Grid RowDefinitions="Auto,Auto,*" Background="{StaticResource Bg0Brush}">
+
+    <!-- Title strip -->
+    <Border Classes="strip" Padding="12,4,8,4" MinHeight="36">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <!-- One block of text, so that a long title is cut off instead of pushing the buttons out of the strip. -->
+        <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Grid.ItemTitle}">
+          <Run Text="{Binding Grid.ItemTitle}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
+          <Run Text="  " />
+          <Run Text="{Binding Grid.ItemSubtitle}" Foreground="{StaticResource TextMutedBrush}" />
+        </TextBlock>
+        <Button Grid.Column="1" Content="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding Grid.CanEditSong}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
+          <TextBlock Text="{res:T Grid.Size}" Classes="muted" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="{StaticResource FontSecondary}" />
+          <ToggleButton x:Name="SizeS" Classes="seg" Content="S" AutomationProperties.Name="{res:T Grid.SizeS}" />
+          <ToggleButton x:Name="SizeM" Classes="seg" Content="M" AutomationProperties.Name="{res:T Grid.SizeM}" />
+          <ToggleButton x:Name="SizeL" Classes="seg" Content="L" AutomationProperties.Name="{res:T Grid.SizeL}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Arrangement (songs) -->
+    <Panel Grid.Row="1" IsVisible="{Binding ShowArrangementBar}">
+      <Border Classes="strip" IsVisible="{Binding Grid.Arrangement, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="12,5,8,5">
+        <Grid x:DataType="vm:MainViewModel" ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+          <TextBlock Text="{res:T Arrangement.Title}" Classes="header" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Grid.Arrangement.Names}" SelectedItem="{Binding Grid.Arrangement.SelectedArrangement}" MinWidth="170" />
+          <ListBox x:Name="SequenceList" Grid.Column="2" ItemsSource="{Binding Grid.Arrangement.Sequence}" SelectedIndex="{Binding Grid.Arrangement.SelectedIndex}" AutomationProperties.Name="{res:T Arrangement.Title}">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontWeight="SemiBold" /></DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="0">
+            <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveLeftCommand}" ToolTip.Tip="{res:T Arrangement.MoveLeft}" AutomationProperties.Name="{res:T Arrangement.MoveLeft}"><c:Icon Data="{StaticResource IconLeft}" /></Button>
+            <Button Classes="icon" Command="{Binding Grid.Arrangement.MoveRightCommand}" ToolTip.Tip="{res:T Arrangement.MoveRight}" AutomationProperties.Name="{res:T Arrangement.MoveRight}"><c:Icon Data="{StaticResource IconRight}" /></Button>
+            <Button Classes="icon" Command="{Binding Grid.Arrangement.RemoveEntryCommand}" ToolTip.Tip="{res:T Arrangement.Remove}" AutomationProperties.Name="{res:T Arrangement.Remove}"><c:Icon Data="{StaticResource IconClose}" /></Button>
+          </StackPanel>
+          <TextBlock Grid.Row="1" Text="{res:T Arrangement.Add}" Classes="muted" VerticalAlignment="Center" FontSize="{StaticResource FontSecondary}" />
+          <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding Grid.Arrangement.AvailableSections}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Content="{Binding}" MinHeight="24" Padding="10,1" Margin="0,0,4,0"
+                        Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Grid.Arrangement.AddSectionCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" Spacing="6">
+            <TextBox Text="{Binding Grid.Arrangement.NewName}" Width="130" PlaceholderText="{res:T Arrangement.NameHint}" />
+            <Button Classes="primary" Content="{res:T Arrangement.Save}" Command="{Binding Grid.Arrangement.SaveCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Panel>
+
+    <!-- Slides -->
+    <Panel Grid.Row="2">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Grid.Tiles}" Margin="14,14,2,2">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SlideTileViewModel">
+              <Button Classes="flat" Margin="0,0,12,12" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False">
+                <c:SlideThumbnail Width="{Binding Width}" Height="{Binding Height}" Text="{Binding Text}" Label="{Binding Label}" Footer="{Binding Slide.Footer}"
+                                  SlideTheme="{Binding Theme}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding Grid.Tiles.Count, Converter={x:Static c:Converters.IsZero}}">
+        <TextBlock Text="{res:T Grid.Empty}" Classes="muted" FontSize="{StaticResource FontItemTitle}" HorizontalAlignment="Center" />
+        <TextBlock Classes="warn" Text="{Binding Grid.Problem}" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Panel>
+  </Grid>
+</UserControl>
