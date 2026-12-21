@@ -25,12 +25,12 @@ library file and only talks to Central when it synchronises (never on the cue pa
 | CS1 | **Central is the source of truth; the application keeps a full local copy.** Sync is pull first. A device that was given write permission may also send its own songs and themes up | The operator PC must work offline; the existing local library (after the legacy import) has to get to the server somehow |
 | CS2 | **.NET 10, ASP.NET Core, Blazor (interactive server rendering)** in one process: UI, API and storage. Projects `Pfc.Central`, `Pfc.Central.Contracts`, `Pfc.Sync` in `Pfc.sln` | Asked for; one container to run; reuses `Pfc.Domain` records as the payload of songs and themes |
 | CS3 | **Database: SQLite by default, PostgreSQL as an option** (Entity Framework Core, the same model). Media and Bible files are stored as files, addressed by their SHA-256 | SQLite needs nothing extra in Docker. Azure App Service keeps `/home` on a network share where SQLite cannot lock its file (Microsoft's own guidance), so on Azure the database is PostgreSQL |
-| CS4 | **People sign in with an account on the server** (e-mail and password, roles Admin / Editor / Viewer). **Applications sign in with a device token** obtained once with an enrolment code that an admin creates | No dependency on an identity provider; a device can be revoked on its own. Sign-in through an external identity provider (OpenID Connect) is left for later |
+| CS4 | **People sign in with an account that has one or more roles; applications sign in with a device token.** An account is either local (e-mail and password) or comes from an identity provider through OpenID Connect (any standards-following provider by configuration: a self-hosted one now, Microsoft Entra ID later). A device token is obtained once with an enrolment code that an admin creates | Niels asked for accounts with roles and rights and for an identity provider; keeping local accounts means a broken provider never locks the church out; a device can be revoked on its own |
 | CS5 | **One instance.** Writes are serialised in the process and get one increasing revision number | Keeps the change feed gap-free with little machinery. Scale-out is not needed for one church and is refused in the deployment notes |
 | CS7 | **Services are prepared on the server and run in the application.** A service marked *Ready* is pulled into the application as a normal service; the application does not send services up | The model of a local service is smaller than the central one (no notes, times or people), so a round trip would lose data; preparing at home and running in church is the use that was asked for |
 | CS6 | **Conflicts never lose text.** When a device sends a change to an item that changed on the server in the meantime, the server version wins and the device keeps its own version as a separate local copy, named in the sync report | Simple to explain; nobody has to resolve a merge during a rehearsal |
 
-Not in this version: sending services made in the application up to the server, sign-in through an identity provider, Azure Blob
+Not in this version: sending services made in the application up to the server, Azure Blob
 Storage for media, a media browser in the desktop application (media arrives in a local folder; the media building
 block B06 will use it), deleting central items from the application, more than one congregation per server, a
 translated web UI (English only).
@@ -111,7 +111,8 @@ changes", the last result, *Disconnect*.
 ## Front-end design
 
 Plain, quiet pages that work on a laptop and on a phone held upright: a fixed bar on the left (a bottom bar on a
-phone) with **Services, Songs, Bibles, Themes, Media** and, for admins, **Devices, Users, Activity**. Every list has
+phone) with **Services, Songs, Bibles, Themes, Media** and, for admins, **Devices, Users, Activity**; everyone has
+**My account**. Every list has
 a search box, shows who changed a row last, and opens an editor on the same page. Colours follow the application's
 dark theme with one accent colour; nothing depends on colour alone.
 
@@ -156,7 +157,23 @@ instead of overwriting each other silently (the revision is checked on save).
 - Device tokens are 256 random bits, shown never, stored as SHA-256. Enrolment codes are single use and expire.
 - First start: the admin account comes from `Central:Bootstrap:AdminEmail` and `...:AdminPassword`, or, when those are
   not set, from a one-time setup code written to the server log and asked for at `/setup`.
-- Roles: Viewer reads; Editor changes songs, themes, Bibles and media; Admin also manages users and devices.
+- **Roles and rights.** An account has any of four roles; the table is in one place in the code (`RolePermissions`).
+
+  | Right | Viewer | Library editor | Service planner | Admin |
+  |---|---|---|---|---|
+  | Read the library and the services | yes | yes | yes | yes |
+  | Change songs, Bibles, themes, media | | yes | | yes |
+  | Create and change services | | | yes | yes |
+  | Devices, accounts, activity | | | | yes |
+
+  An account without a role can sign in but sees only a page that says so. The last enabled admin cannot be removed,
+  disabled or demoted.
+- **Identity provider (OpenID Connect).** Authorization code flow with PKCE. An account is found by issuer and
+  subject, else linked by a verified e-mail address, else created. Roles come from a claim (`groups` by default)
+  through a configured map, and are then refreshed at every sign-in; without a map an admin gives the roles in the
+  Users page. The first admin through the provider needs a mapping to Admin; nobody becomes admin by being first.
+  Local sign-in can be switched off, with a way back in for admins (`BreakGlassLocalAdmin`) for when the provider is
+  down. Settings are under `Central:Oidc` (see `docs/central-server.md`).
 - **Licensed content.** Bible translations and song texts are usually under licence. The server only gives them to
   signed-in people and enrolled devices of the same church; it has no public pages. The church stays responsible
   for its licences, as with the application itself.
@@ -174,6 +191,7 @@ Standard ASP.NET Core configuration (`appsettings.json`, environment variables w
 | `Central:Database:ConnectionString` | — | Required for `postgres` |
 | `Central:Bootstrap:AdminEmail`, `Central:Bootstrap:AdminPassword` | — | First admin account |
 | `Central:MaxBlobMegabytes` | `200` | Largest file |
+| `Central:Oidc:*` | off | Sign-in through an identity provider: `Enabled`, `Authority`, `ClientId`, `ClientSecret`, `RoleClaim`, `RoleMap`, … |
 | `Central:TrustForwardedHeaders` | `false` (`true` in the image) | Behind a reverse proxy or on Azure |
 | `Central:AllowInsecureHttp` | `false` | Only for a trusted test network |
 

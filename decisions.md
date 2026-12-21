@@ -64,3 +64,17 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 | D9 | Licence | **Keep GPL-3.0-only**, with the additional permission for NDI linking (BP29), although no third-party application code is used | `REUSE.toml` per B01 |
 | D10 | Repository | One public repository `PresenterForChurch` for documents and code; no separate `pfc` repo; earlier research and analyses archived privately; history restarted without references to the congregation or other products | Supersedes BP19, BP20 (account part) and BP40 |
 | D11 | Version 0.1 | **Build a working version 0.1 autonomously** from the agreed design, in one go, and review it afterwards | `design/v0.1-scope.md` lists what it contains and the behaviour choices made on the way that still need Niels' review |
+
+## 2026-12-21 (session 13: central server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D12 | Central server | **Build a central web server** (.NET 10, Blazor, Docker and Azure Web App) where songs, Bibles, themes, media and services are managed for the whole church, with a sync to the application | `design/08-central-server.md`; projects `Pfc.Central`, `Pfc.Central.Contracts`, `Pfc.Sync` |
+| D13 | Services on the server | The web pages get a design in which **the aspects of a service are managed** (order, songs, readings, look, media, people and notes, check) | Design 08, "Front-end design" |
+| D14 | Accounts | **Accounts with roles and rights**; sign-in through an **identity provider with OpenID Connect**: a self-hosted provider now, Microsoft Entra ID later | Roles Viewer, Library editor, Service planner, Admin; generic OpenID Connect by configuration |
+
+Choices made while building, for Niels to review (details and reasons in `design/08-central-server.md`): CS1 the
+server is the source of truth and the application keeps a full local copy; CS3 SQLite by default and PostgreSQL as
+an option (needed on Azure); CS5 one instance; CS6 on a conflict the server version wins and the local text is kept
+as a copy; CS7 services are prepared on the server and pulled by the application, not sent up.
+

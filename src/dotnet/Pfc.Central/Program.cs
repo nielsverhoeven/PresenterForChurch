@@ -15,6 +15,23 @@ using Pfc.Central.Persistence;
 using Pfc.Central.Services;
 using Pfc.Central.Web;
 
+// "--healthcheck": ask the running server on this machine for /healthz and exit with 0 or 1 (the container health check;
+// the runtime image has no curl).
+if (args.Contains("--healthcheck"))
+{
+    string port = Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS")?.Split(';')[0] is { Length: > 0 } p ? p : "8080";
+    try
+    {
+        using var probe = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+        using HttpResponseMessage answer = await probe.GetAsync(new Uri($"http://127.0.0.1:{port}/healthz"));
+        return answer.IsSuccessStatusCode ? 0 : 1;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+    {
+        return 1;
+    }
+}
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(k => k.AddServerHeader = false);
 builder.Services.AddCentralServices(builder.Configuration);
@@ -97,7 +114,8 @@ app.MapBlobEndpoints();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 static void PerAddress(RateLimiterOptions limiter, string policy) => limiter.AddPolicy(policy, context =>
     RateLimitPartition.GetFixedWindowLimiter(

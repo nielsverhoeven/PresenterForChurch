@@ -42,3 +42,9 @@ writes the setup code to the console.
 Test: `dotnet test src/dotnet/tests/Pfc.Central.Tests`. To run the store and API tests on PostgreSQL as well:
 `docker run -d --rm -e POSTGRES_PASSWORD=test -p 54329:5432 postgres:17-alpine`, then set
 `PFC_CENTRAL_TEST_POSTGRES='Host=127.0.0.1;Port=54329;Username=postgres;Password=test'`. Each test makes and drops its own database.
+
+## Pages
+- `Components/Pages/Library/` (songs, Bibles, themes, media, devices, activity) with plain, tested models in `Editing/`; `Components/Pages/Services/` + `Components/Services/` (the service editor) with its logic in `Services/ServiceEditing/` and `Services/ServiceChecker.cs`. Keep logic out of the `.razor` files.
+- `GET /files/{hash}` (`Web/BlobEndpoints.cs`) serves files to signed-in people; only an allow-list of types is shown inline, everything else is a download.
+- The Content-Security-Policy allows no inline scripts and no external resources: no CDN, no script libraries.
+- `pfc-central --healthcheck` asks the running server for `/healthz` (the container health check).

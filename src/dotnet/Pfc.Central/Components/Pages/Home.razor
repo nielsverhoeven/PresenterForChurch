@@ -24,6 +24,7 @@ else
         <li><strong>@_revision</strong> <span>Latest revision</span></li>
     </ul>
 
+    <AuthorizeView Policy="@Policies.ViewAudit">
     <h2>Recent activity</h2>
     @if (_recent.Count == 0)
     {
@@ -46,6 +47,7 @@ else
             </tbody>
         </table>
     }
+    </AuthorizeView>
 }
 
 @code {

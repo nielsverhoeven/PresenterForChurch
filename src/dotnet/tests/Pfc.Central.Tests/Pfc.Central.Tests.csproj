@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Pfc.Central\Pfc.Central.csproj" />
+    <ProjectReference Include="..\..\Pfc.Sync\Pfc.Sync.csproj" />
   </ItemGroup>
 </Project>

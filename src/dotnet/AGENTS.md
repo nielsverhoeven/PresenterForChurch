@@ -17,6 +17,10 @@ Purpose: application, UI, server, engine client and the NDI gateway (design `05-
 | `Pfc.Desktop` | Operator UI (Avalonia); `IntegratedAppHost` is the real host over `Pfc.App` (`--no-engine` = stand-alone) | GPL-3.0-only |
 | `Pfc.Host` | `pfc-host`: the same application without a window (servers, tests, trying the remote app) | GPL-3.0-only |
 | `tests/Pfc.App.Tests` | End-to-end tests with the real engine: pair, WSS, previews, engine crash, degradation | GPL-3.0-only |
+| `Pfc.Central.Contracts` | Wire contract of sync protocol v1 (payloads reuse `Pfc.Domain` records) | GPL-3.0-only |
+| `Pfc.Central` | **PfC Central**: the central library server (`pfc-central`): Blazor pages, sync API, accounts and roles, SQLite or PostgreSQL; `Dockerfile` (design `08-central-server.md`) | GPL-3.0-only |
+| `Pfc.Sync` | The application side of sync: `CentralClient`, `SyncEngine` | GPL-3.0-only |
+| `tests/Pfc.Central.Tests`, `tests/Pfc.Sync.Tests` | Server tests (API, pages, sign-in with an in-test identity provider, end-to-end sync); engine tests against a fake server | GPL-3.0-only |
 
 Rules
 - The NDI runtime is loaded only by `Pfc.NdiGateway` (and later `Pfc.Probe`), never shipped (G-4, B05).
@@ -29,4 +33,7 @@ Rules
 - `Pfc.App` degrades per part (engine missing, NDI runtime missing, port in use, no network) and reports it in `PfcApplication.Status`; never let one part's failure stop another.
 - The remote server binds one address (first operational LAN IPv4 by default, never all interfaces); every new device must be confirmed by the operator (`PairingApprover`, comparing the check code) unless a test/simulator host sets `AllowUnapprovedPairing` explicitly.
 
-Test: `dotnet test Pfc.sln`. Set `PFC_ENGINE_BIN` to a built `pfc-engine` to run the cross-language test.
+- `Pfc.Server` is the remote-control server inside the desktop app; `Pfc.Central` is the separate central library server. They share nothing but `Pfc.Domain`.
+- Sync never runs on the cue path and never touches the live show (G-5, G-6); the server is never needed to run a service.
+
+Test: `dotnet test Pfc.sln`. `PFC_CENTRAL_TEST_POSTGRES=<connection string>` also runs the server tests on PostgreSQL. Set `PFC_ENGINE_BIN` to a built `pfc-engine` to run the cross-language test.

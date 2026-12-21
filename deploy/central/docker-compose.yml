@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# PfC Central with SQLite: one container and one folder with data. Put a reverse proxy with TLS in
+# front of port 8080 (the application only syncs over HTTPS). See docs/central-server.md.
+#   docker compose -f deploy/central/docker-compose.yml up -d --build
+services:
+  central:
+    build:
+      context: ../../src/dotnet
+      dockerfile: Pfc.Central/Dockerfile
+    image: pfc-central
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Central__ServerName: Presenter for Church Central
+      # First start only: the first administrator. Without these two, the server writes a one-time
+      # setup code to its log and asks for it at /setup.
+      Central__Bootstrap__AdminEmail: ${PFC_ADMIN_EMAIL:-}
+      Central__Bootstrap__AdminPassword: ${PFC_ADMIN_PASSWORD:-}
+    volumes:
+      - central-data:/data
+
+volumes:
+  central-data:

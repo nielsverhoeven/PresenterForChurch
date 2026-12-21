@@ -41,6 +41,7 @@ jobs:
       gateway: ${{ steps.detect.outputs.gateway }}
       maui: ${{ steps.detect.outputs.maui }}
       maui-project: ${{ steps.detect.outputs.maui-project }}
+      central: ${{ steps.detect.outputs.central }}
     steps:
       # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
       - name: Checkout (SHA-256 repository)
@@ -74,6 +75,7 @@ jobs:
           fi
           out maui "$(yes test -n "$maui")"
           out maui-project "$maui"
+          out central "$(yes test -f src/dotnet/Pfc.Central/Dockerfile)"
 
   native-and-dotnet:
     name: native-and-dotnet (${{ matrix.os }})
@@ -165,6 +167,64 @@ jobs:
           path: dist/*
           if-no-files-found: ignore
           retention-days: 7
+
+  central:
+    # The central server: its tests on PostgreSQL (the solution run above uses SQLite) and the container image.
+    name: central-server
+    needs: detect
+    if: needs.detect.outputs.central == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.ref || github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/dotnet/global.json
+      - name: Server tests on SQLite and PostgreSQL
+        working-directory: src/dotnet
+        env:
+          PFC_CENTRAL_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci-only
+          TZ: Europe/Amsterdam
+        run: dotnet test tests/Pfc.Central.Tests -c Release
+      - name: Build the container image
+        working-directory: src/dotnet
+        run: docker build -f Pfc.Central/Dockerfile --build-arg VERSION="$PFC_VERSION" -t pfc-central:ci .
+      - name: Start the container and wait until it is healthy
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name central -p 127.0.0.1:8080:8080 pfc-central:ci
+          for _ in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' central)
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          docker logs central 2>&1 | grep -v 'setup code' || true
+          [ "$state" = healthy ]
+          curl -sSf http://127.0.0.1:8080/healthz
+          test "$(docker inspect --format '{{.Config.User}}' central)" != root
+          docker rm -f central
 
   android:
     name: remote-app (android)
