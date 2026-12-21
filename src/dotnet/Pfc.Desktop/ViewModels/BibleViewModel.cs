@@ -85,6 +85,8 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     private string? _wantedTranslationId;
     private int _anchorVerse;
     private int _generation;
+    private int _refreshRequests;
+    private int _refreshShown; // the newest refresh whose list is on screen (UI thread)
     private int _refreshPending;
     private int _reloadPending;
     private bool _applying;
@@ -238,6 +240,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     /// </param>
     public async Task RefreshTranslationsAsync(bool contentChanged = false)
     {
+        int request = Interlocked.Increment(ref _refreshRequests);
         try
         {
             IReadOnlyList<Bible> list = await _db.Bibles.ListAsync().ConfigureAwait(false);
@@ -256,7 +259,14 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                 }
 
                 string? keep = SelectedTranslation?.TranslationId ?? _wantedTranslationId;
-                if (!Translations.SequenceEqual(list))
+                // Two refreshes can overlap. A list read before the one on screen may miss a new translation; it must not replace it.
+                bool newest = request > _refreshShown;
+                if (newest)
+                {
+                    _refreshShown = request;
+                }
+
+                if (newest && !Translations.SequenceEqual(list))
                 {
                     _applying = true;
                     try
