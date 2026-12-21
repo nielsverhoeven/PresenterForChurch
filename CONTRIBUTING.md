@@ -36,8 +36,11 @@ Commits inside a pull request may be written freely; only the title counts.
 
 - The version is computed by `tools/ci/version.sh` from the commits since the last stable tag `vX.Y.Z`.
   Before the first stable tag the project works towards `0.1.0`.
-- Every merge to `main` publishes a **nightly pre-release** `vX.Y.Z-nightly.N` with the Windows and Linux
-  binaries (and the Android app once it exists). The newest 10 nightlies are kept.
+- Every merge to `main` publishes a **nightly pre-release** `vX.Y.Z-nightly.N` with the Windows installer
+  (`pfc-<version>-windows-x64-setup.exe`, Inno Setup, `installer/windows/pfc.iss`), the Windows and Linux zips and
+  the Android app. The newest 10 nightlies are kept.
+- Pull requests build and package everything too, including the installer, so a broken release shows up before the
+  merge. The packages are attached to the CI run as artifacts for 7 days.
 - A **stable release** is published by running the `release` workflow by hand with `kind = stable`.
 - Builds receive the version as `PFC_VERSION` (environment variable, Rust) and `-p:Version=...` (.NET).
 

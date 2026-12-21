@@ -164,3 +164,13 @@
   connections); Logo shows a black screen when no logo image is set (the demo has none).
 - Still open on that PC: a second monitor for the audience screen; phones (pairing, paging); the legacy import on
   the real library; the stream PC's streaming software reading the alpha (V-NDI-2).
+
+## 2026-12-21 (repository: Windows installer)
+
+- Request from Niels: the release pipeline also builds an installer.
+- `installer/windows/pfc.iss` (Inno Setup 6) and `tools/ci/installer-windows.sh`: `pfc-<version>-windows-x64-setup.exe`
+  with Start menu entry, optional desktop icon, upgrade in place (fixed AppId), all-users install by default with an
+  optional per-user install, optional firewall rules for the app, `pfc-host` and the NDI gateway (private and domain
+  networks), English and Dutch. Not code-signed yet. The NDI runtime is not included.
+- `package.sh` builds the installer on the Windows runner; pull requests now package too, so the installer is tested
+  before every merge.
