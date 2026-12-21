@@ -33,4 +33,27 @@ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$iscc_unix" -Q \
   "-DSourceDir=$(cygpath -w "$(cd "$stage" && pwd)")" \
   "-DOutputDir=$(cygpath -w "$(cd "$out" && pwd)")" \
   "$(cygpath -w "$root/installer/windows/pfc.iss")"
-ls -la "$out"/*-setup.exe
+find "$out" -maxdepth 1 -name "*-setup.exe" -exec ls -la {} +
+
+# Smoke test on the runner: silent all-users install with the firewall task, check the files and the firewall rule,
+# then a silent uninstall that must remove both.
+if [ "${PFC_INSTALLER_TEST:-1}" = 1 ]; then
+  setup=$(find "$out" -maxdepth 1 -name "*-setup.exe" | head -1)
+  dir="${RUNNER_TEMP:-/tmp}/pfc-install-test"
+  dir_win=$(cygpath -w "$dir")
+  rm -rf "$dir"
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$setup" -VERYSILENT -SUPPRESSMSGBOXES -NORESTART -ALLUSERS \
+    "-DIR=$dir_win" "-TASKS=firewall" "-LOG=$dir_win.log"
+  for f in pfc-desktop.exe pfc-host.exe pfc-import.exe pfc-engine.exe Pfc.NdiGateway.exe LICENSE VERSION unins000.exe; do
+    [ -f "$dir/$f" ] || { echo "installer test: $f missing after install"; cat "$dir.log" || true; exit 1; }
+  done
+  rules=$(MSYS_NO_PATHCONV=1 netsh advfirewall firewall show rule name="Presenter for Church" | grep -c '^Rule Name' || true)
+  [ "$rules" -ge 3 ] || { echo "installer test: expected 3 firewall rules, found $rules"; exit 1; }
+  MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$dir/unins000.exe" -VERYSILENT -SUPPRESSMSGBOXES -NORESTART
+  for _ in $(seq 1 30); do [ -f "$dir/pfc-desktop.exe" ] || break; sleep 1; done
+  [ ! -f "$dir/pfc-desktop.exe" ] || { echo "installer test: files left after uninstall"; exit 1; }
+  if MSYS_NO_PATHCONV=1 netsh advfirewall firewall show rule name="Presenter for Church" >/dev/null 2>&1; then
+    echo "installer test: firewall rules left after uninstall"; exit 1
+  fi
+  echo "installer test: install, firewall rules and uninstall OK"
+fi
