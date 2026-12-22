@@ -13,5 +13,6 @@ Boundaries
 - `sync_link` (migration 4, with `sync_pending` and `sync_local_only`) ties local items to the items of a central server
   (`db.Sync`); `SyncSession` writes an item and its link in one transaction.
 - Tokens are never stored, only their SHA-256.
+- `ServiceRepository.RestoreAsync` puts a deleted service back under its old id, so the usage log and the central link still fit.
 
 Test: `dotnet test tests/Pfc.Storage.Tests` (uses temporary files; synthetic data only).

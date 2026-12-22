@@ -113,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Während Sie in ein Textfeld tippen oder ein Menü geöffnet ist, blättern Pfeiltasten, Leertaste, Buchstaben und Ziffern nicht. F1 bis F4 funktionieren immer.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menüleiste öffnen</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Vorbereiten</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied speichern</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenster</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

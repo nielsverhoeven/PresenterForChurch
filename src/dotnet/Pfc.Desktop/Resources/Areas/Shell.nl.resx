@@ -113,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Terwijl je in een tekstveld typt of een menu open is, bladeren de pijlen, spatie, letters en cijfers niet. F1 tot en met F4 werken altijd.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menubalk openen</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Voorbereiden</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied opslaan</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Sneltoetsen</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Venster</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

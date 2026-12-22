@@ -37,7 +37,7 @@ calendars, P90 estimates, stop rules or capacity questions. Do present technical
 
 Earlier research and analyses are archived privately and are not part of this repository.
 
-## Status (updated 21-12-2026)
+## Status (updated 22-12-2026)
 
 Target architecture v1.1, plan v0.3 and design v0.1 are done, and **version 0.1 of the application is built**
 (`design/v0.1-scope.md` says what it contains and where it simplifies the design; `docs/getting-started.md` says
@@ -47,7 +47,9 @@ start-up crash was fixed there), not yet on a real phone. Next: Niels tests v0.1
 (audience screen on a second monitor, pairing, legacy import on the real library; NDI with a real receiver on the
 same PC is verified, see the logbook), then the items left out
 of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. A central library server (`Pfc.Central`, design `08-central-server.md`) with a sync to the application was
-added in session 20; it is built and tested but not yet used with the real library. Niels
+added in session 20; it is built and tested but not yet used with the real library. The operator interface was
+renewed in session 21 (`design/07-ui-refresh.md`: menu bar, tool bar, three workspaces Show, Edit and Bible, one settings
+window); the logbook lists the open points and the choices that wait for Niels' review. Niels
 supplies: an encrypted copy of the legacy system's data folder (outside every repo), the choice of the
 production PC (GPU, Windows build), the inventory of current usage with the team and the licence applications
 (Bible translations, CCLI). Whether development happens on a home server is still open in

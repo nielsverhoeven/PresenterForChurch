@@ -356,3 +356,60 @@
   Playwright suite (`tests/central-e2e`, 52 tests) against the built image and checks that the script is served.
 - After merging `main`: saving an arrangement from the slide grid goes through `Pfc.Sync.LocalEdits` like the other
   edits, and `Pfc.Central` uses the same native SQLite package as `Pfc.Storage`.
+
+## 2026-12-22 (session 21: the new interface joined up and reviewed)
+
+The seven packages of `design/07-ui-refresh.md` were built on the foundation (UX0, pull request 14):
+
+- UX1 (30): menu bar, tool bar and flat status bar; Shortcuts and About; one command per function.
+- UX2 (31): services and library as sources with their contents below; drag, context menus, Undo bar.
+- UX3 (26): slide tiles with section colours; grid, text and list views; one-row arrangement bar.
+- UX4 (24): Live column with one picture and output tabs, layer rail and quick inputs; preview frames copied only for
+  pictures on screen.
+- UX5 (23): settings, outputs and phones in one window with search; imports go on when it is closed.
+- UX6 (33): song editor and themes inside the Edit workspace; a whole song can be pasted as text.
+- UX7 (27): Bible workspace and the "Download free Bibles" page.
+
+UX8 joined them up:
+
+- Audience screen: one rule in the engine and the application. A stored monitor rectangle is the choice; the number only
+  counts without one. Nothing opens on another monitor. A window whose monitor goes, or that the system moved, is closed
+  within half a second and opens again when the monitor is back. An unreadable rectangle means no monitor. A monitor with
+  a changed resolution must now be chosen again.
+- Loading another service and coming back carries on where it was left (as long as nothing went live from the other one);
+  an item removed and put back with Undo carries on inside it. A service brought back with Undo keeps its id.
+- Removed: unreachable shortcut cases, the Bible form in the source panel (the panel now opens the Bible workspace), the
+  old Outputs and Remote windows and 47 unused strings in all four languages.
+- File ▸ Import has songs and services, Bible from a file, download free Bibles and SongSelect.
+- Translated in four languages: Bible download failures, catalogue language names and notes, and the legacy import report
+  and messages. Key names are written "Ctrl" in every language.
+- Every save of an item loaded in an editor goes through `Pfc.Sync.LocalEdits`; a test fails on a new direct save.
+
+Open points:
+
+- Check F1 to F4 from an open menu or popover on real Windows.
+- German and French texts have not been read by a native speaker.
+- An output edit that was never applied still goes live at the next start.
+- Space on a focused button in a secondary window pages the live slide.
+- The Outputs and Phones pages keep listening while the window is closed.
+- The output tab chosen in the Live column is not remembered.
+- A custom section name with a space breaks arrangement label lists.
+- Escape does not cancel a chip drag.
+- The licence note of a downloaded Bible ("Public domain. …") is stored and shown in English.
+- Placeholders of the legacy import, such as "(untitled 4)", are stored in the language of the import run.
+- No test finds unused strings.
+
+Choices for Niels to review:
+
+- Chorus green and red are used only for live.
+- Blank and Logo are beside the live picture.
+- Settings, outputs and phones are one window.
+- The Live column stays visible while editing.
+- The fields of a quick input are emptied when their layer leaves the screen.
+- Ctrl+M and Ctrl+L bring a hidden Live column back.
+- The layer rail stays lit during Blank.
+- Arrowing through the services opens each one.
+- Save keeps the song editor open.
+- Transition and logo apply at once.
+- A monitor with a changed resolution must be chosen again.
+- "Ctrl" is the key name in German too.

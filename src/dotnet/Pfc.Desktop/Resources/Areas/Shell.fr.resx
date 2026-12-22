@@ -113,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Pendant la saisie dans un champ de texte ou lorsqu’un menu est ouvert, les flèches, Espace, les lettres et les chiffres ne changent pas de diapo. F1 à F4 fonctionnent toujours.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Ouvrir la barre de menus</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Préparer</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Enregistrer le chant</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Raccourcis clavier</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenêtre</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

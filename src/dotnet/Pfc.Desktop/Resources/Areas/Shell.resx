@@ -113,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>While you type in a text field or a menu is open, the arrows, Space, letters and digits do not page. F1 to F4 always work.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Open the menu bar</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Prepare</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Save the song</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Window</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

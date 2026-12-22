@@ -3,7 +3,7 @@
 *Decision D5 (Niels, 2026-12-21): the usual slide-grid layout. A click on a slide puts it live immediately; a preview panel
 with "Take" is a setting in the preferences.*
 
-> Layout, colours and menu structure are being renewed: see [`07-ui-refresh.md`](07-ui-refresh.md), which wins on those points.
+> Colours, design tokens and the menu table are in [`07-ui-refresh.md`](07-ui-refresh.md).
 
 Technology: Avalonia 12 in `Pfc.Desktop`, MVVM (CommunityToolkit.Mvvm). The window only shows state; everything that
 goes live runs via `Pfc.Show` to the engine (see `05-system.md`).
@@ -12,45 +12,46 @@ goes live runs via `Pfc.Show` to the engine (see `05-system.md`).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ [Service ▾] [Search… Ctrl+F]     [Blank F1] [Logo F2] [Clear text F3] [Clear all F4] │
+│ File  Edit  Live  Outputs  View  Help                                                │
+│ [Search][Themes]      [Show][Edit][Bible]                  [Audience][NDI][Phones]   │
 ├──────────────┬─────────────────────────────────────────────────────┬─────────────────┤
-│ SERVICE      │ SLIDE GRID of the selected item                     │ LIVE            │
-│ 1 Welcome    │ ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐         │ ┌─────────────┐ │
-│ 2 Ps 42 ●    │ │ V1     │ │ V1b    │ │ R      │ │ V2     │         │ │ Audience    │ │
-│ 3 Reading    │ │ (live) │ │        │ │        │ │        │         │ └─────────────┘ │
-│ 4 Song 123    │ └────────┘ └────────┘ └────────┘ └────────┘         │ ┌─────────────┐ │
-│ 5 Announce.  │ ┌────────┐ ┌────────┐                               │ │ Stream      │ │
-│              │ │ R      │ │ End    │   Arrangement: V1 R V2 R End  │ └─────────────┘ │
-│ ──────────── │ └────────┘ └────────┘                               │ ┌─────────────┐ │
-│ LIBRARY      │                                                     │ │ Stage       │ │
-│ Songs        │                                                     │ └─────────────┘ │
-│ Bible        │                                                     │ Next: V2        │
-│ Media        │                                                     │ Clock 10:14     │
+│ SERVICES     │ SLIDE GRID of the selected item          (Show)     │ LIVE      10:14 │
+│ LIBRARY      │ title · arrangement bar                             │ Aud Stream Stage│
+│ ──────────── │ ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐         │ ┌────────────┐ ▪│
+│ contents of  │ │ LIVE   │ │ Next   │ │        │ │        │         │ │  picture   │ ▪│
+│ the chosen   │ │ Verse 1│ │ Chorus │ │ Verse 2│ │ Chorus │         │ └────────────┘ ▪│
+│ source       │ └────────┘ └────────┘ └────────┘ └────────┘         │ live · next     │
+│              │                                                     │ F1 F2 F3 F4     │
+│ filter       │                                                     │ quick inputs    │
 ├──────────────┴─────────────────────────────────────────────────────┴─────────────────┤
-│ Audience ● Stream ● Stage ●   NDI: 3 sources, 5 rcv   Remote: 2 connected   CCLI ●   │
+│ Audience ● Stream ● Stage ●                               NDI ●   Phones ●   CCLI ●  │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+One window with three workspaces: **Show**, **Edit** and **Bible**. The Live column stays in all three.
+
 | Panel | Contents | Behaviour |
 |---|---|---|
-| Service (top left) | Items of the open service, number, title, type icon; the live item has a red dot | Drag to reorder; `Enter` opens the item in the grid without putting anything live |
-| Library (bottom left) | Tabs Songs, Bible, Media, Presentations | Search with FTS (≤ 50 ms); double-click adds to the service |
-| Slide grid (centre) | All slides of the selected item as thumbnails, with section label (V1, R, B) | Click = live. Live slide outlined in red, next slide dotted. Sizes S/M/L |
-| Live (right) | Small view per output (from the preview ring, ≤ 10 fps), next slide, clock, timer | Click on an output shows it large; read-only |
-| Status bar | State per output, NDI sources and number of receivers, connected remotes, CCLI | Orange or red with a short text when something goes wrong; click opens the details |
+| Menu and tool bar | Every function has a menu item; the tool bar has search, themes, the workspaces and the Audience, NDI and Phones buttons | Menu item, button and shortcut run the same command; a disabled item says why |
+| Source panel (left) | Services (newest first) and library (all songs, songbooks, texts, pictures); below, the contents of the chosen source with a filter | Choosing never changes what is live. Drag or `Alt+↑↓` to reorder. Remove asks nothing and can be undone for ten seconds |
+| Slide grid (Show) | Slides of the selected item with section colour and name; views grid, text, list; arrangement bar | Click = live. Live slide: red ring and "LIVE"; next: dashed and "Next"; preview: amber |
+| Live column (right) | One picture with tabs Audience, Stream, Stage (or all three), a rail with one button per layer, live and next text, clock, Blank, Logo, Clear text, Clear all, and tabs for stage message, name and role, notice and message | The rail shows what is on screen; a click clears that layer |
+| Status bar | State per output, NDI, phones, CCLI, and "Restart engine" when an output failed | Green, grey, orange or red with a short text; a click opens the page |
 
-On a narrow window (the preparer's laptop) the Live panel collapses into a bar above the grid.
+On a narrow window (the preparer's laptop) the Live column becomes a strip above the slides.
 
 ## Live behaviour
 
 - **Direct live** is the default: a click or key puts the slide live in the same tick (L1). There is no confirmation.
-- **Preview mode** (preference): a fourth column "Preview" appears; a click puts the slide in preview, `Ctrl+Enter` or
-  *Take* puts it live. Remote actions always go straight live, also in preview mode.
+- **Preview mode** (preference): a column "Preview" appears; a click puts the slide in preview, `Ctrl+Enter` or *Take*
+  puts it live. Remote actions always go straight live, also in preview mode.
 - Changing the service or the arrangement never changes what is live; the live slide stays until the operator or a
-  remote pages on.
+  remote pages on. Coming back to a service carries on where it was left.
 - After the last slide of an item, *next* goes to the first slide of the next item (proposal, V-UI-1; configurable:
   stop).
 - A reading is automatically split over slides (verse boundaries, maximum lines per theme).
+- The audience screen only opens on the chosen monitor. When that monitor goes, the window closes and reopens when the
+  monitor is back; it never moves to another monitor (see `03-outputs-and-ndi.md`).
 
 ## Shortcuts
 
@@ -59,17 +60,22 @@ On a narrow window (the preparer's laptop) the Live panel collapses into a bar a
 | `→` / `Space` / `PageDown` | Next slide |
 | `←` / `PageUp` | Previous slide |
 | `↓` / `↑` | Next / previous item (without putting live) |
-| `1`–`9` | Jump to section (V1…V9); `R` chorus (refrein), `B` bridge |
+| `1`–`9` | Jump to verse 1…9; `R` chorus (refrein), `B` bridge |
 | `F1` | Blank (black on all audience outputs) |
 | `F2` | Logo |
 | `F3` | Clear text layer (background stays) |
 | `F4` | Clear all |
-| `Ctrl+F` | Search the library |
-| `Ctrl+L` | Enter a lower third (name, role) |
-| `Ctrl+M` | Type and show a stage message |
+| `Ctrl+L` / `Ctrl+M` | Name and role / stage message |
 | `Ctrl+Enter` | *Take* (preview mode only) |
+| `Ctrl+N`, `Ctrl+E`, `Ctrl+F` | New service, edit this song, search the library |
+| `Ctrl+1` / `2` / `3` | Show, Edit, Bible |
+| `Ctrl+,` | Settings |
+| `Ctrl+S` | Save the song (Edit workspace) |
+| `Alt+↑` / `Alt+↓`, `Delete` | Move or remove the item (service list) |
+| `Alt`, `Esc` | Open the menu; close a window or leave an input field |
 
-Live shortcuts do not work while a text field has focus; `F1`–`F4` always work.
+Paging and jump keys do not work while a text field or menu has focus, or inside the Edit workspace; `F1`–`F4` always
+work.
 
 A Bluetooth presenter (clicker) sends `PageUp`/`PageDown` and therefore works without extra code.
 
@@ -77,11 +83,11 @@ A Bluetooth presenter (clicker) sends `PageUp`/`PageDown` and therefore works wi
 
 | Screen | MVP contents |
 |---|---|
-| Edit song | Title, authors, copyright, CCLI number, songbook and number, sections with label, arrangements |
-| Themes | Form (no free-form editor): font, size, colour, shadow, position, background |
-| Outputs | See `03-outputs-and-ndi.md` |
-| Remote devices | Show pairing code/QR, list of paired devices with role, revoke |
-| Settings | Language EN/NL/DE/FR, preview mode, CCLI licence (local), import |
+| Edit workspace: song | Sections, the whole lyrics as one text with the resulting slides, title, authors, copyright, CCLI number, songbook and number, arrangements |
+| Edit workspace: themes | Gallery in the tool bar; form editor (no free-form editor): font, size, colour, shadow, position, background |
+| Bible workspace | Reference field, books, chapters, verses, passage as slides; add to service or show now; download free Bibles |
+| Settings window | One window with a search field and pages General, Slides, Outputs (see `03-outputs-and-ndi.md`), Phones (code/QR, paired devices, revoke), Import, Central library, CCLI, Logs. Settings apply at once, outputs on Apply |
+| Import from SongSelect | Own window, opened from File ▸ Import |
 
 ## Quality requirements for the UI
 
