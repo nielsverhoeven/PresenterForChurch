@@ -408,29 +408,50 @@ impl CpuCompositor {
         if r.is_empty() || opacity <= 0.0 {
             return;
         }
-        if opacity >= 1.0 {
-            self.draw_block_parts(pm, b, r, warnings);
+        let text = (!b.text.trim().is_empty())
+            .then(|| self.text_block(&b.text, &b.style.clone().unwrap_or_default(), r))
+            .flatten();
+        let radius = (b.corner_radius * self.h as f32).max(0.0);
+        if opacity >= 1.0 && (b.image_path.is_empty() || radius < 1.0) {
+            self.draw_block_parts(pm, b, r, (0, 0), text.as_deref(), warnings);
             return;
         }
-        // The parts of a transparent block must not shine through each other.
-        let Some(mut layer) = Pixmap::new(self.w, self.h) else {
+        // The parts of a transparent block must not shine through each other, and a picture with round
+        // corners needs a mask. Both work on a layer that is no larger than what the block covers.
+        let (mut x0, mut y0, mut x1, mut y1) = (r.x, r.y, r.right(), r.bottom());
+        if let Some(t) = &text {
+            x0 = x0.min(t.x);
+            y0 = y0.min(t.y);
+            x1 = x1.max(t.x + t.pixmap.width() as i32);
+            y1 = y1.max(t.y + t.pixmap.height() as i32);
+        }
+        (x0, y0) = (x0.max(0), y0.max(0));
+        (x1, y1) = (x1.min(self.w as i32), y1.min(self.h as i32));
+        if x1 <= x0 || y1 <= y0 {
+            return;
+        }
+        let Some(mut layer) = Pixmap::new((x1 - x0) as u32, (y1 - y0) as u32) else {
             return;
         };
-        self.draw_block_parts(&mut layer, b, r, warnings);
+        self.draw_block_parts(&mut layer, b, r, (x0, y0), text.as_deref(), warnings);
         let paint = PixmapPaint {
             opacity,
             ..PixmapPaint::default()
         };
-        pm.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
+        pm.draw_pixmap(x0, y0, layer.as_ref(), &paint, Transform::identity(), None);
     }
 
+    /// Draws a block on `pm`, whose top-left corner is at `origin` of the output.
     fn draw_block_parts(
         &self,
         pm: &mut Pixmap,
         b: &pb::Block,
         r: IRect,
+        origin: (i32, i32),
+        text: Option<&TextBitmap>,
         warnings: &mut Vec<Warning>,
     ) {
+        let r = IRect::new(r.x - origin.0, r.y - origin.1, r.w, r.h);
         let h = self.h as f32;
         let radius = (b.corner_radius * h).max(0.0);
         if b.fill.is_some() {
@@ -459,11 +480,15 @@ impl CpuCompositor {
                 }),
             }
         }
-        if !b.text.trim().is_empty() {
-            let style = b.style.clone().unwrap_or_default();
-            if let Some(t) = self.text_block(&b.text, &style, r) {
-                t.draw(pm, 1.0);
-            }
+        if let Some(t) = text {
+            pm.draw_pixmap(
+                t.x - origin.0,
+                t.y - origin.1,
+                t.pixmap.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
         }
         let width = (b.border_width * h).max(0.0);
         if width > 0.0 {

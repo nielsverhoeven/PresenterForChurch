@@ -587,10 +587,10 @@ public sealed partial class ThemesViewModel
     private TextStyle Style => SelectedBlock?.Style ?? _draft.Text;
 
     /// <summary>Left edge.</summary>
-    public decimal X { get => Number(SelectedBlock?.X); set => EditBlock(b => b with { X = Clamp(value, -ThemeLayout.CanvasWidth, ThemeLayout.CanvasWidth) }); }
+    public decimal X { get => Number(SelectedBlock?.X); set => EditBlock(b => b with { X = Clamp(value, -2 * ThemeLayout.CanvasWidth, ThemeLayout.CanvasWidth) }); }
 
     /// <summary>Top edge.</summary>
-    public decimal Y { get => Number(SelectedBlock?.Y); set => EditBlock(b => b with { Y = Clamp(value, -ThemeLayout.CanvasHeight, ThemeLayout.CanvasHeight) }); }
+    public decimal Y { get => Number(SelectedBlock?.Y); set => EditBlock(b => b with { Y = Clamp(value, -2 * ThemeLayout.CanvasHeight, ThemeLayout.CanvasHeight) }); }
 
     /// <summary>Width.</summary>
     public decimal BlockWidth { get => Number(SelectedBlock?.Width); set => EditBlock(b => b with { Width = Clamp(value, ThemeLayout.MinimumSize, ThemeLayout.CanvasWidth * 2) }); }

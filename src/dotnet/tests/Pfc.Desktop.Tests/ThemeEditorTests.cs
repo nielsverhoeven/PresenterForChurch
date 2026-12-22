@@ -314,4 +314,75 @@ public class ThemeEditorTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task Saving_keeps_the_steps_and_a_theme_with_blocks_keeps_blocks()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        ThemesViewModel vm = await OpenAsync(env);
+        long id = vm.PreviewTheme.Id;
+        double x = vm.SelectedBlock!.X;
+        vm.Nudge(9, 0);
+        await vm.SaveCommand.ExecuteAsync(null);
+        await env.WaitForUiAsync(() => !vm.IsDirty);
+        Assert.NotNull((await env.Db.Themes.GetAsync(id))!.Blocks);
+
+        // The layout from before the blocks comes back as blocks.
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(x, vm.SelectedBlock!.X);
+        Assert.True(vm.IsDirty);
+        await vm.SaveCommand.ExecuteAsync(null);
+        await env.WaitForUiAsync(() => !vm.IsDirty);
+        Assert.Equal(x, (await env.Db.Themes.GetAsync(id))!.Blocks![0].X);
+    }
+
+    [AvaloniaFact]
+    public async Task Paging_keys_never_reach_the_live_slide_when_a_button_loses_the_focus()
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await env.Main.OpenThemesCommand.ExecuteAsync(null);
+            await env.WaitForUiAsync(() =>
+            {
+                Shots.Settle();
+                return env.Main.EditWorkspace.Themes?.PreviewTheme.Id > 0;
+            });
+            ThemesViewModel vm = env.Main.EditWorkspace.Themes!;
+            await NewAsync(env, vm, ThemeKind.Presentation);
+            Shots.Settle();
+            string? live = env.Main.Show.State.Live?.Label;
+            void Page(PhysicalKey physical, Key key)
+            {
+                window.KeyPress(key, RawInputModifiers.None, physical, null);
+                Shots.Settle();
+                Assert.Equal(live, env.Main.Show.State.Live?.Label);
+            }
+
+            // Undo of the only step disables its own button.
+            vm.Nudge(3, 0);
+            Shots.Settle();
+            Button undo = window.EditWorkspace.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, vm.UndoCommand));
+            Assert.True(undo.Focus());
+            vm.UndoCommand.Execute(null);
+            Page(PhysicalKey.PageDown, Key.PageDown);
+            Shots.Settle();
+            Assert.IsType<ThemeCanvas>(window.FocusManager!.GetFocusedElement());
+
+            // Delete on a row of the block list.
+            ListBoxItem row = window.EditWorkspace.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.DataContext is ThemeBlockRowViewModel && i.IsEffectivelyVisible);
+            Assert.True(row.Focus());
+            int count = vm.CurrentBlocks.Count;
+            window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+            Assert.Equal(count - 1, vm.CurrentBlocks.Count);
+            Page(PhysicalKey.Space, Key.Space);
+            Page(PhysicalKey.PageDown, Key.PageDown);
+
+            // Nothing has the focus at all.
+            window.FocusManager!.Focus(null);
+            Page(PhysicalKey.PageDown, Key.PageDown);
+            Page(PhysicalKey.ArrowRight, Key.Right);
+            window.Close();
+        }
+    }
 }

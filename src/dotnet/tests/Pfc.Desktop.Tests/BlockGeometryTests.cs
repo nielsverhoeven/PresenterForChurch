@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Desktop.ViewModels;
+using Pfc.Domain;
 
 namespace Pfc.Desktop.Tests;
 
@@ -42,10 +43,32 @@ public class BlockGeometryTests
     [Fact]
     public void Shift_keeps_the_proportions_with_the_opposite_corner_in_place()
     {
-        Assert.Equal(new BlockRect(400, 300, 400, 200), Drag(BlockEdges.Right | BlockEdges.Bottom, 200, 10, straight: true).Rect);
-        Assert.Equal(new BlockRect(300, 250, 300, 150), Drag(BlockEdges.Left | BlockEdges.Top, -100, 0, straight: true).Rect);
+        Assert.Equal(new BlockRect(400, 300, 400, 200), Drag(BlockEdges.Right | BlockEdges.Bottom, 200, 100, straight: true).Rect);
+        Assert.Equal(new BlockRect(300, 250, 300, 150), Drag(BlockEdges.Left | BlockEdges.Top, -100, -50, straight: true).Rect);
         BlockRect small = Drag(BlockEdges.Right | BlockEdges.Bottom, -5000, -5000, straight: true).Rect;
         Assert.Equal((40d, 20d), (small.Width, small.Height));
+    }
+
+    [Fact]
+    public void Whatever_is_dragged_stays_a_block_that_can_be_saved()
+    {
+        var line = new BlockRect(120, 140, 1680, 4);
+        BlockRect flat = BlockGeometry.Drag(line, BlockEdges.Right | BlockEdges.Bottom, 0, 100, [], [], 0, true).Rect;
+        Assert.InRange(flat.Width, 1680, 1685);
+        foreach (BlockEdges edges in Enum.GetValues<BlockEdges>().Append(BlockEdges.Right | BlockEdges.Bottom).Append(BlockEdges.Left | BlockEdges.Top))
+        {
+            foreach (BlockRect start in new[] { line, Start })
+            {
+                foreach (double far in new[] { -9e4, 9e4 })
+                {
+                    foreach (bool straight in new[] { false, true })
+                    {
+                        BlockRect r = BlockGeometry.Drag(start, edges, far, far, [], [], 0, straight).Rect;
+                        Assert.True(ThemeLayout.AreValid([new ThemeBlock { Content = ThemeBlockContent.Shape, X = r.X, Y = r.Y, Width = r.Width, Height = r.Height }]), edges + " " + r);
+                    }
+                }
+            }
+        }
     }
 
     [Fact]

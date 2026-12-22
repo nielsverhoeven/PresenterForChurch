@@ -13,6 +13,7 @@ internal static class SlideImages
 {
     private const int DecodeWidth = 1280;
     private const int Capacity = 32;
+    private const int CheckMilliseconds = 3000;
 
     private static readonly Dictionary<string, Entry> Entries = new(StringComparer.Ordinal);
     private static long _clock;
@@ -24,6 +25,12 @@ internal static class SlideImages
         public bool Loaded { get; set; }
 
         public long Used { get; set; }
+
+        /// <summary>When the file was looked at last (<see cref="Environment.TickCount64"/>).</summary>
+        public long Checked { get; set; }
+
+        /// <summary>Modification time and size of the file that was read; null = not read.</summary>
+        public (DateTime Time, long Size)? Stamp { get; set; }
 
         public HashSet<Action> Waiting { get; } = [];
     }
@@ -40,7 +47,7 @@ internal static class SlideImages
 
         if (!Entries.TryGetValue(path, out Entry? entry))
         {
-            entry = new Entry();
+            entry = new Entry { Checked = Environment.TickCount64 };
             Entries[path] = entry;
             _ = LoadAsync(path, entry);
             if (Entries.Count > Capacity)
@@ -54,28 +61,57 @@ internal static class SlideImages
         {
             entry.Waiting.Add(redraw);
         }
+        else if (Environment.TickCount64 - entry.Checked > CheckMilliseconds)
+        {
+            // The file may have been replaced, or a drive that was away may be back. The old picture stays until then.
+            entry.Checked = Environment.TickCount64;
+            entry.Waiting.Add(redraw);
+            _ = LoadAsync(path, entry);
+        }
 
         return entry.Bitmap;
     }
 
     private static async Task LoadAsync(string path, Entry entry)
     {
-        Bitmap? bitmap = await Task.Run(() =>
+        (DateTime Time, long Size)? known = entry.Stamp;
+        (Bitmap? bitmap, (DateTime Time, long Size)? stamp) = await Task.Run<(Bitmap?, (DateTime, long)?)>(() =>
         {
             try
             {
+                var file = new FileInfo(path);
+                (DateTime, long)? now = file.Exists ? (file.LastWriteTimeUtc, file.Length) : null;
+                if (now is null || now == known)
+                {
+                    return (null, now);
+                }
+
                 using FileStream stream = File.OpenRead(path);
-                return Bitmap.DecodeToWidth(stream, DecodeWidth);
+                return (Bitmap.DecodeToWidth(stream, DecodeWidth), now);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
             {
-                return null;
+                return (null, null);
             }
         }).ConfigureAwait(false);
         Dispatcher.UIThread.Post(() =>
         {
-            entry.Bitmap = bitmap;
             entry.Loaded = true;
+            if (stamp is not null && stamp == known)
+            {
+                entry.Waiting.Clear();
+                return;
+            }
+
+            bool changed = bitmap is not null || entry.Bitmap is not null;
+            entry.Bitmap = bitmap;
+            entry.Stamp = stamp;
+            if (!changed)
+            {
+                entry.Waiting.Clear();
+                return;
+            }
+
             foreach (Action redraw in entry.Waiting)
             {
                 redraw();

@@ -75,12 +75,16 @@ public static class ThemeTemplates
             Shape("panel", 0, 0, 640, 1080, "#22303F"),
             Text("title", ThemeBlockContent.Title, 60, 120, 520, 560, 72, White, TextAlignment.Left, VerticalAlignment.Top, bold: true),
             Text("subtitle", ThemeBlockContent.Subtitle, 60, 700, 520, 240, 36, Soft, TextAlignment.Left, VerticalAlignment.Top),
-            Text("text", ThemeBlockContent.Text, 720, 120, 1100, 840, 54, "#1E2329", TextAlignment.Left, VerticalAlignment.Middle),
+            // The fill is the background of the slide, so it only shows on the stream, where the text needs it.
+            Text("text", ThemeBlockContent.Text, 680, 80, 1180, 920, 54, "#1E2329", TextAlignment.Left, VerticalAlignment.Middle) with
+            {
+                FillColor = "#F5F2EA", CornerRadius = 24, Padding = 40,
+            },
         ],
         [
-            Shape("panel", 0, 0, 1920, 1080, "#22303F"),
-            Text("title", ThemeBlockContent.Title, 160, 340, 1600, 240, 120, White, TextAlignment.Center, VerticalAlignment.Bottom, bold: true),
-            Text("subtitle", ThemeBlockContent.Subtitle, 160, 620, 1600, 120, 52, Soft, TextAlignment.Center, VerticalAlignment.Top),
+            Shape("panel", 0, 0, 1920, 1080, "#22303F") with { AudienceOnly = true },
+            Text("title", ThemeBlockContent.Title, 160, 340, 1600, 240, 120, White, TextAlignment.Center, VerticalAlignment.Bottom, bold: true, shadow: true),
+            Text("subtitle", ThemeBlockContent.Subtitle, 160, 620, 1600, 120, 52, Soft, TextAlignment.Center, VerticalAlignment.Top, shadow: true),
         ]),
         new("General", ThemeKind.General, ThemeLayout.WithBlocks(Theme.Default, ThemeLayout.BlocksOf(Theme.Default))),
     ];

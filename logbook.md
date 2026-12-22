@@ -518,5 +518,9 @@ iframe as an idea.
   title and subtitle lines in text slides; the web pages show blocks and keep them.
 - Existing themes keep their picture (golden frames unchanged) and their content hash, so the sync sees no changes.
 - Found while testing: taking back a default theme failed on a NOT NULL column.
+- Found by an independent review and fixed: keys reached the live slide when a button of the editor lost the focus;
+  messages in the dark text colour of a light theme; themes with blocks passing through older versions of the application;
+  the cost of transparent blocks; blocks larger than the limits; WebP pictures that the engine could not read.
+- Changed for existing content: a text slide whose first line starts with `# ` now shows that line as a title, without the mark.
 - Open: the deployed central server must be updated before themes with blocks are sent to it; the canvas and the
   thumbnails approximate the line breaks of the engine; not tried on Windows, a second monitor or with NDI.

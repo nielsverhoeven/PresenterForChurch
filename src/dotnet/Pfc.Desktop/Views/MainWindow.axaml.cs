@@ -174,7 +174,11 @@ public sealed partial class MainWindow : Window
         object? focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         // While the focus is inside the Edit workspace (its lists and tabs too) the keys belong to the editor: nothing pages. F1-F4 still work.
         // The logical tree is asked, so that an open drop-down of the editor (a popup of its own) counts too.
-        FocusKind kind = focused is Avalonia.LogicalTree.ILogical inEdit && Avalonia.LogicalTree.LogicalExtensions.GetLogicalAncestors(inEdit).Contains(EditWorkspace)
+        // Without any focus (the button that had it was disabled or hidden, its list row was replaced) they are the editor's too.
+        bool editing = focused is Avalonia.LogicalTree.ILogical inEdit
+            ? Avalonia.LogicalTree.LogicalExtensions.GetLogicalAncestors(inEdit).Contains(EditWorkspace)
+            : _vm.IsEditWorkspace;
+        FocusKind kind = editing || (ReferenceEquals(focused, this) && _vm.IsEditWorkspace)
             ? FocusKind.TextInput
             : KeyMap.Classify(focused);
 

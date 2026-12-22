@@ -52,6 +52,12 @@ public static class BlockGeometry
     /// <summary>Smallest width and height that a drag gives.</summary>
     public const double MinimumSize = 20;
 
+    /// <summary>Largest width that a drag gives.</summary>
+    public const double MaximumWidth = 2 * ThemeLayout.CanvasWidth;
+
+    /// <summary>Largest height that a drag gives.</summary>
+    public const double MaximumHeight = 2 * ThemeLayout.CanvasHeight;
+
     /// <summary>What stays inside the canvas of a block that is moved out of it.</summary>
     public const double MinimumVisible = 40;
 
@@ -97,9 +103,12 @@ public static class BlockGeometry
         bool corner = (edges & (BlockEdges.Left | BlockEdges.Right)) != 0 && (edges & (BlockEdges.Top | BlockEdges.Bottom)) != 0;
         if (straight && corner && start is { Width: > 0, Height: > 0 })
         {
-            double wide = (edges.HasFlag(BlockEdges.Left) ? -dx : dx) / start.Width;
-            double high = (edges.HasFlag(BlockEdges.Top) ? -dy : dy) / start.Height;
-            double factor = Math.Max(1 + (Math.Abs(wide) >= Math.Abs(high) ? wide : high), Math.Max(MinimumSize / start.Width, MinimumSize / start.Height));
+            // The mouse is projected on the diagonal, so that a flat block does not explode when it is pulled a little up or down.
+            double wide = edges.HasFlag(BlockEdges.Left) ? -dx : dx;
+            double high = edges.HasFlag(BlockEdges.Top) ? -dy : dy;
+            double wanted = 1 + (((wide * start.Width) + (high * start.Height)) / ((start.Width * start.Width) + (start.Height * start.Height)));
+            double least = Math.Min(1, Math.Max(MinimumSize / start.Width, MinimumSize / start.Height));
+            double factor = Math.Clamp(wanted, least, Math.Max(1, Math.Min(MaximumWidth / start.Width, MaximumHeight / start.Height)));
             double width = Math.Round(start.Width * factor);
             double height = Math.Round(start.Height * factor);
             return new DragResult(
@@ -107,9 +116,9 @@ public static class BlockGeometry
                 null, null);
         }
 
-        (double left, double right, double? lineX) = Edge(start.X, start.Right, edges.HasFlag(BlockEdges.Left), edges.HasFlag(BlockEdges.Right), dx, linesX, reach);
-        (double top, double bottom, double? lineY) = Edge(start.Y, start.Bottom, edges.HasFlag(BlockEdges.Top), edges.HasFlag(BlockEdges.Bottom), dy, linesY, reach);
-        return new DragResult(new BlockRect(left, top, right - left, bottom - top), lineX, lineY);
+        (double left, double right, double? lineX) = Edge(start.X, start.Right, edges.HasFlag(BlockEdges.Left), edges.HasFlag(BlockEdges.Right), dx, linesX, reach, MaximumWidth);
+        (double top, double bottom, double? lineY) = Edge(start.Y, start.Bottom, edges.HasFlag(BlockEdges.Top), edges.HasFlag(BlockEdges.Bottom), dy, linesY, reach, MaximumHeight);
+        return new DragResult(KeepVisible(new BlockRect(left, top, right - left, bottom - top)), lineX, lineY);
     }
 
     /// <summary>Pushes a block back when less than <see cref="MinimumVisible"/> pixels of it are inside the canvas.</summary>
@@ -124,7 +133,7 @@ public static class BlockGeometry
         };
     }
 
-    private static (double Start, double End, double? Line) Edge(double start, double end, bool movesStart, bool movesEnd, double delta, IReadOnlyList<double> lines, double reach)
+    private static (double Start, double End, double? Line) Edge(double start, double end, bool movesStart, bool movesEnd, double delta, IReadOnlyList<double> lines, double reach, double most)
     {
         if (!movesStart && !movesEnd)
         {
@@ -134,7 +143,7 @@ public static class BlockGeometry
         double wanted = (movesStart ? start : end) + delta;
         (double pulled, double? line) = Pull(wanted, 0, lines, reach);
         pulled = Math.Round(pulled);
-        double value = movesStart ? Math.Min(pulled, end - MinimumSize) : Math.Max(pulled, start + MinimumSize);
+        double value = movesStart ? Math.Clamp(pulled, end - most, end - Math.Min(MinimumSize, end - start)) : Math.Clamp(pulled, start + Math.Min(MinimumSize, end - start), start + most);
         line = value == pulled ? line : null;
         return movesStart ? (value, end, line) : (start, value, line);
     }

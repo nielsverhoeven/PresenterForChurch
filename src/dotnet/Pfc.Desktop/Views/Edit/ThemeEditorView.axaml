@@ -43,7 +43,7 @@
             <StackPanel Spacing="5">
             <Button x:Name="NewThemeButton" Content="{res:T Themes.New}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
               <Button.Flyout>
-                <Flyout Placement="RightEdgeAlignedBottom">
+                <Flyout Placement="RightEdgeAlignedBottom" FlyoutPresenterClasses="wide">
                   <ScrollViewer x:Name="TemplateList" MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Templates}" Width="462">
                       <ItemsControl.ItemTemplate>
@@ -175,8 +175,8 @@
 
                 <TextBlock Classes="header" Text="{res:T Edit.Theme.PlaceSection}" Margin="0,14,0,0" />
                 <Grid ColumnDefinitions="*,6,*,6,*,6,*">
-                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.X}" /><NumericUpDown Value="{Binding X}" Minimum="-1920" Maximum="1920" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.X}" /></StackPanel>
-                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.Y}" /><NumericUpDown Value="{Binding Y}" Minimum="-1080" Maximum="1080" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Y}" /></StackPanel>
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.X}" /><NumericUpDown Value="{Binding X}" Minimum="-3840" Maximum="1920" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.X}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.Y}" /><NumericUpDown Value="{Binding Y}" Minimum="-2160" Maximum="1080" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Y}" /></StackPanel>
                   <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="{res:T Edit.Theme.Width}" /><NumericUpDown Value="{Binding BlockWidth}" Minimum="4" Maximum="3840" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Width}" /></StackPanel>
                   <StackPanel Grid.Column="6"><TextBlock Classes="label" Text="{res:T Edit.Theme.Height}" /><NumericUpDown Value="{Binding BlockHeight}" Minimum="4" Maximum="2160" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Height}" /></StackPanel>
                 </Grid>

@@ -267,7 +267,7 @@ public sealed partial class SyncEngine
             return new Outcome(ItemKinds.Theme, Change.Added);
         }
 
-        if (!forceConflict && link!.Revision > 0 && link.Revision == item.Revision)
+        if (!forceConflict && link!.Revision > 0 && link.Revision == item.Revision && !WasStoredWithoutBlocks(payload, hash, link))
         {
             return new Outcome(ItemKinds.Theme);
         }
@@ -303,6 +303,21 @@ public sealed partial class SyncEngine
         s.SaveTheme(incoming);
         s.UpsertLink(Link(existing.Id, reference));
         return new Outcome(ItemKinds.Theme, Change.Updated) { Copy = copy };
+    }
+
+    /// <summary>
+    /// A version of the application from before the blocks read this revision and left out what it did not know. The new version reads
+    /// everything again, and takes the whole theme then.
+    /// </summary>
+    private static bool WasStoredWithoutBlocks(ThemePayload payload, string hash, SyncLink link)
+    {
+        if (link.ContentHash == hash)
+        {
+            return false;
+        }
+
+        Theme known = payload.Theme with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false, RunOnVerses = false };
+        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId));
     }
 
     /// <summary>The pictures in the blocks of a theme are files of this computer: they stay when the theme is replaced, by the id of their block.</summary>

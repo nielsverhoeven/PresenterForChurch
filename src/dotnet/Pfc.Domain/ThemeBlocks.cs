@@ -337,7 +337,7 @@ public static class ThemeLayout
 
     private static bool IsValid(ThemeBlock? b) =>
         b is { Id: not null } && Enum.IsDefined(b.Content) && Enum.IsDefined(b.VerticalAlignment) && Enum.IsDefined(b.PictureFit)
-        && Within(b.X, -CanvasWidth, 2 * CanvasWidth) && Within(b.Y, -CanvasHeight, 2 * CanvasHeight)
+        && Within(b.X, -2 * CanvasWidth, 2 * CanvasWidth) && Within(b.Y, -2 * CanvasHeight, 2 * CanvasHeight)
         && Within(b.Width, 1, 2 * CanvasWidth) && Within(b.Height, 1, 2 * CanvasHeight)
         && Within(b.LineSpacing, 0.5, 4) && Within(b.Padding, 0, 1000) && Within(b.BorderWidth, 0, 1000) && Within(b.CornerRadius, 0, 2000)
         && Within(b.Opacity, 0, 1)

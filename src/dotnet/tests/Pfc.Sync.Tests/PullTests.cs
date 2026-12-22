@@ -411,4 +411,30 @@ public class PullTests
                 "opacity", "padding", "pictureFit", "shrinkToFit", "uppercase", "verticalAlignment", "width", "x", "y"],
             block.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public async Task After_an_update_the_blocks_that_the_older_version_dropped_come_back()
+    {
+        var server = new FakeCentralServer();
+        Theme theme = ThemeTemplates.For(ThemeKind.Bible)[0].Theme with { Name = "Blocks", HideVerseNumbers = true };
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme), id: Guid.NewGuid());
+        await using TestDevice d = await CreateAsync(server);
+        await d.SyncAsync();
+
+        // What an older version leaves behind: the theme and its hash without what it did not know.
+        Theme stripped = await d.ThemeAsync("Blocks") with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false };
+        await d.Db.Themes.SaveAsync(stripped);
+        await d.Db.Sync.TransactionAsync(s =>
+        {
+            var link = s.GetLink(ItemKinds.Theme, stripped.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))!;
+            s.UpsertLink(link with { ContentHash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(stripped)) });
+            s.SetSetting(SyncSettingKeys.AppVersion, "older");
+            return true;
+        });
+
+        Assert.Empty((await d.SyncAsync()).Conflicts);
+        Theme back = await d.ThemeAsync("Blocks");
+        Assert.Equal((ThemeKind.Bible, true), (back.Kind, back.HideVerseNumbers));
+        Assert.Equal(theme.Blocks!, back.Blocks!);
+    }
 }

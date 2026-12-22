@@ -232,7 +232,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
                     // A newer choice wins, and what was changed meanwhile is never replaced.
                     if (request == _selectRequest && !IsDirty)
                     {
-                        Load(theme);
+                        Load(theme, keepUndo: true);
                     }
                 });
             }
@@ -243,16 +243,22 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Puts a theme on the canvas. Undo starts again, unless it is the same theme as it was saved.</summary>
-    public void Load(Theme theme)
+    /// <summary>Puts a theme on the canvas. Undo starts again.</summary>
+    /// <param name="theme">The theme.</param>
+    /// <param name="keepUndo">The same theme as it is stored now: the steps before it can still be undone.</param>
+    public void Load(Theme theme, bool keepUndo = false)
     {
         ArgumentNullException.ThrowIfNull(theme);
         bool same = theme.Id == _draft.Id && theme.Id != 0;
         _model = theme;
         _draft = theme;
         ForgetTyped();
-        _undo.Clear();
-        _redo.Clear();
+        if (!same || !keepUndo)
+        {
+            _undo.Clear();
+            _redo.Clear();
+        }
+
         _lastKey = null;
         Errors = string.Empty;
         if (!same)
@@ -339,7 +345,9 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         try
         {
             Theme loaded = _model;
-            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, loaded, draft with { Name = draft.Name.Trim() }).ConfigureAwait(false);
+            // Undone to before the blocks after those were saved: the server and the other computers keep a theme with blocks one.
+            Theme change = loaded.Blocks is not null && draft.Blocks is null ? ThemeLayout.WithBlocks(draft, ThemeLayout.BlocksOf(draft)) : draft;
+            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, loaded, change with { Name = draft.Name.Trim() }).ConfigureAwait(false);
             Theme stored = await _db.Themes.GetAsync(saved.Id).ConfigureAwait(false) ?? draft with { Id = saved.Id };
             if (loaded.Kind != stored.Kind
                 && (await _db.Themes.GetKindDefaultsAsync().ConfigureAwait(false)).TryGetValue(loaded.Kind, out long kindDefault) && kindDefault == stored.Id)
@@ -352,7 +360,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
             {
                 if (ReferenceEquals(_draft, draft))
                 {
-                    Load(stored);
+                    Load(stored, keepUndo: true);
                 }
                 else
                 {

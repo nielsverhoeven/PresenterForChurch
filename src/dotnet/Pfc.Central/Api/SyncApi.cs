@@ -196,6 +196,13 @@ internal static partial class SyncApi
         }
 
         object payload = Payloads.Parse(item.Kind, item.Payload);
+        if (payload is ThemePayload { Theme.Blocks: null } && await store.GetAsync(item.Id, cancellationToken) is { Kind: ItemKinds.Theme, Deleted: false } stored
+            && stored.Payload<ThemePayload>() is { Theme.Blocks: not null })
+        {
+            // Only a version from before the blocks sends this: it dropped the layout when it received the theme.
+            return Rejected(item.Id, ErrorCodes.InvalidPayload, "This theme has a layout with blocks. Update the application on this computer to change it.");
+        }
+
         UpsertResult result = await store.UpsertAsync(item.Kind, item.Id, payload, item.BlobHash, actor, item.BaseRevision, cancellationToken);
         return result switch
         {

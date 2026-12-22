@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Pfc.Desktop.ViewModels;
 using Pfc.Desktop.Views.Shell;
 using Pfc.Domain;
@@ -26,8 +27,21 @@ public sealed partial class ThemeEditorView : UserControl
             Root.ColumnDefinitions[4].Width = new GridLength(wide ? 300 : 260);
         };
         KeyDown += OnKeyDown;
+        LostFocus += (_, _) => Dispatcher.UIThread.Post(KeepFocus, DispatcherPriority.Background);
         MenuBarView.ForwardOutputKeys(TemplateList, this);
         MenuBarView.ForwardOutputKeys(AddList, this);
+    }
+
+    /// <summary>
+    /// A button that is disabled or hidden by its own click, or a list row that is replaced, takes the focus with it. The slide gets
+    /// it then, so that the arrow keys go on moving the block.
+    /// </summary>
+    private void KeepFocus()
+    {
+        if (IsEffectivelyVisible && TopLevel.GetTopLevel(this) is { FocusManager: { } focus } && focus.GetFocusedElement() is null)
+        {
+            Canvas.Focus();
+        }
     }
 
     private ThemesViewModel? Editor => DataContext as ThemesViewModel;

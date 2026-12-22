@@ -178,4 +178,9 @@
     <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
     <Setter Property="Padding" Value="9,3" />
   </Style>
+
+  <!-- The templates of the theme editor are wider than a flyout is by default. -->
+  <Style Selector="FlyoutPresenter.wide">
+    <Setter Property="MaxWidth" Value="520" />
+  </Style>
 </Styles>

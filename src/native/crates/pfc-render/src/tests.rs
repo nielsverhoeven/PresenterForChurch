@@ -737,3 +737,66 @@ fn a_missing_picture_in_a_block_is_reported() {
     let out = a.set_scene(&scene, None, &ctx(Instant::now()));
     assert_eq!(out.warnings[0].code, "image_load_failed");
 }
+
+/// An 8 x 8 lossless WebP picture in one green.
+const GREEN_WEBP: [u8; 36] = [
+    82, 73, 70, 70, 28, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 76, 15, 0, 0, 0, 47, 7, 192, 1, 0, 7,
+    80, 208, 136, 254, 7, 34, 162, 255, 1, 0,
+];
+
+#[test]
+fn a_webp_picture_with_round_corners_covers_its_block_only() {
+    let path = std::env::temp_dir().join(format!("pfc-green-{}.webp", std::process::id()));
+    std::fs::write(&path, GREEN_WEBP).unwrap();
+    let mut a = comp(Profile::Stream);
+    let scene = block_scene(vec![pb::Block {
+        image_path: path.to_string_lossy().into_owned(),
+        image_fit: pb::ImageFit::Stretch as i32,
+        fill: None,
+        corner_radius: 0.2,
+        ..red_block()
+    }]);
+    let out = a.set_scene(&scene, None, &ctx(Instant::now()));
+    std::fs::remove_file(&path).ok();
+    assert!(out.warnings.is_empty());
+    // The block is 80..240 x 45..135 on the 320 x 180 output.
+    assert_eq!(px(&a.frame(), 160, 90), [0, 160, 0, 255]);
+    assert_eq!(px(&a.frame(), 160, 46), [0, 160, 0, 255]);
+    assert_eq!(px(&a.frame(), 81, 46), [0, 0, 0, 0], "the corner is round");
+    assert_eq!(px(&a.frame(), 78, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_transparent_block_keeps_its_place_and_fades_as_a_whole() {
+    let mut a = comp(Profile::Audience);
+    let block = pb::Block {
+        transparency: 0.5,
+        border_width: 0.1,
+        border_color: Some(pb::Color {
+            r: 200,
+            g: 0,
+            b: 0,
+            a: None,
+        }),
+        ..red_block()
+    };
+    // The second one is partly outside the output.
+    let outside = pb::Block {
+        x: 0.9,
+        y: -0.1,
+        width: 0.3,
+        height: 0.3,
+        ..block.clone()
+    };
+    a.set_scene(
+        &block_scene(vec![block, outside]),
+        None,
+        &ctx(Instant::now()),
+    );
+    let middle = px(&a.frame(), 160, 90);
+    assert!((99..=101).contains(&middle[0]), "{middle:?}");
+    // The border lies on the fill; it does not make the edge darker.
+    assert_eq!(px(&a.frame(), 82, 90), middle);
+    assert_eq!(px(&a.frame(), 318, 2), middle);
+    assert_eq!(px(&a.frame(), 78, 90)[0], 0);
+}

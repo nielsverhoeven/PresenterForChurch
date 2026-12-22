@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using Pfc.Domain;
 
 namespace Pfc.Show;
@@ -87,14 +88,15 @@ public static class SceneBuilder
                 baseTheme.Blocks is null || live.Slide.ImagePath is not null ? null : ThemeLayout.Resolve(baseTheme, live.Slide));
         }
 
+        TextStyle overlay = OverlayText(baseTheme);
         LowerThirdScene? lowerThird = state.LowerThird is { } lt
-            ? new LowerThirdScene(lt.Title, lt.Subtitle, Scaled(baseTheme.Text, 0.6, true), Scaled(baseTheme.Text, 0.42, false))
+            ? new LowerThirdScene(lt.Title, lt.Subtitle, Scaled(overlay, 0.6, true), Scaled(overlay, 0.42, false))
             : null;
         AnnouncementScene? announcement = state.Announcement is { } an
-            ? new AnnouncementScene(an.ImagePath, an.Text, baseTheme.Text)
+            ? new AnnouncementScene(an.ImagePath, an.Text, overlay)
             : null;
-        OverlayScene? overlay = state.Logo ? new OverlayScene(true, options.LogoPath) : null;
-        MessageScene? message = state.Message is { } m ? new MessageScene(m, Scaled(baseTheme.Text, 0.7, true)) : null;
+        OverlayScene? logo = state.Logo ? new OverlayScene(true, options.LogoPath) : null;
+        MessageScene? message = state.Message is { } m ? new MessageScene(m, Scaled(overlay, 0.7, true)) : null;
         var stage = new StageScene(
             state.Live?.ItemTitle,
             state.Live?.Label,
@@ -104,7 +106,25 @@ public static class SceneBuilder
             state.StageMessage,
             options.StageShowsClock);
 
-        return new SceneModel(state.Seq, state.Blank, background, slide, lowerThird, announcement, overlay, message, stage);
+        return new SceneModel(state.Seq, state.Blank, background, slide, lowerThird, announcement, logo, message, stage);
+    }
+
+    /// <summary>
+    /// The style of the texts over the slide. They are on a dark band, on black or on the camera picture, so dark text that a theme
+    /// with blocks has on a light panel becomes white there.
+    /// </summary>
+    private static TextStyle OverlayText(Theme theme) =>
+        theme.Blocks is not null && IsDark(theme.Text.Color) ? theme.Text with { Color = "#FFFFFF", Outline = null } : theme.Text;
+
+    private static bool IsDark(string color)
+    {
+        // #RRGGBB or #AARRGGBB; anything else is left as it is.
+        if (color.Length is not (7 or 9) || !int.TryParse(color.AsSpan(color.Length - 6), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb))
+        {
+            return false;
+        }
+
+        return (0.299 * (rgb >> 16)) + (0.587 * ((rgb >> 8) & 255)) + (0.114 * (rgb & 255)) < 140;
     }
 
     private static TextStyle Scaled(TextStyle style, double factor, bool bold) =>
