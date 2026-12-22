@@ -266,74 +266,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        switch (action.Command)
+        // The only key that is no command of its own: the section is in the key.
+        if (action.Command == KeyCommand.JumpSection)
         {
-            case KeyCommand.Next:
-                Next();
-                break;
-            case KeyCommand.Previous:
-                Previous();
-                break;
-            case KeyCommand.NextItem:
-                SelectItemOffset(1);
-                break;
-            case KeyCommand.PreviousItem:
-                SelectItemOffset(-1);
-                break;
-            case KeyCommand.JumpSection:
-                Execute(new SectionJump(action.Kind, action.Number));
-                break;
-            case KeyCommand.Blank:
-                Blank();
-                break;
-            case KeyCommand.Logo:
-                Logo();
-                break;
-            case KeyCommand.ClearText:
-                ClearText();
-                break;
-            case KeyCommand.ClearAll:
-                ClearAll();
-                break;
-            case KeyCommand.FocusSearch:
-                SearchCommand.Execute(null);
-                break;
-            case KeyCommand.LowerThirdInput:
-                OpenPrompt(PromptKind.LowerThird);
-                break;
-            case KeyCommand.StageMessageInput:
-                OpenPrompt(PromptKind.StageMessage);
-                break;
-            case KeyCommand.Take:
-                Take();
-                break;
-            case KeyCommand.NewService:
-                Run(ServicePanel.NewServiceCommand);
-                break;
-            case KeyCommand.EditSong:
-                Run(EditSelectedSongCommand);
-                break;
-            case KeyCommand.OpenSettings:
-                Run(OpenSettingsCommand);
-                break;
-            case KeyCommand.WorkspaceShow:
-                SelectWorkspace(WorkspaceKind.Show);
-                break;
-            case KeyCommand.WorkspaceEdit:
-                SelectWorkspace(WorkspaceKind.Edit);
-                break;
-            case KeyCommand.WorkspaceBible:
-                SelectWorkspace(WorkspaceKind.Bible);
-                break;
-        }
-    }
-
-    /// <summary>A shortcut runs its command only when the command may run (not while it is still busy with the previous press).</summary>
-    private static void Run(System.Windows.Input.ICommand command)
-    {
-        if (command.CanExecute(null))
-        {
-            command.Execute(null);
+            Execute(new SectionJump(action.Kind, action.Number));
         }
     }
 

@@ -24,9 +24,6 @@ public enum SourceKind
 
     /// <summary>Pictures (an "add" action).</summary>
     Pictures,
-
-    /// <summary>Bible passages (an "add" action).</summary>
-    Bible,
 }
 
 /// <summary>What the view should give the keyboard focus.</summary>
@@ -91,7 +88,6 @@ public sealed partial class SourcesViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSongsChosen))]
     [NotifyPropertyChangedFor(nameof(IsTextsChosen))]
     [NotifyPropertyChangedFor(nameof(IsPicturesChosen))]
-    [NotifyPropertyChangedFor(nameof(IsBibleChosen))]
     [NotifyPropertyChangedFor(nameof(ContentsTitle))]
     [NotifyPropertyChangedFor(nameof(ContentsCount))]
     [NotifyPropertyChangedFor(nameof(FilterHint))]
@@ -147,9 +143,6 @@ public sealed partial class SourcesViewModel : ObservableObject
     /// <summary>True when the contents are the action that adds a picture.</summary>
     public bool IsPicturesChosen => Selected?.Kind == SourceKind.Pictures;
 
-    /// <summary>True when the contents are the fields for a Bible passage.</summary>
-    public bool IsBibleChosen => Selected?.Kind == SourceKind.Bible;
-
     /// <summary>The name of the chosen source, in capitals, for the header above the contents.</summary>
     public string ContentsTitle => (Selected?.Title ?? string.Empty).ToUpper(System.Globalization.CultureInfo.GetCultureInfo(Loc.Language));
 
@@ -197,7 +190,6 @@ public sealed partial class SourcesViewModel : ObservableObject
             ServicePanel.FilterText = string.Empty;
             Library.SelectedTab = row.Kind switch
             {
-                SourceKind.Bible => 1,
                 SourceKind.Texts => 2,
                 SourceKind.Pictures => 3,
                 _ => row.Kind == SourceKind.Service ? Library.SelectedTab : 0,
@@ -305,9 +297,15 @@ public sealed partial class SourcesViewModel : ObservableObject
     [RelayCommand]
     private void ShowPictures() => ChooseForm(SourceKind.Pictures);
 
-    /// <summary>Shows the fields for a Bible passage, with the cursor in the reference.</summary>
+    /// <summary>
+    /// The "add a Bible passage" action of a service: passages are looked up in the Bible workspace, so this asks the main
+    /// window to open it (<see cref="BibleRequested"/>).
+    /// </summary>
     [RelayCommand]
-    private void ShowBible() => ChooseForm(SourceKind.Bible);
+    private void ShowBible() => BibleRequested?.Invoke();
+
+    /// <summary>Raised when the operator wants to add a Bible passage; the main window opens the Bible workspace.</summary>
+    public event Action? BibleRequested;
 
     /// <summary>Goes back to the items of the open service.</summary>
     [RelayCommand]
@@ -413,10 +411,9 @@ public sealed partial class SourcesViewModel : ObservableObject
                 NotifyContents();
                 break;
             case nameof(LibraryViewModel.SelectedTab) when !_syncing:
-                // Another area asked for a kind of library source by its number (0 songs, 1 Bible, 2 text, 3 pictures).
+                // Another area asked for a kind of library source by its number (0 songs, 2 text, 3 pictures).
                 SourceKind kind = Library.SelectedTab switch
                 {
-                    1 => SourceKind.Bible,
                     2 => SourceKind.Texts,
                     3 => SourceKind.Pictures,
                     _ => SourceKind.AllSongs,

@@ -31,7 +31,7 @@ public sealed record SongRowViewModel(long Id, string Title, string Detail, stri
 }
 
 /// <summary>
-/// The library: its sources (all songs, one per songbook, texts, pictures, Bible), the songs of the chosen source with the
+/// The library: its sources (all songs, one per songbook, texts, pictures), the songs of the chosen source with the
 /// search, and the actions that add something to the service.
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IDisposable
@@ -49,7 +49,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private IReadOnlyList<SongRowViewModel> _selectedSongs = [];
     private bool _quiet;
 
-    /// <summary>The kind of library source that is shown: 0 songs, 1 Bible, 2 text, 3 pictures.</summary>
+    /// <summary>The kind of library source that is shown: 0 songs, 2 text, 3 pictures (1 was the Bible form, which is the Bible workspace now).</summary>
     [ObservableProperty]
     private int _selectedTab;
 
@@ -72,18 +72,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     private string _songCountText = string.Empty;
 
     [ObservableProperty]
-    private Bible? _selectedBible;
-
-    [ObservableProperty]
-    private string _referenceText = string.Empty;
-
-    [ObservableProperty]
-    private string _referenceFeedback = string.Empty;
-
-    [ObservableProperty]
-    private bool _referenceValid;
-
-    [ObservableProperty]
     private string _textTitle = string.Empty;
 
     [ObservableProperty]
@@ -102,7 +90,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             new SourceRowViewModel { Kind = SourceKind.AllSongs, Title = Loc.Get("Sources.AllSongs") },
             new SourceRowViewModel { Kind = SourceKind.Texts, Title = Loc.Get("Sources.Texts") },
             new SourceRowViewModel { Kind = SourceKind.Pictures, Title = Loc.Get("Sources.Pictures") },
-            new SourceRowViewModel { Kind = SourceKind.Bible, Title = Loc.Get("Library.Bible") },
         ];
     }
 
@@ -112,10 +99,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     /// <summary>Raised when the song editor should open for a song id (null = new song).</summary>
     public event Action<long?>? EditSongRequested;
 
-    /// <summary>The sources of the library: all songs, one per songbook, texts, pictures and Bible.</summary>
+    /// <summary>The sources of the library: all songs, one per songbook, texts and pictures.</summary>
     public ObservableCollection<SourceRowViewModel> Sources { get; }
 
-    /// <summary>Installed Bible translations.</summary>
+    /// <summary>Installed Bible translations (read at start-up, after an import and after a sync; the Bible workspace follows this list).</summary>
     public ObservableCollection<Bible> Bibles { get; } = [];
 
     /// <summary>
@@ -290,45 +277,17 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
             IReadOnlyList<Bible> list = await _db.Bibles.ListAsync().ConfigureAwait(false);
             _ui.Post(() =>
             {
-                string? keep = SelectedBible?.TranslationId;
                 Bibles.Clear();
                 foreach (Bible b in list)
                 {
                     Bibles.Add(b);
                 }
-
-                SelectedBible = Bibles.FirstOrDefault(b => b.TranslationId == keep) ?? Bibles.FirstOrDefault();
             });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
             _onError(ex);
         }
-    }
-
-    partial void OnReferenceTextChanged(string value) => ValidateReference();
-
-    partial void OnSelectedBibleChanged(Bible? value) => ValidateReference();
-
-    private void ValidateReference()
-    {
-        if (string.IsNullOrWhiteSpace(ReferenceText))
-        {
-            ReferenceValid = false;
-            ReferenceFeedback = string.Empty;
-        }
-        else if (BibleReference.TryParse(ReferenceText, out BibleReference? r))
-        {
-            ReferenceValid = SelectedBible is not null;
-            ReferenceFeedback = r.Format(SelectedBible?.Language ?? Loc.Language);
-        }
-        else
-        {
-            ReferenceValid = false;
-            ReferenceFeedback = Loc.Get("Library.ReferenceInvalid");
-        }
-
-        AddPassageCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Adds a song to the open service; without a parameter all selected songs, in the order of the list.</summary>
@@ -374,17 +333,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     /// <summary>Opens the song editor for a new song.</summary>
     [RelayCommand]
     private void NewSong() => EditSongRequested?.Invoke(null);
-
-    /// <summary>Adds the Bible passage of the reference box.</summary>
-    [RelayCommand(CanExecute = nameof(ReferenceValid))]
-    private async Task AddPassageAsync()
-    {
-        if (SelectedBible is { } bible && BibleReference.TryParse(ReferenceText, out BibleReference? reference))
-        {
-            await AddAsync(new BiblePassageItem(bible.TranslationId, reference)).ConfigureAwait(false);
-            _ui.Post(() => ReferenceText = string.Empty);
-        }
-    }
 
     /// <summary>Adds a text-slides item: slides are separated by blank lines.</summary>
     [RelayCommand]

@@ -166,6 +166,37 @@ public sealed class ServiceRepository
         return _db.RunAsync(c => Write(c, null, service, now), cancellationToken);
     }
 
+    /// <summary>
+    /// Puts a deleted service back under the id it had, so that everything that names the service by id (the usage log,
+    /// the link with the central library) still means this service. Ids are never handed out twice, so the id is free;
+    /// when a service with that id exists after all, nothing is written and a <see cref="StorageException"/> is thrown.
+    /// </summary>
+    public Task<long> RestoreAsync(Service service, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        if (service.Id <= 0)
+        {
+            return SaveAsync(service with { Id = 0 }, cancellationToken);
+        }
+
+        long now = _db.Now.ToUnixTimeMilliseconds();
+        return _db.RunAsync(
+            c =>
+            {
+                int n = SongRepository.Exec(
+                    c,
+                    null,
+                    "INSERT OR IGNORE INTO service(id, name, service_date, items_json, updated_at) VALUES($id, $n, $d, $i, $u)",
+                    ("$id", service.Id),
+                    ("$n", service.Name),
+                    ("$d", service.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                    ("$i", StorageJson.Serialize<IReadOnlyList<ServiceItem>>(service.Items)),
+                    ("$u", now));
+                return n > 0 ? service.Id : throw new StorageException($"Service {service.Id} exists already.");
+            },
+            cancellationToken);
+    }
+
     /// <summary>Loads a service, or null.</summary>
     public Task<Service?> GetAsync(long id, CancellationToken cancellationToken = default) =>
         _db.RunAsync(c => Read(c, null, "WHERE id = $id", id).FirstOrDefault(), cancellationToken);

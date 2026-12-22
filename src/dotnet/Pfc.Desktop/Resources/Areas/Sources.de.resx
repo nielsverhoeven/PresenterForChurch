@@ -33,7 +33,6 @@
   <data name="Sources.Add.Tip" xml:space="preserve"><value>Zu diesem Gottesdienst hinzufügen</value></data>
   <data name="Sources.AddSongs" xml:space="preserve"><value>Zum Gottesdienst hinzufügen (Enter)</value></data>
   <data name="Sources.AllSongs" xml:space="preserve"><value>Alle Lieder</value></data>
-  <data name="Sources.Contents" xml:space="preserve"><value>Inhalt der gewählten Quelle</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Gottesdienst löschen</value></data>
   <data name="Sources.Empty.Service" xml:space="preserve"><value>Dieser Gottesdienst ist leer. Wählen Sie ein Lied in der Bibliothek und drücken Sie Enter, oder ziehen Sie es auf den Gottesdienst.</value></data>

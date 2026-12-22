@@ -285,16 +285,8 @@ public sealed partial class MainViewModel
     /// The chosen monitor of the audience screen, when it is connected. Never a guess: a stored rectangle must be there
     /// exactly (the number of a monitor shifts when one is unplugged), and without a stored choice there is none.
     /// </summary>
-    private MonitorInfo? ChosenMonitor()
-    {
-        IReadOnlyList<MonitorInfo> monitors = Host.Outputs.GetMonitors();
-        if (!string.IsNullOrWhiteSpace(Prefs.AudienceMonitorRect))
-        {
-            return monitors.FirstOrDefault(m => m.Rect == Prefs.AudienceMonitorRect);
-        }
-
-        return string.IsNullOrWhiteSpace(Prefs.AudienceMonitorId) ? null : monitors.FirstOrDefault(m => m.Id == Prefs.AudienceMonitorId);
-    }
+    private MonitorInfo? ChosenMonitor() =>
+        MonitorInfo.Chosen(Host.Outputs.GetMonitors(), Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId);
 
     /// <summary>What was last asked of the engine: the preference, without an edit on the Outputs page that still waits for Apply.</summary>
     private bool AudienceScreenAsked => (Settings.OutputsIfMade?.SettingsWithoutPendingEdits() ?? Prefs.ToOutputSettings()).AudienceScreenEnabled;

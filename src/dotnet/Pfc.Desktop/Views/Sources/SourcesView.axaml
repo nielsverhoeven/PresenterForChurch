@@ -6,7 +6,6 @@
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
              xmlns:src="using:Pfc.Desktop.Views.Sources"
-             xmlns:dom="using:Pfc.Domain"
              x:Class="Pfc.Desktop.Views.Sources.SourcesView"
              x:DataType="vm:MainViewModel">
   <!--
@@ -164,7 +163,7 @@
         </ListBox>
         <TextBlock Grid.Row="1" Classes="muted hint" Text="{res:T Sources.Empty.Songs}" IsVisible="{Binding Sources.IsSongListEmpty}" />
 
-        <!-- Texts, pictures and Bible passages are "add" actions -->
+        <!-- Texts and pictures are "add" actions (a Bible passage is added from the Bible workspace) -->
         <ScrollViewer Grid.Row="1" IsVisible="{Binding Sources.IsTextsChosen}" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="4" Margin="10,2,10,8">
             <TextBox x:Name="TextTitleBox" Text="{Binding Library.TextTitle}" PlaceholderText="{res:T Library.TextTitleHint}" />
@@ -176,20 +175,6 @@
           <TextBlock Text="{res:T Library.MediaHelp}" Classes="muted" TextWrapping="Wrap" />
           <Button x:Name="AddImageButton" Classes="primary" Content="{res:T Library.AddImage}" Command="{Binding Library.AddImageCommand}" HorizontalAlignment="Left" />
         </StackPanel>
-        <ScrollViewer Grid.Row="1" IsVisible="{Binding Sources.IsBibleChosen}" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="4" Margin="10,0,10,8">
-            <TextBlock Classes="label" Text="{res:T Library.Translation}" Margin="0,0,0,3" />
-            <ComboBox ItemsSource="{Binding Library.Bibles}" SelectedItem="{Binding Library.SelectedBible}" HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="dom:Bible"><TextBlock Text="{Binding Name}" /></DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock Classes="label" Text="{res:T Library.Reference}" />
-            <TextBox x:Name="ReferenceBox" Text="{Binding Library.ReferenceText}" PlaceholderText="{res:T Library.ReferenceHint}" />
-            <TextBlock Text="{Binding Library.ReferenceFeedback}" Classes="muted" Classes.error="{Binding !Library.ReferenceValid}" MinHeight="20" />
-            <Button Classes="primary" Content="{res:T Library.AddPassage}" Command="{Binding Library.AddPassageCommand}" HorizontalAlignment="Left" />
-          </StackPanel>
-        </ScrollViewer>
       </Grid>
 
       <!-- A removal asks no question; for ten seconds this bar takes it back. -->

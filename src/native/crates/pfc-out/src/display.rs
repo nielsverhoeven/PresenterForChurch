@@ -101,19 +101,41 @@ pub fn describe_monitors(
         .collect()
 }
 
-/// Picks the monitor for a display output and never substitutes another one: the exact
-/// position and size first, then the index. `None` = not present.
+/// Picks the monitor for a display output and never substitutes another one.
+///
+/// One rule, the same as in the operator application: **a stored position and size is the
+/// choice**. When the operator chose a monitor, only the monitor at exactly that place and of
+/// that size is that monitor; when it is gone (unplugged, another resolution), the answer is
+/// `None` and nothing opens. The index is only used when no rectangle was stored at all
+/// (configurations written by hand, the debug window): an index says nothing about which
+/// monitor it is once one was unplugged, because the list is renumbered and index 0 is then
+/// usually the operator's own screen.
 pub fn pick_monitor(
     monitors: &[MonitorRect],
     index: i32,
     rect: Option<MonitorRect>,
 ) -> Option<usize> {
-    if let Some(r) = rect {
-        if let Some(i) = monitors.iter().position(|m| *m == r) {
-            return Some(i);
-        }
+    match rect {
+        Some(r) => monitors.iter().position(|m| *m == r),
+        None => usize::try_from(index).ok().filter(|i| *i < monitors.len()),
     }
-    usize::try_from(index).ok().filter(|i| *i < monitors.len())
+}
+
+/// Whether an open audience window may stay open: its monitor is still there, and the
+/// window is still on it. An operating system moves the windows of an unplugged monitor to
+/// a remaining one, which is usually the operator's own screen; such a window is closed.
+/// `current` is the monitor the window is on now (`None` when the platform cannot tell,
+/// which never closes a window by itself).
+pub fn may_stay_open(
+    monitors: &[MonitorRect],
+    index: i32,
+    rect: Option<MonitorRect>,
+    current: Option<MonitorRect>,
+) -> bool {
+    match pick_monitor(monitors, index, rect) {
+        None => false,
+        Some(i) => current.is_none_or(|c| c == monitors[i]),
+    }
 }
 
 /// Commands for the event loop.
@@ -166,6 +188,7 @@ pub fn run(
         last: None,
         waiting: Vec::new(),
         next_retry: Instant::now(),
+        next_watch: Instant::now(),
     };
     event_loop.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -201,9 +224,15 @@ struct App {
     /// Outputs whose monitor is not present (yet); retried every two seconds.
     waiting: Vec<DisplayCfg>,
     next_retry: Instant,
+    /// When the open windows are next checked against the monitors that are present.
+    next_watch: Instant,
 }
 
 const RETRY_INTERVAL: Duration = Duration::from_secs(2);
+/// How often an open window is checked against the monitor list. A monitor that is
+/// unplugged takes its window to another screen; half a second is the longest the audience
+/// picture may be visible there.
+const WATCH_INTERVAL: Duration = Duration::from_millis(500);
 
 impl App {
     fn monitor_list(&self, el: &ActiveEventLoop) -> Vec<MonitorHandle> {
@@ -285,6 +314,39 @@ impl App {
                 self.try_open(el, cfg, true);
             } else {
                 self.waiting.push(cfg);
+            }
+        }
+    }
+
+    /// Closes every real audience window whose monitor is gone or that the operating system
+    /// moved to another monitor, reports it as failed and keeps the output waiting, so that
+    /// it opens again by itself when its monitor is back. The debug window is left alone.
+    fn close_displaced(&mut self, el: &ActiveEventLoop) {
+        if self.wins.values().all(|w| w.cfg.windowed_debug) {
+            return;
+        }
+        let rects: Vec<MonitorRect> = self.monitor_list(el).iter().map(rect_of).collect();
+        let displaced: Vec<WindowId> = self
+            .wins
+            .iter()
+            .filter(|(_, w)| {
+                !w.cfg.windowed_debug
+                    && !may_stay_open(
+                        &rects,
+                        w.cfg.monitor_index,
+                        w.cfg.monitor_rect,
+                        w.window.current_monitor().as_ref().map(rect_of),
+                    )
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for id in displaced {
+            if let Some(w) = self.wins.remove(&id) {
+                self.failed(&w.cfg.id, MONITOR_GONE.to_string());
+                if !self.waiting.contains(&w.cfg) {
+                    self.waiting.push(w.cfg.clone());
+                }
+                // Dropping `w` closes the window.
             }
         }
     }
@@ -436,6 +498,9 @@ impl App {
     }
 }
 
+/// Message of the `Failed` status of a window that was closed because its monitor went away.
+pub const MONITOR_GONE: &str = "monitor not present any more; the window was closed";
+
 /// Message of the `Stopped` status that follows the operator closing a window.
 pub const WINDOW_CLOSED: &str = "window closed";
 
@@ -545,6 +610,13 @@ impl ApplicationHandler<DisplayCommand> for App {
         for e in statuses {
             (self.sink)(e);
         }
+        if now >= self.next_watch {
+            self.next_watch = now + WATCH_INTERVAL;
+            self.close_displaced(el);
+        }
+        if !self.wins.is_empty() {
+            wake = wake.min(self.next_watch);
+        }
         if !self.waiting.is_empty() && now >= self.next_retry {
             self.next_retry = now + RETRY_INTERVAL;
             self.retry_waiting(el);
@@ -580,14 +652,52 @@ mod tests {
     }
 
     #[test]
-    fn the_index_is_the_second_choice_and_nothing_is_the_third() {
+    fn a_stored_rectangle_that_is_gone_never_falls_back_to_the_index() {
+        // Two monitors; the operator chose the second one (index 1) for the audience.
+        let chosen = r(1920, 0, 1920, 1080);
+        // It is unplugged: only the operator's own screen is left, and it is index 0.
+        let left = [r(0, 0, 1920, 1080)];
+        assert_eq!(pick_monitor(&left, 1, Some(chosen)), None);
+        // The dangerous case: the operator's screen was index 1 and the audience monitor index 0
+        // (a laptop with the projector as first display). After unplugging, index 0 is the
+        // operator's screen. The stored rectangle is gone, so nothing may be picked.
+        let chosen_first = r(-1920, 0, 1920, 1080);
+        assert_eq!(pick_monitor(&left, 0, Some(chosen_first)), None);
+        // Another resolution on the same place is another monitor as far as the rule goes.
+        assert_eq!(pick_monitor(&left, 0, Some(r(0, 0, 1280, 720))), None);
+    }
+
+    #[test]
+    fn the_index_counts_only_without_a_rectangle() {
         let one = [r(0, 0, 1920, 1080)];
         assert_eq!(pick_monitor(&one, 0, None), Some(0));
-        // Rect unknown (resolution changed): the index still finds it.
-        assert_eq!(pick_monitor(&one, 0, Some(r(0, 0, 1280, 720))), Some(0));
         // Missing monitor: never the primary one.
         assert_eq!(pick_monitor(&one, 1, None), None);
         assert_eq!(pick_monitor(&one, -1, None), None);
         assert_eq!(pick_monitor(&[], 0, None), None);
+    }
+
+    #[test]
+    fn an_open_window_stays_only_on_its_own_monitor() {
+        let operator = r(0, 0, 1920, 1080);
+        let audience = r(1920, 0, 1920, 1080);
+        let both = [operator, audience];
+        // On its monitor, or the platform cannot tell: stays.
+        assert!(may_stay_open(&both, 1, Some(audience), Some(audience)));
+        assert!(may_stay_open(&both, 1, Some(audience), None));
+        // The monitor was unplugged and the operating system moved the window.
+        assert!(!may_stay_open(
+            &[operator],
+            1,
+            Some(audience),
+            Some(operator)
+        ));
+        assert!(!may_stay_open(&[operator], 1, Some(audience), None));
+        // Both monitors present, but the window ended up on the operator's screen.
+        assert!(!may_stay_open(&both, 1, Some(audience), Some(operator)));
+        // Without a stored rectangle the index decides, and a renumbered list closes the window
+        // as soon as it is on another monitor than the one with that index.
+        assert!(may_stay_open(&both, 1, None, Some(audience)));
+        assert!(!may_stay_open(&[operator], 1, None, Some(operator)));
     }
 }

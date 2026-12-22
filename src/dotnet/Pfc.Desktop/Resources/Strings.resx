@@ -32,15 +32,9 @@
   <data name="Align.Middle" xml:space="preserve"><value>Middle</value></data>
   <data name="Align.Right" xml:space="preserve"><value>Right</value></data>
   <data name="Align.Top" xml:space="preserve"><value>Top</value></data>
-  <data name="Arrangement.Add" xml:space="preserve"><value>Add section</value></data>
   <data name="Arrangement.DefaultName" xml:space="preserve"><value>Service order</value></data>
-  <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Move earlier</value></data>
-  <data name="Arrangement.MoveRight" xml:space="preserve"><value>Move later</value></data>
   <data name="Arrangement.NameHint" xml:space="preserve"><value>Name</value></data>
   <data name="Arrangement.Natural" xml:space="preserve"><value>Sections in order</value></data>
-  <data name="Arrangement.Remove" xml:space="preserve"><value>Remove from order</value></data>
-  <data name="Arrangement.Save" xml:space="preserve"><value>Save</value></data>
-  <data name="Arrangement.Title" xml:space="preserve"><value>Arrangement</value></data>
   <data name="Common.Browse" xml:space="preserve"><value>Browse…</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
@@ -48,29 +42,15 @@
   <data name="Error.Storage" xml:space="preserve"><value>The library could not be read or written: {0}</value></data>
   <data name="Grid.EditSong" xml:space="preserve"><value>Edit song</value></data>
   <data name="Grid.Empty" xml:space="preserve"><value>Nothing to show: select an item in the service.</value></data>
-  <data name="Grid.Size" xml:space="preserve"><value>Size</value></data>
-  <data name="Grid.SizeL" xml:space="preserve"><value>Large slides</value></data>
-  <data name="Grid.SizeM" xml:space="preserve"><value>Medium slides</value></data>
-  <data name="Grid.SizeS" xml:space="preserve"><value>Small slides</value></data>
   <data name="Library.AddImage" xml:space="preserve"><value>Add image…</value></data>
-  <data name="Library.AddPassage" xml:space="preserve"><value>Add passage</value></data>
   <data name="Library.AddText" xml:space="preserve"><value>Add text</value></data>
-  <data name="Library.AddToService" xml:space="preserve"><value>Add to service</value></data>
-  <data name="Library.Bible" xml:space="preserve"><value>Bible</value></data>
-  <data name="Library.EditSong" xml:space="preserve"><value>Edit</value></data>
-  <data name="Library.Media" xml:space="preserve"><value>Media</value></data>
   <data name="Library.MediaHelp" xml:space="preserve"><value>Add a picture as a full-screen item in the service.</value></data>
   <data name="Library.NewSong" xml:space="preserve"><value>New song</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Choose an image</value></data>
-  <data name="Library.Reference" xml:space="preserve"><value>Reference</value></data>
-  <data name="Library.ReferenceHint" xml:space="preserve"><value>John 3:16-21</value></data>
-  <data name="Library.ReferenceInvalid" xml:space="preserve"><value>Not a valid reference</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Songs</value></data>
-  <data name="Library.Text" xml:space="preserve"><value>Text</value></data>
   <data name="Library.TextBodyHint" xml:space="preserve"><value>Slide text. Separate slides with a blank line.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Text</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Title (e.g. Welcome)</value></data>
-  <data name="Library.Translation" xml:space="preserve"><value>Translation</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Next: {0}</value></data>
   <data name="Live.NextItem" xml:space="preserve"><value>Next: {0} ({1})</value></data>
   <data name="Live.NextNone" xml:space="preserve"><value>Next: —</value></data>
@@ -109,12 +89,10 @@
   <data name="Panel.Service" xml:space="preserve"><value>SERVICE</value></data>
   <data name="Preview.Take" xml:space="preserve"><value>Take</value></data>
   <data name="Prompt.Clear" xml:space="preserve"><value>Clear</value></data>
-  <data name="Prompt.LowerThird" xml:space="preserve"><value>Lower third</value></data>
   <data name="Prompt.Message" xml:space="preserve"><value>Message for the stage</value></data>
   <data name="Prompt.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Prompt.Role" xml:space="preserve"><value>Role (optional)</value></data>
   <data name="Prompt.Show" xml:space="preserve"><value>Show</value></data>
-  <data name="Prompt.StageMessage" xml:space="preserve"><value>Stage message</value></data>
   <data name="Remote.CancelPairing" xml:space="preserve"><value>Cancel pairing</value></data>
   <data name="Remote.ClientLine" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Remote.Code" xml:space="preserve"><value>Pairing code</value></data>
@@ -130,7 +108,6 @@
   <data name="Remote.NoneConnected" xml:space="preserve"><value>No device is connected.</value></data>
   <data name="Remote.Pair" xml:space="preserve"><value>Pair a device</value></data>
   <data name="Remote.PairHelp" xml:space="preserve"><value>Open the remote app on the phone or tablet, choose Pair and enter this code or scan the QR code.</value></data>
-  <data name="Remote.PairTitle" xml:space="preserve"><value>PAIR A DEVICE</value></data>
   <data name="Remote.Paired" xml:space="preserve"><value>Paired devices</value></data>
   <data name="Remote.Revoke" xml:space="preserve"><value>Revoke</value></data>
   <data name="Remote.Revoked" xml:space="preserve"><value>Revoked</value></data>
@@ -142,7 +119,6 @@
   <data name="Screen.Outputs" xml:space="preserve"><value>Outputs</value></data>
   <data name="Screen.Remote" xml:space="preserve"><value>Remote devices</value></data>
   <data name="Screen.Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Screen.SongEditor" xml:space="preserve"><value>Song</value></data>
   <data name="Screen.Themes" xml:space="preserve"><value>Themes</value></data>
   <data name="Section.Bridge" xml:space="preserve"><value>Bridge</value></data>
   <data name="Section.Chorus" xml:space="preserve"><value>Chorus</value></data>
@@ -151,7 +127,6 @@
   <data name="Section.Other" xml:space="preserve"><value>Other</value></data>
   <data name="Section.PreChorus" xml:space="preserve"><value>Pre-chorus</value></data>
   <data name="Section.Verse" xml:space="preserve"><value>Verse</value></data>
-  <data name="Service.ConfirmDelete" xml:space="preserve"><value>Click again to delete</value></data>
   <data name="Service.DefaultName" xml:space="preserve"><value>Sunday service</value></data>
   <data name="Service.Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Service.MoveDown" xml:space="preserve"><value>Move down (Alt+Down)</value></data>
@@ -159,7 +134,6 @@
   <data name="Service.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Service.New" xml:space="preserve"><value>New service</value></data>
   <data name="Service.NewName" xml:space="preserve"><value>New service</value></data>
-  <data name="Service.Open" xml:space="preserve"><value>OPEN A SERVICE</value></data>
   <data name="Service.Remove" xml:space="preserve"><value>Remove from service (Delete)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Rename</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} slides</value></data>
@@ -171,26 +145,19 @@
   <data name="Settings.BibleNeedsFileAndId" xml:space="preserve"><value>Choose a file and enter a translation id.</value></data>
   <data name="Settings.CcliHelp" xml:space="preserve"><value>Stored on this computer only. It is printed in the footer of song slides.</value></data>
   <data name="Settings.CcliLicence" xml:space="preserve"><value>CCLI licence number</value></data>
-  <data name="Settings.CcliReport" xml:space="preserve"><value>CCLI REPORT</value></data>
   <data name="Settings.ExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
   <data name="Settings.From" xml:space="preserve"><value>From</value></data>
-  <data name="Settings.General" xml:space="preserve"><value>GENERAL</value></data>
   <data name="Settings.GridSize" xml:space="preserve"><value>Slide size in the grid</value></data>
   <data name="Settings.Import" xml:space="preserve"><value>Import</value></data>
-  <data name="Settings.ImportBible" xml:space="preserve"><value>IMPORT A BIBLE</value></data>
   <data name="Settings.ImportBibleHelp" xml:space="preserve"><value>Choose a Bible in Zefania XML format. You need a licence for the translation.</value></data>
   <data name="Settings.ImportDone" xml:space="preserve"><value>{0} songs read: {1} new, {2} updated, {3} not imported. Report: {4}</value></data>
   <data name="Settings.ImportFailed" xml:space="preserve"><value>Failed: {0}</value></data>
   <data name="Settings.ImportRunning" xml:space="preserve"><value>Importing…</value></data>
-  <data name="Settings.ImportServices" xml:space="preserve"><value>Also import the services (schedules) in this folder and its subfolders. Files that are stored only online are downloaded first.</value></data>
   <data name="Settings.ImportServicesDone" xml:space="preserve"><value>{0} schedules read: {1} new services, {2} replaced, {3} items not imported (see the report).</value></data>
-  <data name="Settings.ImportSongs" xml:space="preserve"><value>IMPORT SONGS FROM THE LEGACY SYSTEM</value></data>
   <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Choose the folder with the legacy data, or a folder above it: the newest data folder is found automatically. The files are only read. A report is saved next to the library.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings.LegacyFolder" xml:space="preserve"><value>Folder with the legacy data</value></data>
-  <data name="Settings.Licence" xml:space="preserve"><value>LICENCE</value></data>
   <data name="Settings.LogoImage" xml:space="preserve"><value>Logo image (F2)</value></data>
-  <data name="Settings.Output" xml:space="preserve"><value>OUTPUT</value></data>
   <data name="Settings.PickBible" xml:space="preserve"><value>Choose a Zefania XML file</value></data>
   <data name="Settings.PickLegacyFolder" xml:space="preserve"><value>Choose the legacy data folder</value></data>
   <data name="Settings.PickLogo" xml:space="preserve"><value>Choose the logo image</value></data>
@@ -199,13 +166,10 @@
   <data name="Settings.ReportSaved" xml:space="preserve"><value>Saved to {0}</value></data>
   <data name="Settings.RestartNeeded" xml:space="preserve"><value>Restart the app to apply the new language.</value></data>
   <data name="Settings.SaveReport" xml:space="preserve"><value>Save the CCLI report</value></data>
-  <data name="Settings.StopAtEnd" xml:space="preserve"><value>Stop at the end of an item (do not continue with the next item)</value></data>
   <data name="Settings.To" xml:space="preserve"><value>to</value></data>
   <data name="Settings.Transition" xml:space="preserve"><value>Default transition</value></data>
-  <data name="Settings.TransitionMs" xml:space="preserve"><value>Fade duration (ms)</value></data>
   <data name="SongEditor.AddArrangement" xml:space="preserve"><value>Add arrangement</value></data>
   <data name="SongEditor.AddSection" xml:space="preserve"><value>Add section</value></data>
-  <data name="SongEditor.Arrangements" xml:space="preserve"><value>ARRANGEMENTS</value></data>
   <data name="SongEditor.Authors" xml:space="preserve"><value>Authors</value></data>
   <data name="SongEditor.AuthorsHint" xml:space="preserve"><value>Separate with ;</value></data>
   <data name="SongEditor.Ccli" xml:space="preserve"><value>CCLI song number</value></data>
@@ -224,9 +188,7 @@
   <data name="SongEditor.Language" xml:space="preserve"><value>Language</value></data>
   <data name="SongEditor.New" xml:space="preserve"><value>New song</value></data>
   <data name="SongEditor.Number" xml:space="preserve"><value>Number</value></data>
-  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Lyrics of this section, one line per row</value></data>
   <data name="SongEditor.SectionNumber" xml:space="preserve"><value>Number</value></data>
-  <data name="SongEditor.SectionText" xml:space="preserve"><value>Section text</value></data>
   <data name="SongEditor.Sections" xml:space="preserve"><value>Sections</value></data>
   <data name="SongEditor.Songbook" xml:space="preserve"><value>Songbook</value></data>
   <data name="SongEditor.Title" xml:space="preserve"><value>Title</value></data>
@@ -276,10 +238,7 @@ Second line of the sample slide</value></data>
   <data name="Top.ClearAll" xml:space="preserve"><value>Clear all</value></data>
   <data name="Top.ClearText" xml:space="preserve"><value>Clear text</value></data>
   <data name="Top.Logo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Top.Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="Top.Search" xml:space="preserve"><value>Search the library</value></data>
   <data name="Top.SearchHint" xml:space="preserve"><value>Search songs…  (Ctrl+F)</value></data>
-  <data name="Top.Service" xml:space="preserve"><value>Service</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Cut</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Fade</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>Allow “{0}” ({1}) to control Presenter for Church as {2}?</value></data>
@@ -290,7 +249,6 @@ Second line of the sample slide</value></data>
   <data name="Pairing.MultipleRequests" xml:space="preserve"><value>Warning: {0} devices asked to pair with this code.</value></data>
   <data name="Pairing.CheckInstruction" xml:space="preserve"><value>Allow only if the phone shows the same check code.</value></data>
   <data name="Pairing.CheckCode" xml:space="preserve"><value>Check code</value></data>
-  <data name="Remote.AttemptsTitle" xml:space="preserve"><value>Pairing attempts</value></data>
   <data name="Remote.AttemptLine" xml:space="preserve"><value>Pairing attempts from {0}: {1} requests, {2} wrong codes{3}</value></data>
   <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (blocked for now)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>Listening on {0}</value></data>
@@ -299,13 +257,10 @@ Second line of the sample slide</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Use this monitor</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choose the monitor of the audience screen first. Nothing opens on a screen you did not choose.</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Restarting the engine…</value></data>
-  <data name="Outputs.Logo" xml:space="preserve"><value>Logo</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>No logo image set. The Logo button then shows the plain background. Choose an image (PNG or JPEG).</value></data>
-  <data name="Outputs.Engine" xml:space="preserve"><value>Engine</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>
   <data name="Outputs.RestartEngineHint" xml:space="preserve"><value>Starts a new engine at once. The slide that is live stays as it is.</value></data>
   <data name="Status.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>
-  <data name="Settings.Logs" xml:space="preserve"><value>Log files</value></data>
   <data name="Settings.LogsHelp" xml:space="preserve"><value>Diagnostics of the application, the engine and the NDI gateways are written here (the last ten runs are kept). Send the newest file when something went wrong.</value></data>
   <data name="Settings.OpenLogFolder" xml:space="preserve"><value>Open log folder</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>Could not open the folder. It is {0}</value></data>

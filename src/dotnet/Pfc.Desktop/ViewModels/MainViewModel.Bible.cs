@@ -24,7 +24,11 @@ public sealed partial class MainViewModel
         // The library panel reads the translations at start-up and after an import in the settings; the workspace follows it.
         Library.Bibles.CollectionChanged += OnLibraryBiblesChanged;
         PropertyChanged += OnBibleWorkspaceChanged;
+        // "Add a Bible passage" in the service panel leads here: the workspace is the one place to look a passage up.
+        Sources.BibleRequested += OnBibleRequested;
     }
+
+    private void OnBibleRequested() => SelectWorkspace(WorkspaceKind.Bible);
 
     partial void DisposeBible()
     {
@@ -33,6 +37,7 @@ public sealed partial class MainViewModel
         Bible.Downloads.BiblesChanged -= OnBiblesInstalled;
         Library.Bibles.CollectionChanged -= OnLibraryBiblesChanged;
         PropertyChanged -= OnBibleWorkspaceChanged;
+        Sources.BibleRequested -= OnBibleRequested;
         Bible.Dispose();
     }
 

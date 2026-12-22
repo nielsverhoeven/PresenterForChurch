@@ -111,8 +111,6 @@ public class SourcesScreenshotTests
 
             env.Main.Sources.ShowTextsCommand.Execute(null);
             Shots.Shot(window, "sources-texts-" + language);
-            env.Main.Sources.ShowBibleCommand.Execute(null);
-            Shots.Shot(window, "sources-bible-" + language);
             env.Main.Sources.ShowPicturesCommand.Execute(null);
             Shots.Shot(window, "sources-pictures-" + language);
         }

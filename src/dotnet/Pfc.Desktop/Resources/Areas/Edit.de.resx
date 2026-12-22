@@ -58,6 +58,5 @@
   <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Klicken Sie auf ein Design, um es zu verwenden für: {0}</value></data>
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Wählen Sie ein Element im Gottesdienst, um ihm ein Design zu geben.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>Die Folie, die live ist, behält ihr Aussehen bis zur nächsten Folie.</value></data>
-  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in Gebrauch</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Designs bearbeiten…</value></data>
 </root>

@@ -110,7 +110,7 @@ public class WindowLayoutTests
                 ("delete service", vm.ServicePanel.DeleteServiceRowCommand), ("move up", vm.ServicePanel.MoveUpCommand),
                 ("move down", vm.ServicePanel.MoveDownCommand), ("remove", vm.ServicePanel.RemoveSelectedCommand),
                 ("add song", vm.Library.AddSongCommand), ("edit song", vm.Library.EditSongCommand), ("new song", vm.Library.NewSongCommand),
-                ("add text", vm.Library.AddTextCommand), ("add picture", vm.Library.AddImageCommand), ("add passage", vm.Library.AddPassageCommand),
+                ("add text", vm.Library.AddTextCommand), ("add picture", vm.Library.AddImageCommand), ("add passage", vm.Sources.ShowBibleCommand),
             ];
             Assert.Empty(expected.Where(e => !sourceCommands.Any(c => ReferenceEquals(c, e.Command))).Select(e => e.Name));
 

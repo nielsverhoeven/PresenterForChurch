@@ -2,7 +2,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 
@@ -11,7 +10,6 @@ namespace Pfc.Desktop.Views;
 /// <summary>A non-modal window that hosts one secondary screen. Esc closes it.</summary>
 public sealed partial class ScreenWindow : Window
 {
-    private DispatcherTimer? _timer;
     private readonly MainViewModel? _main;
 
     /// <summary>Creates the window for a screen view model. <paramref name="main"/> receives the live shortcuts that are pressed in this window.</summary>
@@ -47,14 +45,8 @@ public sealed partial class ScreenWindow : Window
             screen.CloseRequested += Close;
         }
 
-        if (viewModel is RemoteViewModel remote)
-        {
-            _timer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => remote.Tick());
-            _timer.Start();
-        }
-
-        // The live shortcuts (F1-F4, page keys, ...) keep working while this window has focus: the operator has the song editor or
-        // the themes open during a service and still has to be able to blank the screen. Same key map and same text-focus rule as the main window.
+        // The live shortcuts (F1-F4, page keys, ...) keep working while this window has focus: the operator has the settings or
+        // the shortcut list open during a service and still has to be able to blank the screen. Same key map and same text-focus rule as the main window.
         AddHandler(KeyDownEvent, OnKeyDownTunnel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         KeyDown += (_, e) =>
         {
@@ -102,7 +94,6 @@ public sealed partial class ScreenWindow : Window
     /// <inheritdoc />
     protected override void OnClosed(EventArgs e)
     {
-        _timer?.Stop();
         if (ScreenViewModel is IDisposable d)
         {
             d.Dispose();
@@ -112,7 +103,7 @@ public sealed partial class ScreenWindow : Window
     }
 }
 
-/// <summary>Opens screens as non-modal windows owned by the main window; one window per kind except song editors.</summary>
+/// <summary>Opens screens as non-modal windows owned by the main window; one window per kind.</summary>
 public sealed class WindowScreenService : IScreenService
 {
     private readonly Window _owner;
@@ -131,7 +122,7 @@ public sealed class WindowScreenService : IScreenService
     public void Show(object viewModel, string title)
     {
         Type key = viewModel.GetType();
-        if (viewModel is not SongEditorViewModel && _open.TryGetValue(key, out ScreenWindow? existing))
+        if (_open.TryGetValue(key, out ScreenWindow? existing))
         {
             existing.Activate();
             Last = existing;
@@ -139,11 +130,8 @@ public sealed class WindowScreenService : IScreenService
         }
 
         var window = new ScreenWindow(viewModel, title, _owner.DataContext as MainViewModel);
-        if (viewModel is not SongEditorViewModel)
-        {
-            _open[key] = window;
-            window.Closed += (_, _) => _open.Remove(key);
-        }
+        _open[key] = window;
+        window.Closed += (_, _) => _open.Remove(key);
 
         Last = window;
         window.Show(_owner);

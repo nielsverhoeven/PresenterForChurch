@@ -42,12 +42,33 @@ public sealed record OutputInfo(string Id, string Name, OutputKind Kind, string 
 /// <summary>
 /// A monitor the audience screen can be placed on. <see cref="Id"/> is the monitor's index in the engine's list;
 /// <see cref="X"/>/<see cref="Y"/>/<see cref="Width"/>/<see cref="Height"/> are its rectangle in physical pixels, which
-/// the engine matches before the index (indices shift when a monitor is plugged in or out).
+/// is what identifies the monitor (indices shift when a monitor is plugged in or out).
 /// </summary>
 public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary, int X = 0, int Y = 0)
 {
     /// <summary>The rectangle as stored in the settings: <c>x,y,width,height</c>.</summary>
     public string Rect => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X},{Y},{Width},{Height}");
+
+    /// <summary>
+    /// The monitor the operator chose, when it is connected; never a guess. The one rule, the same in the engine
+    /// (<c>pick_monitor</c>): <b>a stored rectangle is the choice</b>. With a rectangle stored, only the monitor at exactly
+    /// that place and of that size is the chosen one; when it is gone there is none, whatever the stored number says (the
+    /// list is renumbered when a monitor is unplugged, and the number then usually names the operator's own screen). The
+    /// number only counts for a choice stored without a rectangle.
+    /// </summary>
+    /// <param name="monitors">The monitors that are connected now.</param>
+    /// <param name="storedRect">The stored rectangle (<c>x,y,width,height</c>), or empty.</param>
+    /// <param name="storedId">The stored monitor number, or empty.</param>
+    public static MonitorInfo? Chosen(IEnumerable<MonitorInfo> monitors, string? storedRect, string? storedId)
+    {
+        ArgumentNullException.ThrowIfNull(monitors);
+        if (!string.IsNullOrWhiteSpace(storedRect))
+        {
+            return monitors.FirstOrDefault(m => m.Rect == storedRect);
+        }
+
+        return string.IsNullOrWhiteSpace(storedId) ? null : monitors.FirstOrDefault(m => m.Id == storedId);
+    }
 }
 
 /// <summary>The NDI summary of the status bar.</summary>

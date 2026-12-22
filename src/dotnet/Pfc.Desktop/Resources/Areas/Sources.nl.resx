@@ -33,7 +33,6 @@
   <data name="Sources.Add.Tip" xml:space="preserve"><value>Aan deze dienst toevoegen</value></data>
   <data name="Sources.AddSongs" xml:space="preserve"><value>Aan dienst toevoegen (Enter)</value></data>
   <data name="Sources.AllSongs" xml:space="preserve"><value>Alle liederen</value></data>
-  <data name="Sources.Contents" xml:space="preserve"><value>Inhoud van de gekozen bron</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} van {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Dienst verwijderen</value></data>
   <data name="Sources.Empty.Service" xml:space="preserve"><value>Deze dienst is leeg. Kies een lied in de bibliotheek en druk op Enter, of sleep het op de dienst.</value></data>

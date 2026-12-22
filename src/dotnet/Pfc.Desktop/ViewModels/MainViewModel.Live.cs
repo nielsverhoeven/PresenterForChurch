@@ -20,12 +20,6 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private bool _isLogo;
 
-    [ObservableProperty]
-    private bool _isTextClear;
-
-    [ObservableProperty]
-    private bool _isAllClear;
-
     /// <summary>
     /// The quick input that has the cursor, or null. While it is set, <c>Escape</c> gives the keys back to the slides; the
     /// inputs themselves stay where they are, in the tabs of the Live column.
@@ -110,8 +104,6 @@ public sealed partial class MainViewModel
     {
         IsBlank = s.Blank;
         IsLogo = s.Logo;
-        IsTextClear = s.Live is null;
-        IsAllClear = s.Live is null && !s.Logo && s.LowerThird is null && s.Announcement is null && s.Message is null;
         Live.Update(s);
         foreach (LayerButtonViewModel layer in Layers)
         {

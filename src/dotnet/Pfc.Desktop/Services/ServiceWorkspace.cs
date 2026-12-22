@@ -221,8 +221,9 @@ public sealed class ServiceWorkspace : IDisposable
     }
 
     /// <summary>
-    /// Brings a deleted service back (it gets a new id) and opens it again when it was open. The empty service that was made
-    /// because the deleted one was the last is removed again when nothing was put in it. Returns the new id.
+    /// Brings a deleted service back under the id it had (so a song that was already logged for it is not logged again, and
+    /// the link with the central library still fits) and opens it again when it was open. The empty service that was made
+    /// because the deleted one was the last is removed again when nothing was put in it. Returns the id.
     /// </summary>
     public async Task<long> RestoreServiceAsync(DeletedService deleted, CancellationToken ct = default)
     {
@@ -232,7 +233,7 @@ public sealed class ServiceWorkspace : IDisposable
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            id = await _db.Services.SaveAsync(deleted.Service with { Id = 0 }, ct).ConfigureAwait(false);
+            id = await _db.Services.RestoreAsync(deleted.Service, ct).ConfigureAwait(false);
             if (deleted.WasOpen)
             {
                 opened = await OpenCoreAsync(id, ct).ConfigureAwait(false);

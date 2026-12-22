@@ -33,7 +33,6 @@
   <data name="Sources.Add.Tip" xml:space="preserve"><value>Add to this service</value></data>
   <data name="Sources.AddSongs" xml:space="preserve"><value>Add to service (Enter)</value></data>
   <data name="Sources.AllSongs" xml:space="preserve"><value>All songs</value></data>
-  <data name="Sources.Contents" xml:space="preserve"><value>Contents of the chosen source</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Delete service</value></data>
   <data name="Sources.Empty.Service" xml:space="preserve"><value>This service is empty. Choose a song in the library and press Enter, or drag it onto the service.</value></data>

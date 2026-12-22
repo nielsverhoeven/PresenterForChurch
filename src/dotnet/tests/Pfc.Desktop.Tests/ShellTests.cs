@@ -275,8 +275,9 @@ public class ShellTests
             Assert.Equal(1, env.Show.State.Live!.Index);
             Key(window, Avalonia.Input.Key.F3, PhysicalKey.F3);
             Assert.Null(env.Show.State.Live);
+            env.Show.Execute(new OutputLogo(true), CommandOrigin.Operator);
             Key(window, Avalonia.Input.Key.F4, PhysicalKey.F4);
-            Assert.True(env.Main.IsAllClear);
+            Assert.False(env.Show.State.Logo);
 
             // Space on a highlighted item is the menu's own key (or nothing), never "next slide".
             env.Show.Execute(new SlideGoto(before.Live.ItemId, 1), CommandOrigin.Operator);

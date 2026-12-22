@@ -249,7 +249,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 
-    /// <summary>Reads the monitor list of the host again, keeping the chosen monitor (matched by rectangle, then index).</summary>
+    /// <summary>Reads the monitor list of the host again, keeping the chosen monitor (<see cref="MonitorInfo.Chosen"/>).</summary>
     private void ReloadMonitors()
     {
         IReadOnlyList<MonitorInfo> now = _host.GetMonitors();
@@ -269,14 +269,9 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             _reloading = false;
         }
 
-        // No fallback to the primary monitor: without a stored choice nothing is selected.
-        MonitorInfo? chosen = null;
-        if (!string.IsNullOrWhiteSpace(Prefs.AudienceMonitorRect))
-        {
-            chosen = Monitors.FirstOrDefault(m => m.Rect == Prefs.AudienceMonitorRect);
-        }
-
-        chosen ??= string.IsNullOrWhiteSpace(Prefs.AudienceMonitorId) ? null : Monitors.FirstOrDefault(m => m.Id == Prefs.AudienceMonitorId);
+        // No fallback to the primary monitor, and none to the stored number when the stored rectangle is gone: an
+        // unplugged monitor leaves nothing selected (the stored choice stays, so the monitor is chosen again when it is back).
+        MonitorInfo? chosen = MonitorInfo.Chosen(Monitors, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId);
         _reloading = true;
         try
         {

@@ -57,7 +57,6 @@ public sealed partial class SourcesView : UserControl
         // The button switches itself off once the text is added; the cursor goes back to the title for the next one.
         AddTextButton.Click += (_, _) => Dispatcher.UIThread.Post(() => TextTitleBox.Focus(), DispatcherPriority.Loaded);
         SearchBox.KeyDown += OnFilterKeyDown;
-        ReferenceBox.KeyDown += OnReferenceKeyDown;
         ServiceSourceList.AddHandler(KeyDownEvent, OnSourceListKeyDown, RoutingStrategies.Tunnel);
         LibrarySourceList.AddHandler(KeyDownEvent, OnSourceListKeyDown, RoutingStrategies.Tunnel);
         ServiceSourceList.AddHandler(PointerPressedEvent, OnServiceSourcePressed, RoutingStrategies.Tunnel);
@@ -206,10 +205,6 @@ public sealed partial class SourcesView : UserControl
                 else if (_sources.IsTextsChosen)
                 {
                     TextTitleBox.Focus();
-                }
-                else if (_sources.IsBibleChosen)
-                {
-                    ReferenceBox.Focus();
                 }
                 else if (_sources.IsPicturesChosen)
                 {
@@ -393,15 +388,6 @@ public sealed partial class SourcesView : UserControl
             _focusSongsWhenListed = _sources.IsSongsChosen && !string.IsNullOrEmpty(_sources.FilterText);
             _sources.FilterText = string.Empty;
             FocusContentsList();
-            e.Handled = true;
-        }
-    }
-
-    private void OnReferenceKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && _vm?.Library.AddPassageCommand.CanExecute(null) == true)
-        {
-            _vm.Library.AddPassageCommand.Execute(null);
             e.Handled = true;
         }
     }

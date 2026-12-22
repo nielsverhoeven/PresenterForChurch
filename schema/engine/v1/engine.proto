@@ -108,10 +108,10 @@ message Output {
 
 // A screen window.
 message Display {
-  // Index into the monitor list of the engine (`Monitors.monitors[].index`, 0 = first). The engine
-  // NEVER falls back to another monitor: an index that does not exist (and no matching
-  // `monitor_rect`) gives OutputStatus FAILED "monitor N not present" and the output keeps
-  // waiting for the monitor to appear (a new Configure retries it).
+  // Index into the monitor list of the engine (`Monitors.monitors[].index`, 0 = first). Only used
+  // when no `monitor_rect` is given. The engine NEVER falls back to another monitor: a monitor
+  // that is not there gives OutputStatus FAILED "monitor N not present" and the output keeps
+  // waiting for the monitor to appear (the engine retries by itself, and on a new Configure).
   int32 monitor_index = 1;
   // Borderless fullscreen on that monitor.
   bool fullscreen = 2;
@@ -121,8 +121,11 @@ message Display {
 
   // The monitor as the client saw it when the operator chose it, in physical pixels in the
   // virtual desktop. Indices change when a monitor is plugged in or out; position and size are
-  // stable. The engine matches by this rectangle FIRST (exact x, y, width, height) and by
-  // `monitor_index` second. Absent = match by index only.
+  // stable. When a rectangle is given it is the ONLY thing that identifies the monitor (exact
+  // x, y, width, height): if no monitor has it, the output fails and waits, whatever the index
+  // says. An open window whose monitor goes away, or that the operating system moved to another
+  // monitor, is closed and reported FAILED; it opens again when the monitor is back.
+  // Absent = match by index only.
   MonitorRect monitor_rect = 4;
 }
 

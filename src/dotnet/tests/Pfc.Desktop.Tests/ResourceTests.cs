@@ -220,16 +220,13 @@ public partial class ResourceTests
     {
         Assert.Equal("Leeg", Loc.Get("Top.Blank", "nl"));
         Assert.Equal("Alles wissen", Loc.Get("Top.ClearAll", "nl"));
-        Assert.Equal("Dienst", Loc.Get("Top.Service", "nl"));
         Assert.Equal("Refrein", Loc.Get("Section.Chorus", "nl"));
         Assert.Equal("Couplet", Loc.Get("Section.Verse", "nl"));
         Assert.Equal("Brug", Loc.Get("Section.Bridge", "nl"));
-        Assert.Equal("Bijbel", Loc.Get("Library.Bible", "nl"));
+        Assert.Equal("Bijbel", Loc.Get("Shell.Workspace.Bible", "nl"));
         Assert.Equal("Thema's", Loc.Get("Screen.Themes", "nl"));
         Assert.Equal("Uitvoer", Loc.Get("Screen.Outputs", "nl"));
-        Assert.Equal("Gottesdienst", Loc.Get("Top.Service", "de"));
         Assert.Equal("Strophe", Loc.Get("Section.Verse", "de"));
-        Assert.Equal("Culte", Loc.Get("Top.Service", "fr"));
         Assert.Equal("Couplet", Loc.Get("Section.Verse", "fr"));
         Assert.Equal("Blank", Loc.Get("Top.Blank", "en"));
         Assert.Equal("Clear", Loc.Get("Prompt.Clear", "en"));

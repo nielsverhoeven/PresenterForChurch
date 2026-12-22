@@ -52,7 +52,7 @@ public static class AppSettings
         ArgumentNullException.ThrowIfNull(db);
         IReadOnlyDictionary<string, string> all = await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false);
         string Get(string key, string fallback) => all.TryGetValue(key, out string? v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
-        int? monitor = int.TryParse(Get(AudienceMonitor, string.Empty), NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
+        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = ParseMonitor(Get(AudienceMonitor, string.Empty), Get(AudienceMonitorRect, string.Empty));
         return new AppOutputSettings(
             Get(AudienceEnabled, "0") == "1", // off until the operator chose a monitor and switched it on
             monitor,
@@ -62,7 +62,22 @@ public static class AppSettings
             Get(Transition, "cut") == "fade" ? "fade" : "cut",
             int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
             Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
-            ParseRect(Get(AudienceMonitorRect, string.Empty)));
+            rect);
+    }
+
+    /// <summary>
+    /// Reads the stored monitor choice. A stored rectangle is the choice (the engine opens the window only on the monitor
+    /// at exactly that place and of that size); a rectangle that is stored but cannot be read means "no monitor chosen",
+    /// never "use the number": the number of a monitor shifts when one is unplugged.
+    /// </summary>
+    /// <param name="indexText">The stored monitor number, or empty.</param>
+    /// <param name="rectText">The stored rectangle, or empty.</param>
+    /// <returns>The number (null = none chosen, no window opens) and the rectangle.</returns>
+    public static (int? Index, Pfc.Engine.Client.MonitorRect? Rect) ParseMonitor(string? indexText, string? rectText)
+    {
+        int? index = int.TryParse(indexText, NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
+        Pfc.Engine.Client.MonitorRect? rect = ParseRect(rectText);
+        return !string.IsNullOrWhiteSpace(rectText) && rect is null ? (null, null) : (index, rect);
     }
 
     /// <summary>Parses "x,y,width,height"; null when it is not that.</summary>
@@ -108,7 +123,7 @@ public static class AppSettings
 /// <param name="DefaultTransition">"cut" or "fade".</param>
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo, or null.</param>
-/// <param name="AudienceMonitorRect">Position and size of the chosen monitor; the engine matches it before the index.</param>
+/// <param name="AudienceMonitorRect">Position and size of the chosen monitor. When given, it alone identifies the monitor: the engine never falls back to the index.</param>
 public sealed record AppOutputSettings(
     bool AudienceScreenEnabled = false,
     int? AudienceMonitorIndex = null,

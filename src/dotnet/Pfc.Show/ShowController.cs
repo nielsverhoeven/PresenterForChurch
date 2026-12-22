@@ -42,6 +42,12 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
     private string? _cursorItem;
     private int _cursorSlide;
     private int? _orphanAnchor;
+
+    // The place in the service that was reached when its item was taken out of the service (the item may be put back).
+    private (string Item, int Slide)? _orphaned;
+
+    // The place that was reached in the service that was open before this one (the operator may come back to it).
+    private (long ServiceId, string Item, int Slide)? _left;
     private bool _stopAtEnd;
     private long _loggedServiceId = long.MinValue;
     private HashSet<long> _logged = [];
@@ -319,6 +325,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         _cursorItem = item.ItemId;
         _cursorSlide = index;
         _orphanAnchor = null;
+        _orphaned = null;
         LogUsage(item);
         return Changed(_state with
         {
@@ -466,7 +473,16 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
             if (_cursorItem is not null && !newOrdinals.ContainsKey(_cursorItem))
             {
                 _orphanAnchor = SurvivorAfter(_ordinals[_cursorItem], newOrdinals, svc.Items.Count);
+                _orphaned = (_cursorItem, _cursorSlide);
                 _cursorItem = null;
+            }
+            else if (_cursorItem is null && _orphaned is { } back && newOrdinals.ContainsKey(back.Item))
+            {
+                // The item that was taken out is back (Undo): carry on where it was, not at its first slide.
+                _cursorItem = back.Item;
+                _cursorSlide = back.Slide;
+                _orphanAnchor = null;
+                _orphaned = null;
             }
 
             if (selected is not null && !newOrdinals.ContainsKey(selected))
@@ -477,9 +493,24 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         }
         else
         {
+            // Another service is opened, or this one again. The place that was reached is kept for the service that is
+            // left, so that choosing another service and coming back does not move "next" to the start; what is live
+            // is never touched by a load.
+            (long ServiceId, string Item, int Slide)? here = _service is not null && _cursorItem is not null
+                ? (_service.ServiceId, _cursorItem, _cursorSlide)
+                : _service is not null && _orphaned is { } gone ? (_service.ServiceId, gone.Item, gone.Slide) : null;
+            _left = here ?? _left;
             _cursorItem = null;
             _orphanAnchor = null;
+            _orphaned = null;
             selected = svc.Items.Count == 0 ? null : svc.Items[0].ItemId;
+            if (_left is { } left && left.ServiceId == svc.ServiceId && newOrdinals.ContainsKey(left.Item))
+            {
+                _cursorItem = left.Item;
+                _cursorSlide = left.Slide;
+                selected = left.Item;
+                _left = null;
+            }
         }
 
         if (!update && svc.ServiceId != _loggedServiceId)

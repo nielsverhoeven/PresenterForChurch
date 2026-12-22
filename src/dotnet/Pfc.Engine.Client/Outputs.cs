@@ -32,10 +32,10 @@ public abstract record OutputTarget;
 public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
 
 /// <summary>A screen window.</summary>
-/// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); the second choice after <paramref name="Rect"/>.</param>
+/// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); only used when no <paramref name="Rect"/> is given.</param>
 /// <param name="Fullscreen">Borderless fullscreen on that monitor.</param>
 /// <param name="Windowed">A normal resizable window (debugging); wins over <paramref name="Fullscreen"/>.</param>
-/// <param name="Rect">Position and size of the monitor the operator chose; the engine matches this first. Never falls back to another monitor.</param>
+/// <param name="Rect">Position and size of the monitor the operator chose. When given, it alone identifies the monitor: the engine never falls back to the index or to another monitor.</param>
 public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null) : OutputTarget;
 
 /// <summary>An NDI source: a shared-memory ring for a <c>Pfc.NdiGateway</c>.</summary>
@@ -108,10 +108,10 @@ public sealed record OutputPlanOptions
     /// <summary>Add a fullscreen Audience window.</summary>
     public bool AudienceScreen { get; init; }
 
-    /// <summary>Monitor for the audience window (second choice after <see cref="AudienceMonitorRect"/>).</summary>
+    /// <summary>Monitor for the audience window; only used when no <see cref="AudienceMonitorRect"/> is given.</summary>
     public int AudienceMonitorIndex { get; init; }
 
-    /// <summary>Position and size of the chosen monitor, matched first by the engine.</summary>
+    /// <summary>Position and size of the chosen monitor; when given, the only thing the engine matches.</summary>
     public MonitorRect? AudienceMonitorRect { get; init; }
 
     /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
