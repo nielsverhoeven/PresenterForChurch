@@ -65,7 +65,8 @@
         <s:SettingRow Title="{res:T Outputs.AudienceEnabled}" Help="{res:T Settings.Row.AudienceHelp}">
           <ToggleSwitch x:Name="AudienceSwitch" IsChecked="{Binding AudienceEnabled}" IsEnabled="{Binding HasMonitor}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Outputs.AudienceEnabled}" />
         </s:SettingRow>
-        <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.ChooseMonitorFirst}" IsVisible="{Binding !HasMonitor}" />
+        <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.ChooseMonitorFirst}" IsVisible="{Binding NeedsMonitorChoice}" />
+        <TextBlock x:Name="MonitorAwayText" Classes="settingsStatus warn" Text="{res:T Outputs.MonitorAway}" IsVisible="{Binding ChosenMonitorIsAway}" />
 
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Ndi}" />
         <s:SettingRow Title="{res:T Settings.Row.NdiAudience}" Help="{res:T Settings.Row.NdiNameHelp}">

@@ -372,12 +372,15 @@ The seven packages of `design/07-ui-refresh.md` were built on the foundation (UX
 
 UX8 joined them up:
 
-- Audience screen: one rule in the engine and the application. A stored monitor rectangle is the choice; the number only
-  counts without one. Nothing opens on another monitor. A window whose monitor goes, or that the system moved, is closed
-  within half a second and opens again when the monitor is back. An unreadable rectangle means no monitor. A monitor with
-  a changed resolution must now be chosen again.
+- Audience screen: one rule in the engine and the application. A stored monitor rectangle is the choice and the stored
+  monitor name must agree with it (new setting `outputs.audience_monitor_name`, contract field `Display.monitor_name`);
+  the number only counts without a rectangle. Nothing opens on another monitor. A window whose monitor goes is closed
+  within half a second and opens again when the monitor is back; the switch stays on meanwhile. An unreadable rectangle
+  means no monitor. A monitor with a changed resolution must now be chosen again. The engine reports a changed monitor
+  list by itself, so the Outputs page follows what is plugged in.
 - Loading another service and coming back carries on where it was left (as long as nothing went live from the other one);
-  an item removed and put back with Undo carries on inside it. A service brought back with Undo keeps its id.
+  when the item that was reached has been removed meanwhile, "next" is the first item that came after it. An item removed
+  and put back with Undo carries on inside it. A service brought back with Undo keeps its id.
 - Removed: unreachable shortcut cases, the Bible form in the source panel (the panel now opens the Bible workspace), the
   old Outputs and Remote windows and 47 unused strings in all four languages.
 - File ▸ Import has songs and services, Bible from a file, download free Bibles and SongSelect.
@@ -385,7 +388,18 @@ UX8 joined them up:
   and messages. Key names are written "Ctrl" in every language.
 - Every save of an item loaded in an editor goes through `Pfc.Sync.LocalEdits`; a test fails on a new direct save.
 
+Choices that wait for Niels' review:
+
+- A monitor chosen before this change has no stored name and is known by its rectangle alone until it is chosen once
+  more. Choosing the audience monitor again on the production PC closes that gap.
+- When the layout of the monitors changes (another resolution or position of the audience monitor), the audience window
+  closes and the monitor must be chosen again: a dark screen was judged safer than a guess.
+- At the last slide of a service, leaving the service and coming back leaves "next" empty (the end was reached).
+
 Open points:
+
+- The audience monitor rule is tested with invented monitor lists; unplugging a real projector has not been tried.
+- `ShowController`: after the live item was removed, a second edit of the service does not move the remembered place.
 
 - Check F1 to F4 from an open menu or popover on real Windows.
 - German and French texts have not been read by a native speaker.

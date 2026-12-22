@@ -11,8 +11,9 @@ Boundaries
 - `Execute` is synchronous, takes one lock, costs microseconds, and never calls out while holding the lock; `StateChanged` is raised
   after the lock is released, in order, on the issuing thread (handlers must be fast and must not block).
 - Editing the service (`ServiceUpdate`) or loading another one never changes what is live.
-- Coming back to a service that was left carries on where it was (as long as nothing went live from another service), and an item that was
-  removed and put back (Undo) carries on inside it.
+- Coming back to a service that was left carries on where it was (as long as nothing went live from another service); when the item
+  that was reached is gone by then, "next" is the first item that came after it and still exists (the end when it was the last one).
+  An item that was removed and put back (Undo) carries on inside it.
 - Idempotency of request ids belongs to the server, not here. `expectedSeq` conflicts are decided here.
 - Behaviour decisions (navigation clears Blank and Logo, Clear All, stop-at-end) are documented on `ShowController` and covered by tests.
 

@@ -169,15 +169,48 @@ public class ServiceEditTests
     }
 
     [Fact]
-    public void ComingBackToAServiceWhoseItemIsGoneStartsAtItsFirstItem()
+    public void ComingBackToAServiceWhoseItemIsGoneCarriesOnAtTheItemThatCameAfterIt()
     {
         using var c = Loaded();
         c.Do(new SlideGoto("B", 1));
         c.Do(new ServiceLoad(Service(2, Item("X", 2))));
         c.Do(new ServiceLoad(Service(1, Item("A", 2), Item("C", 3))));
         Assert.Equal("B:1", c.Live());
-        Assert.Equal("A", c.State.SelectedItemId);
-        Assert.Equal("A:0", $"{c.State.Next!.ItemId}:{c.State.Next.Index}");
+        Assert.Equal("C", c.State.SelectedItemId);
+        Assert.Equal("C:0", $"{c.State.Next!.ItemId}:{c.State.Next.Index}");
+        c.Do(new SlideNext());
+        Assert.Equal("C:0", c.Live());
+    }
+
+    [Fact]
+    public void ComingBackSkipsEveryFollowerThatIsGoneToo()
+    {
+        using var c = Loaded();
+        c.Do(new SlideGoto("A", 1));
+        c.Do(new ServiceLoad(Service(2, Item("X", 2))));
+        c.Do(new ServiceLoad(Service(1, Item("N", 1), Item("C", 3))));
+        Assert.Equal("C:0", $"{c.State.Next!.ItemId}:{c.State.Next.Index}");
+    }
+
+    [Fact]
+    public void ComingBackAfterTheLastItemWasRemovedDoesNotStartAgainAtTheTop()
+    {
+        using var c = Loaded();
+        c.Do(new SlideGoto("C", 0));
+        c.Do(new ServiceLoad(Service(2, Item("X", 2))));
+        c.Do(new ServiceLoad(Service(1, Item("A", 2), Item("B", 2))));
+        Assert.Null(c.State.Next);
+        Assert.Equal("B", c.State.SelectedItemId);
+    }
+
+    [Fact]
+    public void ComingBackToAServiceThatSharesNothingStartsAtItsFirstItem()
+    {
+        using var c = Loaded();
+        c.Do(new SlideGoto("A", 0));
+        c.Do(new ServiceLoad(Service(2, Item("X", 2))));
+        c.Do(new ServiceLoad(Service(1, Item("P", 2), Item("Q", 2))));
+        Assert.Equal("P:0", $"{c.State.Next!.ItemId}:{c.State.Next.Index}");
     }
 
     [Fact]

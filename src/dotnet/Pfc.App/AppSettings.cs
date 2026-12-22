@@ -22,6 +22,9 @@ public static class AppSettings
     /// <summary>Position and size of the audience monitor as "x,y,width,height" in physical pixels (matched first by the engine).</summary>
     public const string AudienceMonitorRect = "outputs.audience_monitor_rect";
 
+    /// <summary>The system's name of the audience monitor, as the engine reported it when the operator chose it.</summary>
+    public const string AudienceMonitorName = "outputs.audience_monitor_name";
+
     /// <summary>NDI name of the audience output.</summary>
     public const string NdiAudience = "outputs.ndi_audience";
 
@@ -62,7 +65,8 @@ public static class AppSettings
             Get(Transition, "cut") == "fade" ? "fade" : "cut",
             int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
             Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
-            rect);
+            rect,
+            rect is null ? null : Get(AudienceMonitorName, string.Empty) is { Length: > 0 } name ? name : null);
     }
 
     /// <summary>
@@ -123,7 +127,8 @@ public static class AppSettings
 /// <param name="DefaultTransition">"cut" or "fade".</param>
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo, or null.</param>
-/// <param name="AudienceMonitorRect">Position and size of the chosen monitor. When given, it alone identifies the monitor: the engine never falls back to the index.</param>
+/// <param name="AudienceMonitorRect">Position and size of the chosen monitor. When given, it identifies the monitor: the engine never falls back to the index.</param>
+/// <param name="AudienceMonitorName">The system's name of the chosen monitor; with a rectangle given, the monitor must have this name too (null: the rectangle alone).</param>
 public sealed record AppOutputSettings(
     bool AudienceScreenEnabled = false,
     int? AudienceMonitorIndex = null,
@@ -133,4 +138,5 @@ public sealed record AppOutputSettings(
     string DefaultTransition = "cut",
     int TransitionMilliseconds = 400,
     string? LogoImagePath = null,
-    Pfc.Engine.Client.MonitorRect? AudienceMonitorRect = null);
+    Pfc.Engine.Client.MonitorRect? AudienceMonitorRect = null,
+    string? AudienceMonitorName = null);

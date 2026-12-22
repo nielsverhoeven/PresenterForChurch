@@ -462,6 +462,7 @@ fn screen_output_without_a_display_reports_failure_and_keeps_running() {
                     fullscreen: true,
                     windowed_debug: false,
                     monitor_rect: None,
+                    monitor_name: String::new(),
                 }),
             ),
             out("ring", 64, 36, 30, pb::Profile::Audience, ndi(&path, false)),
@@ -677,6 +678,7 @@ fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
                 fullscreen: false,
                 windowed_debug: false,
                 monitor_rect: rect,
+                monitor_name: String::new(),
             }),
         )
     };

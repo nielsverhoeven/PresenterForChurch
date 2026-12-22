@@ -179,7 +179,7 @@ internal sealed class AppOutputHost : IOutputHost
                 .Select(m => new MonitorInfo(
                     m.Index.ToString(CultureInfo.InvariantCulture),
                     string.IsNullOrWhiteSpace(m.Name) ? $"#{m.Index}" : $"#{m.Index} {m.Name}" + (m.Primary ? " (primary)" : string.Empty),
-                    m.Width, m.Height, m.Primary, m.X, m.Y))
+                    m.Width, m.Height, m.Primary, m.X, m.Y, m.Name ?? string.Empty))
                 .ToList();
         }
 
@@ -191,7 +191,7 @@ internal sealed class AppOutputHost : IOutputHost
         ArgumentNullException.ThrowIfNull(settings);
         (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(settings.AudienceMonitorId, settings.AudienceMonitorRect);
         return _app.ApplyOutputSettingsAsync(
-            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, rect),
+            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, rect, rect is null ? null : settings.AudienceMonitorName),
             cancellationToken);
     }
 

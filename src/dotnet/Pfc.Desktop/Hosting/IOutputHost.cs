@@ -42,29 +42,35 @@ public sealed record OutputInfo(string Id, string Name, OutputKind Kind, string 
 /// <summary>
 /// A monitor the audience screen can be placed on. <see cref="Id"/> is the monitor's index in the engine's list;
 /// <see cref="X"/>/<see cref="Y"/>/<see cref="Width"/>/<see cref="Height"/> are its rectangle in physical pixels, which
-/// is what identifies the monitor (indices shift when a monitor is plugged in or out).
+/// is what identifies the monitor together with <see cref="SystemName"/> (indices shift when a monitor is plugged in or
+/// out). <see cref="Name"/> is the label for the operator; <see cref="SystemName"/> is the name the engine reported
+/// (empty when the list does not come from the engine).
 /// </summary>
-public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary, int X = 0, int Y = 0)
+public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary, int X = 0, int Y = 0, string SystemName = "")
 {
     /// <summary>The rectangle as stored in the settings: <c>x,y,width,height</c>.</summary>
     public string Rect => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X},{Y},{Width},{Height}");
 
     /// <summary>
     /// The monitor the operator chose, when it is connected; never a guess. The one rule, the same in the engine
-    /// (<c>pick_monitor</c>): <b>a stored rectangle is the choice</b>. With a rectangle stored, only the monitor at exactly
-    /// that place and of that size is the chosen one; when it is gone there is none, whatever the stored number says (the
-    /// list is renumbered when a monitor is unplugged, and the number then usually names the operator's own screen). The
-    /// number only counts for a choice stored without a rectangle.
+    /// (<c>pick_monitor</c>): <b>a stored rectangle is the choice, and a stored name must agree with it</b>. With a
+    /// rectangle stored, only the monitor at exactly that place, of that size and with that name is the chosen one; when it
+    /// is gone there is none, whatever the stored number says (the list is renumbered when a monitor is unplugged, and the
+    /// number then usually names the operator's own screen). The name tells apart two monitors that have the same rectangle
+    /// at different moments: when a projector that was the primary display is unplugged, the operator's screen takes its
+    /// place at the origin. A choice stored without a name (older settings) goes by the rectangle alone; the number only
+    /// counts for a choice stored without a rectangle.
     /// </summary>
     /// <param name="monitors">The monitors that are connected now.</param>
     /// <param name="storedRect">The stored rectangle (<c>x,y,width,height</c>), or empty.</param>
     /// <param name="storedId">The stored monitor number, or empty.</param>
-    public static MonitorInfo? Chosen(IEnumerable<MonitorInfo> monitors, string? storedRect, string? storedId)
+    /// <param name="storedName">The stored system name, or empty.</param>
+    public static MonitorInfo? Chosen(IEnumerable<MonitorInfo> monitors, string? storedRect, string? storedId, string? storedName = null)
     {
         ArgumentNullException.ThrowIfNull(monitors);
         if (!string.IsNullOrWhiteSpace(storedRect))
         {
-            return monitors.FirstOrDefault(m => m.Rect == storedRect);
+            return monitors.FirstOrDefault(m => m.Rect == storedRect && (string.IsNullOrEmpty(storedName) || m.SystemName == storedName));
         }
 
         return string.IsNullOrWhiteSpace(storedId) ? null : monitors.FirstOrDefault(m => m.Id == storedId);
@@ -88,6 +94,7 @@ public sealed record NdiSummary(bool RuntimeAvailable, int SourceCount, int Rece
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo (F2), or null.</param>
 /// <param name="AudienceMonitorRect">The chosen monitor's rectangle (<c>x,y,width,height</c>), or null.</param>
+/// <param name="AudienceMonitorName">The chosen monitor's system name, or null.</param>
 public sealed record OutputSettings(
     bool AudienceScreenEnabled = false,
     string? AudienceMonitorId = null,
@@ -97,7 +104,8 @@ public sealed record OutputSettings(
     string DefaultTransition = "cut",
     int TransitionMilliseconds = 400,
     string? LogoImagePath = null,
-    string? AudienceMonitorRect = null);
+    string? AudienceMonitorRect = null,
+    string? AudienceMonitorName = null);
 
 /// <summary>Read-only view of the state of the outputs (status bar and Outputs screen).</summary>
 public interface IOutputStatusSource

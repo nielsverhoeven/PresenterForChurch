@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 # Downloading Bible translations
 
-PfC can download Bible translations that anyone may use freely and put them in the library, ready for the Bible tab.
-Version 0.1 offers this as a console tool; a screen in the app follows with the renewed Bible screen.
+PfC can download Bible translations that anyone may use freely and put them in the library, ready for the Bible workspace.
+In the app this is **File ▸ Import ▸ Download free Bibles…** (also reachable from the Bible workspace). The same is
+available as a console tool:
 
     pfc-bibles list                                   # the catalogue: id, language, size, name, licence
     pfc-bibles list --language nl
@@ -10,7 +11,8 @@ Version 0.1 offers this as a console tool; a screen in the app follows with the 
     pfc-bibles install --all --language en --library <library.db>
     pfc-bibles install --all --library <library.db>   # everything (41 translations, about 280 MB to download)
 
-Close the app first, or restart it afterwards, so that the Bible tab shows the new translations. The translation id in
+When you use the console tool, close the app first or restart it afterwards, so that the Bible workspace shows the new
+translations. The translation id in
 the first column is the id in the library. Installing all translations takes about half a minute on a fast connection
 and adds roughly 190 MB to the library file.
 
@@ -78,7 +80,7 @@ The catalogue itself is `src/dotnet/Pfc.Bibles/catalog.json`.
 | `SWAHILI` | Swahili | Swahili New Testament | New Testament | Public domain | The source file carries footnote markers inside some verses. Philippians is missing. |
 | `CHR` | Cherokee | Cherokee New Testament | New Testament | Public domain |  |
 
-Only the 66 books of the Protestant canon are stored (the Bible tab knows those); other books in a file are skipped.
+Only the 66 books of the Protestant canon are stored (the Bible workspace knows those); other books in a file are skipped.
 Footnotes, cross-references and headings are left out. Text quality is that of the source files; the remarks name the
 main defects that were seen, and there will be others. Look a translation over before you use it in a service.
 

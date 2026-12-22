@@ -540,16 +540,68 @@ public class ScreenViewModelTests
         // The stored choice is kept, so the projector is the chosen monitor again when it is back.
         Assert.Equal("-1280,0,1280,720", env.Prefs.AudienceMonitorRect);
 
-        // Whatever is applied now, the engine is never told to open the audience screen.
+        // Applying something else now does not switch the audience screen off for good, and never points it at another
+        // monitor: what is sent still names the projector (its rectangle), which the engine waits for.
+        Assert.True(vm.ChosenMonitorIsAway);
+        Assert.False(vm.NeedsMonitorChoice);
         vm.AudienceNdiName = "Hall";
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
-        Assert.Equal(Loc.Get("Outputs.ChooseMonitorFirst"), vm.ApplyStatus);
+        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.Equal("-1280,0,1280,720", env.Host.OutputHost.Applied.AudienceMonitorRect);
+        Assert.True(env.Prefs.AudienceScreenEnabled);
+        Assert.Equal(Loc.Get("Outputs.MonitorAway"), vm.ApplyStatus);
 
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, -1280, 0)];
         env.Host.OutputHost.Raise();
         Assert.Equal("Projector", vm.SelectedMonitor!.Name);
         vm.Dispose();
+    }
+
+    [Fact]
+    public async Task The_operator_screen_that_takes_the_place_of_an_unplugged_primary_projector_is_not_the_projector()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        // The projector is the primary display at the origin; the operator's screen beside it has the same size.
+        MonitorInfo projector = new("0", "#0 PROJECTOR (primary)", 1920, 1080, true, 0, 0, "PROJECTOR");
+        MonitorInfo laptop = new("1", "#1 LAPTOP", 1920, 1080, false, 1920, 0, "LAPTOP");
+        env.Host.OutputHost.Monitors = [projector, laptop];
+        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        vm.SelectedMonitor = vm.Monitors[0];
+        vm.AudienceEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("PROJECTOR", env.Prefs.AudienceMonitorName);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+
+        // The projector is unplugged: the laptop screen becomes primary and has exactly the stored rectangle and number.
+        env.Host.OutputHost.Monitors = [laptop with { Id = "0", Name = "#0 LAPTOP (primary)", IsPrimary = true, X = 0 }];
+        env.Host.OutputHost.Raise();
+        Assert.Equal(projector.Rect, env.Host.OutputHost.Monitors[0].Rect);
+        Assert.Null(vm.SelectedMonitor);
+        Assert.True(vm.ChosenMonitorIsAway);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId, env.Prefs.AudienceMonitorName));
+
+        // What is applied in the meantime still names the projector, so the engine opens nothing on the laptop screen.
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+
+        // Back again: chosen again, without the operator doing anything.
+        env.Host.OutputHost.Monitors = [projector, laptop];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("PROJECTOR", vm.SelectedMonitor!.SystemName);
+        Assert.False(vm.ChosenMonitorIsAway);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public void A_stored_name_must_agree_with_the_rectangle_and_older_settings_go_by_the_rectangle()
+    {
+        MonitorInfo a = new("0", "A", 1920, 1080, true, 0, 0, "ONE");
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0", "ONE"));
+        Assert.Null(MonitorInfo.Chosen([a], a.Rect, "0", "TWO"));
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0", string.Empty));
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0"));
+        // A name without a rectangle is no choice.
+        Assert.Null(MonitorInfo.Chosen([a], string.Empty, string.Empty, "ONE"));
     }
 
     [Fact]

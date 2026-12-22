@@ -177,6 +177,7 @@ public sealed class PfcApplication : IAsyncDisposable
         AudienceScreen = _options.AudienceScreenWindowed || (s.AudienceScreenEnabled && s.AudienceMonitorIndex is not null),
         AudienceMonitorIndex = s.AudienceMonitorIndex ?? 0,
         AudienceMonitorRect = s.AudienceMonitorRect,
+        AudienceMonitorName = s.AudienceMonitorName,
         AudienceScreenWindowed = _options.AudienceScreenWindowed,
         Ndi = true,
         Previews = true,
@@ -328,6 +329,7 @@ public sealed class PfcApplication : IAsyncDisposable
                 bool plan = old.AudienceScreenEnabled != settings.AudienceScreenEnabled
                     || old.AudienceMonitorIndex != settings.AudienceMonitorIndex
                     || old.AudienceMonitorRect != settings.AudienceMonitorRect
+                    || old.AudienceMonitorName != settings.AudienceMonitorName
                     || old.AudienceNdiName != settings.AudienceNdiName
                     || old.StreamNdiName != settings.StreamNdiName
                     || old.StageNdiName != settings.StageNdiName;

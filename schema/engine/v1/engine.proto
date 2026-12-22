@@ -52,7 +52,8 @@ message FromEngine {
     OutputStatus output_status = 3;
     Error error = 4;
     Pong pong = 5;
-    // The monitors the engine itself sees. Sent right after `Ready` and on `ListMonitors`.
+    // The monitors the engine itself sees. Sent right after `Ready`, on `ListMonitors`, and by
+    // itself whenever a monitor is plugged in, unplugged or changes place or size.
     Monitors monitors = 6;
   }
 }
@@ -127,6 +128,12 @@ message Display {
   // monitor, is closed and reported FAILED; it opens again when the monitor is back.
   // Absent = match by index only.
   MonitorRect monitor_rect = 4;
+  // The name of the chosen monitor as the engine reported it (`MonitorInfo.name`). Read only
+  // together with `monitor_rect`: when given, the monitor must have this name AND that
+  // rectangle. It tells two monitors apart that have the same rectangle at different moments
+  // (the operator's screen takes the place of an unplugged primary projector). Empty = the
+  // rectangle alone decides (settings stored before the name existed).
+  string monitor_name = 5;
 }
 
 message MonitorRect {

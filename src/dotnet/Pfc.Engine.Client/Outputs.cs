@@ -35,8 +35,9 @@ public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
 /// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); only used when no <paramref name="Rect"/> is given.</param>
 /// <param name="Fullscreen">Borderless fullscreen on that monitor.</param>
 /// <param name="Windowed">A normal resizable window (debugging); wins over <paramref name="Fullscreen"/>.</param>
-/// <param name="Rect">Position and size of the monitor the operator chose. When given, it alone identifies the monitor: the engine never falls back to the index or to another monitor.</param>
-public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null) : OutputTarget;
+/// <param name="Rect">Position and size of the monitor the operator chose. When given, it identifies the monitor (with <paramref name="MonitorName"/>): the engine never falls back to the index or to another monitor.</param>
+/// <param name="MonitorName">The system's name of that monitor, as the engine reported it. With a rectangle given, the monitor must have this name as well; null or empty leaves the rectangle to decide alone.</param>
+public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null, string? MonitorName = null) : OutputTarget;
 
 /// <summary>An NDI source: a shared-memory ring for a <c>Pfc.NdiGateway</c>.</summary>
 /// <param name="SourceName">NDI source name, for example "PFC Audience".</param>
@@ -84,6 +85,7 @@ public sealed record OutputDefinition(string Id, string Name, OutputProfile Prof
                 if (s.Rect is { } r)
                 {
                     o.Display.MonitorRect = new V1.MonitorRect { X = r.X, Y = r.Y, Width = (uint)r.Width, Height = (uint)r.Height };
+                    o.Display.MonitorName = s.MonitorName ?? string.Empty;
                 }
 
 
@@ -113,6 +115,9 @@ public sealed record OutputPlanOptions
 
     /// <summary>Position and size of the chosen monitor; when given, the only thing the engine matches.</summary>
     public MonitorRect? AudienceMonitorRect { get; init; }
+
+    /// <summary>The system's name of the chosen monitor; with a rectangle given, the engine wants both to agree.</summary>
+    public string? AudienceMonitorName { get; init; }
 
     /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
     public bool AudienceScreenWindowed { get; init; }
@@ -207,7 +212,7 @@ public sealed class OutputPlan
         if (options.AudienceScreen)
         {
             list.Add(new OutputDefinition(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, 1920, 1080, FrameRate.Fps60,
-                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect)));
+                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect, MonitorName: options.AudienceMonitorName)));
         }
 
         if (options.Ndi)

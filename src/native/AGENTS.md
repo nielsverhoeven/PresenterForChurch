@@ -40,10 +40,15 @@ last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio t
   converts, copies and publishes nothing; a slot that already holds the current composite generation is published
   without a payload copy (`schema/shm/v1.md`, "Slot reuse and idle"). The NDI deadline wait spins only the last 0.5 ms
   (the preview ring none): the grid position comes from the deadline, not from the wake-up time.
-- **Monitors:** `Monitors` is sent after `Ready` and on `ListMonitors`. A stored rectangle is the choice of monitor; the
-  index counts only without a rectangle (`pick_monitor`). There is **never a fallback** to another monitor
-  (`OutputStatus FAILED "monitor N not present"`; retried every 2 s). An open window whose monitor goes away or that the
-  system moved is closed within 500 ms, reported as failed and reopened when the monitor is back (`may_stay_open`). On the primary monitor the window shows the cursor and Esc/Alt+F4 stops it (`Stopped`, message
+- **Monitors:** `Monitors` is sent after `Ready`, on `ListMonitors`, and by itself when the list changes (checked every
+  0.5 s with a window open, every second without). A stored rectangle is the choice of monitor and a stored name
+  (`Display.monitor_name`) must agree with it; the index counts only without a rectangle (`pick_monitor`). There is
+  **never a fallback** to another monitor (`OutputStatus FAILED "monitor N not present"`; retried every 2 s, also after a
+  window that could not be created). An open window whose monitor goes away is closed within 500 ms, reported as failed
+  and reopened when the monitor is back (`may_stay_open`). A window found on another monitor than its own (by the place
+  of its centre) is closed too, but only after it has been open for 2 s and was seen there twice in a row: a window
+  system may report a wrong place while it is placing a window. Listing monitors is guarded against a panic of the
+  windowing library during a hot-plug. On the primary monitor the window shows the cursor and Esc/Alt+F4 stops it (`Stopped`, message
   `window closed`); elsewhere it is cursor-less and not closable.
 - **Logo screen** (`Overlay.logo`): Audience = background colour (no background image) + logo contained in the frame with a
   10 % margin, no slide/lower third/announcement (message stays); Stream = fully transparent; Stage unaffected.

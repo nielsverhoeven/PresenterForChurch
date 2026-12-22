@@ -33,8 +33,13 @@ pub struct DisplayCfg {
     pub height: u32,
     pub fps: FrameRate,
     pub monitor_index: i32,
-    /// Position and size (physical pixels) of the monitor the operator chose; matched first.
+    /// Position and size (physical pixels) of the monitor the operator chose. When given, it
+    /// identifies the monitor (together with `monitor_name`) and the index is not used.
     pub monitor_rect: Option<MonitorRect>,
+    /// The system's name of the monitor the operator chose; only read together with
+    /// `monitor_rect`. Empty or `None` (settings written before the name was stored): the
+    /// rectangle alone decides.
+    pub monitor_name: Option<String>,
     pub fullscreen: bool,
     pub windowed_debug: bool,
 }
@@ -56,6 +61,57 @@ pub struct MonitorInfo {
     pub rect: MonitorRect,
     pub scale: f64,
     pub primary: bool,
+}
+
+/// A monitor that is connected now: what a stored choice is compared with.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Present {
+    pub name: String,
+    pub rect: MonitorRect,
+}
+
+impl Present {
+    pub fn new(name: &str, rect: MonitorRect) -> Self {
+        Self {
+            name: name.to_string(),
+            rect,
+        }
+    }
+}
+
+/// The monitor a display output was configured for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wanted<'a> {
+    pub index: i32,
+    pub rect: Option<MonitorRect>,
+    pub name: Option<&'a str>,
+}
+
+impl DisplayCfg {
+    pub fn wanted(&self) -> Wanted<'_> {
+        Wanted {
+            index: self.monitor_index,
+            rect: self.monitor_rect,
+            name: self.monitor_name.as_deref(),
+        }
+    }
+}
+
+impl MonitorRect {
+    fn contains(&self, x: i64, y: i64) -> bool {
+        let (left, top) = (i64::from(self.x), i64::from(self.y));
+        x >= left
+            && y >= top
+            && x < left + i64::from(self.width)
+            && y < top + i64::from(self.height)
+    }
+}
+
+fn present_of(m: &MonitorHandle) -> Present {
+    Present {
+        name: m.name().unwrap_or_default(),
+        rect: rect_of(m),
+    }
 }
 
 fn rect_of(m: &MonitorHandle) -> MonitorRect {
@@ -104,21 +160,36 @@ pub fn describe_monitors(
 /// Picks the monitor for a display output and never substitutes another one.
 ///
 /// One rule, the same as in the operator application: **a stored position and size is the
-/// choice**. When the operator chose a monitor, only the monitor at exactly that place and of
-/// that size is that monitor; when it is gone (unplugged, another resolution), the answer is
-/// `None` and nothing opens. The index is only used when no rectangle was stored at all
-/// (configurations written by hand, the debug window): an index says nothing about which
-/// monitor it is once one was unplugged, because the list is renumbered and index 0 is then
-/// usually the operator's own screen.
-pub fn pick_monitor(
-    monitors: &[MonitorRect],
-    index: i32,
-    rect: Option<MonitorRect>,
-) -> Option<usize> {
-    match rect {
-        Some(r) => monitors.iter().position(|m| *m == r),
-        None => usize::try_from(index).ok().filter(|i| *i < monitors.len()),
+/// choice, and a stored name must agree with it**. When the operator chose a monitor, only
+/// the monitor at exactly that place, of that size and with that name is that monitor; when
+/// it is gone (unplugged, another resolution), the answer is `None` and nothing opens. The
+/// name is what tells two monitors apart after one was unplugged: when the projector was the
+/// primary display, the operator's own screen moves to the projector's place (the origin) and,
+/// with the same resolution, has the projector's rectangle. Settings from before the name
+/// was stored carry none; then the rectangle alone decides.
+///
+/// The index is only used when no rectangle was stored at all (configurations written by
+/// hand, the debug window): an index says nothing about which monitor it is once one was
+/// unplugged, because the list is renumbered and index 0 is then usually the operator's own
+/// screen.
+pub fn pick_monitor(monitors: &[Present], wanted: Wanted<'_>) -> Option<usize> {
+    match wanted.rect {
+        Some(r) => monitors
+            .iter()
+            .position(|m| m.rect == r && wanted.name.is_none_or(|n| n.is_empty() || n == m.name)),
+        None => usize::try_from(wanted.index)
+            .ok()
+            .filter(|i| *i < monitors.len()),
     }
+}
+
+/// The monitor a window is on, from the place of its centre in the virtual desktop. `None`
+/// when the centre is on no monitor (a window that is being moved, a platform that reports
+/// no position).
+pub fn monitor_at(monitors: &[Present], centre: (i64, i64)) -> Option<usize> {
+    monitors
+        .iter()
+        .position(|m| m.rect.contains(centre.0, centre.1))
 }
 
 /// Whether an open audience window may stay open: its monitor is still there, and the
@@ -126,16 +197,24 @@ pub fn pick_monitor(
 /// a remaining one, which is usually the operator's own screen; such a window is closed.
 /// `current` is the monitor the window is on now (`None` when the platform cannot tell,
 /// which never closes a window by itself).
-pub fn may_stay_open(
-    monitors: &[MonitorRect],
-    index: i32,
-    rect: Option<MonitorRect>,
-    current: Option<MonitorRect>,
-) -> bool {
-    match pick_monitor(monitors, index, rect) {
-        None => false,
-        Some(i) => current.is_none_or(|c| c == monitors[i]),
+pub fn may_stay_open(monitors: &[Present], wanted: Wanted<'_>, current: Option<usize>) -> Stay {
+    match pick_monitor(monitors, wanted) {
+        None => Stay::MonitorGone,
+        Some(i) if current.is_some_and(|c| c != i) => Stay::OnAnotherMonitor,
+        Some(_) => Stay::Yes,
     }
+}
+
+/// The answer of [`may_stay_open`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stay {
+    Yes,
+    /// The monitor of the window is not connected: close at once.
+    MonitorGone,
+    /// The monitor is there but the window is somewhere else. A window system can report this
+    /// for a moment while a window is being placed, so it only counts when seen twice in a
+    /// row on a window that has been open for a while.
+    OnAnotherMonitor,
 }
 
 /// Commands for the event loop.
@@ -189,6 +268,7 @@ pub fn run(
         waiting: Vec::new(),
         next_retry: Instant::now(),
         next_watch: Instant::now(),
+        reported: None,
     };
     event_loop.run_app(&mut app).map_err(|e| e.to_string())
 }
@@ -209,6 +289,9 @@ struct Win {
     size: (u32, u32),
     presented: u64,
     next_status: Instant,
+    opened: Instant,
+    /// How many checks in a row found the window on another monitor than its own.
+    misplaced: u8,
 }
 
 struct App {
@@ -226,6 +309,8 @@ struct App {
     next_retry: Instant,
     /// When the open windows are next checked against the monitors that are present.
     next_watch: Instant,
+    /// The monitor list the client has; a change is reported without being asked.
+    reported: Option<Vec<MonitorInfo>>,
 }
 
 const RETRY_INTERVAL: Duration = Duration::from_secs(2);
@@ -233,10 +318,49 @@ const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 /// unplugged takes its window to another screen; half a second is the longest the audience
 /// picture may be visible there.
 const WATCH_INTERVAL: Duration = Duration::from_millis(500);
+/// A window that was just opened is not yet judged by where it is: the window system may
+/// still be placing it.
+const SETTLE_TIME: Duration = Duration::from_secs(2);
+/// How many checks in a row must find a window on another monitor before it is closed.
+const MISPLACED_LIMIT: u8 = 2;
 
 impl App {
-    fn monitor_list(&self, el: &ActiveEventLoop) -> Vec<MonitorHandle> {
-        el.available_monitors().collect()
+    /// The monitors that are connected, with what identifies each. `None` when the window
+    /// system could not answer: while a monitor is being unplugged a handle can go stale
+    /// between listing it and asking its size, and the windowing library then panics on some
+    /// platforms. That must not take the engine (and the NDI outputs) down; the caller tries
+    /// again at its next round.
+    fn monitor_list(&self, el: &ActiveEventLoop) -> Option<(Vec<MonitorHandle>, Vec<Present>)> {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let handles: Vec<MonitorHandle> = el.available_monitors().collect();
+            let present = handles.iter().map(present_of).collect();
+            (handles, present)
+        }))
+        .ok()
+    }
+
+    /// The list for the client, or `None` when the window system could not answer.
+    fn describe(&self, el: &ActiveEventLoop) -> Option<Vec<MonitorInfo>> {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let handles: Vec<MonitorHandle> = el.available_monitors().collect();
+            describe_monitors(&handles, el.primary_monitor().as_ref())
+        }))
+        .ok()
+    }
+
+    /// Tells the client when a monitor was plugged in, unplugged or changed, so that the
+    /// operator can choose again without restarting. Nothing is sent before the client asked
+    /// for the list once.
+    fn report_monitor_change(&mut self, el: &ActiveEventLoop) {
+        if self.reported.is_none() {
+            return;
+        }
+        if let Some(list) = self.describe(el) {
+            if self.reported.as_ref() != Some(&list) {
+                self.reported = Some(list.clone());
+                (self.sink)(Event::Monitors(list));
+            }
+        }
     }
 
     fn status(&self, w: &Win, state: State, message: &str) {
@@ -300,7 +424,14 @@ impl App {
                     self.waiting.push(cfg);
                 }
             }
-            Err(OpenError::Other(message)) => self.failed(&cfg.id, message),
+            Err(OpenError::Other(message)) => {
+                // The monitor is there but the window could not be made (the window system is
+                // busy re-arranging after a monitor change, for instance): keep trying.
+                self.failed(&cfg.id, message);
+                if !self.waiting.contains(&cfg) {
+                    self.waiting.push(cfg);
+                }
+            }
         }
     }
 
@@ -308,9 +439,11 @@ impl App {
         if self.waiting.is_empty() {
             return;
         }
-        let rects: Vec<MonitorRect> = self.monitor_list(el).iter().map(rect_of).collect();
+        let Some((_, present)) = self.monitor_list(el) else {
+            return;
+        };
         for cfg in std::mem::take(&mut self.waiting) {
-            if pick_monitor(&rects, cfg.monitor_index, cfg.monitor_rect).is_some() {
+            if pick_monitor(&present, cfg.wanted()).is_some() {
                 self.try_open(el, cfg, true);
             } else {
                 self.waiting.push(cfg);
@@ -325,21 +458,30 @@ impl App {
         if self.wins.values().all(|w| w.cfg.windowed_debug) {
             return;
         }
-        let rects: Vec<MonitorRect> = self.monitor_list(el).iter().map(rect_of).collect();
-        let displaced: Vec<WindowId> = self
-            .wins
-            .iter()
-            .filter(|(_, w)| {
-                !w.cfg.windowed_debug
-                    && !may_stay_open(
-                        &rects,
-                        w.cfg.monitor_index,
-                        w.cfg.monitor_rect,
-                        w.window.current_monitor().as_ref().map(rect_of),
-                    )
-            })
-            .map(|(id, _)| *id)
-            .collect();
+        let Some((_, present)) = self.monitor_list(el) else {
+            return;
+        };
+        let now = Instant::now();
+        let mut displaced: Vec<WindowId> = Vec::new();
+        for (id, w) in &mut self.wins {
+            if w.cfg.windowed_debug {
+                continue;
+            }
+            let current = window_centre(&w.window).and_then(|c| monitor_at(&present, c));
+            match may_stay_open(&present, w.cfg.wanted(), current) {
+                Stay::Yes => w.misplaced = 0,
+                Stay::MonitorGone => displaced.push(*id),
+                Stay::OnAnotherMonitor => {
+                    if now.duration_since(w.opened) < SETTLE_TIME {
+                        continue;
+                    }
+                    w.misplaced = w.misplaced.saturating_add(1);
+                    if w.misplaced >= MISPLACED_LIMIT {
+                        displaced.push(*id);
+                    }
+                }
+            }
+        }
         for id in displaced {
             if let Some(w) = self.wins.remove(&id) {
                 self.failed(&w.cfg.id, MONITOR_GONE.to_string());
@@ -352,9 +494,10 @@ impl App {
     }
 
     fn open(&mut self, el: &ActiveEventLoop, cfg: &DisplayCfg) -> Result<Win, OpenError> {
-        let monitors = self.monitor_list(el);
-        let rects: Vec<MonitorRect> = monitors.iter().map(rect_of).collect();
-        let picked = pick_monitor(&rects, cfg.monitor_index, cfg.monitor_rect);
+        let (monitors, present) = self
+            .monitor_list(el)
+            .ok_or_else(|| OpenError::NoMonitor("the monitors could not be listed".to_string()))?;
+        let picked = pick_monitor(&present, cfg.wanted());
         // A window for a real audience screen NEVER lands on another monitor. Only the debug
         // window (a normal window for development) opens anywhere when no monitor matches.
         if picked.is_none() && !cfg.windowed_debug {
@@ -425,6 +568,8 @@ impl App {
             size: (sw, sh),
             presented: 0,
             next_status: Instant::now() + Duration::from_secs(1),
+            opened: Instant::now(),
+            misplaced: 0,
         })
     }
 
@@ -498,6 +643,17 @@ impl App {
     }
 }
 
+/// The centre of a window in the virtual desktop, or `None` where the platform gives no
+/// position (Wayland).
+fn window_centre(window: &Window) -> Option<(i64, i64)> {
+    let p = window.outer_position().ok()?;
+    let s = window.outer_size();
+    Some((
+        i64::from(p.x) + i64::from(s.width / 2),
+        i64::from(p.y) + i64::from(s.height / 2),
+    ))
+}
+
 /// Message of the `Failed` status of a window that was closed because its monitor went away.
 pub const MONITOR_GONE: &str = "monitor not present any more; the window was closed";
 
@@ -539,8 +695,8 @@ impl ApplicationHandler<DisplayCommand> for App {
                 }
             }
             DisplayCommand::ListMonitors => {
-                let monitors = self.monitor_list(el);
-                let list = describe_monitors(&monitors, el.primary_monitor().as_ref());
+                let list = self.describe(el).unwrap_or_default();
+                self.reported = Some(list.clone());
                 (self.sink)(Event::Monitors(list));
             }
             DisplayCommand::Shutdown => {
@@ -613,6 +769,7 @@ impl ApplicationHandler<DisplayCommand> for App {
         if now >= self.next_watch {
             self.next_watch = now + WATCH_INTERVAL;
             self.close_displaced(el);
+            self.report_monitor_change(el);
         }
         if !self.wins.is_empty() {
             wake = wake.min(self.next_watch);
@@ -641,14 +798,35 @@ mod tests {
         }
     }
 
+    fn m(name: &str, rect: MonitorRect) -> Present {
+        Present::new(name, rect)
+    }
+
+    fn by_rect(index: i32, rect: Option<MonitorRect>) -> Wanted<'static> {
+        Wanted {
+            index,
+            rect,
+            name: None,
+        }
+    }
+
+    fn named(index: i32, rect: MonitorRect, name: &'static str) -> Wanted<'static> {
+        Wanted {
+            index,
+            rect: Some(rect),
+            name: Some(name),
+        }
+    }
+
     #[test]
     fn position_and_size_win_over_the_index() {
-        let two = [r(0, 0, 1920, 1080), r(1920, 0, 1920, 1080)];
+        let two = [m("A", r(0, 0, 1920, 1080)), m("B", r(1920, 0, 1920, 1080))];
         // The operator chose the monitor at x=1920 when it had index 1; now it is index 0
         // (the other one was unplugged and the list re-ordered).
-        let now = [r(1920, 0, 1920, 1080)];
-        assert_eq!(pick_monitor(&two, 1, Some(r(1920, 0, 1920, 1080))), Some(1));
-        assert_eq!(pick_monitor(&now, 1, Some(r(1920, 0, 1920, 1080))), Some(0));
+        let now = [m("B", r(1920, 0, 1920, 1080))];
+        let chosen = Some(r(1920, 0, 1920, 1080));
+        assert_eq!(pick_monitor(&two, by_rect(1, chosen)), Some(1));
+        assert_eq!(pick_monitor(&now, by_rect(1, chosen)), Some(0));
     }
 
     #[test]
@@ -656,48 +834,98 @@ mod tests {
         // Two monitors; the operator chose the second one (index 1) for the audience.
         let chosen = r(1920, 0, 1920, 1080);
         // It is unplugged: only the operator's own screen is left, and it is index 0.
-        let left = [r(0, 0, 1920, 1080)];
-        assert_eq!(pick_monitor(&left, 1, Some(chosen)), None);
+        let left = [m("A", r(0, 0, 1920, 1080))];
+        assert_eq!(pick_monitor(&left, by_rect(1, Some(chosen))), None);
         // The dangerous case: the operator's screen was index 1 and the audience monitor index 0
         // (a laptop with the projector as first display). After unplugging, index 0 is the
         // operator's screen. The stored rectangle is gone, so nothing may be picked.
         let chosen_first = r(-1920, 0, 1920, 1080);
-        assert_eq!(pick_monitor(&left, 0, Some(chosen_first)), None);
+        assert_eq!(pick_monitor(&left, by_rect(0, Some(chosen_first))), None);
         // Another resolution on the same place is another monitor as far as the rule goes.
-        assert_eq!(pick_monitor(&left, 0, Some(r(0, 0, 1280, 720))), None);
+        assert_eq!(
+            pick_monitor(&left, by_rect(0, Some(r(0, 0, 1280, 720)))),
+            None
+        );
+    }
+
+    #[test]
+    fn the_same_rectangle_under_another_name_is_another_monitor() {
+        // The projector is the primary display at the origin, the operator's screen beside it,
+        // both 1920x1080.
+        let origin = r(0, 0, 1920, 1080);
+        let both = [m("PROJECTOR", origin), m("LAPTOP", r(1920, 0, 1920, 1080))];
+        assert_eq!(pick_monitor(&both, named(0, origin, "PROJECTOR")), Some(0));
+        // The projector is unplugged: the operator's screen becomes the primary display, moves
+        // to the origin and has exactly the stored rectangle. It is not the projector.
+        let left = [m("LAPTOP", origin)];
+        assert_eq!(pick_monitor(&left, named(0, origin, "PROJECTOR")), None);
+        assert_eq!(
+            may_stay_open(&left, named(0, origin, "PROJECTOR"), Some(0)),
+            Stay::MonitorGone
+        );
+        // The name alone is not enough either: the same projector at another resolution.
+        let other_mode = [m("PROJECTOR", r(0, 0, 1280, 720))];
+        assert_eq!(
+            pick_monitor(&other_mode, named(0, origin, "PROJECTOR")),
+            None
+        );
+        // Settings from before the name was stored: the rectangle alone decides.
+        assert_eq!(pick_monitor(&both, by_rect(0, Some(origin))), Some(0));
+        let no_name = Wanted {
+            index: 0,
+            rect: Some(origin),
+            name: Some(""),
+        };
+        assert_eq!(pick_monitor(&both, no_name), Some(0));
     }
 
     #[test]
     fn the_index_counts_only_without_a_rectangle() {
-        let one = [r(0, 0, 1920, 1080)];
-        assert_eq!(pick_monitor(&one, 0, None), Some(0));
+        let one = [m("A", r(0, 0, 1920, 1080))];
+        assert_eq!(pick_monitor(&one, by_rect(0, None)), Some(0));
         // Missing monitor: never the primary one.
-        assert_eq!(pick_monitor(&one, 1, None), None);
-        assert_eq!(pick_monitor(&one, -1, None), None);
-        assert_eq!(pick_monitor(&[], 0, None), None);
+        assert_eq!(pick_monitor(&one, by_rect(1, None)), None);
+        assert_eq!(pick_monitor(&one, by_rect(-1, None)), None);
+        assert_eq!(pick_monitor(&[], by_rect(0, None)), None);
     }
 
     #[test]
     fn an_open_window_stays_only_on_its_own_monitor() {
-        let operator = r(0, 0, 1920, 1080);
-        let audience = r(1920, 0, 1920, 1080);
-        let both = [operator, audience];
+        let operator = m("A", r(0, 0, 1920, 1080));
+        let audience = m("B", r(1920, 0, 1920, 1080));
+        let both = [operator.clone(), audience.clone()];
+        let one = [operator];
+        let wanted = named(1, audience.rect, "B");
         // On its monitor, or the platform cannot tell: stays.
-        assert!(may_stay_open(&both, 1, Some(audience), Some(audience)));
-        assert!(may_stay_open(&both, 1, Some(audience), None));
+        assert_eq!(may_stay_open(&both, wanted, Some(1)), Stay::Yes);
+        assert_eq!(may_stay_open(&both, wanted, None), Stay::Yes);
         // The monitor was unplugged and the operating system moved the window.
-        assert!(!may_stay_open(
-            &[operator],
-            1,
-            Some(audience),
-            Some(operator)
-        ));
-        assert!(!may_stay_open(&[operator], 1, Some(audience), None));
+        assert_eq!(may_stay_open(&one, wanted, Some(0)), Stay::MonitorGone);
+        assert_eq!(may_stay_open(&one, wanted, None), Stay::MonitorGone);
         // Both monitors present, but the window ended up on the operator's screen.
-        assert!(!may_stay_open(&both, 1, Some(audience), Some(operator)));
-        // Without a stored rectangle the index decides, and a renumbered list closes the window
-        // as soon as it is on another monitor than the one with that index.
-        assert!(may_stay_open(&both, 1, None, Some(audience)));
-        assert!(!may_stay_open(&[operator], 1, None, Some(operator)));
+        assert_eq!(
+            may_stay_open(&both, wanted, Some(0)),
+            Stay::OnAnotherMonitor
+        );
+        // Without a stored rectangle the index decides.
+        assert_eq!(may_stay_open(&both, by_rect(1, None), Some(1)), Stay::Yes);
+        assert_eq!(
+            may_stay_open(&one, by_rect(1, None), Some(0)),
+            Stay::MonitorGone
+        );
+    }
+
+    #[test]
+    fn a_window_is_on_the_monitor_that_holds_its_centre() {
+        let both = [
+            m("A", r(0, 0, 1920, 1080)),
+            m("B", r(1920, 0, 1920, 1080)),
+            m("C", r(-1280, 0, 1280, 720)),
+        ];
+        assert_eq!(monitor_at(&both, (960, 540)), Some(0));
+        assert_eq!(monitor_at(&both, (1920, 0)), Some(1));
+        assert_eq!(monitor_at(&both, (-1, 719)), Some(2));
+        assert_eq!(monitor_at(&both, (5000, 540)), None);
+        assert_eq!(monitor_at(&both, (-640, 900)), None);
     }
 }
