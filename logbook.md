@@ -455,6 +455,15 @@ Choices for Niels to review:
 - Seen and not changed: the result line of the legacy import stands
   against the edge of the page; the translation name shows twice behind "Next" for a Bible passage; in preview mode, Take
   uses the text as it is after a sync or an edit, not as it was previewed.
+- Added in the morning, on a Windows PC, with commit `7fd33e9` and the package of nightly.38: tests, live output, NDI (three
+  sources, a receiver on the same PC, no lost frames), the remote API and the import of the real legacy library; nothing failed.
+  The deployed central server (an older build) passed too: pages, a song and a service, a read-only sync of the whole library,
+  deletions reaching the device, revoking, signing out. The Android app paired and paged on an emulator.
+- Open after that: the first start of a new version took 26 to 41 seconds until the engine and NDI ran (cause unknown, later
+  starts under 2 seconds); the log names version 0.1.0.0 and not the nightly; the application and the tests always write to the
+  log folder of the user, also with a scratch library; NDI showed gaps of up to 146 ms between frames without loss, possibly
+  caused by the test receiver; the programs are not signed; the Devices page of the central server cannot remove a revoked device.
+- Not tested: the installer on that PC, a second monitor, NDI to another PC, a real phone, iOS.
 
 ## 2026-12-22 (central server in use at the pilot site)
 
