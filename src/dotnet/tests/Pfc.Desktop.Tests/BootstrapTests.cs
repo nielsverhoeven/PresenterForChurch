@@ -89,7 +89,7 @@ public class BootstrapTests
         (string song, _, _) = await env.BuildServiceAsync();
         env.Show.Execute(new Pfc.Show.SlideGoto(song, 0), Pfc.Show.CommandOrigin.Operator);
 
-        await TestEnv.WaitForAsync(() => env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)).GetAwaiter().GetResult().Count == 1);
+        await env.WaitForUiAsync(() => env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)).GetAwaiter().GetResult().Count == 1);
         Assert.Equal("Placeholder Song One", (await env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)))[0].Title);
     }
 }

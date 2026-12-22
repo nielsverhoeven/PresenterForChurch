@@ -241,7 +241,7 @@ public class MainViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         (string song, _, _) = await env.BuildServiceAsync();
         env.Main.ServicePanel.SelectedRow = env.Main.ServicePanel.Items.First(r => r.ItemId == song);
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Arrangement is not null);
+        await env.WaitForUiAsync(() => env.Main.Grid.Arrangement is not null);
         env.Main.Grid.Tiles[1].ActivateCommand.Execute(null);
         SlideRef before = env.Show.State.Live!;
         ArrangementEditorViewModel editor = env.Main.Grid.Arrangement!;
@@ -301,6 +301,105 @@ public class MainViewModelTests
 
         await env.Main.Library.SearchNowAsync(string.Empty);
         Assert.Equal(3, env.Main.Library.Songs.Count);
+    }
+
+    [Fact]
+    public async Task Text_slides_are_split_on_blank_lines()
+    {
+        Assert.Equal(["One\nTwo", "Three"], LibraryViewModel.SplitSlides("One\r\nTwo\r\n\r\n\r\nThree\n"));
+        Assert.Empty(LibraryViewModel.SplitSlides("   \n \n"));
+
+        await using TestEnv env = await TestEnv.CreateAsync();
+        env.Main.Library.TextTitle = "Announcements";
+        env.Main.Library.TextBody = "First slide\n\nSecond slide\nsecond line\n\nThird";
+        await env.Main.Library.AddTextCommand.ExecuteAsync(null);
+        Assert.Equal(3, env.Show.State.Service!.Items[0].SlideCount);
+        Assert.Equal("Announcements", env.Show.State.Service.Items[0].Title);
+        Assert.Equal(string.Empty, env.Main.Library.TextBody);
+    }
+
+    [Fact]
+    public async Task An_image_can_be_added_as_an_item()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        env.Picker.File = Path.Combine(env.Dir, "welcome.png");
+        await env.Main.Library.AddImageCommand.ExecuteAsync(null);
+        Assert.Equal(ServiceItemKind.Image, env.Show.State.Service!.Items[0].Kind);
+        Assert.Equal("welcome.png", env.Show.State.Service.Items[0].Title);
+    }
+
+    [Fact]
+    public async Task Preview_mode_selects_in_the_preview_and_take_puts_it_live()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        (string song, _, _) = await env.BuildServiceAsync();
+        env.Main.ServicePanel.SelectedRow = env.Main.ServicePanel.Items.First(r => r.ItemId == song);
+        env.Main.Grid.Tiles[0].ActivateCommand.Execute(null);
+        env.Prefs.PreviewMode = true;
+        Assert.True(env.Main.PreviewMode);
+
+        env.Main.Grid.Tiles[2].ActivateCommand.Execute(null);
+
+        Assert.Equal(0, env.Show.State.Live!.Index);
+        Assert.Equal(2, env.Show.State.Preview!.Index);
+        Assert.True(env.Main.Grid.Tiles[2].IsPreview);
+        Assert.NotNull(env.Main.PreviewTile);
+
+        Press(env, Key.Enter, KeyModifiers.Control);
+
+        Assert.Equal(2, env.Show.State.Live!.Index);
+        Assert.Equal(song, env.Show.State.Live.ItemId);
+    }
+
+    [Fact]
+    public async Task Ctrl_Enter_does_nothing_outside_preview_mode()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        (string song, _, _) = await env.BuildServiceAsync();
+        env.Main.ServicePanel.SelectedRow = env.Main.ServicePanel.Items.First(r => r.ItemId == song);
+        env.Main.Grid.Tiles[0].ActivateCommand.Execute(null);
+        long seq = env.Show.State.Seq;
+
+        Press(env, Key.Enter, KeyModifiers.Control);
+
+        Assert.Equal(seq, env.Show.State.Seq);
+    }
+
+    /// <summary>B08 AC5: the stage message can be sent with Ctrl+M and cleared.</summary>
+    [Fact]
+    public async Task Stage_message_is_sent_with_Ctrl_M_and_cleared()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+
+        Press(env, Key.M, KeyModifiers.Control);
+        Assert.Equal(PromptKind.StageMessage, env.Main.Prompt!.Kind);
+        env.Main.Prompt.Text = "Five minutes left";
+        env.Main.Prompt.SubmitCommand.Execute(null);
+
+        Assert.Equal("Five minutes left", env.Show.State.StageMessage);
+        Assert.Null(env.Main.Prompt);
+
+        Press(env, Key.M, KeyModifiers.Control);
+        Assert.Equal("Five minutes left", env.Main.Prompt!.Text);
+        env.Main.Prompt.ClearOutputCommand.Execute(null);
+        Assert.True(string.IsNullOrEmpty(env.Show.State.StageMessage));
+        Assert.Null(env.Main.Prompt);
+    }
+
+    [Fact]
+    public async Task Lower_third_is_shown_with_Ctrl_L_and_cleared()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+
+        Press(env, Key.L, KeyModifiers.Control);
+        env.Main.Prompt!.Text = "A. Speaker";
+        env.Main.Prompt.Subtitle = "Guest";
+        env.Main.Prompt.SubmitCommand.Execute(null);
+        Assert.Equal(new LowerThirdContent("A. Speaker", "Guest"), env.Show.State.LowerThird);
+
+        Press(env, Key.L, KeyModifiers.Control);
+        env.Main.Prompt!.ClearOutputCommand.Execute(null);
+        Assert.Null(env.Show.State.LowerThird);
     }
 
     [Fact]

@@ -93,7 +93,7 @@ public class PreferencesTests
         await using TestEnv env = await TestEnv.CreateAsync();
         await env.Main.Workspace.AddItemAsync(new SongItem(env.Song1, "Standard"));
         env.Show.Execute(new Pfc.Show.ItemSelect(env.Show.State.Service!.Items[0].ItemId), Pfc.Show.CommandOrigin.Operator);
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Tiles.Count > 0);
+        await env.WaitForUiAsync(() => env.Main.Grid.Tiles.Count > 0);
         env.Prefs.GridSize = "L";
         Assert.Equal(UiPreferences.TileWidthLarge, env.Prefs.TileWidth);
         Assert.All(env.Main.Grid.Tiles, t => Assert.Equal(UiPreferences.TileWidthLarge, t.Width));

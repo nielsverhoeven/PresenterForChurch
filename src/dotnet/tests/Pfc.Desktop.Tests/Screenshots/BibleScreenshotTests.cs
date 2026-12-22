@@ -23,7 +23,7 @@ public class BibleScreenshotTests
         await bible.RefreshTranslationsAsync();
         Shots.Settle();
         env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "DEMO"));
-        await TestEnv.WaitForAsync(() =>
+        await env.WaitForUiAsync(() =>
         {
             Shots.Settle();
             return bible.Books.Count == 4;
@@ -31,7 +31,7 @@ public class BibleScreenshotTests
         env.Main.SelectWorkspace(WorkspaceKind.Bible);
         bible.ReferenceText = reference;
         await bible.LookupAsync();
-        await TestEnv.WaitForAsync(() =>
+        await env.WaitForUiAsync(() =>
         {
             Shots.Settle();
             return bible.HasPassage;
@@ -116,7 +116,7 @@ public class BibleScreenshotTests
             window.DataContext = env.Main;
             window.Show();
             env.Main.SelectWorkspace(WorkspaceKind.Bible);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Bible.ShowEmpty;
@@ -145,7 +145,7 @@ public class BibleScreenshotTests
             BibleCatalogEntry cc = BibleCatalog.Default.Translations.First(t => !t.IsPublicDomain);
             await env.Db.Bibles.ImportVersesAsync(new Bible(cc.Id, cc.Name, cc.Language, cc.LicenceNote), [new BibleVerse(1, 1, 1, "Invented sentence.")]);
             env.Main.OpenBibleDownloadsCommand.Execute(null);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return downloads.Groups.Count > 0;
