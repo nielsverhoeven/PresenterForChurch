@@ -120,7 +120,7 @@ public class BibleDownloadsTests
             await TestEnv.WaitForAsync(() => env.Main.Library.Bibles.Any(b => b.TranslationId == "BETA"));
             await TestEnv.WaitForAsync(() => env.Show.State.Service!.Items[^1].Problem is null);
             Assert.True(env.Show.State.Service!.Items[^1].SlideCount > 0);
-            bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "BETA");
+            env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "BETA"));
             Assert.Equal(note, bible.LicenceNote);
             await TestEnv.WaitForAsync(() => bible.Books.Count == 2);
             bible.ReferenceText = "John 3:16";

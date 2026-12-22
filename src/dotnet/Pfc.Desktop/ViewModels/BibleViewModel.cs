@@ -507,21 +507,30 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasPassage))]
     private Task NextPassageAsync() => StepAsync(1);
 
-    private Task StepAsync(int step)
+    private async Task StepAsync(int step)
     {
-        if (_current is not { } current || _outline is not { } cached || cached.TranslationId != SelectedTranslation?.TranslationId)
+        if (_current is not { } current || SelectedTranslation is not { } bible)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        BibleReference? target = Neighbour(cached.Outline, current, step);
-        if (target is null)
+        try
         {
-            SetFeedback(Loc.Get(step > 0 ? "Bible.NoNext" : "Bible.NoPrevious"), false);
-            return Task.CompletedTask;
-        }
+            // Usually at hand; read again when an import has just set it aside, so that the button never does nothing.
+            BibleOutline outline = await OutlineAsync(bible).ConfigureAwait(false);
+            BibleReference? target = Neighbour(outline, current, step);
+            if (target is null)
+            {
+                _ui.Post(() => SetFeedback(Loc.Get(step > 0 ? "Bible.NoNext" : "Bible.NoPrevious"), false));
+                return;
+            }
 
-        return ShowPassageAsync(target, exact: true, step: step);
+            await ShowPassageAsync(target, exact: true, step: step).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
+        }
     }
 
     /// <summary>
