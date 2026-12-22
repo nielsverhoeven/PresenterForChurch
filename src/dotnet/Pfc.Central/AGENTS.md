@@ -51,6 +51,8 @@ End to end in a browser: `tests/central-e2e/run-local.sh` (Playwright); it finds
 
 ## Pages
 - `Components/Pages/Library/` (songs, Bibles, themes, media, devices, activity) with plain, tested models in `Editing/`; `Components/Pages/Services/` + `Components/Services/` (the service editor) with its logic in `Services/ServiceEditing/` and `Services/ServiceChecker.cs`. Keep logic out of the `.razor` files.
+- `/songs/import` (`SongSelectImport.razor`, `Services/SongSelectImportService.cs`): reading the download and the merge rule come from `Pfc.Import.Songs`, shared with the desktop application; only finding the song by CCLI song number and storing it are here. The server never contacts SongSelect.
+- The look follows the suite: logo and icons in `wwwroot/brand/` are copies of `design/brand/`, the colours in `wwwroot/app.css` follow `Pfc.Desktop/Styles/Tokens.axaml`.
 - `GET /files/{hash}` (`Web/BlobEndpoints.cs`) serves files to signed-in people; only an allow-list of types is shown inline, everything else is a download.
 - The Content-Security-Policy allows no inline scripts and no external resources: no CDN, no script libraries.
 - `pfc-central --healthcheck` asks the running server for `/healthz` (the container health check).

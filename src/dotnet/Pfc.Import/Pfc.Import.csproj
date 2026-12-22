@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <ProjectReference Include="..\Pfc.Import.Songs\Pfc.Import.Songs.csproj" />
     <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>

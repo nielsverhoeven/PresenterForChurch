@@ -7,10 +7,12 @@ ARG VERSION=0.0.0-dev
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Build.targets ./
 COPY Pfc.Domain/Pfc.Domain.csproj Pfc.Domain/
+COPY Pfc.Import.Songs/Pfc.Import.Songs.csproj Pfc.Import.Songs/
 COPY Pfc.Central.Contracts/Pfc.Central.Contracts.csproj Pfc.Central.Contracts/
 COPY Pfc.Central/Pfc.Central.csproj Pfc.Central/
 RUN dotnet restore Pfc.Central/Pfc.Central.csproj
 COPY Pfc.Domain/ Pfc.Domain/
+COPY Pfc.Import.Songs/ Pfc.Import.Songs/
 COPY Pfc.Central.Contracts/ Pfc.Central.Contracts/
 COPY Pfc.Central/ Pfc.Central/
 RUN dotnet publish Pfc.Central/Pfc.Central.csproj -c Release -o /app --no-restore -p:Version=$VERSION

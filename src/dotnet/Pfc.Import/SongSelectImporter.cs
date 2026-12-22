@@ -50,23 +50,7 @@ public static class SongSelectImporter
             return new SongSelectImportResult(newId, true);
         }
 
-        var labels = new HashSet<string>(song.Sections.Select(s => s.Label), StringComparer.OrdinalIgnoreCase);
-        Arrangement[] arrangements = existing.Arrangements.Where(a => a.SectionLabels.All(labels.Contains)).ToArray();
-        string? defaultArrangement = arrangements.Any(a => string.Equals(a.Name, existing.DefaultArrangement, StringComparison.OrdinalIgnoreCase))
-            ? existing.DefaultArrangement
-            : null;
-        Song merged = song with
-        {
-            Id = existing.Id,
-            SourceKey = existing.SourceKey ?? song.SourceKey,
-            Songbook = existing.Songbook,
-            SongbookNumber = existing.SongbookNumber,
-            Language = existing.Language,
-            Authors = song.Authors.Count > 0 ? song.Authors : existing.Authors,
-            Copyright = song.Copyright ?? existing.Copyright,
-            Arrangements = arrangements,
-            DefaultArrangement = defaultArrangement,
-        };
+        Song merged = SongSelectMerge.Into(existing, song);
         await db.Songs.SaveAsync(merged, cancellationToken).ConfigureAwait(false);
         return new SongSelectImportResult(existing.Id, false);
     }

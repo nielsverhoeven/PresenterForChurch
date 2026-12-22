@@ -2,7 +2,7 @@
 .svc { max-width: 60rem; }
 .svc h2 { margin-top: 1rem; }
 .svc-muted { color: var(--muted); }
-.svc-warn { color: #ffd479; }
+.svc-warn { color: var(--warn); }
 .svc-grow { flex: 1 1 12rem; min-width: 0; }
 .svc-narrow { max-width: 12rem; }
 .svc button:disabled { opacity: .45; cursor: default; }
@@ -34,7 +34,7 @@
 .svc-services button { grid-column: 6; grid-row: 1 / span 2; }
 
 .svc-badge { display: inline-block; justify-self: start; padding: 0 .55rem; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; }
-.svc-badge-ready { border-color: #7ddc9a; color: #7ddc9a; }
+.svc-badge-ready { border-color: var(--ok); color: var(--ok); }
 
 .svc-back { margin: 0 0 .5rem; }
 .svc-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem; }
@@ -45,19 +45,19 @@
 .svc-notice {
     display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
     padding: .7rem .9rem; margin-bottom: .8rem;
-    border: 1px solid #ffd479; border-radius: 8px; background: var(--panel);
+    border: 1px solid var(--warn); border-radius: 8px; background: var(--panel);
 }
 .svc-notice > span { flex: 1 1 14rem; }
 
 .svc-tabs { display: flex; gap: .2rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
 .svc .svc-tabs button {
     flex: 0 0 auto; white-space: nowrap;
-    background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; color: var(--muted);
+    background: none; border: 0; border-bottom: 3px solid transparent; border-radius: var(--radius) var(--radius) 0 0; color: var(--muted);
 }
-.svc .svc-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+.svc .svc-tabs button[aria-selected="true"] { border-bottom-color: var(--accent-fill); color: var(--text); font-weight: 600; }
 .svc .svc-tabs button:focus-visible { outline-offset: -2px; }
 
-.svc-row, .svc-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; margin-bottom: .6rem; }
+.svc-row, .svc-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .8rem; margin-bottom: .6rem; }
 .svc-card > h2:first-child { margin-top: 0; }
 .svc-dragging { opacity: .5; }
 .svc-row-head { display: flex; flex-wrap: wrap; gap: .5rem .7rem; align-items: center; margin-bottom: .5rem; }
@@ -92,7 +92,7 @@
 .svc-issues li { display: flex; gap: .7rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .svc-severity { flex: 0 0 5rem; font-weight: 600; }
 .svc-issue-problem .svc-severity { color: var(--danger); }
-.svc-issue-warning .svc-severity { color: #ffd479; }
+.svc-issue-warning .svc-severity { color: var(--warn); }
 .svc-issue-info .svc-severity { color: var(--muted); }
 .svc-scroll { overflow-x: auto; }
 .svc-scroll td { overflow-wrap: normal; }

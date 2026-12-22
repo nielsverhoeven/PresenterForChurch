@@ -1,0 +1,298 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/songs/import"
+@attribute [Authorize(Policy = Policies.LibraryWrite)]
+@inherits LibraryPageBase
+@using Pfc.Import
+@inject SongSelectImportService Importer
+
+<PageTitle>Import from SongSelect</PageTitle>
+
+<p><a href="/songs">← All songs</a></p>
+<h1>Import from SongSelect</h1>
+
+<div class="block">
+    <h2>1. Download the song</h2>
+    <p>
+        Sign in to SongSelect with your own account, open the song and download its lyrics (text file, <code>.usr</code> or
+        ChordPro). This server never contacts SongSelect itself: it only reads the files and text that you hand over here.
+    </p>
+    <p><a class="button" href="@SongSelectUrl" target="_blank" rel="noopener noreferrer">Open SongSelect in a new tab</a></p>
+</div>
+
+<div class="block">
+    <h2>2. Add the download</h2>
+    <label>Downloaded files (at most @MaxFiles at a time)
+        <InputFile @key="_inputKey" id="songselect-files" multiple accept="@Accept" OnChange="ReadFilesAsync" disabled="@_busy" />
+    </label>
+    <label for="songselect-text" class="paste-label">Or paste the copied lyrics</label>
+    <textarea id="songselect-text" rows="8" maxlength="@MaxPastedLength" @bind="_pasted" disabled="@_busy"></textarea>
+    <div class="actions">
+        <button type="button" id="songselect-read-text" disabled="@_busy" @onclick="ReadPastedAsync">Read this text</button>
+    </div>
+    @if (_problems.Count > 0)
+    {
+        <Notice Kind="warning">
+            <ul>
+                @foreach (string problem in _problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </Notice>
+    }
+</div>
+
+@if (_songs.Count > 0)
+{
+    <div class="block" id="songselect-preview">
+        <h2>3. Check and import</h2>
+        <table class="rows">
+            <thead><tr><th>Title</th><th>Authors</th><th>CCLI song number</th><th>Text</th><th>In the library</th><th></th></tr></thead>
+            <tbody>
+                @foreach (Row row in _songs)
+                {
+                    <tr @key="row">
+                        <td data-label="Title">
+                            @if (row.Result is { } done)
+                            {
+                                <a href="/songs/@done.Item.Id">@row.Song.Song.Title</a>
+                            }
+                            else
+                            {
+                                @row.Song.Song.Title
+                            }
+                            <br /><span class="muted">@row.Source</span>
+                        </td>
+                        <td data-label="Authors">@string.Join(", ", row.Song.Song.Authors)<br /><span class="muted">@row.Song.Song.Copyright</span></td>
+                        <td data-label="CCLI song number">@(row.Song.Song.CcliNumber ?? "none")</td>
+                        <td data-label="Text">@Sections(row.Song.Song)<br /><span class="muted">@FirstLine(row.Song.Song)</span></td>
+                        <td data-label="In the library">
+                            @if (row.Result is { } result)
+                            {
+                                <span class="badge">@Outcome(result.Status)</span>
+                            }
+                            else if (row.Error is not null)
+                            {
+                                <span class="badge-bad">@row.Error</span>
+                            }
+                            else if (row.Existing is { } existing)
+                            {
+                                <span>Replaces the text of <a href="/songs/@existing.Id">@existing.Name</a></span>
+                            }
+                            else
+                            {
+                                <span>New song</span>
+                            }
+                        </td>
+                        <td>
+                            @if (row.Result is null)
+                            {
+                                <button type="button" disabled="@_busy" @onclick="() => _songs.Remove(row)">Leave out</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_songs.Any(r => r.Result is null && r.Existing is not null))
+        {
+            <p class="muted">A song that is replaced keeps its place in services, its songbook, its language and the arrangements that still fit the new text.</p>
+        }
+        <div class="actions">
+            <button type="button" class="primary" id="songselect-import" disabled="@(_busy || Waiting == 0)" @onclick="ImportAsync">
+                @(Waiting == 1 ? "Import 1 song" : $"Import {Waiting} songs")
+            </button>
+            <button type="button" disabled="@_busy" @onclick="Clear">Clear the list</button>
+        </div>
+        @if (_summary is not null)
+        {
+            <Notice Kind="@(_failed ? "warning" : "success")">@_summary</Notice>
+        }
+    </div>
+}
+
+@code {
+    private const int MaxFiles = 25;
+
+    // A download of one song is a few kilobytes. Larger input is not a song, and reading it would keep the server busy;
+    // pasted text must also fit in one message of the page's connection.
+    private const int MaxServerFileBytes = 64 * 1024;
+    private const int MaxPastedLength = 12000;
+    private const string SongSelectUrl = "https://songselect.ccli.com/";
+    private static readonly string Accept = string.Join(',', SongSelectFile.Extensions);
+
+    private readonly List<Row> _songs = [];
+    private IReadOnlyList<string> _problems = [];
+    private string _pasted = string.Empty;
+    private string? _summary;
+    private int _inputKey;
+    private bool _busy;
+    private bool _failed;
+
+    private static long MaxFileBytes => Math.Min(MaxServerFileBytes, SongSelectFile.MaxFileBytes);
+
+    private int Waiting => _songs.Count(r => r.Result is null);
+
+    private static string Sections(Song song) => song.Sections.Count == 1 ? "1 section" : $"{song.Sections.Count} sections";
+
+    private static string FirstLine(Song song) => song.Sections.SelectMany(s => s.Lines).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)) ?? string.Empty;
+
+    private static string Outcome(SongSelectImportStatus status) => status switch
+    {
+        SongSelectImportStatus.Added => "Added",
+        SongSelectImportStatus.Updated => "Text replaced",
+        _ => "Already up to date",
+    };
+
+    private async Task ReadFilesAsync(InputFileChangeEventArgs e)
+    {
+        if (_busy || await ActorForAsync(Policies.LibraryWrite) is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        (_summary, _problems) = (null, []);
+        var problems = new List<string>();
+        try
+        {
+            if (e.FileCount > MaxFiles)
+            {
+                problems.Add($"Only the first {MaxFiles} of the {e.FileCount} files were read.");
+            }
+
+            foreach (IBrowserFile file in e.GetMultipleFiles(Math.Max(1, e.FileCount)).Take(MaxFiles))
+            {
+                if (file.Size == 0 || file.Size > MaxFileBytes)
+                {
+                    problems.Add($"{file.Name}: not a lyrics file (empty or larger than {Format.Size(MaxFileBytes)}).");
+                    continue;
+                }
+
+                using var buffer = new MemoryStream();
+                await using (Stream content = file.OpenReadStream(MaxFileBytes))
+                {
+                    await content.CopyToAsync(buffer);
+                }
+
+                await AddAsync(SongSelectFile.Decode(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)), file.Name, file.Name, problems);
+            }
+        }
+        catch (IOException)
+        {
+            problems.Add("A file could not be read. Try again.");
+        }
+        finally
+        {
+            _problems = problems;
+            _inputKey++;
+            _busy = false;
+        }
+    }
+
+    private async Task ReadPastedAsync()
+    {
+        if (_busy || await ActorForAsync(Policies.LibraryWrite) is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        (_summary, _problems) = (null, []);
+        var problems = new List<string>();
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_pasted))
+            {
+                problems.Add("Paste the lyrics first.");
+            }
+            else if (_pasted.Length > MaxPastedLength)
+            {
+                problems.Add("This is too much text for one song.");
+            }
+            else if (await AddAsync(_pasted, null, "Pasted text", problems))
+            {
+                _pasted = string.Empty;
+            }
+        }
+        finally
+        {
+            _problems = problems;
+            _busy = false;
+        }
+    }
+
+    private async Task<bool> AddAsync(string text, string? fileName, string source, List<string> problems)
+    {
+        if (!SongSelectFile.TryParse(text, fileName, out SongSelectSong? song) || song is null)
+        {
+            problems.Add($"{source}: no song could be read from this. Download the lyrics as a text file, .usr or ChordPro file.");
+            return false;
+        }
+
+        // The same song twice in one go: the last one read counts.
+        _songs.RemoveAll(r => r.Result is null && song.HasCcliNumber && r.Song.Song.CcliNumber == song.Song.CcliNumber);
+        _songs.Add(new Row(song, source) { Existing = await Importer.FindByCcliNumberAsync(song.Song.CcliNumber) });
+        return true;
+    }
+
+    private async Task ImportAsync()
+    {
+        if (_busy || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _busy = true;
+        _summary = null;
+        int added = 0, updated = 0, same = 0, failed = 0;
+        try
+        {
+            foreach (Row row in _songs.Where(r => r.Result is null).ToList())
+            {
+                try
+                {
+                    row.Error = null;
+                    row.Result = await Importer.ImportAsync(row.Song.Song, actor);
+                    _ = row.Result.Status switch
+                    {
+                        SongSelectImportStatus.Added => added++,
+                        SongSelectImportStatus.Updated => updated++,
+                        _ => same++,
+                    };
+                }
+                catch (CentralException ex)
+                {
+                    row.Error = ex.Message;
+                    failed++;
+                }
+            }
+
+            _failed = failed > 0;
+            _summary = $"{added} added, {updated} replaced, {same} already up to date." + (_failed ? $" {failed} could not be imported; see the list." : string.Empty);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Clear()
+    {
+        _songs.Clear();
+        (_summary, _problems) = (null, []);
+    }
+
+    private sealed class Row(SongSelectSong song, string source)
+    {
+        public SongSelectSong Song { get; } = song;
+
+        public string Source { get; } = source;
+
+        public LibraryEntry? Existing { get; set; }
+
+        public SongSelectImportOutcome? Result { get; set; }
+
+        public string? Error { get; set; }
+    }
+}

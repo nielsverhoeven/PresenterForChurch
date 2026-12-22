@@ -87,3 +87,10 @@ Choices made while building, for Niels to review (details and reasons in `design
 server is the source of truth and the application keeps a full local copy; CS3 SQLite by default and PostgreSQL as
 an option (needed on Azure); CS5 one instance; CS6 on a conflict the server version wins and the local text is kept
 as a copy; CS7 services are prepared on the server and pulled by the application, not sent up.
+
+## 2026-12-22 (central server in use)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Look of the web pages | The central server carries **the logo and the styling of the suite** | Logo and icon from `design/brand/`, colours of the operator application's tokens |
+| — | SongSelect import on the server | The **import of SongSelect downloads is also available in the web pages**, built as **shared code** with the desktop application wherever possible, to avoid duplicate code | `Pfc.Import.Songs` (reading the files, the rule for a song that exists already) is used by both; only storing and the screen differ |

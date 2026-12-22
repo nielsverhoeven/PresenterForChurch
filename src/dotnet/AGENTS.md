@@ -18,6 +18,7 @@ Purpose: application, UI, server, engine client and the NDI gateway (design `05-
 | `Pfc.Desktop` | Operator UI (Avalonia); `IntegratedAppHost` is the real host over `Pfc.App` (`--no-engine` = stand-alone) | GPL-3.0-only |
 | `Pfc.Host` | `pfc-host`: the same application without a window (servers, tests, trying the remote app) | GPL-3.0-only |
 | `tests/Pfc.App.Tests` | End-to-end tests with the real engine: pair, WSS, previews, engine crash, degradation | GPL-3.0-only |
+| `Pfc.Import.Songs` | Reads SongSelect downloads and pasted lyrics into songs, and the rule for a song that exists already; shared by `Pfc.Import`, the desktop application and `Pfc.Central` (depends on `Pfc.Domain` only) | GPL-3.0-only |
 | `Pfc.Central.Contracts` | Wire contract of sync protocol v1 (payloads reuse `Pfc.Domain` records) | GPL-3.0-only |
 | `Pfc.Central` | **PfC Central**: the central library server (`pfc-central`): Blazor pages, sync API, accounts and roles, SQLite or PostgreSQL; `Dockerfile` (design `08-central-server.md`) | GPL-3.0-only |
 | `Pfc.Sync`, `Pfc.Sync.Cli` | The application side of sync: `CentralClient`, `SyncEngine`; `pfc-sync` connects and synchronises a library without the desktop app | GPL-3.0-only |

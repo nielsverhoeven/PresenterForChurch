@@ -13,7 +13,10 @@
         <h1>Songs</h1>
         @if (CanWrite)
         {
-            <a class="button primary" href="/songs/new">New song</a>
+            <span class="tools">
+                <a class="button" href="/songs/import">Import from SongSelect</a>
+                <a class="button primary" href="/songs/new">New song</a>
+            </span>
         }
     </div>
     @if (_deletedNotice is not null)

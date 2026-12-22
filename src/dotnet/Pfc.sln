@@ -73,6 +73,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pfc.Central.Tests", "tests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pfc.Sync.Tests", "tests\Pfc.Sync.Tests\Pfc.Sync.Tests.csproj", "{49ED49AA-FC3E-45E0-A7D3-C1469683817E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pfc.Import.Songs", "Pfc.Import.Songs\Pfc.Import.Songs.csproj", "{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -491,6 +493,18 @@ Global
 		{49ED49AA-FC3E-45E0-A7D3-C1469683817E}.Release|x64.Build.0 = Release|Any CPU
 		{49ED49AA-FC3E-45E0-A7D3-C1469683817E}.Release|x86.ActiveCfg = Release|Any CPU
 		{49ED49AA-FC3E-45E0-A7D3-C1469683817E}.Release|x86.Build.0 = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|x64.Build.0 = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Debug|x86.Build.0 = Debug|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|x64.ActiveCfg = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|x64.Build.0 = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|x86.ActiveCfg = Release|Any CPU
+		{D9ABCE1B-8542-48E2-AFBB-1E5ACF2170AB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

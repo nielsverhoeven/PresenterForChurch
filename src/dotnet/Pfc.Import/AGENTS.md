@@ -21,9 +21,9 @@ Languages
   reason stay English, and so do the command line's own output and stored identifiers (`Original`, `Imported background: `).
 
 SongSelect (`analysis/ccli-integration.md`)
-- `SongSelectFile`: reads what a signed-in SongSelect user downloads (lyrics text, `.usr`, ChordPro) or copies, into a `Song`
-  with authors, copyright, CCLI song number and source key `ccli:<number>`. `SongSelectDownloadWatcher` reports new downloads in
-  a folder; `SongSelectImporter` adds the song or replaces the one with the same number.
+- Reading the downloads (`SongSelectFile`, `LyricsParser`) and the rule for a song that exists already (`SongSelectMerge`)
+  live in `Pfc.Import.Songs`, shared with the central server; change them there. Here: `SongSelectDownloadWatcher` reports
+  new downloads in a folder; `SongSelectImporter` stores the song in the local library (adds it, or replaces the one chosen).
 - This code never talks to the SongSelect site: no requests, no page reading. Keep it that way (terms of use).
 
 Boundaries
