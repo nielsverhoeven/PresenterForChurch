@@ -42,7 +42,7 @@ public partial class SettingsTests
     [Theory]
     [InlineData(SettingsPage.General, "Language", "NeedsRestart", "Prefs.PreviewMode", "Prefs.StopAtEndOfItem")]
     [InlineData(SettingsPage.Slides, "Transition", "TransitionMs", "GridSize", "PickLogoCommand", "SectionColorRows")]
-    [InlineData(SettingsPage.Outputs, "NdiMissing", "Rows", "AudienceEnabled", "HasMonitor", "SelectedMonitor", "UseSuggestedMonitorCommand", "AudienceNdiName", "StreamNdiName", "StageNdiName", "RestartEngineCommand", "ApplyCommand", "ApplyStatus")]
+    [InlineData(SettingsPage.Outputs, "NdiMissing", "Rows", "AudienceEnabled", "CanSwitchAudience", "SelectedMonitor", "ConfirmMonitorCommand", "UseSuggestedMonitorCommand", "AudienceNdiName", "StreamNdiName", "StageNdiName", "RestartEngineCommand", "ApplyCommand", "ApplyStatus")]
     [InlineData(SettingsPage.Phones, "ServerLine", "SelectedRole", "PairCommand", "CodeDisplay", "Qr", "Countdown", "CancelPairingCommand", "Devices", "RevokeCommand", "Connected", "Attempts")]
     [InlineData(SettingsPage.Import, "LegacyFolder", "PickLegacyFolderCommand", "ImportSchedules", "ImportLegacyCommand", "ImportBusy", "ImportSummary", "OpenSongSelectCommand", "BibleFile", "PickBibleFileCommand", "BibleId", "BibleName", "BibleLanguage", "ImportBibleCommand", "BibleStatus")]
     [InlineData(SettingsPage.Ccli, "Prefs.CcliLicenceNumber", "ReportFrom", "ReportTo", "CsvNote", "ExportReportCommand", "ReportStatus")]

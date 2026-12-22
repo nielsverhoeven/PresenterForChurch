@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Report.Title" xml:space="preserve"><value># Legacy import report</value></data>
+  <data name="Report.Generated" xml:space="preserve"><value>Generated {0} UTC</value></data>
+  <data name="Report.DryRunNote" xml:space="preserve"><value> — **dry run, nothing was written**</value></data>
+  <data name="Report.NoLyrics" xml:space="preserve"><value>This report lists song titles and reasons only. It contains no lyric text.</value></data>
+  <data name="Report.Summary" xml:space="preserve"><value>Summary</value></data>
+  <data name="Report.Count" xml:space="preserve"><value>Count</value></data>
+  <data name="Report.SongsTotal" xml:space="preserve"><value>Songs in the legacy library</value></data>
+  <data name="Report.WouldImport" xml:space="preserve"><value>Would be imported</value></data>
+  <data name="Report.Created" xml:space="preserve"><value>Imported (new)</value></data>
+  <data name="Report.Updated" xml:space="preserve"><value>Updated (already imported before)</value></data>
+  <data name="Report.NotImported" xml:space="preserve"><value>Not imported</value></data>
+  <data name="Report.WithWarning" xml:space="preserve"><value>Imported with a warning</value></data>
+  <data name="Report.WithCcli" xml:space="preserve"><value>With a CCLI number</value></data>
+  <data name="Report.WithLabels" xml:space="preserve"><value>With recognised section labels</value></data>
+  <data name="Report.WithoutLabels" xml:space="preserve"><value>Without section labels (blocks became verses)</value></data>
+  <data name="Report.RepeatsMerged" xml:space="preserve"><value>Repeated blocks merged (kept as arrangement "Original")</value></data>
+  <data name="Report.Administrator" xml:space="preserve"><value>Administrator value present but not imported</value></data>
+  <data name="Report.Exported" xml:space="preserve"><value>Exported as OpenLyrics</value></data>
+  <data name="Report.Songbooks" xml:space="preserve"><value>Songbooks inferred from titles</value></data>
+  <data name="Report.None" xml:space="preserve"><value>None.</value></data>
+  <data name="Report.SongbookLine" xml:space="preserve"><value>{0}: {1} songs</value></data>
+  <data name="Report.SongbooksRejected" xml:space="preserve"><value>Not inferred (fewer than {0} titles use the word): {1}</value></data>
+  <data name="Report.SourceNotes" xml:space="preserve"><value>Notes about the legacy database</value></data>
+  <data name="Report.SongsNotImported" xml:space="preserve"><value>Songs not imported ({0})</value></data>
+  <data name="Report.SongsWithWarning" xml:space="preserve"><value>Songs imported with a warning ({0})</value></data>
+  <data name="Report.SongLine" xml:space="preserve"><value>- legacy row {0} — {1}: {2}</value></data>
+  <data name="Report.Services" xml:space="preserve"><value>Services</value></data>
+  <data name="Report.ServicesDryRun" xml:space="preserve"><value>A dry run does not open the PfC library: songs found in the legacy library count as linked, and every reading is counted as text slides because no Bible is known yet.</value></data>
+  <data name="Report.ScheduleFiles" xml:space="preserve"><value>Schedule files found</value></data>
+  <data name="Report.ServicesWouldImport" xml:space="preserve"><value>Services that would be imported</value></data>
+  <data name="Report.ServicesCreated" xml:space="preserve"><value>Services imported (new)</value></data>
+  <data name="Report.ServicesReplaced" xml:space="preserve"><value>Services replaced (imported before)</value></data>
+  <data name="Report.Unreadable" xml:space="preserve"><value>Schedule files that could not be read</value></data>
+  <data name="Report.OldFormat" xml:space="preserve"><value>Schedules in the old format (not supported)</value></data>
+  <data name="Report.SongItems" xml:space="preserve"><value>Song items</value></data>
+  <data name="Report.Readings" xml:space="preserve"><value>Bible readings</value></data>
+  <data name="Report.TextItems" xml:space="preserve"><value>Text slide items</value></data>
+  <data name="Report.ImageItems" xml:space="preserve"><value>Image items</value></data>
+  <data name="Report.ItemsSkipped" xml:space="preserve"><value>Items not imported</value></data>
+  <data name="Report.ImagesCopied" xml:space="preserve"><value>Images copied</value></data>
+  <data name="Report.FileLine" xml:space="preserve"><value>- {0}: {1}</value></data>
+  <data name="Report.ItemNotes" xml:space="preserve"><value>Service items with a note ({0})</value></data>
+  <data name="Report.ItemLine" xml:space="preserve"><value>- {0} — {1}: {2}</value></data>
+  <data name="Song.UntitledRow" xml:space="preserve"><value>(untitled #{0})</value></data>
+  <data name="Song.UntitledTitle" xml:space="preserve"><value>(untitled {0})</value></data>
+  <data name="Song.EmptyRecord" xml:space="preserve"><value>Empty record: no title and no lyrics.</value></data>
+  <data name="Song.NoTitle" xml:space="preserve"><value>No title; a placeholder title was used.</value></data>
+  <data name="Song.NoLyrics" xml:space="preserve"><value>No lyrics text.</value></data>
+  <data name="Song.RecordsJoined" xml:space="preserve"><value>{0} lyric records were joined in order.</value></data>
+  <data name="Song.CcliNotNumeric" xml:space="preserve"><value>The CCLI number (reference_number) is not numeric; it was kept as it is.</value></data>
+  <data name="Song.VendorWithoutCcli" xml:space="preserve"><value>vendor_id {0} is set but reference_number (CCLI) is empty; vendor_id was not used.</value></data>
+  <data name="Song.VendorDiffers" xml:space="preserve"><value>vendor_id {0} differs from the CCLI number {1}; reference_number was used.</value></data>
+  <data name="Source.OtherFolders" xml:space="preserve"><value>{0} other legacy data folder(s) were found; the most recently written one was used: {1}.</value></data>
+  <data name="Source.NoWordsDb" xml:space="preserve"><value>SongWords.db was not found: no lyrics could be read.</value></data>
+  <data name="Source.NoWordTable" xml:space="preserve"><value>Table 'word' (columns song_id, words) is missing in SongWords.db: no lyrics could be read.</value></data>
+  <data name="Source.MissingColumn" xml:space="preserve"><value>Column 'song.{0}' is missing in Songs.db; it was treated as empty.</value></data>
+  <data name="Error.SongsDbNotFound" xml:space="preserve"><value>Songs.db was not found in the legacy data folder.</value></data>
+  <data name="Error.NoSongTable" xml:space="preserve"><value>Table 'song' was not found in Songs.db.</value></data>
+  <data name="Error.ScheduleFolderNotFound" xml:space="preserve"><value>The schedule folder was not found.</value></data>
+  <data name="Schedule.NoMainDb" xml:space="preserve"><value>The schedule has no main.db.</value></data>
+  <data name="Schedule.DatabaseUnreadable" xml:space="preserve"><value>The schedule database could not be read: {0}</value></data>
+  <data name="Schedule.NotReadable" xml:space="preserve"><value>{0}</value></data>
+  <data name="Schedule.MediaFolderFailed" xml:space="preserve"><value>The media folder could not be created: {0}</value></data>
+  <data name="Schedule.ImportedService" xml:space="preserve"><value>Imported service</value></data>
+  <data name="Schedule.UntitledItem" xml:space="preserve"><value>(untitled)</value></data>
+  <data name="Item.SongAsText" xml:space="preserve"><value>The song is not in the imported song library; its slides were imported as text slides.</value></data>
+  <data name="Item.SongMissing" xml:space="preserve"><value>The song is not in the imported song library and has no text; it was not imported.</value></data>
+  <data name="Item.ReferenceNotRecognised" xml:space="preserve"><value>The Bible reference was not recognised; the reading was imported as text slides.</value></data>
+  <data name="Item.NoTranslation" xml:space="preserve"><value>The reading names no translation; it was imported as text slides.</value></data>
+  <data name="Item.TranslationNotLoaded" xml:space="preserve"><value>Translation {0} is not loaded in PfC; the reading was imported as text slides. Load that Bible and import again to get a live passage.</value></data>
+  <data name="Item.ReadingEmpty" xml:space="preserve"><value>The reading has no text; it was not imported.</value></data>
+  <data name="Item.PicturesMissing" xml:space="preserve"><value>{0} picture(s) are missing in the schedule file and were left out.</value></data>
+  <data name="Item.Empty" xml:space="preserve"><value>The item has no text and no image; it was not imported.</value></data>
+  <data name="Item.PicturesDropped" xml:space="preserve"><value>Pictures that do not fill the slide were left out (logos, photos next to text); only full-slide pictures were kept, as an image or as the background of the text.</value></data>
+  <data name="Item.Video" xml:space="preserve"><value>Video items are not supported yet; it was not imported.</value></data>
+  <data name="Item.SlideShow" xml:space="preserve"><value>Slide-show documents are not supported; export them as images and add those instead. It was not imported.</value></data>
+  <data name="Item.Unsupported" xml:space="preserve"><value>This kind of item (type {0}) is not supported; it was not imported.</value></data>
+  <data name="Item.ImageCopyFailed" xml:space="preserve"><value>The image could not be copied: {0}</value></data>
+</root>

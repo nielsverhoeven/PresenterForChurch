@@ -462,7 +462,7 @@ public class ScreenViewModelTests
                 Assert.NotEqual("Role." + r, Loc.Get("Role." + r, lang));
             }
 
-            foreach (string key in new[] { "Status.Ccli", "Status.CcliMissing", "Prompt.LowerThird", "Prompt.StageMessage", "Prompt.Name", "Prompt.Message", "Outputs.KindNdi", "Outputs.KindDisplay", "SongEditor.New", "SongEditor.Edit", "Remote.Revoked", "Remote.Connected", "Remote.StatusPaired" })
+            foreach (string key in new[] { "Status.Ccli", "Status.CcliMissing", "Prompt.Name", "Prompt.Message", "Outputs.KindNdi", "Outputs.KindDisplay", "SongEditor.New", "SongEditor.Edit", "Remote.Revoked", "Remote.Connected", "Remote.StatusPaired" })
             {
                 Assert.NotEqual(key, Loc.Get(key, lang));
             }
@@ -517,6 +517,179 @@ public class ScreenViewModelTests
         Assert.Equal("Projector", vm.SelectedMonitor!.Name);
         Assert.Equal("1", vm.SelectedMonitor.Id);
         vm.Dispose();
+    }
+
+    [Fact]
+    public async Task An_unplugged_audience_monitor_is_never_replaced_by_the_monitor_that_took_its_number()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        // The projector is the first monitor of the engine, the operator's own screen the second.
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Projector", 1280, 720, false, -1280, 0), new MonitorInfo("1", "Main", 1920, 1080, true, 0, 0)];
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        vm.SelectedMonitor = vm.Monitors[0];
+        vm.AudienceEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+
+        // The projector is unplugged: the operator's screen is the only one left and takes number 0.
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0)];
+        env.Host.OutputHost.Raise();
+        Assert.Null(vm.SelectedMonitor);
+        Assert.False(vm.HasMonitor);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId));
+        // The stored choice is kept, so the projector is the chosen monitor again when it is back.
+        Assert.Equal("-1280,0,1280,720", env.Prefs.AudienceMonitorRect);
+
+        // Applying something else now does not switch the audience screen off for good, and never points it at another
+        // monitor: what is sent still names the projector (its rectangle), which the engine waits for.
+        Assert.True(vm.ChosenMonitorIsAway);
+        Assert.False(vm.NeedsMonitorChoice);
+        vm.AudienceNdiName = "Hall";
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.Equal("-1280,0,1280,720", env.Host.OutputHost.Applied.AudienceMonitorRect);
+        Assert.True(env.Prefs.AudienceScreenEnabled);
+        Assert.Equal(Loc.Get("Outputs.MonitorAwayApplied"), vm.ApplyStatus);
+        // The switch is on and can be switched off, although no monitor is selected.
+        Assert.True(vm.CanSwitchAudience);
+        Assert.Contains(Loc.Get("Outputs.MonitorAwayOpens"), vm.MonitorAwayText, StringComparison.Ordinal);
+        vm.AudienceEnabled = false;
+        Assert.DoesNotContain(Loc.Get("Outputs.MonitorAwayOpens"), vm.MonitorAwayText, StringComparison.Ordinal);
+        Assert.False(vm.CanSwitchAudience);
+        vm.AudienceEnabled = true;
+
+        env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, -1280, 0)];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("Projector", vm.SelectedMonitor!.Name);
+    }
+
+    [Fact]
+    public async Task The_operator_screen_that_takes_the_place_of_an_unplugged_primary_projector_is_not_the_projector()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        // The projector is the primary display at the origin; the operator's screen beside it has the same size.
+        MonitorInfo projector = new("0", "#0 PROJECTOR (primary)", 1920, 1080, true, 0, 0, "PROJECTOR");
+        MonitorInfo laptop = new("1", "#1 LAPTOP", 1920, 1080, false, 1920, 0, "LAPTOP");
+        env.Host.OutputHost.Monitors = [projector, laptop];
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        vm.SelectedMonitor = vm.Monitors[0];
+        vm.AudienceEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("PROJECTOR", env.Prefs.AudienceMonitorName);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+
+        // The projector is unplugged: the laptop screen becomes primary and has exactly the stored rectangle and number.
+        env.Host.OutputHost.Monitors = [laptop with { Id = "0", Name = "#0 LAPTOP (primary)", IsPrimary = true, X = 0 }];
+        env.Host.OutputHost.Raise();
+        Assert.Equal(projector.Rect, env.Host.OutputHost.Monitors[0].Rect);
+        Assert.Null(vm.SelectedMonitor);
+        Assert.True(vm.ChosenMonitorIsAway);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId, env.Prefs.AudienceMonitorName));
+
+        // What is applied in the meantime still names the projector, so the engine opens nothing on the laptop screen.
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+
+        // Back again: chosen again, without the operator doing anything.
+        env.Host.OutputHost.Monitors = [projector, laptop];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("PROJECTOR", vm.SelectedMonitor!.SystemName);
+        Assert.False(vm.ChosenMonitorIsAway);
+    }
+
+    [Fact]
+    public async Task A_screen_that_takes_over_place_and_name_of_the_unplugged_projector_is_refused_by_the_set_of_monitors()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        // Names of output slots, as one operating system gives them: the screen that is left can get the first name.
+        MonitorInfo projector = new("0", "#0 DISPLAY1 (primary)", 1920, 1080, true, 0, 0, "DISPLAY1");
+        MonitorInfo laptop = new("1", "#1 DISPLAY2", 1920, 1080, false, 1920, 0, "DISPLAY2");
+        env.Host.OutputHost.Monitors = [projector, laptop];
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        vm.SelectedMonitor = vm.Monitors[0];
+        vm.AudienceEnabled = true;
+        await vm.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Prefs.AudienceMonitorLayout);
+        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Host.OutputHost.Applied!.AudienceMonitorLayout);
+        Assert.False(vm.NeedsConfirmation);
+
+        // Unplugged: the laptop screen has the projector's number, name and rectangle.
+        env.Host.OutputHost.Monitors = [projector];
+        env.Host.OutputHost.Raise();
+        Assert.Null(vm.SelectedMonitor);
+        Assert.True(vm.ChosenMonitorIsAway);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId, env.Prefs.AudienceMonitorName, env.Prefs.AudienceMonitorLayout));
+
+        // As it was (in another order): chosen again.
+        env.Host.OutputHost.Monitors = [laptop with { Id = "0" }, projector with { Id = "1" }];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("DISPLAY1", vm.SelectedMonitor!.SystemName);
+
+        // A monitor that is plugged in besides does not take the choice away (a service is not darkened by it).
+        env.Host.OutputHost.Monitors = [projector, laptop, new MonitorInfo("2", "#2 DISPLAY3", 1280, 720, false, 3840, 0, "DISPLAY3")];
+        env.Host.OutputHost.Raise();
+        Assert.Equal("DISPLAY1", vm.SelectedMonitor!.SystemName);
+
+        // The other monitor at another resolution: not the monitors of then.
+        env.Host.OutputHost.Monitors = [projector, laptop with { Width = 1280, Height = 720 }];
+        env.Host.OutputHost.Raise();
+        Assert.Null(vm.SelectedMonitor);
+    }
+
+    [Fact]
+    public async Task A_choice_from_an_earlier_version_is_confirmed_once_and_nothing_is_filled_in_silently()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MonitorInfo main = new("0", "#0 A (primary)", 1920, 1080, true, 0, 0, "A");
+        MonitorInfo projector = new("1", "#1 B", 1920, 1080, false, 1920, 0, "B");
+        env.Host.OutputHost.Monitors = [main, projector];
+        env.Prefs.AudienceMonitorId = "1";
+        env.Prefs.AudienceMonitorRect = projector.Rect;
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        Assert.Same(projector, vm.SelectedMonitor);
+        Assert.True(vm.NeedsConfirmation);
+        Assert.Equal(string.Empty, env.Prefs.AudienceMonitorName);
+        Assert.Equal(string.Empty, env.Prefs.AudienceMonitorLayout);
+
+        vm.ConfirmMonitorCommand.Execute(null);
+        Assert.False(vm.NeedsConfirmation);
+        Assert.Equal("B", env.Prefs.AudienceMonitorName);
+        Assert.Equal(MonitorInfo.LayoutOf([main, projector]), env.Prefs.AudienceMonitorLayout);
+    }
+
+    [Fact]
+    public void A_set_of_monitors_that_cannot_be_read_means_no_monitor()
+    {
+        Assert.Equal((null, null), Pfc.App.AppSettings.ParseMonitor("1", "1920,0,1920,1080", "0,0,1920;x"));
+        Assert.NotNull(Pfc.App.AppSettings.ParseMonitor("1", "1920,0,1920,1080", "0,0,1920,1080;1920,0,1920,1080").Rect);
+        Assert.True(Pfc.Engine.Client.MonitorLayout.TryParse("-1280,0,1280,720;0,0,1920,1080", out var two));
+        Assert.Equal(2, two.Count);
+        Assert.Equal("-1280,0,1280,720;0,0,1920,1080", Pfc.Engine.Client.MonitorLayout.Format(two.Reverse()));
+    }
+
+    [Fact]
+    public void A_stored_name_must_agree_with_the_rectangle_and_older_settings_go_by_the_rectangle()
+    {
+        MonitorInfo a = new("0", "A", 1920, 1080, true, 0, 0, "ONE");
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0", "ONE"));
+        Assert.Null(MonitorInfo.Chosen([a], a.Rect, "0", "TWO"));
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0", string.Empty));
+        Assert.Same(a, MonitorInfo.Chosen([a], a.Rect, "0"));
+        // A name without a rectangle is no choice.
+        Assert.Null(MonitorInfo.Chosen([a], string.Empty, string.Empty, "ONE"));
+    }
+
+    [Fact]
+    public void The_stored_rectangle_is_the_choice_and_the_number_only_counts_without_one()
+    {
+        MonitorInfo main = new("0", "Main", 1920, 1080, true, 0, 0);
+        MonitorInfo projector = new("1", "Projector", 1280, 720, false, 1920, 0);
+        Assert.Same(projector, MonitorInfo.Chosen([main, projector], projector.Rect, "0"));
+        Assert.Null(MonitorInfo.Chosen([main], projector.Rect, "0"));
+        Assert.Null(MonitorInfo.Chosen([main], "not a rectangle", "0"));
+        Assert.Same(main, MonitorInfo.Chosen([main], string.Empty, "0"));
+        Assert.Null(MonitorInfo.Chosen([main], string.Empty, string.Empty));
+        Assert.Null(MonitorInfo.Chosen([main], null, "7"));
     }
 
     [Fact]

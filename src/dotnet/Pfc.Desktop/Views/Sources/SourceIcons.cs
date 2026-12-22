@@ -16,7 +16,6 @@ public static class SourceIcons
         SourceKind.AllSongs => "IconSong",
         SourceKind.Songbook => "IconSongbook",
         SourceKind.Texts => "IconText",
-        SourceKind.Pictures => "IconImage",
-        _ => "IconBible",
+        _ => "IconImage",
     }) as Geometry);
 }

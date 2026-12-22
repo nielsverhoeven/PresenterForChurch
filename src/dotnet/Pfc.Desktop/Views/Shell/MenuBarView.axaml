@@ -62,6 +62,7 @@
         <MenuItem Header="{res:T Shell.Menu.Import}">
           <MenuItem Header="{res:T Shell.Menu.ImportSongs}" Command="{Binding OpenImportCommand}" />
           <MenuItem Header="{res:T Shell.Menu.ImportBible}" Command="{Binding OpenImportCommand}" />
+          <MenuItem Header="{res:T Shell.Menu.DownloadBibles}" Command="{Binding OpenBibleDownloadsCommand}" />
           <MenuItem Header="{res:T Shell.Menu.ImportSongSelect}" Command="{Binding Menu.SongSelect}" />
         </MenuItem>
         <MenuItem Header="{res:T Shell.Menu.ExportReport}" Command="{Binding OpenUsageReportCommand}" />

@@ -47,24 +47,26 @@ imported; the report lists them. Running the import again replaces what an earli
 you made yourself alone.
 
 Close the app first, or import into a copy. The report lists titles and reasons, never lyrics. The same import is
-available in the app under *Settings → Import songs from the legacy system*, with a check box for the services.
+available in the app under *File → Import → Songs and services* (the Import page of Settings), with *Also import services*.
+The import goes on when you close the window; the result then shows at the bottom of the main window.
 Schedules in a cloud-synced folder are downloaded when they are read, so choose a subfolder if there are many.
 
-**Load a Bible.** *Settings → Import a Bible*: choose a Zefania XML file, enter a translation id (for example `NBV`),
-optionally name and language. You need a licence for the translation; none is included.
+**Load a Bible from a file.** *File → Import → Bible from a file*: choose a Zefania XML file, enter a translation id (for
+example `NBV`), optionally name and language. You need a licence for the translation; none is included.
 
-**Download a free Bible.** Translations in the public domain or under a free Creative Commons licence can be downloaded
-with the console tool `pfc-bibles` (with the app closed):
+**Download a free Bible.** *File → Import → Download free Bibles* lists translations in the public domain or under a free
+Creative Commons licence, grouped by language, with size and licence. Download one, or tick several and download them
+together. The same can be done with the console tool `pfc-bibles` (with the app closed):
 
     pfc-bibles list --language nl
     pfc-bibles install SV KJV --library <library.db>
 
 [`bible-downloads.md`](bible-downloads.md) lists the translations with their licences.
 
-**CCLI.** Enter the licence number in *Settings*; it is printed in the footer of song slides. Every song that goes
-live is logged, and *Settings → CCLI report* exports the usage as CSV.
+**CCLI.** Enter the licence number in *Settings → CCLI*; it is printed in the footer of song slides. Every song that goes
+live is logged, and the same page exports the usage report as CSV (*File → Export usage report* opens it).
 
-**Songs from CCLI SongSelect.** Menu → *Import from SongSelect* opens SongSelect in a browser inside the app. You
+**Songs from CCLI SongSelect.** *File → Import → Songs from SongSelect* opens SongSelect in a browser inside the app. You
 need your church's SongSelect subscription.
 
 1. Sign in, search the song and open its *Lyrics* page.
@@ -80,27 +82,65 @@ its place in your services. Every download counts towards the limit of your subs
 
 ## 3. Build and run a service
 
-1. Create or open a service from the service button at the top left.
-2. Add items from the library panel: a song (search with Ctrl+F; songbook numbers such as `Ps 42` work), a Bible passage
-   (Bible tab: translation and reference such as `Joh 3:16-21`), or free text slides (Text tab).
-3. Click an item to see its slides in the grid. Click a slide to put it live.
+**The window.** At the top the menu bar (press *Alt* to use it with the keyboard) and the tool bar. The tool bar has
+*Search* and *Themes*, the three workspaces **Show**, **Edit** and **Bible**, and on the right **Audience**, **NDI** and
+**Phones**, each with a coloured dot. On the left the source panel, in the middle the workspace, on the right the Live
+column, which stays visible in every workspace.
 
-| Key | Action |
-|---|---|
-| Right, Space, Page Down / Left, Page Up | Next / previous slide |
-| Down / Up | Next / previous item |
-| F1 / F2 | Blank / Logo |
-| F3 / F4 | Clear text / Clear all |
-| Ctrl+L | Lower third (name and role) |
-| Ctrl+M | Stage message |
-| Ctrl+F | Search songs |
-| 1–9 / R / B | Jump to verse n / the chorus / the bridge of the live song |
+**Services.** The top of the source panel lists your services, newest first. Choose one to open it; *+* (or Ctrl+N) makes a
+new one. Opening a service never changes what is on screen. When you go back to a service you were running, *next* carries
+on where you left it.
 
-Themes (font, colours, margins, background image) are under the menu at the top right → *Themes*.
+**Library.** Below the services: all songs, one entry per songbook, texts and pictures. The list underneath shows the
+contents of what you chose, with a filter field at the bottom (Ctrl+F searches all songs; songbook numbers such as `Ps 42`
+work). Add a song by double click, Enter or dragging it onto a service. The *+* above the items of a service adds a song,
+text, picture or Bible passage.
+
+**Changing the order.** Drag items, or press Alt+Up / Alt+Down. Right click for more. *Delete* removes an item (or a
+service) without asking. A bar with **Undo** shows for ten seconds.
+
+**Running it.** Click an item to see its slides, then click a slide to put it live. The live slide has a red ring and the
+word LIVE. Right click a slide for more choices. The slides can be shown as a grid, as text or as a list (*View* menu), and
+the bar of coloured chips above them sets the order of the sections of a song.
+
+**Live column.** One picture with tabs *Audience*, *Stream* and *Stage* (double click shows all three). The buttons beside
+it show what is on screen (text, name and role, notice, message); click one to clear it. Below are *Blank*, *Logo*, *Clear
+text* and *Clear all*, and tabs to type a stage message, a name and role, a notice or a message. Enter shows the text, Esc
+gives the keys back to the slides.
+
+**Preview mode** (*Live* menu, or *Settings → General*): a click puts a slide in preview, and *Take* (Ctrl+Enter) puts it
+live.
+
+### Editing songs and themes (Edit workspace)
+
+Press Ctrl+E for the song of the selected item, or choose *File → New song*. The workspace shows the sections, the whole
+lyrics as one text, the slides that result, and the song's details (title, authors, copyright, numbers, arrangements).
+You can paste a whole song:
+
+- A blank line starts a new section.
+- A heading line names it: `Verse 2`, `Chorus`, `Bridge`, `Refrein:`, `(Chorus)`, `[Bridge]`, `V2` or `2.`. The names work
+  in English, Dutch, German and French. Any other name in square brackets, such as `[Tag]`, is a section of its own.
+- Without a heading, a new block of text is the next verse.
+- A section that appears again is not doubled. A bar offers to keep that order as an arrangement.
+- If a line of the lyrics looks like a heading, start it with `\`. The backslash is not shown on the slide.
+
+Save with the button or Ctrl+S. Editing a song that is live does not change the screen until you go to a slide again. While
+you are in this workspace the keys do not page the slides; F1 to F4 still work.
+
+**Themes** (font, colours, margins, background image): the *Themes* button shows a picture of each theme; click one to use
+it for the selected item. *Edit themes* opens the theme editor in the Edit workspace.
+
+### Bible passages (Bible workspace)
+
+Press Ctrl+3. Choose a translation and type a reference such as `Joh 3:16-21`, then press Enter. Or click a book, a chapter
+and a verse (Shift+click selects a range). *Add to service* puts the passage at the end of the service. *Show now* puts it
+after the live item and shows it at once. A passage has at most 200 verses. Without a Bible in the library the workspace
+offers to import one or to download a free one.
 
 ## 4. Outputs
 
-Menu → *Outputs*. Version 0.1 has three outputs, all driven from the same show:
+Open *Settings* (*File → Settings* or Ctrl+,) and choose **Outputs**, or use the *Outputs* menu. Version 0.1 has three
+outputs, all driven from the same show:
 
 | Output | What | Format |
 |---|---|---|
@@ -108,34 +148,69 @@ Menu → *Outputs*. Version 0.1 has three outputs, all driven from the same show
 | Stream | Text only on a transparent background (alpha), NDI source `PfC Stream`, for overlaying on a camera | 1080p60 |
 | Stage | Current and next text and the clock, NDI source `PfC Stage` | 1080p |
 
-- The **audience screen** is switched on or off here, and placed on a monitor. The number in front of the monitor is its
-  position in the engine's monitor list (0 = first). If the picture appears on the wrong screen, choose another entry
-  and press *Apply*.
+- The **audience screen** is off until you choose a monitor. The number in front of a monitor is its position in the
+  engine's monitor list (0 = first). Choose the monitor, switch the screen on and press **Apply**. Changes on this page
+  wait for *Apply*; other settings work at once. The *Audience* button of the tool bar switches the screen on and off.
+- **If the audience monitor is unplugged**, the audience picture does not move to another screen. The window closes, the
+  output is shown as failed, and it opens again by itself when the monitor is back; you do not have to switch it on
+  again. PfC remembers the monitor by its position, its size and its name, and also which other monitors were connected
+  when you chose it. The audience screen only opens while all of those are still there, so that your own screen is not
+  taken for the projector when it moves to the projector's place. The list of monitors on this page follows what is
+  plugged in. If a monitor's resolution or position has changed, or you work with fewer monitors than before, choose the
+  audience monitor again. A monitor chosen in an earlier version shows a button to confirm it once.
 - **NDI source names** can be changed; *Apply* restarts the gateways. Receivers see `<computer name> (<source name>)`.
-- Status colours in the status bar and on this screen: **green** sending with at least one receiver, **grey** no
-  receiver (or off), **orange** starting, restarting or NDI runtime missing, **red** failed. A source without a receiver
-  costs no encoding work.
-- Transition (cut or fade) and the logo image (shown by F2) are set here too.
+- Status colours in the status bar and on this page: **green** sending with at least one receiver, **grey** no receiver (or
+  off), **orange** starting, restarting or NDI runtime missing, **red** failed. A source without a receiver costs no
+  encoding work.
+- The transition (cut or fade) and the logo image (shown by F2) are on the page **Slides**.
 - If the engine program stops, it is restarted at once and the last picture comes back; NDI receivers keep seeing the last
   frame meanwhile.
 
-The three small pictures in the Live panel are the previews of these outputs (the Stream preview shows a checkerboard
-behind the transparent parts).
+The picture in the Live column is the preview of these outputs (the Stream preview shows a checkerboard behind the
+transparent parts).
 
 ## 5. Pair a phone
 
-1. Menu → *Remote devices*, choose the role (Remote = next/previous, blank, logo; Operator; Stage viewer = read only),
-   press *Pair a device*. A six-digit code and a QR code appear for two minutes.
-2. In the remote app choose *Pair* and type the code or scan the QR code. Phone and computer must be on the same
-   network. The server listens on the first active network card; the address is shown on the Remote devices screen, and
-   can be set with `--bind <ip>` / `--port <n>` (stored in the library settings `remote.bind_address`, `remote.port`).
-3. **Confirm on the computer.** A bar at the top of the main window asks "Allow <device> …?". Only after *Allow* does
-   the phone get access. No answer within a minute means *Deny*.
-4. The phone now shows the service, the live slide and the next one, and has previous/next, Blank and Logo. Revoke a
-   device on the same screen.
+1. Open *Settings → Phones* (or *Outputs → Phones*), choose the role (Remote = next/previous, blank, logo; Operator; Stage
+   viewer = read only), and press *Pair a device*. A six-digit code and a QR code appear for two minutes.
+2. In the remote app choose *Pair* and type the code or scan the QR code. Phone and computer must be on the same network.
+   The server listens on the first active network card; the address is shown on the Phones page, and can be set with
+   `--bind <ip>` / `--port <n>` (stored in the library settings `remote.bind_address`, `remote.port`).
+3. **Confirm on the computer.** A bar at the top of the main window asks "Allow <device> …?". Only after *Allow* does the
+   phone get access. No answer within a minute means *Deny*.
+4. The phone now shows the service, the live slide and the next one, and has previous/next, Blank and Logo. Revoke a device
+   on the same page.
 
 The connection is HTTPS/WSS with a pinned certificate; tokens are stored as hashes. The server never listens on all
 interfaces by default.
+
+## Shortcuts
+
+*Help → Shortcuts* shows the shortcuts in the app.
+
+| Keys | Action |
+|---|---|
+| Right, Space, Page Down | Next slide |
+| Left, Page Up | Previous slide |
+| Down / Up | Next / previous item (without putting it live) |
+| 1–9 / R / B | Jump to verse n / the chorus / the bridge, and put it live |
+| F1 / F2 | Blank / Logo |
+| F3 / F4 | Clear text / Clear all |
+| Ctrl+L / Ctrl+M | Name and role / stage message |
+| Ctrl+Enter | Take (preview mode) |
+| Ctrl+N | New service |
+| Ctrl+F | Search songs |
+| Ctrl+E | Edit this song |
+| Ctrl+S | Save the song (Edit workspace) |
+| Ctrl+1 / Ctrl+2 / Ctrl+3 | Show / Edit / Bible workspace |
+| Ctrl+, | Settings |
+| Alt+Up / Alt+Down | Move the item (in the list of the service) |
+| Delete | Remove the item (in the list of the service) |
+| Alt | Open the menu bar |
+| Esc | Close a window; leave a message field |
+
+The paging keys, numbers, R and B do nothing while you are typing or a menu is open. F1 to F4 always work. A presenter
+remote (clicker) sends Page Up and Page Down.
 
 ## 6. Without a window: `pfc-host`
 
@@ -151,6 +226,7 @@ interfaces by default.
 |---|---|
 | "NDI runtime missing" | Install NDI Tools (section 1) and restart the app |
 | Red outputs, "pfc-engine not found" | `pfc-engine` is not next to the app; reinstall, or set `PFC_ENGINE_BIN` |
-| Phone cannot connect | Same network? Firewall allows the app? Check the address on the Remote devices screen; "port in use" is shown there as well |
-| "No network connection" on the Remote devices screen | Connect the computer to the network; the server starts by itself |
-| Audience screen on the wrong monitor | Outputs → choose another monitor number → Apply |
+| Phone cannot connect | Same network? Firewall allows the app? Check the address on *Settings → Phones*; "port in use" is shown there as well |
+| "No network connection" on the Phones page | Connect the computer to the network; the server starts by itself |
+| Audience screen on the wrong monitor | *Settings → Outputs* → choose another monitor → *Apply* |
+| Audience screen stays off after a change of cables or resolution | *Settings → Outputs* → choose the monitor again → *Apply* |

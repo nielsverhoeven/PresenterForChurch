@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using Pfc.Domain;
 
 namespace Pfc.Import;
 
@@ -89,7 +90,7 @@ public static partial class LegacyScheduleReader
     };
 
     /// <summary>Finds schedule files: the file itself, or all schedules below a folder (sorted by path).</summary>
-    public static (IReadOnlyList<string> Current, IReadOnlyList<string> Old) FindFiles(string fileOrFolder)
+    public static (IReadOnlyList<string> Current, IReadOnlyList<string> Old) FindFiles(string fileOrFolder, string language = UiLanguages.Default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileOrFolder);
         if (File.Exists(fileOrFolder))
@@ -99,7 +100,7 @@ public static partial class LegacyScheduleReader
 
         if (!Directory.Exists(fileOrFolder))
         {
-            throw new DirectoryNotFoundException("The schedule folder was not found.");
+            throw new DirectoryNotFoundException(ImportText.Get("Error.ScheduleFolderNotFound", language));
         }
 
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
@@ -114,17 +115,23 @@ public static partial class LegacyScheduleReader
 
     /// <summary>Reads one schedule file.</summary>
     /// <exception cref="InvalidDataException">The file is not a readable schedule.</exception>
-    public static LegacySchedule Read(string path)
+    public static LegacySchedule Read(string path, string language = UiLanguages.Default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string temp = Path.Combine(Path.GetTempPath(), "pfc-legacy-" + Guid.NewGuid().ToString("N") + ".db");
+        bool noMainDb = false;
         try
         {
             HashSet<string> entries;
             using (ZipArchive zip = ZipFile.OpenRead(path))
             {
-                ZipArchiveEntry main = zip.Entries.FirstOrDefault(e => NormaliseEntry(e.FullName).Equals("main.db", StringComparison.OrdinalIgnoreCase))
-                                       ?? throw new InvalidDataException("The schedule has no main.db.");
+                ZipArchiveEntry? main = zip.Entries.FirstOrDefault(e => NormaliseEntry(e.FullName).Equals("main.db", StringComparison.OrdinalIgnoreCase));
+                if (main is null)
+                {
+                    noMainDb = true;
+                    throw new InvalidDataException(ImportText.Get("Schedule.NoMainDb", language));
+                }
+
                 main.ExtractToFile(temp);
                 entries = zip.Entries.Select(e => NormaliseEntry(e.FullName)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             }
@@ -132,13 +139,14 @@ public static partial class LegacyScheduleReader
             using SqliteConnection c = LegacyReader.OpenReadOnly(temp);
             return new LegacySchedule(path, ReadItems(c, entries));
         }
-        catch (InvalidDataException)
+        catch (InvalidDataException ex) when (!noMainDb)
         {
-            throw;
+            // The message of the zip reader is English; other languages get an explanation around it.
+            throw new InvalidDataException(ImportText.Format("Schedule.NotReadable", language, ex.Message), ex);
         }
         catch (Exception ex) when (ex is SqliteException or FormatException or OverflowException or InvalidCastException)
         {
-            throw new InvalidDataException("The schedule database could not be read: " + ex.Message, ex);
+            throw new InvalidDataException(ImportText.Format("Schedule.DatabaseUnreadable", language, ex.Message), ex);
         }
         finally
         {

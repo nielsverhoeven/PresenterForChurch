@@ -9,7 +9,7 @@ text slides on the screen in the room, sends the same show over the network as *
 and lets a **phone or tablet** (Android, iOS) page through the slides. It is a new package, built from scratch, and
 free software under GPL-3.0-only.
 
-![The operator screen: service list and library on the left, the slide grid in the middle, the live panel with the previews of the three outputs on the right](docs/images/operator-main.png)
+![The operator screen: menu bar and tool bar at the top, services and library on the left, the slide grid with the arrangement bar in the middle, the Live column with the picture of the chosen output on the right](docs/images/operator-main.png)
 
 *The operator screen of version 0.1. All text in the screenshots on this page is invented sample content.*
 
@@ -52,7 +52,7 @@ free software under GPL-3.0-only.
 Frames as the render engine draws them. Which monitor shows the audience screen, the names of the NDI sources, the
 transition (cut or fade) and the logo are set on the *Outputs* screen, which also shows the state of every output:
 
-![The Outputs screen: the list of outputs with their profile, resolution and state, the choice of monitor for the audience screen, the logo and the engine](docs/images/outputs-screen.png)
+![The Outputs page of the settings window: the list of outputs with their profile, resolution and state, the choice of monitor for the audience screen, the logo and the engine](docs/images/outputs-screen.png)
 
 ## Remote control
 
@@ -68,13 +68,13 @@ is started on the computer: choose the role of the device (*Remote*, *Operator* 
 code on the phone or scan the QR code. Both screens then show the same check code, and the phone gets access only
 after the operator pressed *Allow*. A device can be revoked at any time.
 
-![The Remote devices screen while pairing: a six-digit code and a QR code that expire after two minutes, next to the list of paired devices](docs/images/remote-pairing.png)
+![The Phones page of the settings window while pairing: a six-digit code and a QR code that expire, above the list of paired devices](docs/images/remote-pairing.png)
 
 ## Songs and themes
 
 | Song editor | Themes |
 |---|---|
-| ![The song editor: title, author, songbook and number on the left, the sections in the middle, the lines of the chosen section on the right, the arrangements below](docs/images/song-editor.png) | ![The theme editor: text, layout and background settings with a preview of a slide](docs/images/themes.png) |
+| ![The Edit workspace with the song editor: the details of the song, its sections and their lines, with the Live column still in view](docs/images/song-editor.png) | ![The Edit workspace with the theme editor: text, layout and background settings with a preview of a slide](docs/images/themes.png) |
 
 ## A central library for the whole church
 

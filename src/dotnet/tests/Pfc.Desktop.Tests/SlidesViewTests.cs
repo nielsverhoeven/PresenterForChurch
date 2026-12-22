@@ -664,8 +664,10 @@ public class SlidesViewTests(ITestOutputHelper output)
     {
         (TestEnv env, MainWindow window, _) = await Shots.OpenAsync(language, width, 700);
         await using (env)
+        try
         {
             await Shots.BuildDemoServiceAsync(env);
+            await env.WaitForUiAsync(() => env.Main.Grid.Arrangement is not null);
             // The worst case: a long name, a long order and unsaved changes (the "not saved" mark shows).
             ArrangementEditorViewModel editor = env.Main.Grid.Arrangement!;
             for (int i = 0; i < 12; i++)
@@ -688,7 +690,13 @@ public class SlidesViewTests(ITestOutputHelper output)
             // The title strip keeps its tools inside as well.
             Rect size = BoundsIn(Named<Slider>(window.Slides, "TileSize"), window.Slides);
             Assert.True(size.Right <= window.Slides.Bounds.Width + 0.5);
+        }
+        finally
+        {
+            // Also after a failed assertion, and before the environment goes: a window that is still open when its view
+            // models are disposed makes the clean-up of the test fail on the wrong thread.
             window.Close();
+            Shots.Settle();
         }
     }
 

@@ -159,17 +159,15 @@ public class MainViewModelTests
         Press(env, Key.F2);
         Assert.False(env.Main.IsLogo);
 
-        Assert.False(env.Main.IsTextClear);
+        Assert.NotNull(env.Show.State.Live);
         Press(env, Key.F3);
         Assert.Null(env.Show.State.Live);
-        Assert.True(env.Main.IsTextClear);
 
         env.Main.Grid.Tiles[0].ActivateCommand.Execute(null);
         Press(env, Key.F2);
         Press(env, Key.F4);
         Assert.Null(env.Show.State.Live);
         Assert.False(env.Show.State.Logo);
-        Assert.True(env.Main.IsAllClear);
     }
 
     [Fact]
@@ -303,31 +301,6 @@ public class MainViewModelTests
 
         await env.Main.Library.SearchNowAsync(string.Empty);
         Assert.Equal(3, env.Main.Library.Songs.Count);
-    }
-
-    [Fact]
-    public async Task Bible_reference_is_validated_while_typing_and_adds_a_passage()
-    {
-        await using TestEnv env = await TestEnv.CreateAsync();
-        await env.WaitForUiAsync(() => env.Main.Library.SelectedBible is not null);
-        LibraryViewModel lib = env.Main.Library;
-
-        lib.ReferenceText = "Joh 3:16-19";
-        Assert.True(lib.ReferenceValid);
-        Assert.Contains("3", lib.ReferenceFeedback, StringComparison.Ordinal);
-        Assert.True(lib.AddPassageCommand.CanExecute(null));
-
-        lib.ReferenceText = "Joh 3:16-";
-        Assert.False(lib.AddPassageCommand.CanExecute(null) && lib.ReferenceValid && false);
-        lib.ReferenceText = "Nonsense 99";
-        Assert.False(lib.ReferenceValid);
-        Assert.False(lib.AddPassageCommand.CanExecute(null));
-
-        lib.ReferenceText = "Joh 3:16-19";
-        await lib.AddPassageCommand.ExecuteAsync(null);
-        Assert.Single(env.Show.State.Service!.Items);
-        Assert.Equal(ServiceItemKind.BiblePassage, env.Show.State.Service.Items[0].Kind);
-        Assert.True(env.Show.State.Service.Items[0].SlideCount > 0);
     }
 
     [Fact]

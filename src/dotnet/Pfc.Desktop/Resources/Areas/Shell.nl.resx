@@ -50,6 +50,7 @@
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles wissen</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Tekst wissen</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Dienst _verwijderen…</value></data>
+  <data name="Shell.Menu.DownloadBibles" xml:space="preserve"><value>Gratis bijbels _downloaden…</value></data>
   <data name="Shell.Menu.Edit" xml:space="preserve"><value>Be_werken</value></data>
   <data name="Shell.Menu.EditSong" xml:space="preserve"><value>Dit lied be_werken</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Afsluiten</value></data>
@@ -57,7 +58,7 @@
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Bestand</value></data>
   <data name="Shell.Menu.Help" xml:space="preserve"><value>_Help</value></data>
   <data name="Shell.Menu.Import" xml:space="preserve"><value>_Importeren</value></data>
-  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bijbel…</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bijbel uit een bestand…</value></data>
   <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Liederen uit _SongSelect…</value></data>
   <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Liederen en diensten…</value></data>
   <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>_Grotere dia's</value></data>
@@ -112,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Terwijl je in een tekstveld typt of een menu open is, bladeren de pijlen, spatie, letters en cijfers niet. F1 tot en met F4 werken altijd.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menubalk openen</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Voorbereiden</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied opslaan</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Sneltoetsen</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Venster</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

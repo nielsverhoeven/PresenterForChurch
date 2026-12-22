@@ -9,7 +9,7 @@ public static class ImportCli
 {
     private const string Usage = """
         pfc-import --legacy-data <folder> --library <file.db> [--schedules <folder|file>] [--media-dir <dir>]
-                   [--report <file.md>] [--export-openlyrics <dir>] [--dry-run]
+                   [--report <file.md>] [--export-openlyrics <dir>] [--dry-run] [--language <en|nl|de|fr>]
 
           --legacy-data <folder>       the legacy data: the folder with Songs.db and SongWords.db, or any folder above the
                                        legacy profile folders (the newest data folder outside backups is used); read-only
@@ -19,6 +19,7 @@ public static class ImportCli
           --media-dir <dir>            where images of imported schedules are copied (default: "media" next to the library)
           --export-openlyrics <dir>    also write one OpenLyrics 0.9 XML file per song
           --dry-run                    read and report only; the library is not written (--library is then optional)
+          --language <en|nl|de|fr>     language of the report and its messages (default: en)
 
         Re-running is safe: songs are matched by their legacy row and updated in place, services by name and date.
         """;
@@ -35,6 +36,7 @@ public static class ImportCli
         string? export = null;
         string? schedules = null;
         string? media = null;
+        string language = UiLanguages.Default;
         bool dry = false;
         for (int i = 0; i < args.Length; i++)
         {
@@ -57,6 +59,17 @@ public static class ImportCli
                     return 0;
                 case "--dry-run":
                     dry = true;
+                    break;
+                case "--language":
+                    if (Value() is not { } code) { return 2; }
+                    if (UiLanguages.All.All(l => l.Code != code))
+                    {
+                        error.WriteLine($"Unsupported language: {code}");
+                        error.WriteLine(Usage);
+                        return 2;
+                    }
+
+                    language = code;
                     break;
                 case "--legacy-data":
                     if ((legacy = Value()) is null) { return 2; }
@@ -92,7 +105,7 @@ public static class ImportCli
 
         try
         {
-            ImportResult r = await ImportService.RunAsync(new ImportOptions(legacy, library, report, export, dry, schedules, media), time, cancellationToken).ConfigureAwait(false);
+            ImportResult r = await ImportService.RunAsync(new ImportOptions(legacy, library, report, export, dry, schedules, media, language), time, cancellationToken).ConfigureAwait(false);
             string n(int v) => v.ToString(CultureInfo.InvariantCulture);
             output.WriteLine(dry
                 ? $"Dry run: {n(r.Total)} songs read, {n(r.Songs.Count)} would be imported, {n(r.NotImported.Count)} not importable, {n(r.Warnings.Count)} with warnings."

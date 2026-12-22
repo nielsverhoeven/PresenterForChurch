@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Bibles;
+using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 using Pfc.Domain;
@@ -11,9 +12,9 @@ namespace Pfc.Desktop.Tests;
 public class BibleDownloadsTests
 {
     private static async Task<(TestEnv Env, BibleDownloadsViewModel Downloads, FakeBibleServer Server, BibleCatalog Catalog)> OpenAsync(
-        Func<BibleCatalog, FakeBibleServer>? server = null, bool seed = true)
+        Func<BibleCatalog, FakeBibleServer>? server = null, bool seed = true, string language = "en")
     {
-        TestEnv env = await TestEnv.CreateAsync(seed: seed);
+        TestEnv env = await TestEnv.CreateAsync(seed: seed, language: language);
         BibleCatalog catalog = BibleTestData.Catalog();
         FakeBibleServer fake = server?.Invoke(catalog) ?? FakeBibleServer.For(catalog);
         BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
@@ -167,6 +168,60 @@ public class BibleDownloadsTests
             Assert.True(gamma.CanInstall);
             Assert.False(Row(downloads, "ALPHA").IsChecked);
         }
+    }
+
+    [Fact]
+    public async Task A_failed_download_is_explained_in_the_language_of_the_interface()
+    {
+        (TestEnv env, BibleDownloadsViewModel downloads, _, _) = await OpenAsync(c => FakeBibleServer.For(c, "GAMMA"), language: "nl");
+        await using (env)
+        {
+            Assert.Equal(["Nederlands", "Engels", "Duits"], downloads.Groups.Select(g => g.LanguageName));
+            BibleDownloadRowViewModel gamma = Row(downloads, "GAMMA");
+
+            await downloads.InstallCommand.ExecuteAsync(gamma);
+            await env.WaitForUiAsync(() => !downloads.IsInstalling);
+
+            Assert.True(gamma.HasError);
+            Assert.Equal("Downloaden van Demo GAMMA is mislukt: de server antwoordde met 404.", gamma.Status);
+
+            // A catalogue entry the tables do not know keeps the catalogue's own text.
+            Assert.Equal("A note about the numbering of this demo file.", Row(downloads, "ALPHA").Note);
+        }
+    }
+
+    [Fact]
+    public void Every_catalogue_note_and_language_has_a_text_in_every_language()
+    {
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (BibleCatalogEntry entry in BibleCatalog.Default.Translations)
+        {
+            expected["Bible.Language." + entry.Language] = entry.LanguageName;
+            if (!string.IsNullOrWhiteSpace(entry.Note))
+            {
+                expected["Bible.Note." + entry.Id] = entry.Note.Trim();
+            }
+        }
+
+        foreach (UiLanguage language in UiLanguages.All)
+        {
+            IReadOnlyDictionary<string, string> table = Loc.Table(language.Code);
+            string[] missing = [.. expected.Keys.Where(k => !table.ContainsKey(k))];
+            Assert.True(missing.Length == 0, $"Missing in {language.Code}: " + string.Join(", ", missing));
+        }
+
+        // English says what the catalogue says, so that a changed note or name is noticed and translated again.
+        Assert.All(expected, p => Assert.Equal(p.Value, Loc.Get(p.Key, "en")));
+    }
+
+    [Fact]
+    public void Every_reason_for_a_failed_download_has_a_text()
+    {
+        Assert.All(Enum.GetValues<BibleDownloadError>().Where(e => e != BibleDownloadError.Unknown),
+            e => Assert.All(UiLanguages.All, l => Assert.NotEqual("Bible.Error." + e, Loc.Get("Bible.Error." + e, l.Code))));
+
+        // Without a reason the downloader's own message is shown.
+        Assert.Equal("Something else.", BibleDownloadsViewModel.Describe(new BibleDownloadException("Something else.")));
     }
 
     [Fact]

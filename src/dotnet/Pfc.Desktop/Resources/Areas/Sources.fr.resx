@@ -33,7 +33,6 @@
   <data name="Sources.Add.Tip" xml:space="preserve"><value>Ajouter à ce culte</value></data>
   <data name="Sources.AddSongs" xml:space="preserve"><value>Ajouter au culte (Entrée)</value></data>
   <data name="Sources.AllSongs" xml:space="preserve"><value>Tous les chants</value></data>
-  <data name="Sources.Contents" xml:space="preserve"><value>Contenu de la source choisie</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} sur {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Supprimer le culte</value></data>
   <data name="Sources.Empty.Service" xml:space="preserve"><value>Ce culte est vide. Choisissez un chant dans la bibliothèque et appuyez sur Entrée, ou faites-le glisser sur le culte.</value></data>

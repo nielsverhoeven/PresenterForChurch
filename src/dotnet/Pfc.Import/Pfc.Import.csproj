@@ -11,6 +11,8 @@
     <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Every language is embedded in the assembly itself (ImportMessages, ImportMessages.nl, ...): no satellite assemblies. -->
+    <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Import.Resources.%(Filename)" />
     <InternalsVisibleTo Include="Pfc.Import.Tests" />
   </ItemGroup>
 </Project>

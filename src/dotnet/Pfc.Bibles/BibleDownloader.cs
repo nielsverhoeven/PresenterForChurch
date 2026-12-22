@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Data.Common;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Xml;
 using Pfc.Domain;
@@ -41,6 +42,9 @@ public sealed record BibleInstallResult(BibleCatalogEntry Entry, Bible? Bible, s
 {
     /// <summary>True when the translation was installed.</summary>
     public bool Succeeded => Bible is not null;
+
+    /// <summary>The failure behind <see cref="Error"/>, with its reason, or null.</summary>
+    public BibleDownloadException? Failure { get; init; }
 }
 
 /// <summary>A catalogue entry with whether it is already in the library.</summary>
@@ -52,7 +56,44 @@ public sealed record BibleCatalogStatus(BibleCatalogEntry Entry, Bible? Installe
     public bool IsInstalled => Installed is not null;
 }
 
-/// <summary>A download or conversion that failed. The message is fit to show to the operator.</summary>
+/// <summary>Why a download or conversion failed, so that a user interface can say it in its own language.</summary>
+public enum BibleDownloadError
+{
+    /// <summary>No reason recorded; show the exception's message.</summary>
+    Unknown,
+
+    /// <summary>The download address is not HTTPS.</summary>
+    NotHttps,
+
+    /// <summary>The server answered with an error; the detail is the status code.</summary>
+    ServerStatus,
+
+    /// <summary>The download was redirected to another server.</summary>
+    Redirected,
+
+    /// <summary>The server stopped sending data.</summary>
+    Stalled,
+
+    /// <summary>The file is larger than the catalogue says.</summary>
+    TooLarge,
+
+    /// <summary>The size or SHA-256 does not match the catalogue.</summary>
+    Mismatch,
+
+    /// <summary>The network or the temporary file failed; the detail is the technical message.</summary>
+    Network,
+
+    /// <summary>The file could not be converted; the detail is the technical message.</summary>
+    Conversion,
+
+    /// <summary>The library could not be written; the detail is the technical message.</summary>
+    Storage,
+}
+
+/// <summary>
+/// A download or conversion that failed. The message is in English and fit to show to the operator; <see cref="Error"/> with
+/// <see cref="TranslationName"/> and <see cref="Detail"/> lets a user interface say the same in another language.
+/// </summary>
 public sealed class BibleDownloadException : Exception
 {
     /// <summary>Creates the exception.</summary>
@@ -71,6 +112,24 @@ public sealed class BibleDownloadException : Exception
         : base(message, innerException)
     {
     }
+
+    internal BibleDownloadException(BibleDownloadError error, string translationName, string message, string? detail = null,
+        Exception? innerException = null)
+        : base(message, innerException)
+    {
+        Error = error;
+        TranslationName = translationName;
+        Detail = detail;
+    }
+
+    /// <summary>Why it failed.</summary>
+    public BibleDownloadError Error { get; }
+
+    /// <summary>Name of the translation, or null when no reason was recorded.</summary>
+    public string? TranslationName { get; }
+
+    /// <summary>Technical detail (HTTP status code, inner exception message), or null.</summary>
+    public string? Detail { get; }
 }
 
 /// <summary>
@@ -147,11 +206,11 @@ public sealed class BibleDownloader
             {
                 BibleDownloadException => ex,
                 HttpRequestException or IOException or OperationCanceledException =>
-                    new BibleDownloadException($"Downloading {entry.Name} failed: {ex.Message}", ex),
+                    new BibleDownloadException(BibleDownloadError.Network, entry.Name, $"Downloading {entry.Name} failed: {ex.Message}", ex.Message, ex),
                 XmlException or StorageException or InvalidDataException =>
-                    new BibleDownloadException($"The file of {entry.Name} could not be converted: {ex.Message}", ex),
+                    new BibleDownloadException(BibleDownloadError.Conversion, entry.Name, $"The file of {entry.Name} could not be converted: {ex.Message}", ex.Message, ex),
                 DbException or UnauthorizedAccessException =>
-                    new BibleDownloadException($"Storing {entry.Name} failed: {ex.Message}", ex),
+                    new BibleDownloadException(BibleDownloadError.Storage, entry.Name, $"Storing {entry.Name} failed: {ex.Message}", ex.Message, ex),
                 _ => ex,
             };
         }
@@ -190,7 +249,7 @@ public sealed class BibleDownloader
             }
             catch (BibleDownloadException ex)
             {
-                results.Add(new BibleInstallResult(entry, null, ex.Message));
+                results.Add(new BibleInstallResult(entry, null, ex.Message) { Failure = ex });
             }
         }
 
@@ -219,7 +278,7 @@ public sealed class BibleDownloader
     {
         if (entry.Url.Scheme != Uri.UriSchemeHttps)
         {
-            throw new BibleDownloadException($"{entry.Name}: only HTTPS downloads are allowed.");
+            throw new BibleDownloadException(BibleDownloadError.NotHttps, entry.Name, $"{entry.Name}: only HTTPS downloads are allowed.");
         }
 
         progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, 0, entry.Bytes));
@@ -227,13 +286,15 @@ public sealed class BibleDownloader
         using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new BibleDownloadException($"Downloading {entry.Name} failed: the server answered {(int)response.StatusCode}.");
+            throw new BibleDownloadException(BibleDownloadError.ServerStatus, entry.Name,
+                $"Downloading {entry.Name} failed: the server answered {(int)response.StatusCode}.",
+                ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture));
         }
 
         if (response.RequestMessage?.RequestUri is { } final
             && (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, entry.Url.Host, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BibleDownloadException($"Downloading {entry.Name} failed: redirected to another server.");
+            throw new BibleDownloadException(BibleDownloadError.Redirected, entry.Name, $"Downloading {entry.Name} failed: redirected to another server.");
         }
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -257,7 +318,7 @@ public sealed class BibleDownloader
                     }
                     catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                     {
-                        throw new BibleDownloadException($"Downloading {entry.Name} failed: the server stopped sending data.");
+                        throw new BibleDownloadException(BibleDownloadError.Stalled, entry.Name, $"Downloading {entry.Name} failed: the server stopped sending data.");
                     }
 
                     if (read == 0)
@@ -268,7 +329,7 @@ public sealed class BibleDownloader
                     total += read;
                     if (total > entry.Bytes || total > MaxFileBytes)
                     {
-                        throw new BibleDownloadException($"Downloading {entry.Name} failed: the file is larger than the catalogue says.");
+                        throw new BibleDownloadException(BibleDownloadError.TooLarge, entry.Name, $"Downloading {entry.Name} failed: the file is larger than the catalogue says.");
                     }
 
                     hash.AppendData(buffer, 0, read);
@@ -286,7 +347,7 @@ public sealed class BibleDownloader
         string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
         if (total != entry.Bytes || !string.Equals(actual, entry.Sha256, StringComparison.Ordinal))
         {
-            throw new BibleDownloadException($"Downloading {entry.Name} failed: the file does not match the catalogue (size or checksum).");
+            throw new BibleDownloadException(BibleDownloadError.Mismatch, entry.Name, $"Downloading {entry.Name} failed: the file does not match the catalogue (size or checksum).");
         }
     }
 

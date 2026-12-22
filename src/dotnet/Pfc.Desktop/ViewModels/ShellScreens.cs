@@ -65,6 +65,7 @@ public sealed partial class ShortcutsViewModel : IScreenViewModel, IScreenSize
             Row("Ctrl+N", "Shell.Menu.NewService"),
             Row("Ctrl+F", "Shell.Menu.Search"),
             Row("Ctrl+E", "Shell.Menu.EditSong"),
+            .. editWorkspace ? [Row("Ctrl+S", "Shell.Shortcuts.SaveSong")] : Array.Empty<ShortcutRow>(),
             Row("Alt+↑", "Shell.Menu.MoveUp"),
             Row("Alt+↓", "Shell.Menu.MoveDown"),
             Row("Delete", "Shell.Menu.RemoveItem"),

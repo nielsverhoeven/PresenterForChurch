@@ -58,6 +58,5 @@
   <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Klik op een thema om het te gebruiken voor: {0}</value></data>
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Selecteer een onderdeel van de dienst om het een thema te geven.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>De dia die live staat houdt zijn uiterlijk tot de volgende dia.</value></data>
-  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in gebruik</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Thema's bewerken…</value></data>
 </root>

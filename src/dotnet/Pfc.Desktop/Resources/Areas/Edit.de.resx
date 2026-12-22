@@ -30,7 +30,7 @@
   <data name="Edit.Mode.Themes" xml:space="preserve"><value>Designs</value></data>
   <data name="Edit.Unsaved" xml:space="preserve"><value>Nicht gespeicherte Änderungen</value></data>
   <data name="Edit.Saved" xml:space="preserve"><value>Gespeichert</value></data>
-  <data name="Edit.SaveHint" xml:space="preserve"><value>Lied speichern (Strg+S)</value></data>
+  <data name="Edit.SaveHint" xml:space="preserve"><value>Lied speichern (Ctrl+S)</value></data>
   <data name="Edit.Empty.Title" xml:space="preserve"><value>Kein Lied geöffnet</value></data>
   <data name="Edit.Empty.Hint" xml:space="preserve"><value>Wählen Sie ein Lied im Gottesdienst oder in der Bibliothek und dann Lied bearbeiten, oder beginnen Sie ein neues Lied.</value></data>
   <data name="Edit.Pending.OpenSong" xml:space="preserve"><value>Dieses Lied hat nicht gespeicherte Änderungen. Speichern, bevor ein anderes Lied geöffnet wird?</value></data>
@@ -58,6 +58,5 @@
   <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Klicken Sie auf ein Design, um es zu verwenden für: {0}</value></data>
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Wählen Sie ein Element im Gottesdienst, um ihm ein Design zu geben.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>Die Folie, die live ist, behält ihr Aussehen bis zur nächsten Folie.</value></data>
-  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in Gebrauch</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Designs bearbeiten…</value></data>
 </root>

@@ -63,9 +63,13 @@
         </s:SettingRow>
         <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.NoMonitors}" IsVisible="{Binding Monitors.Count, Converter={x:Static c:Converters.IsZero}}" />
         <s:SettingRow Title="{res:T Outputs.AudienceEnabled}" Help="{res:T Settings.Row.AudienceHelp}">
-          <ToggleSwitch x:Name="AudienceSwitch" IsChecked="{Binding AudienceEnabled}" IsEnabled="{Binding HasMonitor}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Outputs.AudienceEnabled}" />
+          <ToggleSwitch x:Name="AudienceSwitch" IsChecked="{Binding AudienceEnabled}" IsEnabled="{Binding CanSwitchAudience}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Outputs.AudienceEnabled}" />
         </s:SettingRow>
-        <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.ChooseMonitorFirst}" IsVisible="{Binding !HasMonitor}" />
+        <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.ChooseMonitorFirst}" IsVisible="{Binding NeedsMonitorChoice}" />
+        <TextBlock x:Name="MonitorAwayText" Classes="settingsStatus warn" Text="{Binding MonitorAwayText}" IsVisible="{Binding ChosenMonitorIsAway}" />
+        <s:SettingRow x:Name="ConfirmMonitorRow" Classes="stacked" Title="{res:T Outputs.ConfirmMonitor}" IsVisible="{Binding NeedsConfirmation}">
+          <Button Content="{res:T Outputs.ConfirmMonitorButton}" Command="{Binding ConfirmMonitorCommand}" />
+        </s:SettingRow>
 
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Ndi}" />
         <s:SettingRow Title="{res:T Settings.Row.NdiAudience}" Help="{res:T Settings.Row.NdiNameHelp}">

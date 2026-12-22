@@ -275,8 +275,9 @@ public class ShellTests
             Assert.Equal(1, env.Show.State.Live!.Index);
             Key(window, Avalonia.Input.Key.F3, PhysicalKey.F3);
             Assert.Null(env.Show.State.Live);
+            env.Show.Execute(new OutputLogo(true), CommandOrigin.Operator);
             Key(window, Avalonia.Input.Key.F4, PhysicalKey.F4);
-            Assert.True(env.Main.IsAllClear);
+            Assert.False(env.Show.State.Logo);
 
             // Space on a highlighted item is the menu's own key (or nothing), never "next slide".
             env.Show.Execute(new SlideGoto(before.Live.ItemId, 1), CommandOrigin.Operator);
@@ -628,8 +629,17 @@ public class ShellTests
             MenuItem file = Bar(window).Items.OfType<MenuItem>().First();
             MenuItem import = file.Items.OfType<MenuItem>().Single(i => (string?)i.Header == Loc.Get("Shell.Menu.Import"));
             Assert.Equal(
-                [vm.OpenImportCommand, vm.OpenImportCommand, vm.OpenSongSelectCommand],
+                [vm.OpenImportCommand, vm.OpenImportCommand, vm.OpenBibleDownloadsCommand, vm.OpenSongSelectCommand],
                 import.Items.OfType<MenuItem>().Select(i => i.Command));
+
+            // "Download free Bibles" opens the Bible workspace on its downloads page.
+            MenuItem download = Item(window, "Shell.Menu.DownloadBibles");
+            Assert.Same(vm.OpenBibleDownloadsCommand, download.Command);
+            Assert.False(vm.IsBibleWorkspace);
+            download.Command!.Execute(download.CommandParameter);
+            Shots.Settle();
+            Assert.True(vm.IsBibleWorkspace);
+            Assert.True(vm.Bible.IsDownloadsOpen);
             Assert.DoesNotContain(file.Items.OfType<MenuItem>(), i => ReferenceEquals(i.Command, vm.OpenSongSelectCommand));
             Assert.Single(Leaves(Bar(window)), i => ReferenceEquals(i.Command, vm.OpenSongSelectCommand));
 

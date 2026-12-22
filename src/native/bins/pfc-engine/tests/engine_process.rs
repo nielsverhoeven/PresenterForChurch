@@ -462,6 +462,8 @@ fn screen_output_without_a_display_reports_failure_and_keeps_running() {
                     fullscreen: true,
                     windowed_debug: false,
                     monitor_rect: None,
+                    monitor_name: String::new(),
+                    monitor_layout: vec![],
                 }),
             ),
             out("ring", 64, 36, 30, pb::Profile::Audience, ndi(&path, false)),
@@ -641,7 +643,8 @@ impl Drop for XServer {
 }
 
 /// An audience screen never falls back to another monitor: a missing one is FAILED "monitor N
-/// not present"; the right rectangle (or index) of the real monitor opens the window.
+/// not present", also when its index names a monitor that exists (the list is renumbered when a
+/// monitor is unplugged); the right rectangle of the real monitor opens the window.
 #[cfg(all(unix, not(target_os = "macos")))]
 #[test]
 fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
@@ -676,13 +679,16 @@ fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
                 fullscreen: false,
                 windowed_debug: false,
                 monitor_rect: rect,
+                monitor_name: String::new(),
+                monitor_layout: vec![],
             }),
         )
     };
-    // Monitor 3 and an unknown rectangle: nothing to open on.
+    // The chosen monitor is gone (unknown rectangle) and its index now names the only monitor
+    // left, the operator's own: nothing may open there.
     e.send(to_engine::Msg::Configure(pb::Configure {
         outputs: vec![screen(
-            3,
+            0,
             Some(pb::MonitorRect {
                 x: 5000,
                 y: 0,
@@ -700,7 +706,7 @@ fn a_missing_monitor_fails_instead_of_falling_back_and_a_matching_one_opens() {
         }
         _ => None,
     });
-    assert_eq!(message, "monitor 3 not present");
+    assert_eq!(message, "monitor 0 not present");
 
     // The monitor's own rectangle matches even with a wrong index.
     e.send(to_engine::Msg::Configure(pb::Configure {

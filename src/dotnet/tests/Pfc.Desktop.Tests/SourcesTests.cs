@@ -34,10 +34,10 @@ public class SourcesTests
         Assert.Contains("2099", env.Main.ServicePanel.ServiceRows[0].Detail, StringComparison.Ordinal);
 
         Assert.Equal(
-            [SourceKind.AllSongs, SourceKind.Songbook, SourceKind.Songbook, SourceKind.Texts, SourceKind.Pictures, SourceKind.Bible],
+            [SourceKind.AllSongs, SourceKind.Songbook, SourceKind.Songbook, SourceKind.Texts, SourceKind.Pictures],
             env.Main.Library.Sources.Select(s => s.Kind));
-        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures", "Bible"], env.Main.Library.Sources.Select(s => s.Title));
-        Assert.Equal(["3", "1", "1", "", "", ""], env.Main.Library.Sources.Select(s => s.CountText));
+        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures"], env.Main.Library.Sources.Select(s => s.Title));
+        Assert.Equal(["3", "1", "1", "", ""], env.Main.Library.Sources.Select(s => s.CountText));
 
         // The open service is the chosen source at the start; its items are the contents.
         Assert.Same(env.Main.ServicePanel.ServiceRows[1], sources.Selected);
@@ -53,12 +53,12 @@ public class SourcesTests
         await using TestEnv env = await TestEnv.CreateAsync();
         long id = await env.Db.Songs.SaveAsync(TestEnv.MakeSong("Sample Song Four", "An invented line", "Blue Book", 7));
         await env.Main.Library.SearchNowAsync(string.Empty);
-        Assert.Equal(["All songs", "Blue Book", "Hymn", "Placeholder", "Texts", "Pictures", "Bible"], env.Main.Library.Sources.Select(s => s.Title));
+        Assert.Equal(["All songs", "Blue Book", "Hymn", "Placeholder", "Texts", "Pictures"], env.Main.Library.Sources.Select(s => s.Title));
         Assert.Equal("4", env.Main.Library.Sources[0].CountText);
 
         await env.Db.Songs.DeleteAsync(id);
         await env.Main.Library.SearchNowAsync(string.Empty);
-        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures", "Bible"], env.Main.Library.Sources.Select(s => s.Title));
+        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures"], env.Main.Library.Sources.Select(s => s.Title));
     }
 
     [Fact]
@@ -151,8 +151,8 @@ public class SourcesTests
         Assert.Equal(string.Empty, sources.FilterText);
         await TestEnv.WaitForAsync(() => env.Main.Library.Songs.Count == 3);
 
-        sources.ShowBibleCommand.Execute(null);
-        Assert.True(sources.IsBibleChosen);
+        sources.ShowTextsCommand.Execute(null);
+        Assert.True(sources.IsTextsChosen);
         sources.FilterText = "hymn";
         Assert.Equal(SourceKind.AllSongs, sources.Selected!.Kind);
         await TestEnv.WaitForAsync(() => env.Main.Library.Songs is [{ Title: "Sample Hymn Three" }]);
@@ -409,6 +409,7 @@ public class SourcesTests
         SourcesViewModel sources = env.Main.Sources;
 
         // The only service: deleting it leaves a new empty one, and undo removes that one again.
+        long id = env.Main.Workspace.Current!.Id;
         await panel.DeleteServiceCommand.ExecuteAsync(null);
         Assert.Equal("Deleted service “Sunday service”", panel.UndoMessage);
         Assert.Empty(env.Show.State.Service!.Items);
@@ -420,6 +421,12 @@ public class SourcesTests
         Assert.Equal([song, passage, text], env.Show.State.Service!.Items.Select(i => i.ItemId));
         Assert.Equal("Sunday service", (await env.Db.Services.ListAsync()).Single().Name);
         Assert.Equal(liveText, env.Show.State.Live!.Text);
+        // It is the same service again: its own id (so the usage log does not count its songs twice), and "next" carries
+        // on after the live slide instead of starting the service again.
+        Assert.Equal(id, env.Main.Workspace.Current!.Id);
+        Assert.Equal(id, env.Show.State.Service.ServiceId);
+        Assert.Equal(song, env.Show.State.SelectedItemId);
+        Assert.Equal((song, env.Show.State.Live.Index + 1), (env.Show.State.Next!.ItemId, env.Show.State.Next.Index));
         Assert.Equal("Sunday service", sources.Selected!.Title);
         Assert.True(sources.Selected.IsOpen);
         Assert.Equal("3", sources.ContentsCount);
@@ -433,6 +440,7 @@ public class SourcesTests
         Assert.Same(open, env.Show.State.Service);
         await panel.UndoCommand.ExecuteAsync(null);
         Assert.Equal(["Sunday service", "Another"], panel.ServiceRows.Select(r => r.Title));
+        Assert.Equal(other, panel.ServiceRows[1].ServiceId);
         Assert.Same(open, env.Show.State.Service);
         Assert.Single((await env.Db.Services.GetAsync((await env.Db.Services.ListAsync())[1].Id))!.Items);
     }
@@ -511,16 +519,20 @@ public class SourcesTests
         Assert.Equal(2, env.Main.Library.SelectedTab);
         sources.ShowPicturesCommand.Execute(null);
         Assert.True(sources.IsPicturesChosen);
+        // A Bible passage is not a form in this panel: the action opens the Bible workspace, and the panel stays as it is.
+        Assert.Equal(WorkspaceKind.Show, env.Main.CurrentWorkspace);
         sources.ShowBibleCommand.Execute(null);
-        Assert.True(sources.IsBibleChosen);
+        Assert.Equal(WorkspaceKind.Bible, env.Main.CurrentWorkspace);
+        Assert.True(sources.IsPicturesChosen);
+        env.Main.OpenWorkspaceCommand.Execute(WorkspaceKind.Show);
         sources.ShowSongsCommand.Execute(null);
         Assert.True(sources.IsSongsChosen);
-        Assert.Equal([SourceFocus.Contents, SourceFocus.Contents, SourceFocus.Contents, SourceFocus.Filter], asked);
+        Assert.Equal([SourceFocus.Contents, SourceFocus.Contents, SourceFocus.Filter], asked);
         Assert.Equal(string.Empty, sources.ContentsCount.Replace("3", string.Empty, StringComparison.Ordinal));
 
         // Another area that asks for a kind of library source by its number gets it.
-        env.Main.Library.SelectedTab = 1;
-        Assert.True(sources.IsBibleChosen);
+        env.Main.Library.SelectedTab = 3;
+        Assert.True(sources.IsPicturesChosen);
         env.Main.Library.SelectedTab = 0;
         Assert.True(sources.IsSongsChosen);
     }

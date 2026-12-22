@@ -67,7 +67,9 @@ public sealed partial class BibleDownloadRowViewModel : ObservableObject
     public string Details { get; }
 
     /// <summary>What the operator should know about this file (numbering, completeness), or empty.</summary>
-    public string Note => Entry.Note?.Trim() ?? string.Empty;
+    public string Note => Entry.Note is { } note && !string.IsNullOrWhiteSpace(note)
+        ? Translated("Bible.Note." + Entry.Id, note.Trim())
+        : string.Empty;
 
     /// <summary>True when the entry has a note.</summary>
     public bool HasNote => Note.Length > 0;
@@ -83,6 +85,13 @@ public sealed partial class BibleDownloadRowViewModel : ObservableObject
 
     /// <summary>Accessible name of the row's check box.</summary>
     public string CheckName => Loc.Format("Bible.Download.Choose", Name);
+
+    // Catalogue texts have a key per entry or language; an entry the tables do not know yet keeps the catalogue's English.
+    internal static string Translated(string key, string fallback)
+    {
+        string text = Loc.Get(key);
+        return text == key ? fallback : text;
+    }
 }
 
 /// <summary>The translations of one language.</summary>
@@ -199,7 +208,8 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
 
             // Catalogue order, which puts Dutch and English first; a language keeps the place of its first translation.
             Groups = [.. catalog.Translations.GroupBy(e => e.LanguageName, StringComparer.Ordinal)
-                .Select(g => new BibleLanguageGroup(g.Key, [.. g.Select(e => _rows[e.Id])]))];
+                .Select(g => new BibleLanguageGroup(
+                    BibleDownloadRowViewModel.Translated("Bible.Language." + g.First().Language, g.Key), [.. g.Select(e => _rows[e.Id])]))];
             OnPropertyChanged(nameof(SourceLine));
         }
 
@@ -290,7 +300,7 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
         }
         catch (BibleDownloadException ex)
         {
-            failure = ex.Message;
+            failure = Describe(ex);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException or HttpRequestException or IOException)
         {
@@ -311,7 +321,7 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
         int done = rows.Count(r => have.Contains(r.Entry.Id));
         _ui.Post(() =>
         {
-            var errors = results.Where(r => !r.Succeeded).ToDictionary(r => r.Entry.Id, r => r.Error ?? string.Empty, StringComparer.Ordinal);
+            var errors = results.Where(r => !r.Succeeded).ToDictionary(r => r.Entry.Id, r => r.Failure is { } f ? Describe(f) : r.Error ?? string.Empty, StringComparer.Ordinal);
             foreach (BibleDownloadRowViewModel row in rows)
             {
                 row.IsBusy = false;
@@ -356,6 +366,13 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
         {
             BiblesChanged?.Invoke();
         }
+    }
+
+    /// <summary>The failure in the interface language; a reason without a text keeps the downloader's English message.</summary>
+    internal static string Describe(BibleDownloadException ex)
+    {
+        string key = "Bible.Error." + ex.Error;
+        return Loc.Get(key) == key ? ex.Message : Loc.Format(key, ex.TranslationName, ex.Detail);
     }
 
     private void Report(BibleInstallProgress p)

@@ -50,6 +50,7 @@
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>Clear _all</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Clear text</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>_Delete service…</value></data>
+  <data name="Shell.Menu.DownloadBibles" xml:space="preserve"><value>_Download free Bibles…</value></data>
   <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Edit</value></data>
   <data name="Shell.Menu.EditSong" xml:space="preserve"><value>_Edit this song</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>E_xit</value></data>
@@ -57,7 +58,7 @@
   <data name="Shell.Menu.File" xml:space="preserve"><value>_File</value></data>
   <data name="Shell.Menu.Help" xml:space="preserve"><value>_Help</value></data>
   <data name="Shell.Menu.Import" xml:space="preserve"><value>_Import</value></data>
-  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible…</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible from a file…</value></data>
   <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Songs from S_ongSelect…</value></data>
   <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>Songs and _services…</value></data>
   <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>L_arger slides</value></data>
@@ -112,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>While you type in a text field or a menu is open, the arrows, Space, letters and digits do not page. F1 to F4 always work.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Open the menu bar</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Prepare</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Save the song</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Window</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

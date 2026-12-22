@@ -328,25 +328,27 @@ public class SourcesViewTests
 
             await UntilAsync(() => Named<TextBox>(view, "TextTitleBox").IsFocused);
 
-            // Bible: two rows further down, Enter, type a reference, Enter.
-            for (int i = 0; i < 8 && !FocusIsIn(window, librarySources); i++)
+            // Bible: the passage is looked up in the Bible workspace. Ctrl+3, type a reference, Enter looks it up, Tab to
+            // "Add to service", Enter; Ctrl+1 goes back.
+            Key(window, PhysicalKey.Digit3, RawInputModifiers.Control);
+            await UntilAsync(() => vm.IsBibleWorkspace && Focused(window) is TextBox { Name: "ReferenceBox" });
+            Type(window, "John 3:16-17");
+            Key(window, PhysicalKey.Enter);
+            await UntilAsync(() => vm.Bible.HasPassage);
+            for (int i = 0; i < 12 && Focused(window) is not Button { Name: "AddButton" }; i++)
             {
-                Key(window, PhysicalKey.Tab, RawInputModifiers.Shift);
+                Key(window, PhysicalKey.Tab);
             }
 
-            Assert.True(FocusIsIn(window, librarySources), "Shift+Tab reaches the library sources from the text form");
-
-            Key(window, PhysicalKey.ArrowDown);
-            Key(window, PhysicalKey.ArrowDown);
-            Assert.True(vm.Sources.IsBibleChosen);
-            Key(window, PhysicalKey.Enter);
-            await UntilAsync(() => Named<TextBox>(view, "ReferenceBox").IsFocused);
-            Type(window, "John 3:16-17");
+            Assert.True(Focused(window) is Button { Name: "AddButton" }, "Tab reaches Add to service from the reference");
             Key(window, PhysicalKey.Enter);
             await UntilAsync(() => vm.ServicePanel.Items.Count == 6);
             Assert.Equal(
                 [ServiceItemKind.Song, ServiceItemKind.Song, ServiceItemKind.Song, ServiceItemKind.Song, ServiceItemKind.TextSlides, ServiceItemKind.BiblePassage],
                 env.Show.State.Service!.Items.Select(i => i.Kind));
+            Key(window, PhysicalKey.Digit1, RawInputModifiers.Control);
+            await UntilAsync(() => !vm.IsBibleWorkspace);
+            Named<TextBox>(view, "TextTitleBox").Focus();
 
             // Back up through the sources: from the first library row the arrow goes on into the services.
             for (int i = 0; i < 8 && !FocusIsIn(window, librarySources); i++)
@@ -354,7 +356,7 @@ public class SourcesViewTests
                 Key(window, PhysicalKey.Tab, RawInputModifiers.Shift);
             }
 
-            Assert.True(FocusIsIn(window, librarySources), "Shift+Tab reaches the library sources from the Bible form");
+            Assert.True(FocusIsIn(window, librarySources), "Shift+Tab reaches the library sources after the Bible workspace");
             // The services are listed newest first, so the one made here is the top row; each row passed on the way is opened.
             for (int i = 0; i < 12 && !(vm.Sources.Selected is { Kind: SourceKind.Service, IsOpen: true, Title: "Evening service" }); i++)
             {

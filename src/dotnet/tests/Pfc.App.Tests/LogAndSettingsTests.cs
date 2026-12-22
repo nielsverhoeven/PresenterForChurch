@@ -32,6 +32,15 @@ public class LogAndSettingsTests
     public void A_bad_rectangle_is_ignored(string text) => Assert.Null(AppSettings.ParseRect(text));
 
     [Fact]
+    public void A_stored_rectangle_that_cannot_be_read_means_no_monitor_and_never_the_number()
+    {
+        Assert.Equal((1, new Pfc.Engine.Client.MonitorRect(1920, 0, 1920, 1080)), AppSettings.ParseMonitor("1", "1920,0,1920,1080"));
+        Assert.Equal((0, null), AppSettings.ParseMonitor("0", ""));
+        Assert.Equal((null, null), AppSettings.ParseMonitor("0", "1,2,3"));
+        Assert.Equal((null, null), AppSettings.ParseMonitor("", ""));
+    }
+
+    [Fact]
     public void The_log_keeps_the_last_runs_and_writes_every_line()
     {
         string dir = Path.Combine(Path.GetTempPath(), "pfc-log-" + Guid.NewGuid().ToString("N"));

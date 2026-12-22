@@ -41,7 +41,7 @@ public static class SettingsIndex
             ["Settings.Row.TransitionHelp", "Settings.Row.TransitionMsHelp", "Settings.Row.GridSizeHelp", "Settings.Row.SectionColorsHelp",
              "Section.Verse", "Section.Chorus", "Section.Bridge", "Section.PreChorus", "Settings.Row.SectionIntroEnding", "Section.Other", "Settings.Keywords.Slides"]),
         new(SettingsPage.Outputs, "Screen.Outputs", "IconOutputs", "Views/OutputsView.axaml",
-            ["Outputs.AudienceEnabled", "Outputs.Monitor", "Settings.Row.NdiAudience", "Settings.Row.NdiStream", "Settings.Row.NdiStage", "Outputs.RestartEngine"],
+            ["Outputs.AudienceEnabled", "Outputs.Monitor", "Outputs.ConfirmMonitor", "Settings.Row.NdiAudience", "Settings.Row.NdiStream", "Settings.Row.NdiStage", "Outputs.RestartEngine"],
             ["Outputs.List", "Outputs.NdiNames", "Outputs.State", "Settings.Row.AudienceHelp", "Settings.Row.NdiNameHelp", "Outputs.RestartEngineHint", "Outputs.Apply", "Settings.Keywords.Outputs"]),
         new(SettingsPage.Phones, "Settings.Page.Phones", "IconPhone", "Views/RemoteView.axaml",
             ["Remote.Pair"],

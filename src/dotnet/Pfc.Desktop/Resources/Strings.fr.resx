@@ -32,15 +32,9 @@
   <data name="Align.Middle" xml:space="preserve"><value>Milieu</value></data>
   <data name="Align.Right" xml:space="preserve"><value>Droite</value></data>
   <data name="Align.Top" xml:space="preserve"><value>Haut</value></data>
-  <data name="Arrangement.Add" xml:space="preserve"><value>Ajouter une section</value></data>
   <data name="Arrangement.DefaultName" xml:space="preserve"><value>Ordre pour le culte</value></data>
-  <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Placer plus tôt</value></data>
-  <data name="Arrangement.MoveRight" xml:space="preserve"><value>Placer plus tard</value></data>
   <data name="Arrangement.NameHint" xml:space="preserve"><value>Nom</value></data>
   <data name="Arrangement.Natural" xml:space="preserve"><value>Sections dans l’ordre</value></data>
-  <data name="Arrangement.Remove" xml:space="preserve"><value>Retirer de l’ordre</value></data>
-  <data name="Arrangement.Save" xml:space="preserve"><value>Enregistrer</value></data>
-  <data name="Arrangement.Title" xml:space="preserve"><value>Ordre</value></data>
   <data name="Common.Browse" xml:space="preserve"><value>Parcourir…</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Fermer</value></data>
@@ -48,29 +42,15 @@
   <data name="Error.Storage" xml:space="preserve"><value>Impossible de lire ou d’écrire la bibliothèque : {0}</value></data>
   <data name="Grid.EditSong" xml:space="preserve"><value>Modifier le chant</value></data>
   <data name="Grid.Empty" xml:space="preserve"><value>Rien à afficher : sélectionnez un élément du culte.</value></data>
-  <data name="Grid.Size" xml:space="preserve"><value>Taille</value></data>
-  <data name="Grid.SizeL" xml:space="preserve"><value>Grandes diapos</value></data>
-  <data name="Grid.SizeM" xml:space="preserve"><value>Diapos moyennes</value></data>
-  <data name="Grid.SizeS" xml:space="preserve"><value>Petites diapos</value></data>
   <data name="Library.AddImage" xml:space="preserve"><value>Ajouter une image…</value></data>
-  <data name="Library.AddPassage" xml:space="preserve"><value>Ajouter le passage</value></data>
   <data name="Library.AddText" xml:space="preserve"><value>Ajouter le texte</value></data>
-  <data name="Library.AddToService" xml:space="preserve"><value>Ajouter au culte</value></data>
-  <data name="Library.Bible" xml:space="preserve"><value>Bible</value></data>
-  <data name="Library.EditSong" xml:space="preserve"><value>Modifier</value></data>
-  <data name="Library.Media" xml:space="preserve"><value>Médias</value></data>
   <data name="Library.MediaHelp" xml:space="preserve"><value>Ajoutez une image en plein écran comme élément du culte.</value></data>
   <data name="Library.NewSong" xml:space="preserve"><value>Nouveau chant</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Choisir une image</value></data>
-  <data name="Library.Reference" xml:space="preserve"><value>Référence</value></data>
-  <data name="Library.ReferenceHint" xml:space="preserve"><value>Jean 3:16-21</value></data>
-  <data name="Library.ReferenceInvalid" xml:space="preserve"><value>Référence non valide</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Chants</value></data>
-  <data name="Library.Text" xml:space="preserve"><value>Texte</value></data>
   <data name="Library.TextBodyHint" xml:space="preserve"><value>Texte des diapos. Séparez les diapos par une ligne vide.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Texte</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Titre (p. ex. Bienvenue)</value></data>
-  <data name="Library.Translation" xml:space="preserve"><value>Traduction</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Suivante : {0}</value></data>
   <data name="Live.NextItem" xml:space="preserve"><value>Suivante : {0} ({1})</value></data>
   <data name="Live.NextNone" xml:space="preserve"><value>Suivante : —</value></data>
@@ -109,12 +89,10 @@
   <data name="Panel.Service" xml:space="preserve"><value>CULTE</value></data>
   <data name="Preview.Take" xml:space="preserve"><value>Passer en direct</value></data>
   <data name="Prompt.Clear" xml:space="preserve"><value>Effacer</value></data>
-  <data name="Prompt.LowerThird" xml:space="preserve"><value>Bandeau</value></data>
   <data name="Prompt.Message" xml:space="preserve"><value>Message pour la scène</value></data>
   <data name="Prompt.Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Prompt.Role" xml:space="preserve"><value>Fonction (facultatif)</value></data>
   <data name="Prompt.Show" xml:space="preserve"><value>Afficher</value></data>
-  <data name="Prompt.StageMessage" xml:space="preserve"><value>Message de scène</value></data>
   <data name="Remote.CancelPairing" xml:space="preserve"><value>Annuler l’association</value></data>
   <data name="Remote.ClientLine" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Remote.Code" xml:space="preserve"><value>Code d’association</value></data>
@@ -130,7 +108,6 @@
   <data name="Remote.NoneConnected" xml:space="preserve"><value>Aucun appareil n’est connecté.</value></data>
   <data name="Remote.Pair" xml:space="preserve"><value>Associer un appareil</value></data>
   <data name="Remote.PairHelp" xml:space="preserve"><value>Ouvrez l’application de télécommande sur le téléphone ou la tablette, puis saisissez ce code ou scannez le code QR.</value></data>
-  <data name="Remote.PairTitle" xml:space="preserve"><value>ASSOCIER UN APPAREIL</value></data>
   <data name="Remote.Paired" xml:space="preserve"><value>Appareils associés</value></data>
   <data name="Remote.Revoke" xml:space="preserve"><value>Révoquer</value></data>
   <data name="Remote.Revoked" xml:space="preserve"><value>Révoqué</value></data>
@@ -142,7 +119,6 @@
   <data name="Screen.Outputs" xml:space="preserve"><value>Sorties</value></data>
   <data name="Screen.Remote" xml:space="preserve"><value>Appareils distants</value></data>
   <data name="Screen.Settings" xml:space="preserve"><value>Paramètres</value></data>
-  <data name="Screen.SongEditor" xml:space="preserve"><value>Chant</value></data>
   <data name="Screen.Themes" xml:space="preserve"><value>Thèmes</value></data>
   <data name="Section.Bridge" xml:space="preserve"><value>Pont</value></data>
   <data name="Section.Chorus" xml:space="preserve"><value>Refrain</value></data>
@@ -151,7 +127,6 @@
   <data name="Section.Other" xml:space="preserve"><value>Autre</value></data>
   <data name="Section.PreChorus" xml:space="preserve"><value>Pré-refrain</value></data>
   <data name="Section.Verse" xml:space="preserve"><value>Couplet</value></data>
-  <data name="Service.ConfirmDelete" xml:space="preserve"><value>Cliquez à nouveau pour supprimer</value></data>
   <data name="Service.DefaultName" xml:space="preserve"><value>Culte du dimanche</value></data>
   <data name="Service.Delete" xml:space="preserve"><value>Supprimer</value></data>
   <data name="Service.MoveDown" xml:space="preserve"><value>Descendre (Alt+Flèche bas)</value></data>
@@ -159,7 +134,6 @@
   <data name="Service.Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Service.New" xml:space="preserve"><value>Nouveau culte</value></data>
   <data name="Service.NewName" xml:space="preserve"><value>Nouveau culte</value></data>
-  <data name="Service.Open" xml:space="preserve"><value>OUVRIR UN CULTE</value></data>
   <data name="Service.Remove" xml:space="preserve"><value>Retirer du culte (Suppr)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Renommer</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} diapos</value></data>
@@ -171,26 +145,19 @@
   <data name="Settings.BibleNeedsFileAndId" xml:space="preserve"><value>Choisissez un fichier et saisissez un identifiant de traduction.</value></data>
   <data name="Settings.CcliHelp" xml:space="preserve"><value>Enregistré uniquement sur cet ordinateur. Le numéro figure dans le pied de page des diapos de chant.</value></data>
   <data name="Settings.CcliLicence" xml:space="preserve"><value>Numéro de licence CCLI</value></data>
-  <data name="Settings.CcliReport" xml:space="preserve"><value>RAPPORT CCLI</value></data>
   <data name="Settings.ExportCsv" xml:space="preserve"><value>Exporter en CSV…</value></data>
   <data name="Settings.From" xml:space="preserve"><value>Du</value></data>
-  <data name="Settings.General" xml:space="preserve"><value>GÉNÉRAL</value></data>
   <data name="Settings.GridSize" xml:space="preserve"><value>Taille des diapos dans la grille</value></data>
   <data name="Settings.Import" xml:space="preserve"><value>Importer</value></data>
-  <data name="Settings.ImportBible" xml:space="preserve"><value>IMPORTER UNE BIBLE</value></data>
   <data name="Settings.ImportBibleHelp" xml:space="preserve"><value>Choisissez une Bible au format Zefania XML. Une licence est nécessaire pour la traduction.</value></data>
   <data name="Settings.ImportDone" xml:space="preserve"><value>{0} chants lus : {1} nouveaux, {2} mis à jour, {3} non importés. Rapport : {4}</value></data>
   <data name="Settings.ImportFailed" xml:space="preserve"><value>Échec : {0}</value></data>
   <data name="Settings.ImportRunning" xml:space="preserve"><value>Importation en cours…</value></data>
-  <data name="Settings.ImportServices" xml:space="preserve"><value>Importer aussi les cultes (déroulés) de ce dossier et de ses sous-dossiers. Les fichiers stockés uniquement en ligne sont d’abord téléchargés.</value></data>
   <data name="Settings.ImportServicesDone" xml:space="preserve"><value>{0} déroulés lus : {1} nouveaux cultes, {2} remplacés, {3} éléments non importés (voir le rapport).</value></data>
-  <data name="Settings.ImportSongs" xml:space="preserve"><value>IMPORTER LES CHANTS DE L’ANCIEN SYSTÈME</value></data>
   <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Choisissez le dossier contenant les anciennes données, ou un dossier parent : le dossier de données le plus récent est trouvé automatiquement. Les fichiers sont seulement lus. Un rapport est enregistré à côté de la bibliothèque.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Langue</value></data>
   <data name="Settings.LegacyFolder" xml:space="preserve"><value>Dossier des anciennes données</value></data>
-  <data name="Settings.Licence" xml:space="preserve"><value>LICENCE</value></data>
   <data name="Settings.LogoImage" xml:space="preserve"><value>Image du logo (F2)</value></data>
-  <data name="Settings.Output" xml:space="preserve"><value>SORTIE</value></data>
   <data name="Settings.PickBible" xml:space="preserve"><value>Choisir un fichier Zefania XML</value></data>
   <data name="Settings.PickLegacyFolder" xml:space="preserve"><value>Choisir le dossier des anciennes données</value></data>
   <data name="Settings.PickLogo" xml:space="preserve"><value>Choisir l’image du logo</value></data>
@@ -199,13 +166,10 @@
   <data name="Settings.ReportSaved" xml:space="preserve"><value>Enregistré dans {0}</value></data>
   <data name="Settings.RestartNeeded" xml:space="preserve"><value>Redémarrez l’application pour appliquer la nouvelle langue.</value></data>
   <data name="Settings.SaveReport" xml:space="preserve"><value>Enregistrer le rapport CCLI</value></data>
-  <data name="Settings.StopAtEnd" xml:space="preserve"><value>S’arrêter à la fin d’un élément (ne pas continuer avec le suivant)</value></data>
   <data name="Settings.To" xml:space="preserve"><value>au</value></data>
   <data name="Settings.Transition" xml:space="preserve"><value>Transition par défaut</value></data>
-  <data name="Settings.TransitionMs" xml:space="preserve"><value>Durée du fondu (ms)</value></data>
   <data name="SongEditor.AddArrangement" xml:space="preserve"><value>Ajouter un ordre</value></data>
   <data name="SongEditor.AddSection" xml:space="preserve"><value>Ajouter une section</value></data>
-  <data name="SongEditor.Arrangements" xml:space="preserve"><value>ORDRES</value></data>
   <data name="SongEditor.Authors" xml:space="preserve"><value>Auteurs</value></data>
   <data name="SongEditor.AuthorsHint" xml:space="preserve"><value>Séparer par ;</value></data>
   <data name="SongEditor.Ccli" xml:space="preserve"><value>Numéro de chant CCLI</value></data>
@@ -224,9 +188,7 @@
   <data name="SongEditor.Language" xml:space="preserve"><value>Langue</value></data>
   <data name="SongEditor.New" xml:space="preserve"><value>Nouveau chant</value></data>
   <data name="SongEditor.Number" xml:space="preserve"><value>Numéro</value></data>
-  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Paroles de cette section, un vers par ligne</value></data>
   <data name="SongEditor.SectionNumber" xml:space="preserve"><value>Numéro</value></data>
-  <data name="SongEditor.SectionText" xml:space="preserve"><value>Texte de la section</value></data>
   <data name="SongEditor.Sections" xml:space="preserve"><value>Sections</value></data>
   <data name="SongEditor.Songbook" xml:space="preserve"><value>Recueil</value></data>
   <data name="SongEditor.Title" xml:space="preserve"><value>Titre</value></data>
@@ -276,10 +238,7 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Top.ClearAll" xml:space="preserve"><value>Tout effacer</value></data>
   <data name="Top.ClearText" xml:space="preserve"><value>Effacer le texte</value></data>
   <data name="Top.Logo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Top.Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="Top.Search" xml:space="preserve"><value>Rechercher dans la bibliothèque</value></data>
   <data name="Top.SearchHint" xml:space="preserve"><value>Rechercher un chant…  (Ctrl+F)</value></data>
-  <data name="Top.Service" xml:space="preserve"><value>Culte</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Coupe</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Fondu</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>Autoriser « {0} » ({1}) à contrôler Presenter for Church en tant que {2} ?</value></data>
@@ -290,7 +249,6 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Pairing.MultipleRequests" xml:space="preserve"><value>Attention : {0} appareils ont demandé à s’associer avec ce code.</value></data>
   <data name="Pairing.CheckInstruction" xml:space="preserve"><value>N’autorisez que si le téléphone affiche le même code de contrôle.</value></data>
   <data name="Pairing.CheckCode" xml:space="preserve"><value>Code de contrôle</value></data>
-  <data name="Remote.AttemptsTitle" xml:space="preserve"><value>Tentatives d’association</value></data>
   <data name="Remote.AttemptLine" xml:space="preserve"><value>Tentatives d’association depuis {0} : {1} demandes, {2} codes erronés{3}</value></data>
   <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (bloqué pour l’instant)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>À l’écoute sur {0}</value></data>
@@ -298,14 +256,16 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion : {0} ({1}×{2}) n’est pas votre écran principal. L’utiliser pour la salle ?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Utiliser ce moniteur</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choisissez d’abord le moniteur de l’écran de la salle. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>Le moniteur choisi n’est pas connecté, ou les moniteurs sont disposés autrement qu’au moment du choix. Rien ne s’ouvre sur un autre écran.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>L’écran de la salle s’ouvre de lui-même dès que tout est comme avant. Sinon, choisissez à nouveau le moniteur.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Appliqué. L’écran de la salle attend son moniteur.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Ce moniteur a été choisi avant que PfC ne conserve ce qu’il faut pour le reconnaître de façon fiable. Confirmez une fois qu’il s’agit du moniteur de la salle.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>C’est le moniteur de la salle</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Redémarrage du moteur…</value></data>
-  <data name="Outputs.Logo" xml:space="preserve"><value>Logo</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Aucune image de logo définie. Le bouton Logo affiche alors seulement l’arrière-plan. Choisissez une image (PNG ou JPEG).</value></data>
-  <data name="Outputs.Engine" xml:space="preserve"><value>Moteur</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Redémarrer le moteur</value></data>
   <data name="Outputs.RestartEngineHint" xml:space="preserve"><value>Démarre immédiatement un nouveau moteur. La diapo en direct reste telle quelle.</value></data>
   <data name="Status.RestartEngine" xml:space="preserve"><value>Redémarrer le moteur</value></data>
-  <data name="Settings.Logs" xml:space="preserve"><value>Fichiers journaux</value></data>
   <data name="Settings.LogsHelp" xml:space="preserve"><value>Les diagnostics de l’application, du moteur et des passerelles NDI sont enregistrés ici (les dix dernières exécutions sont conservées). Envoyez le fichier le plus récent en cas de problème.</value></data>
   <data name="Settings.OpenLogFolder" xml:space="preserve"><value>Ouvrir le dossier des journaux</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>Impossible d’ouvrir le dossier. Il se trouve ici : {0}</value></data>

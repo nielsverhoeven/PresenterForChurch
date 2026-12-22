@@ -50,6 +50,7 @@
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles ausblenden</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Text ausblenden</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Gottesdienst _löschen…</value></data>
+  <data name="Shell.Menu.DownloadBibles" xml:space="preserve"><value>Kostenlose Bibeln _herunterladen…</value></data>
   <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Bearbeiten</value></data>
   <data name="Shell.Menu.EditSong" xml:space="preserve"><value>Dieses Lied _bearbeiten</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Beenden</value></data>
@@ -57,7 +58,7 @@
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Datei</value></data>
   <data name="Shell.Menu.Help" xml:space="preserve"><value>_Hilfe</value></data>
   <data name="Shell.Menu.Import" xml:space="preserve"><value>I_mportieren</value></data>
-  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bibel…</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bibel aus einer Datei…</value></data>
   <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Lieder aus _SongSelect…</value></data>
   <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Lieder und Gottesdienste…</value></data>
   <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>_Größere Folien</value></data>
@@ -112,6 +113,7 @@
   <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Während Sie in ein Textfeld tippen oder ein Menü geöffnet ist, blättern Pfeiltasten, Leertaste, Buchstaben und Ziffern nicht. F1 bis F4 funktionieren immer.</value></data>
   <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menüleiste öffnen</value></data>
   <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Vorbereiten</value></data>
+  <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied speichern</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenster</value></data>
   <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>

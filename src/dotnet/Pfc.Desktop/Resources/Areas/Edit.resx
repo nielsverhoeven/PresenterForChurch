@@ -58,6 +58,5 @@
   <data name="Edit.Gallery.ApplyTo" xml:space="preserve"><value>Click a theme to use it for: {0}</value></data>
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Select an item in the service to give it a theme.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>The slide that is live keeps its look until the next slide.</value></data>
-  <data name="Edit.Gallery.InUse" xml:space="preserve"><value>in use</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Edit themes…</value></data>
 </root>

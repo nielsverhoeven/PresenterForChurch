@@ -52,7 +52,8 @@ message FromEngine {
     OutputStatus output_status = 3;
     Error error = 4;
     Pong pong = 5;
-    // The monitors the engine itself sees. Sent right after `Ready` and on `ListMonitors`.
+    // The monitors the engine itself sees. Sent right after `Ready`, on `ListMonitors`, and by
+    // itself whenever a monitor is plugged in, unplugged or changes place or size.
     Monitors monitors = 6;
   }
 }
@@ -108,10 +109,10 @@ message Output {
 
 // A screen window.
 message Display {
-  // Index into the monitor list of the engine (`Monitors.monitors[].index`, 0 = first). The engine
-  // NEVER falls back to another monitor: an index that does not exist (and no matching
-  // `monitor_rect`) gives OutputStatus FAILED "monitor N not present" and the output keeps
-  // waiting for the monitor to appear (a new Configure retries it).
+  // Index into the monitor list of the engine (`Monitors.monitors[].index`, 0 = first). Only used
+  // when no `monitor_rect` is given. The engine NEVER falls back to another monitor: a monitor
+  // that is not there gives OutputStatus FAILED "monitor N not present" and the output keeps
+  // waiting for the monitor to appear (the engine retries by itself, and on a new Configure).
   int32 monitor_index = 1;
   // Borderless fullscreen on that monitor.
   bool fullscreen = 2;
@@ -121,9 +122,24 @@ message Display {
 
   // The monitor as the client saw it when the operator chose it, in physical pixels in the
   // virtual desktop. Indices change when a monitor is plugged in or out; position and size are
-  // stable. The engine matches by this rectangle FIRST (exact x, y, width, height) and by
-  // `monitor_index` second. Absent = match by index only.
+  // stable. When a rectangle is given it is the ONLY thing that identifies the monitor (exact
+  // x, y, width, height): if no monitor has it, the output fails and waits, whatever the index
+  // says. An open window whose monitor goes away, or that the operating system moved to another
+  // monitor, is closed and reported FAILED; it opens again when the monitor is back.
+  // Absent = match by index only.
   MonitorRect monitor_rect = 4;
+  // The name of the chosen monitor as the engine reported it (`MonitorInfo.name`). Read only
+  // together with `monitor_rect`: when given, the monitor must have this name AND that
+  // rectangle. It tells two monitors apart that have the same rectangle at different moments
+  // (the operator's screen takes the place of an unplugged primary projector). Empty = the
+  // rectangle alone decides (settings stored before the name existed).
+  string monitor_name = 5;
+  // The rectangles of ALL monitors that were connected when the operator chose (any order). Read
+  // only together with `monitor_rect`: when given, the chosen monitor only counts while all of
+  // these are still connected at their place (monitors that were added do not matter). This is what keeps the window off the operator's screen when
+  // that screen takes over the place AND the name of an unplugged monitor (on some systems the
+  // name is that of an output slot, not of the screen). Empty = no such condition.
+  repeated MonitorRect monitor_layout = 6;
 }
 
 message MonitorRect {

@@ -394,6 +394,17 @@ impl<W: Write> Controller<W> {
                     width: r.width,
                     height: r.height,
                 }),
+                monitor_name: Some(d.monitor_name.clone()).filter(|n| !n.is_empty()),
+                monitor_layout: d
+                    .monitor_layout
+                    .iter()
+                    .map(|r| MonitorRect {
+                        x: r.x,
+                        y: r.y,
+                        width: r.width,
+                        height: r.height,
+                    })
+                    .collect(),
                 fullscreen: d.fullscreen,
                 windowed_debug: d.windowed_debug,
             })),

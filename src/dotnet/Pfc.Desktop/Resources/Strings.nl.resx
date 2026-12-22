@@ -32,15 +32,9 @@
   <data name="Align.Middle" xml:space="preserve"><value>Midden</value></data>
   <data name="Align.Right" xml:space="preserve"><value>Rechts</value></data>
   <data name="Align.Top" xml:space="preserve"><value>Boven</value></data>
-  <data name="Arrangement.Add" xml:space="preserve"><value>Sectie toevoegen</value></data>
   <data name="Arrangement.DefaultName" xml:space="preserve"><value>Dienstvolgorde</value></data>
-  <data name="Arrangement.MoveLeft" xml:space="preserve"><value>Eerder zetten</value></data>
-  <data name="Arrangement.MoveRight" xml:space="preserve"><value>Later zetten</value></data>
   <data name="Arrangement.NameHint" xml:space="preserve"><value>Naam</value></data>
   <data name="Arrangement.Natural" xml:space="preserve"><value>Secties op volgorde</value></data>
-  <data name="Arrangement.Remove" xml:space="preserve"><value>Uit volgorde halen</value></data>
-  <data name="Arrangement.Save" xml:space="preserve"><value>Bewaren</value></data>
-  <data name="Arrangement.Title" xml:space="preserve"><value>Volgorde</value></data>
   <data name="Common.Browse" xml:space="preserve"><value>Bladeren…</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Annuleren</value></data>
   <data name="Common.Close" xml:space="preserve"><value>Sluiten</value></data>
@@ -48,29 +42,15 @@
   <data name="Error.Storage" xml:space="preserve"><value>De bibliotheek kon niet worden gelezen of geschreven: {0}</value></data>
   <data name="Grid.EditSong" xml:space="preserve"><value>Lied bewerken</value></data>
   <data name="Grid.Empty" xml:space="preserve"><value>Niets te tonen: kies een onderdeel in de dienst.</value></data>
-  <data name="Grid.Size" xml:space="preserve"><value>Grootte</value></data>
-  <data name="Grid.SizeL" xml:space="preserve"><value>Grote dia's</value></data>
-  <data name="Grid.SizeM" xml:space="preserve"><value>Middelgrote dia's</value></data>
-  <data name="Grid.SizeS" xml:space="preserve"><value>Kleine dia's</value></data>
   <data name="Library.AddImage" xml:space="preserve"><value>Afbeelding toevoegen…</value></data>
-  <data name="Library.AddPassage" xml:space="preserve"><value>Gedeelte toevoegen</value></data>
   <data name="Library.AddText" xml:space="preserve"><value>Tekst toevoegen</value></data>
-  <data name="Library.AddToService" xml:space="preserve"><value>Aan dienst toevoegen</value></data>
-  <data name="Library.Bible" xml:space="preserve"><value>Bijbel</value></data>
-  <data name="Library.EditSong" xml:space="preserve"><value>Bewerken</value></data>
-  <data name="Library.Media" xml:space="preserve"><value>Media</value></data>
   <data name="Library.MediaHelp" xml:space="preserve"><value>Voeg een afbeelding toe als beeldvullend onderdeel van de dienst.</value></data>
   <data name="Library.NewSong" xml:space="preserve"><value>Nieuw lied</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Kies een afbeelding</value></data>
-  <data name="Library.Reference" xml:space="preserve"><value>Verwijzing</value></data>
-  <data name="Library.ReferenceHint" xml:space="preserve"><value>Joh 3:16-21</value></data>
-  <data name="Library.ReferenceInvalid" xml:space="preserve"><value>Geen geldige verwijzing</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Liederen</value></data>
-  <data name="Library.Text" xml:space="preserve"><value>Tekst</value></data>
   <data name="Library.TextBodyHint" xml:space="preserve"><value>Tekst van de dia's. Scheid dia's met een lege regel.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Tekst</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Titel (bijv. Welkom)</value></data>
-  <data name="Library.Translation" xml:space="preserve"><value>Vertaling</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Volgende: {0}</value></data>
   <data name="Live.NextItem" xml:space="preserve"><value>Volgende: {0} ({1})</value></data>
   <data name="Live.NextNone" xml:space="preserve"><value>Volgende: —</value></data>
@@ -109,12 +89,10 @@
   <data name="Panel.Service" xml:space="preserve"><value>DIENST</value></data>
   <data name="Preview.Take" xml:space="preserve"><value>Live zetten</value></data>
   <data name="Prompt.Clear" xml:space="preserve"><value>Wissen</value></data>
-  <data name="Prompt.LowerThird" xml:space="preserve"><value>Onderbalk</value></data>
   <data name="Prompt.Message" xml:space="preserve"><value>Bericht voor het podium</value></data>
   <data name="Prompt.Name" xml:space="preserve"><value>Naam</value></data>
   <data name="Prompt.Role" xml:space="preserve"><value>Functie (optioneel)</value></data>
   <data name="Prompt.Show" xml:space="preserve"><value>Tonen</value></data>
-  <data name="Prompt.StageMessage" xml:space="preserve"><value>Podiumbericht</value></data>
   <data name="Remote.CancelPairing" xml:space="preserve"><value>Koppelen annuleren</value></data>
   <data name="Remote.ClientLine" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Remote.Code" xml:space="preserve"><value>Koppelcode</value></data>
@@ -130,7 +108,6 @@
   <data name="Remote.NoneConnected" xml:space="preserve"><value>Er is geen apparaat verbonden.</value></data>
   <data name="Remote.Pair" xml:space="preserve"><value>Apparaat koppelen</value></data>
   <data name="Remote.PairHelp" xml:space="preserve"><value>Open de remote-app op de telefoon of tablet, kies Koppelen en voer deze code in of scan de QR-code.</value></data>
-  <data name="Remote.PairTitle" xml:space="preserve"><value>APPARAAT KOPPELEN</value></data>
   <data name="Remote.Paired" xml:space="preserve"><value>Gekoppelde apparaten</value></data>
   <data name="Remote.Revoke" xml:space="preserve"><value>Intrekken</value></data>
   <data name="Remote.Revoked" xml:space="preserve"><value>Ingetrokken</value></data>
@@ -142,7 +119,6 @@
   <data name="Screen.Outputs" xml:space="preserve"><value>Uitvoer</value></data>
   <data name="Screen.Remote" xml:space="preserve"><value>Remote-apparaten</value></data>
   <data name="Screen.Settings" xml:space="preserve"><value>Instellingen</value></data>
-  <data name="Screen.SongEditor" xml:space="preserve"><value>Lied</value></data>
   <data name="Screen.Themes" xml:space="preserve"><value>Thema's</value></data>
   <data name="Section.Bridge" xml:space="preserve"><value>Brug</value></data>
   <data name="Section.Chorus" xml:space="preserve"><value>Refrein</value></data>
@@ -151,7 +127,6 @@
   <data name="Section.Other" xml:space="preserve"><value>Overig</value></data>
   <data name="Section.PreChorus" xml:space="preserve"><value>Pre-refrein</value></data>
   <data name="Section.Verse" xml:space="preserve"><value>Couplet</value></data>
-  <data name="Service.ConfirmDelete" xml:space="preserve"><value>Klik nogmaals om te verwijderen</value></data>
   <data name="Service.DefaultName" xml:space="preserve"><value>Zondagse dienst</value></data>
   <data name="Service.Delete" xml:space="preserve"><value>Verwijderen</value></data>
   <data name="Service.MoveDown" xml:space="preserve"><value>Omlaag (Alt+Pijl omlaag)</value></data>
@@ -159,7 +134,6 @@
   <data name="Service.Name" xml:space="preserve"><value>Naam</value></data>
   <data name="Service.New" xml:space="preserve"><value>Nieuwe dienst</value></data>
   <data name="Service.NewName" xml:space="preserve"><value>Nieuwe dienst</value></data>
-  <data name="Service.Open" xml:space="preserve"><value>DIENST OPENEN</value></data>
   <data name="Service.Remove" xml:space="preserve"><value>Uit dienst halen (Delete)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Hernoemen</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} dia's</value></data>
@@ -171,26 +145,19 @@
   <data name="Settings.BibleNeedsFileAndId" xml:space="preserve"><value>Kies een bestand en geef een vertaling-id op.</value></data>
   <data name="Settings.CcliHelp" xml:space="preserve"><value>Alleen op deze computer opgeslagen. Het staat in de voetregel van de liedteksten.</value></data>
   <data name="Settings.CcliLicence" xml:space="preserve"><value>CCLI-licentienummer</value></data>
-  <data name="Settings.CcliReport" xml:space="preserve"><value>CCLI-RAPPORT</value></data>
   <data name="Settings.ExportCsv" xml:space="preserve"><value>CSV exporteren…</value></data>
   <data name="Settings.From" xml:space="preserve"><value>Van</value></data>
-  <data name="Settings.General" xml:space="preserve"><value>ALGEMEEN</value></data>
   <data name="Settings.GridSize" xml:space="preserve"><value>Dia-grootte in het raster</value></data>
   <data name="Settings.Import" xml:space="preserve"><value>Importeren</value></data>
-  <data name="Settings.ImportBible" xml:space="preserve"><value>BIJBEL IMPORTEREN</value></data>
   <data name="Settings.ImportBibleHelp" xml:space="preserve"><value>Kies een Bijbel in Zefania XML-formaat. Voor de vertaling is een licentie nodig.</value></data>
   <data name="Settings.ImportDone" xml:space="preserve"><value>{0} liederen gelezen: {1} nieuw, {2} bijgewerkt, {3} niet geïmporteerd. Rapport: {4}</value></data>
   <data name="Settings.ImportFailed" xml:space="preserve"><value>Mislukt: {0}</value></data>
   <data name="Settings.ImportRunning" xml:space="preserve"><value>Bezig met importeren…</value></data>
-  <data name="Settings.ImportServices" xml:space="preserve"><value>Ook de diensten (liturgieën) in deze map en de mappen daaronder importeren. Bestanden die alleen online staan, worden eerst gedownload.</value></data>
   <data name="Settings.ImportServicesDone" xml:space="preserve"><value>{0} diensten gelezen: {1} nieuw, {2} vervangen, {3} onderdelen niet geïmporteerd (zie het rapport).</value></data>
-  <data name="Settings.ImportSongs" xml:space="preserve"><value>LIEDEREN IMPORTEREN UIT HET OUDE SYSTEEM</value></data>
   <data name="Settings.ImportSongsHelp" xml:space="preserve"><value>Kies de map met de oude gegevens, of een map daarboven: de nieuwste gegevensmap wordt vanzelf gevonden. De bestanden worden alleen gelezen. Naast de bibliotheek wordt een rapport bewaard.</value></data>
   <data name="Settings.Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings.LegacyFolder" xml:space="preserve"><value>Map met de oude gegevens</value></data>
-  <data name="Settings.Licence" xml:space="preserve"><value>LICENTIE</value></data>
   <data name="Settings.LogoImage" xml:space="preserve"><value>Logo-afbeelding (F2)</value></data>
-  <data name="Settings.Output" xml:space="preserve"><value>UITVOER</value></data>
   <data name="Settings.PickBible" xml:space="preserve"><value>Kies een Zefania XML-bestand</value></data>
   <data name="Settings.PickLegacyFolder" xml:space="preserve"><value>Kies de map met oude gegevens</value></data>
   <data name="Settings.PickLogo" xml:space="preserve"><value>Kies de logo-afbeelding</value></data>
@@ -199,13 +166,10 @@
   <data name="Settings.ReportSaved" xml:space="preserve"><value>Opgeslagen in {0}</value></data>
   <data name="Settings.RestartNeeded" xml:space="preserve"><value>Start de app opnieuw om de nieuwe taal toe te passen.</value></data>
   <data name="Settings.SaveReport" xml:space="preserve"><value>CCLI-rapport opslaan</value></data>
-  <data name="Settings.StopAtEnd" xml:space="preserve"><value>Stoppen aan het einde van een onderdeel (niet doorgaan naar het volgende)</value></data>
   <data name="Settings.To" xml:space="preserve"><value>t/m</value></data>
   <data name="Settings.Transition" xml:space="preserve"><value>Standaardovergang</value></data>
-  <data name="Settings.TransitionMs" xml:space="preserve"><value>Duur van de overgang (ms)</value></data>
   <data name="SongEditor.AddArrangement" xml:space="preserve"><value>Volgorde toevoegen</value></data>
   <data name="SongEditor.AddSection" xml:space="preserve"><value>Sectie toevoegen</value></data>
-  <data name="SongEditor.Arrangements" xml:space="preserve"><value>VOLGORDES</value></data>
   <data name="SongEditor.Authors" xml:space="preserve"><value>Auteurs</value></data>
   <data name="SongEditor.AuthorsHint" xml:space="preserve"><value>Scheid met ;</value></data>
   <data name="SongEditor.Ccli" xml:space="preserve"><value>CCLI-liednummer</value></data>
@@ -224,9 +188,7 @@
   <data name="SongEditor.Language" xml:space="preserve"><value>Taal</value></data>
   <data name="SongEditor.New" xml:space="preserve"><value>Nieuw lied</value></data>
   <data name="SongEditor.Number" xml:space="preserve"><value>Nummer</value></data>
-  <data name="SongEditor.SectionHint" xml:space="preserve"><value>Tekst van deze sectie, één regel per rij</value></data>
   <data name="SongEditor.SectionNumber" xml:space="preserve"><value>Nummer</value></data>
-  <data name="SongEditor.SectionText" xml:space="preserve"><value>Tekst van de sectie</value></data>
   <data name="SongEditor.Sections" xml:space="preserve"><value>Secties</value></data>
   <data name="SongEditor.Songbook" xml:space="preserve"><value>Liedboek</value></data>
   <data name="SongEditor.Title" xml:space="preserve"><value>Titel</value></data>
@@ -276,10 +238,7 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Top.ClearAll" xml:space="preserve"><value>Alles wissen</value></data>
   <data name="Top.ClearText" xml:space="preserve"><value>Tekst wissen</value></data>
   <data name="Top.Logo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Top.Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="Top.Search" xml:space="preserve"><value>Bibliotheek doorzoeken</value></data>
   <data name="Top.SearchHint" xml:space="preserve"><value>Zoek liederen…  (Ctrl+F)</value></data>
-  <data name="Top.Service" xml:space="preserve"><value>Dienst</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Direct</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Overvloeien</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>“{0}” ({1}) toestaan Presenter for Church te bedienen als {2}?</value></data>
@@ -290,7 +249,6 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Pairing.MultipleRequests" xml:space="preserve"><value>Let op: {0} apparaten vroegen om met deze code te koppelen.</value></data>
   <data name="Pairing.CheckInstruction" xml:space="preserve"><value>Sta alleen toe als de telefoon dezelfde controlecode toont.</value></data>
   <data name="Pairing.CheckCode" xml:space="preserve"><value>Controlecode</value></data>
-  <data name="Remote.AttemptsTitle" xml:space="preserve"><value>Koppelpogingen</value></data>
   <data name="Remote.AttemptLine" xml:space="preserve"><value>Koppelpogingen vanaf {0}: {1} verzoeken, {2} foute codes{3}</value></data>
   <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (tijdelijk geblokkeerd)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>Luistert op {0}</value></data>
@@ -298,14 +256,16 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestie: {0} ({1}×{2}) is niet je hoofdscherm. Gebruiken voor het publiek?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Gebruik deze monitor</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Kies eerst de monitor van het publiekscherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>De gekozen monitor is niet aangesloten, of de monitoren staan anders ingesteld dan toen je hem koos. Op een ander scherm opent niets.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>Het publiekscherm opent vanzelf als alles weer is zoals het was. Kies anders de monitor opnieuw.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Toegepast. Het publiekscherm wacht op zijn monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Deze monitor is gekozen voordat PfC bewaarde wat nodig is om hem betrouwbaar te herkennen. Bevestig één keer dat dit de publieksmonitor is.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>Dit is de publieksmonitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Engine wordt herstart…</value></data>
-  <data name="Outputs.Logo" xml:space="preserve"><value>Logo</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Geen logo-afbeelding ingesteld. De Logo-knop toont dan alleen de achtergrond. Kies een afbeelding (PNG of JPEG).</value></data>
-  <data name="Outputs.Engine" xml:space="preserve"><value>Engine</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>
   <data name="Outputs.RestartEngineHint" xml:space="preserve"><value>Start meteen een nieuwe engine. De dia die live staat blijft zoals hij is.</value></data>
   <data name="Status.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>
-  <data name="Settings.Logs" xml:space="preserve"><value>Logbestanden</value></data>
   <data name="Settings.LogsHelp" xml:space="preserve"><value>Diagnose van de applicatie, de engine en de NDI-gateways wordt hier opgeslagen (de laatste tien keer opstarten blijven bewaard). Stuur het nieuwste bestand mee als er iets misging.</value></data>
   <data name="Settings.OpenLogFolder" xml:space="preserve"><value>Logmap openen</value></data>
   <data name="Settings.LogFolderFailed" xml:space="preserve"><value>De map kon niet worden geopend. Hij staat hier: {0}</value></data>
