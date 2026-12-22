@@ -1,0 +1,16 @@
+{
+  "name": "pfc-central-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "End-to-end tests of PfC Central (Playwright).",
+  "license": "GPL-3.0-only",
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

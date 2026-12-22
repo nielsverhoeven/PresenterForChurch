@@ -1,0 +1,55 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+    @if (References.Bibles.Count == 0)
+    {
+        <p>There are no Bibles on the server yet. Add one under <a href="bibles">Bibles</a>.</p>
+    }
+    else
+    {
+        <label class="svc-field">
+            <span>Translation</span>
+            <select @bind="_translation">
+                @foreach (BibleRef bible in References.Bibles.Values.OrderBy(b => b.Payload.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    <option value="@bible.Payload.TranslationId">@bible.Payload.Name (@bible.Payload.TranslationId)</option>
+                }
+            </select>
+        </label>
+        <label class="svc-field">
+            <span>Reference, for example John 3:16-21</span>
+            <input @bind="_reference" @bind:event="oninput" autocomplete="off" />
+        </label>
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+        <div class="svc-add"><button type="submit" class="primary">Add to the order</button></div>
+    }
+</form>
+
+@code {
+    private string _translation = string.Empty;
+    private string _reference = string.Empty;
+    private string? _error;
+
+    [Parameter, EditorRequired]
+    public ServiceReferences References { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<ServiceEntry> OnAdd { get; set; }
+
+    protected override void OnInitialized() =>
+        _translation = References.Bibles.Values.OrderBy(b => b.Payload.Name, StringComparer.OrdinalIgnoreCase).FirstOrDefault()?.Payload.TranslationId ?? string.Empty;
+
+    private async Task SubmitAsync()
+    {
+        if (!BibleReference.TryParse(_reference, out BibleReference? reference))
+        {
+            _error = "This reference cannot be read. Write it like John 3:16-21 or Psalm 23.";
+            return;
+        }
+
+        _error = null;
+        await OnAdd.InvokeAsync(new ServiceEntry { Kind = ServiceEntryKind.Bible, TranslationId = _translation, Reference = reference.ToString() });
+    }
+}

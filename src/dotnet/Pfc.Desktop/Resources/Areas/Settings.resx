@@ -96,4 +96,12 @@
   <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: default colour</value></data>
   <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR code for pairing</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Settings.Page.Central" xml:space="preserve"><value>Central library</value></data>
+  <data name="Settings.Keywords.Central" xml:space="preserve"><value>server, sync, synchronise, cloud, shared library, enrolment code, connect</value></data>
+  <data name="Settings.Row.CentralServer" xml:space="preserve"><value>Central server</value></data>
+  <data name="Settings.Row.CentralSyncOnStart" xml:space="preserve"><value>Sync when the app starts</value></data>
+  <data name="Settings.Row.CentralSyncOnStartHelp" xml:space="preserve"><value>Fetches the changes of the central library each time the app starts.</value></data>
+  <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Send my changes to the server</value></data>
+  <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Songs and themes that you change on this PC also go to the central library. Needs a link with write rights.</value></data>
+  <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchronise</value></data>
 </root>

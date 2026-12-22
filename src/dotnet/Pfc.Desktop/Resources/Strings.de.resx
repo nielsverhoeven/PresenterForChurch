@@ -355,4 +355,22 @@ Zweite Zeile der Beispielfolie</value></data>
   <data name="SongSelect.Clipboard" xml:space="preserve"><value>Zwischenablage</value></data>
   <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>In der Zwischenablage ist kein Lied. Verwenden Sie zuerst die Kopieren-Schaltfläche auf der Liedtextseite von SongSelect.</value></data>
   <data name="SongSelect.Terms" xml:space="preserve"><value>Sie benötigen ein SongSelect-Abonnement und eine gültige Gemeindelizenz. Presenter for Church liest nur, was Sie selbst herunterladen; jeder Download zählt für das Limit Ihres Abonnements, und die Nutzung der Lieder melden Sie wie gewohnt an CCLI.</value></data>
+  <data name="Central.Help" xml:space="preserve"><value>Verbinden Sie sich mit dem PfC-Central-Server der Gemeinde, mit einem Code vom Administrator.</value></data>
+  <data name="Central.ServerAddress" xml:space="preserve"><value>Serveradresse (https://…)</value></data>
+  <data name="Central.Code" xml:space="preserve"><value>Anmeldecode</value></data>
+  <data name="Central.Connect" xml:space="preserve"><value>Verbinden</value></data>
+  <data name="Central.ConnectedTo" xml:space="preserve"><value>Verbunden mit {0}.</value></data>
+  <data name="Central.SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
+  <data name="Central.Disconnect" xml:space="preserve"><value>Verbindung trennen</value></data>
+  <data name="Central.Syncing" xml:space="preserve"><value>Synchronisierung läuft…</value></data>
+  <data name="Central.NeverSynced" xml:space="preserve"><value>Noch nicht synchronisiert.</value></data>
+  <data name="Central.LastResult" xml:space="preserve"><value>Letzte Synchronisierung {0}: {1} empfangen, {2} entfernt, {3} gesendet.</value></data>
+  <data name="Central.LastFailed" xml:space="preserve"><value>Bei der Synchronisierung von {0} gab es ein Problem: {1}</value></data>
+  <data name="Central.Skipped" xml:space="preserve"><value>{0} übersprungen.</value></data>
+  <data name="Central.Conflicts" xml:space="preserve"><value>{0} Konflikte: Ihre Versionen wurden als „(local copy)“ behalten.</value></data>
+  <data name="Central.ConflictLine" xml:space="preserve"><value>{0}: Ihre Version heißt jetzt „{1}“.</value></data>
+  <data name="Central.More" xml:space="preserve"><value>… und {0} weitere.</value></data>
+  <data name="Notice.SavedAsCopy" xml:space="preserve"><value>Eine Synchronisierung der Bibliothek hat dies inzwischen geändert. Ihre Version wurde als „{0}“ gespeichert; sie bleibt auf diesem Computer.</value></data>
+  <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Geben Sie die Serveradresse und den Anmeldecode ein.</value></data>
+  <data name="Central.Failed" xml:space="preserve"><value>Das hat nicht funktioniert: {0}</value></data>
 </root>

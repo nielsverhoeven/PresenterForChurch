@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<select value="@(Value?.ToString() ?? string.Empty)" @onchange="ChangeAsync" @attributes="Attributes">
+    <option value="">@None</option>
+    @foreach ((Guid id, ThemePayload theme) in Themes.OrderBy(t => t.Value.Theme.Name, StringComparer.OrdinalIgnoreCase))
+    {
+        <option value="@id">@theme.Theme.Name</option>
+    }
+    @if (Value is { } current && !Themes.ContainsKey(current))
+    {
+        <option value="@current">Missing theme</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<Guid, ThemePayload> Themes { get; set; } = default!;
+
+    [Parameter]
+    public Guid? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> ValueChanged { get; set; }
+
+    /// <summary>The text of "no own theme".</summary>
+    [Parameter, EditorRequired]
+    public string None { get; set; } = string.Empty;
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? Attributes { get; set; }
+
+    private Task ChangeAsync(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(Guid.TryParse(e.Value?.ToString(), out Guid id) ? id : null);
+}

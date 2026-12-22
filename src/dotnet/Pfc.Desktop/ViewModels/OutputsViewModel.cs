@@ -412,8 +412,12 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
             _onError(ex);
+            ApplyFailed?.Invoke();
         }
     });
+
+    /// <summary>Raised when the host refused what <see cref="ApplyAtOnceAsync"/> handed over (the error itself is reported as usual).</summary>
+    public event Action? ApplyFailed;
 
     /// <summary>Waits until everything that was handed to the host so far is done.</summary>
     public Task HostWorkDoneAsync()

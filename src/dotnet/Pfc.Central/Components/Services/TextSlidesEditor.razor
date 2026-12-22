@@ -1,0 +1,51 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<label class="svc-field">
+    <span>Title</span>
+    <input @bind:get="Title" @bind:set="v => TitleChanged.InvokeAsync(v ?? string.Empty)" @bind:event="oninput" />
+</label>
+@for (int i = 0; i < Slides.Count; i++)
+{
+    int index = i;
+    <div class="svc-slide-edit">
+        <label class="svc-field">
+            <span>Slide @(index + 1)</span>
+            <textarea rows="4" @bind:get="Slides[index]" @bind:set="v => EditAsync(index, v ?? string.Empty)" @bind:event="oninput"></textarea>
+        </label>
+        @if (Slides.Count > 1)
+        {
+            <button type="button" @onclick="() => RemoveAsync(index)">Remove slide @(index + 1)</button>
+        }
+    </div>
+}
+<button type="button" @onclick="AddAsync">+ Slide</button>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> TitleChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Slides { get; set; } = [];
+
+    /// <summary>The new list; the flag is true when a slide was added or removed.</summary>
+    [Parameter]
+    public EventCallback<(IReadOnlyList<string> Slides, bool Structural)> OnSlides { get; set; }
+
+    private Task EditAsync(int index, string text)
+    {
+        List<string> slides = [.. Slides];
+        slides[index] = text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        return OnSlides.InvokeAsync((slides, false));
+    }
+
+    private Task AddAsync() => OnSlides.InvokeAsync(([.. Slides, string.Empty], true));
+
+    private Task RemoveAsync(int index)
+    {
+        List<string> slides = [.. Slides];
+        slides.RemoveAt(index);
+        return OnSlides.InvokeAsync((slides, true));
+    }
+}

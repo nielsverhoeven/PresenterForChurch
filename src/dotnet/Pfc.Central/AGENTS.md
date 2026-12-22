@@ -1,0 +1,56 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# Pfc.Central — the central server
+
+Purpose: `pfc-central`, the shared library of a church: web UI (Blazor, interactive server) and sync API v1 in one process
+(design `design/08-central-server.md`; wire types in `Pfc.Central.Contracts`).
+
+| Folder | Contents |
+|---|---|
+| `Persistence/` | `CentralDbContext` (SQLite or PostgreSQL), entities, schema creation and how upgrades are added |
+| `Services/` | What pages and the API call: `LibraryStore`, `BlobStore`, `BibleFileReader`, `UserService`, `DeviceService`, `AuditLog` |
+| `Auth/` | Cookie sign-in of people (password or OpenID Connect), bearer tokens of devices, roles and policies |
+| `Api/`, `Web/` | Sync endpoints; sign-in, sign-out, setup and own-password posts, security middleware |
+| `Components/` | Blazor shell. `/login`, `/setup` and `/account` are static forms (`[ExcludeFromInteractiveRouting]`) |
+
+Invariants
+- **Single writer.** Every write to the database or the blob folder holds `WriteGate` (not re-entrant). One instance only.
+- **Revision.** Items are written only through `LibraryStore`, which raises the counter in the same transaction. The change feed
+  stays gap-free only that way. A page of changes ends at `limit` items or 8 MB of payload, whichever comes first.
+- **Canonical payloads.** Stored JSON and content hash come from the typed record and `CentralJson`.
+- **Hashes only** for device tokens, enrolment codes and the setup code. Logs and the audit trail hold no tokens, codes
+  (except the one-time setup code at first start), passwords or lyrics.
+- **No `HttpContext` in services.** The actor is passed in (e-mail address of a person, `device:<name>` for a device).
+- Services do not check roles: every page and endpoint states its policy, and every action of an interactive page that changes
+  something must be behind `LibraryWrite`, `ServicesWrite` or one of the `Manage…` policies.
+- Times come from the injected `TimeProvider`.
+- The CSP allows no inline script: no `<ImportMap />`, no inline `<script>`.
+- Search folding has its own table: `string.Normalize` does nothing under invariant globalization.
+
+Accounts
+- An account has any set of `Viewer`, `LibraryEditor`, `ServicePlanner`, `Admin`; `Auth/RolePermissions` is the only table of
+  rights. No role: the person can sign in and sees only `/no-access`. The last enabled `Admin` cannot be removed, disabled,
+  demoted, or lose the role through a sync from the identity provider; with a provider the same holds for the last one with a
+  password. Until there is one, `/setup` works. `Central:Bootstrap:Recover` brings the bootstrap admin back.
+- No lock-out: after 5 failures an address (known or not) is looked at once per 1 to 30 seconds (`UserService`).
+- A sign-in has an id and an absolute end as claims (`CentralClaims`, `Auth/SessionRegistry`): 24 h for passwords (cookie:
+  12 h idle), 12 h through the provider; sign-out revokes the id, so open circuits end at their next check.
+- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 2).
+- `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
+  `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
+  for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.
+- `AllowLocalSignIn=false` with `BreakGlassLocalAdmin=true`: administrators still sign in with a password at `/login?local=1`.
+- `form-action 'self'` also covers redirects after a form post: going to the provider is a link, or a page that navigates.
+
+Run from source: `dotnet run --project src/dotnet/Pfc.Central` (Development allows plain HTTP; data in `data/` here). The first start
+writes the setup code to the console.
+
+Test: `dotnet test src/dotnet/tests/Pfc.Central.Tests`. To run the store and API tests on PostgreSQL as well:
+`docker run -d --rm -e POSTGRES_PASSWORD=test -p 54329:5432 postgres:17-alpine`, then set
+`PFC_CENTRAL_TEST_POSTGRES='Host=127.0.0.1;Port=54329;Username=postgres;Password=test'`. Each test makes and drops its own database.
+End to end in a browser: `tests/central-e2e/run-local.sh` (Playwright); it finds controls by role, label and text, so keep it in step when those change.
+
+## Pages
+- `Components/Pages/Library/` (songs, Bibles, themes, media, devices, activity) with plain, tested models in `Editing/`; `Components/Pages/Services/` + `Components/Services/` (the service editor) with its logic in `Services/ServiceEditing/` and `Services/ServiceChecker.cs`. Keep logic out of the `.razor` files.
+- `GET /files/{hash}` (`Web/BlobEndpoints.cs`) serves files to signed-in people; only an allow-list of types is shown inline, everything else is a download.
+- The Content-Security-Policy allows no inline scripts and no external resources: no CDN, no script libraries.
+- `pfc-central --healthcheck` asks the running server for `/healthz` (the container health check).

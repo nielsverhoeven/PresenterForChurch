@@ -31,6 +31,7 @@ public sealed class LibraryDatabase : IDisposable
         Settings = new SettingsRepository(this);
         Usage = new UsageRepository(this);
         Devices = new RemoteDeviceRepository(this);
+        Sync = new SyncRepository(this);
     }
 
     /// <summary>Path of the library file.</summary>
@@ -56,6 +57,9 @@ public sealed class LibraryDatabase : IDisposable
 
     /// <summary>Paired remote devices.</summary>
     public RemoteDeviceRepository Devices { get; }
+
+    /// <summary>Links between local items and the items of a central server.</summary>
+    public SyncRepository Sync { get; }
 
     internal DateTimeOffset Now => _time.GetUtcNow();
 

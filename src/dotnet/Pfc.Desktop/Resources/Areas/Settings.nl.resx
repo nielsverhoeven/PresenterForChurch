@@ -96,4 +96,12 @@
   <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: standaardkleur</value></data>
   <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR-code om te koppelen</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Tonen</value></data>
+  <data name="Settings.Page.Central" xml:space="preserve"><value>Centrale bibliotheek</value></data>
+  <data name="Settings.Keywords.Central" xml:space="preserve"><value>server, sync, synchroniseren, cloud, gedeelde bibliotheek, aanmeldcode, verbinden</value></data>
+  <data name="Settings.Row.CentralServer" xml:space="preserve"><value>Centrale server</value></data>
+  <data name="Settings.Row.CentralSyncOnStart" xml:space="preserve"><value>Synchroniseren bij het starten van de app</value></data>
+  <data name="Settings.Row.CentralSyncOnStartHelp" xml:space="preserve"><value>Haalt bij elke start de wijzigingen van de centrale bibliotheek op.</value></data>
+  <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Mijn wijzigingen naar de server sturen</value></data>
+  <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Liederen en thema’s die je op deze pc wijzigt, gaan ook naar de centrale bibliotheek. Vraagt een koppeling met schrijfrechten.</value></data>
+  <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchroniseren</value></data>
 </root>

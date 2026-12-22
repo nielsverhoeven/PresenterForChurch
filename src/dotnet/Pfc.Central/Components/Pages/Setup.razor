@@ -1,0 +1,49 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/setup"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject UserService Users
+@inject NavigationManager Navigation
+
+<PageTitle>First-time setup</PageTitle>
+<h1>First-time setup</h1>
+<p>Create the first administrator. The one-time setup code is in the log of the server.</p>
+@if (Error is not null)
+{
+    <p class="error" role="alert">
+        @(Error switch
+        {
+            "code" => "The setup code is not right.",
+            "expired" => "The page was open too long. Try again.",
+            _ => Message ?? "Check what you entered.",
+        })
+    </p>
+}
+<form method="post" action="/account/setup" class="card">
+    <AntiforgeryToken />
+    <label>Setup code <input type="text" name="code" autocomplete="off" autocapitalize="characters" required autofocus /></label>
+    <label>E-mail <input type="email" name="email" autocomplete="username" required /></label>
+    <label>Name <input type="text" name="displayName" autocomplete="name" maxlength="100" required /></label>
+    <label>Password (at least @UserService.MinPasswordLength characters)
+        <input type="password" name="password" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
+    </label>
+    <button type="submit" class="primary">Create administrator</button>
+</form>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    // Only shown next to error=input. Razor encodes it.
+    [SupplyParameterFromQuery(Name = "message")]
+    private string? Message { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Users.HasAdminAsync())
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+}

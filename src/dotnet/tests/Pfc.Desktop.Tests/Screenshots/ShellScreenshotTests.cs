@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Avalonia.Headless.XUnit;
+using Avalonia.Controls;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using Pfc.Desktop.ViewModels;
 using Pfc.Desktop.Views;
 
 namespace Pfc.Desktop.Tests;
@@ -41,6 +44,91 @@ public class ShellScreenshotTests
             WriteableBitmap frame = Shots.Shot(window, "main-small-" + language);
             Assert.Equal(1000, frame.PixelSize.Width);
             Assert.Equal(700, frame.PixelSize.Height);
+            window.Close();
+        }
+    }
+
+    /// <summary>Every menu open once, in every language: the items, their keys and their check marks.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public async Task Every_menu_opens(string language)
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync(language);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            await env.Main.ServicePanel.RefreshServicesAsync();
+            Menu bar = window.MenuBar.GetVisualDescendants().OfType<Menu>().Single();
+            string[] names = ["file", "edit", "live", "outputs", "view", "help"];
+            MenuItem[] menus = [.. bar.Items.OfType<MenuItem>()];
+            Assert.Equal(names.Length, menus.Length);
+            for (int i = 0; i < menus.Length; i++)
+            {
+                menus[i].Focus();
+                bar.Open();
+                menus[i].Open();
+                Shots.Settle();
+                Assert.True(menus[i].IsSubMenuOpen);
+                Shots.Shot(window, $"shell-menu-{names[i]}-{language}");
+                bar.Close();
+                Shots.Settle();
+            }
+
+            window.Close();
+        }
+    }
+
+    /// <summary>The popovers of the three output buttons of the tool bar, wide and on a small screen.</summary>
+    [AvaloniaTheory]
+    [InlineData("en", 1600, 900)]
+    [InlineData("nl", 1000, 700)]
+    public async Task Output_popovers_open(string language, int width, int height)
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync(language, width, height);
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            env.Host.RemoteHost.ConnectedClients = [new Pfc.Desktop.Hosting.ConnectedClient("d1", "Tablet (minister)", Pfc.Domain.RemoteRole.Remote, DateTimeOffset.UtcNow)];
+            env.Host.RemoteHost.Raise();
+            Shots.Settle();
+            foreach (string name in new[] { "AudienceButton", "NdiButton", "PhonesButton" })
+            {
+                Button button = window.Toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+                button.Flyout!.ShowAt(button);
+                Shots.Settle();
+                Assert.True(button.Flyout.IsOpen);
+                Shots.Shot(window, $"shell-popover-{name[..^6].ToLowerInvariant()}-{language}");
+                button.Flyout.Hide();
+                Shots.Settle();
+            }
+
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public async Task Help_screens_render(string language)
+    {
+        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync(language);
+        await using (env)
+        {
+            env.Main.OpenShortcutsCommand.Execute(null);
+            Shots.Settle();
+            Assert.IsType<ShortcutsViewModel>(screens.Last!.ScreenViewModel);
+            Shots.Shot(screens.Last, "shell-shortcuts-" + language);
+            screens.Last.Close();
+            env.Main.OpenAboutCommand.Execute(null);
+            Shots.Settle();
+            Assert.IsType<AboutViewModel>(screens.Last!.ScreenViewModel);
+            Shots.Shot(screens.Last, "shell-about-" + language);
+            screens.Last.Close();
             window.Close();
         }
     }

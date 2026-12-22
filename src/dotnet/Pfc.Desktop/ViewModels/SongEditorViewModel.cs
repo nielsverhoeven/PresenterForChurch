@@ -7,6 +7,7 @@ using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.ViewModels;
 
@@ -261,6 +262,9 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     /// <summary>Raised after the song was saved or deleted (library lists and the open service must be refreshed).</summary>
     public event Action? Saved;
 
+    /// <summary>Raised with the new title when the song had changed underneath and the edit became a local copy.</summary>
+    public event Action<string>? SavedAsCopy;
+
     /// <summary>The section kinds.</summary>
     public IReadOnlyList<Choice<SectionKind>> KindOptions { get; } = Options.SectionKinds();
 
@@ -427,10 +431,13 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
 
         int revision = _revision;
 
-        long id;
+        LocalSave saved;
+        Song? stored;
         try
         {
-            id = await _db.Songs.SaveAsync(song).ConfigureAwait(false);
+            // Through LocalEdits: when a sync changed the song meanwhile, the edit is kept as a copy and does not overwrite it.
+            saved = await LocalEdits.SaveSongAsync(_db, _original, song).ConfigureAwait(false);
+            stored = await _db.Songs.GetAsync(saved.Id).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -440,8 +447,15 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
 
         _ui.Post(() =>
         {
-            // The editor stays open: it now edits the stored song.
-            _original = song with { Id = id };
+            // The editor stays open: it now edits the stored song (as it was read back, so that the next save compares like with like).
+            _original = stored ?? song with { Id = saved.Id };
+            if (saved.SavedAsCopy)
+            {
+                Title = saved.Name;
+                revision = _revision;
+                SavedAsCopy?.Invoke(saved.Name);
+            }
+
             if (revision == _revision)
             {
                 // Only when nothing was typed while the song was being stored: otherwise there are unsaved changes again.

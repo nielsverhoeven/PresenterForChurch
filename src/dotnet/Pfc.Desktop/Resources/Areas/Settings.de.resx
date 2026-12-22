@@ -96,4 +96,12 @@
   <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0}: Standardfarbe</value></data>
   <data name="Settings.Row.QrCode" xml:space="preserve"><value>QR-Code zum Koppeln</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="Settings.Page.Central" xml:space="preserve"><value>Zentrale Bibliothek</value></data>
+  <data name="Settings.Keywords.Central" xml:space="preserve"><value>Server, Sync, synchronisieren, Cloud, gemeinsame Bibliothek, Anmeldecode, verbinden</value></data>
+  <data name="Settings.Row.CentralServer" xml:space="preserve"><value>Zentraler Server</value></data>
+  <data name="Settings.Row.CentralSyncOnStart" xml:space="preserve"><value>Beim Start der App synchronisieren</value></data>
+  <data name="Settings.Row.CentralSyncOnStartHelp" xml:space="preserve"><value>Holt bei jedem Start die Änderungen der zentralen Bibliothek.</value></data>
+  <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Meine Änderungen an den Server senden</value></data>
+  <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Lieder und Themen, die auf diesem PC geändert werden, gehen auch an die zentrale Bibliothek. Erfordert eine Verbindung mit Schreibrechten.</value></data>
+  <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchronisieren</value></data>
 </root>

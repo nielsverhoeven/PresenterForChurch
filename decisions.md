@@ -74,3 +74,16 @@ Design decisions of the same day (codes D1–D9, details in `design/README.md`):
 |---|---|---|---|
 | D15 | Languages of the user interface | **English, Dutch, German and French** | Operator app, remote app and installer; every new string needs all four languages (checked by tests). The repository itself stays in English |
 | D16 | Free Bibles | **Build a download of all freely available Bible translations** | `Pfc.Bibles` with a catalogue of public-domain and Creative Commons texts only, licence recorded per translation (`docs/bible-downloads.md`); licensed translations (BP13) still come from the publisher |
+
+## 2026-12-21 (central server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Central server | **Build a central web server** (.NET 10, Blazor, Docker and Azure Web App) where songs, Bibles, themes, media and services are managed for the whole church, with a sync to the application | `design/08-central-server.md`; projects `Pfc.Central`, `Pfc.Central.Contracts`, `Pfc.Sync` |
+| — | Services on the server | The web pages get a design in which **the aspects of a service are managed** (order, songs, readings, look, media, people and notes, check) | Design 08, "Front-end design" |
+| — | Accounts | **Accounts with roles and rights**; sign-in through an **identity provider with OpenID Connect**: a self-hosted provider now, Microsoft Entra ID later | Roles Viewer, Library editor, Service planner, Admin; generic OpenID Connect by configuration |
+
+Choices made while building, for Niels to review (details and reasons in `design/08-central-server.md`): CS1 the
+server is the source of truth and the application keeps a full local copy; CS3 SQLite by default and PostgreSQL as
+an option (needed on Azure); CS5 one instance; CS6 on a conflict the server version wins and the local text is kept
+as a copy; CS7 services are prepared on the server and pulled by the application, not sent up.

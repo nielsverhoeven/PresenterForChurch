@@ -6,6 +6,7 @@ using Pfc.Engine.Client;
 using Pfc.Server;
 using Pfc.Show;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.App;
 
@@ -47,6 +48,7 @@ public sealed class PfcApplication : IAsyncDisposable
         _ownsLibrary = ownsLibrary;
         _settings = settings;
         Themes = new ThemeStore(library);
+        Sync = new CentralSync(this, options);
         // The theme is copied into the live state when a slide goes live: editing or deleting a theme during the
         // service never changes what the audience sees; it takes effect at the next navigation.
         Show = new ShowController(new ShowOptions(ThemeResolver: Themes.Get), new LibraryUsageSink(library));
@@ -62,6 +64,9 @@ public sealed class PfcApplication : IAsyncDisposable
 
     /// <summary>The themes in memory (the scene path never reads SQLite).</summary>
     public ThemeStore Themes { get; }
+
+    /// <summary>Library sync with a central server (never on the cue path).</summary>
+    public CentralSync Sync { get; }
 
     /// <summary>Preview pictures (empty when the engine is not running).</summary>
     public PreviewHub Preview => _preview;
@@ -157,6 +162,7 @@ public sealed class PfcApplication : IAsyncDisposable
         }
 
         RefreshStatus();
+        await Sync.StartAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------------ engine and outputs
@@ -571,6 +577,8 @@ public sealed class PfcApplication : IAsyncDisposable
             return;
         }
 
+        // A running sync stops before anything it uses goes away.
+        await Sync.StopAsync().ConfigureAwait(false);
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkDebounce?.Dispose();
         // First: no UI tick may read a preview ring while the rings are unmapped below.

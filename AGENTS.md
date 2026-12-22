@@ -15,6 +15,7 @@ the working agreements; this file says where things are.
 | `src/mobile/` | Remote app (.NET MAUI), `Pfc.Mobile.sln` |
 | `tools/` | `run-dev.sh` / `run-dev.ps1` (run from source), `ci/` (build, package, smoke test) |
 | `docs/getting-started.md` | User guide for version 0.1 |
+| `docs/central-server.md`, `deploy/central/` | The central library server: how to run it (Docker, Azure), settings, sign-in, sync |
 
 Build and test:
 

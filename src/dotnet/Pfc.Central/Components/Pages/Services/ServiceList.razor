@@ -1,0 +1,166 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/services"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@implements IDisposable
+@inject LibraryStore Store
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+@inject IAuthorizationService Authorization
+
+<PageTitle>Services</PageTitle>
+<div class="svc" data-interactive="@(RendererInfo.IsInteractive ? "true" : null)">
+    <h1>Services</h1>
+
+    <AuthorizeView Policy="@Policies.ServicesWrite">
+        <form class="svc-new" @onsubmit="CreateAsync" @onsubmit:preventDefault="true">
+            <label class="svc-field svc-grow">
+                <span>Name of the new service</span>
+                <input @bind="_name" autocomplete="off" />
+            </label>
+            <label class="svc-field">
+                <span>Date</span>
+                <input type="date" @bind="_date" />
+            </label>
+            <button type="submit" class="primary">New service</button>
+        </form>
+    </AuthorizeView>
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    <label class="svc-field svc-search">
+        <span>Search by name</span>
+        <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
+    </label>
+
+    @if (_rows is null)
+    {
+        <p>Loading…</p>
+    }
+    else if (_rows.Count == 0)
+    {
+        <p>@(_search.Length > 0 ? "No service matches." : "No services yet.")</p>
+    }
+    else
+    {
+        foreach ((string heading, IReadOnlyList<Row> rows) in Groups())
+        {
+            <h2>@heading</h2>
+            <ul class="svc-services">
+                @foreach (Row row in rows)
+                {
+                    <li @key="row.Item.Id">
+                        <span class="svc-date">@ServiceText.Date(row.Service.Date) @ServiceText.Time(row.Service.StartTime)</span>
+                        <a class="svc-name" href="services/@row.Item.Id">@row.Service.Name</a>
+                        <span class="svc-badge svc-badge-@row.Service.Status.ToString().ToLowerInvariant()">@row.Service.Status</span>
+                        <span>@ServiceText.Plural(row.Service.Entries.Count, "item")</span>
+                        <span class="@(row.Warnings > 0 ? "svc-warn" : "svc-muted")">@ServiceText.Plural(row.Warnings, "warning")</span>
+                        <span class="svc-muted svc-changed">
+                            Changed by @row.Item.UpdatedBy, @row.Item.UpdatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC
+                        </span>
+                        <AuthorizeView Policy="@Policies.ServicesWrite">
+                            <button type="button" aria-label="@($"Duplicate {row.Service.Name} of {ServiceText.Date(row.Service.Date)}")"
+                                    @onclick="() => DuplicateAsync(row)">Duplicate</button>
+                        </AuthorizeView>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    private sealed record Row(LibraryEntry Item, ServicePayload Service, int Warnings);
+
+    private List<Row>? _rows;
+    private string _search = string.Empty;
+    private string _name = string.Empty;
+    private DateOnly _date;
+    private string? _error;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _date = ServiceEditState.NextWeekday(Today.AddDays(-1), DayOfWeek.Sunday);
+        Store.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    private void OnChanged(object? sender, LibraryChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private async Task LoadAsync()
+    {
+        string search = _search;
+        PagedList<LibraryEntry> found = await Store.ListAsync(ItemKinds.Service, search, pageSize: 10_000);
+        List<(LibraryEntry Item, ServicePayload Service)> services = [.. found.Items.Select(i => (i, i.Payload<ServicePayload>()!))];
+        ServiceReferences references = await ServiceReferences.LoadAsync(Store, [.. services.Select(s => s.Service)]);
+        if (search != _search)
+        {
+            return;
+        }
+
+        DateOnly today = Today;
+        _rows = [.. services.Select(s => new Row(s.Item, s.Service,
+            ServiceChecker.Check(s.Service, references, today).Count(i => i.Severity != IssueSeverity.Info)))];
+    }
+
+    private IEnumerable<(string, IReadOnlyList<Row>)> Groups()
+    {
+        DateOnly today = Today;
+        List<Row> upcoming = [.. _rows!.Where(r => r.Service.Date >= today).OrderBy(r => r.Service.Date).ThenBy(r => r.Service.StartTime)];
+        List<Row> past = [.. _rows!.Where(r => r.Service.Date < today).OrderByDescending(r => r.Service.Date).ThenByDescending(r => r.Service.StartTime)];
+        if (upcoming.Count > 0)
+        {
+            yield return ("Upcoming", upcoming);
+        }
+
+        if (past.Count > 0)
+        {
+            yield return ("Past", past);
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _error = "Give the service a name.";
+            return;
+        }
+
+        await SaveNewAsync(new ServicePayload { Name = _name.Trim(), Date = _date });
+    }
+
+    private Task DuplicateAsync(Row row) => SaveNewAsync(ServiceEditState.Duplicate(row.Service, Today));
+
+    private async Task SaveNewAsync(ServicePayload service)
+    {
+        AuthenticationState state = await Auth;
+        if (!(await Authorization.AuthorizeAsync(state.User, Policies.ServicesWrite)).Succeeded)
+        {
+            _error = "You may not change services.";
+            return;
+        }
+
+        try
+        {
+            UpsertResult saved = await Store.UpsertAsync(ItemKinds.Service, null, service, null, state.User.Identity!.Name!);
+            Navigation.NavigateTo($"services/{saved.Item!.Id}");
+        }
+        catch (CentralException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

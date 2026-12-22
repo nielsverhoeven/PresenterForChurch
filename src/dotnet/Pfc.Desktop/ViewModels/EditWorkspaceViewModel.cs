@@ -226,12 +226,14 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
         if (Song is { } old)
         {
             old.Saved -= OnSongSaved;
+            old.SavedAsCopy -= OnSongSavedAsCopy;
             old.CloseRequested -= CloseSongNow;
         }
 
         if (editor is not null)
         {
             editor.Saved += OnSongSaved;
+            editor.SavedAsCopy += OnSongSavedAsCopy;
             editor.CloseRequested += CloseSongNow;
         }
 
@@ -240,6 +242,8 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
     }
 
     private void OnSongSaved() => _ = _main?.OnSongSavedAsync();
+
+    private void OnSongSavedAsCopy(string name) => _main?.ReportSavedAsCopy(name);
 
     private void CloseSongNow()
     {
@@ -350,6 +354,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
         {
             vm = new ThemesViewModel(main.Host.Library, ui, main.ReportError);
             vm.ThemesChanged += () => _ = OnThemesEditedAsync();
+            vm.SavedAsCopy += main.ReportSavedAsCopy;
             vm.CloseRequested += CloseThemes;
             await vm.LoadAsync().ConfigureAwait(false);
         }

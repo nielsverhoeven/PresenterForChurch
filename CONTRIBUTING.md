@@ -53,7 +53,7 @@ CI builds whatever exists, and skips the rest:
   Keep the MAUI app **out of** this solution; CI builds it separately.
 - NativeAOT publish of `src/dotnet/Pfc.NdiGateway`.
 - The MAUI remote app: the first `.csproj` under `src` with `<UseMaui>true</UseMaui>`; Android is built and
-  packaged, iOS is compile-checked for the simulator (no signing).
+  packaged, iOS is compile-checked for the simulator (no signing), only when the remote app or its contracts changed.
 - `tools/ci/e2e-smoke.sh`: end-to-end smoke test, and `tools/ci/package.sh`: release packaging.
 
 ## Repository settings as code

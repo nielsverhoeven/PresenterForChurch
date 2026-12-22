@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@inject LibraryStore Store
+
+<Dialog Title="Add media from the library" OnClose="OnClose">
+    <label class="svc-field">
+        <span>Search by file name or tag</span>
+        <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
+    </label>
+    @if (_media.Count == 0)
+    {
+        <p>No media found.</p>
+    }
+    else
+    {
+        <ul class="svc-pick svc-pick-grid">
+            @foreach (MediaRef media in _media)
+            {
+                <li @key="media.Id">
+                    <button type="button" @onclick="() => OnPick.InvokeAsync(media)">
+                        <Thumbnail Media="media" />
+                        <span>@media.Payload.FileName</span>
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (_total > _media.Count)
+        {
+            <p class="svc-muted">@_media.Count of @_total shown; search to narrow down.</p>
+        }
+    }
+</Dialog>
+
+@code {
+    private List<MediaRef> _media = [];
+    private string _search = string.Empty;
+    private int _total;
+
+    [Parameter]
+    public EventCallback<MediaRef> OnPick { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        string search = _search;
+        PagedList<LibraryEntry> found = await Store.ListAsync(ItemKinds.Media, search);
+        if (search == _search)
+        {
+            _total = found.Total;
+            _media = [.. found.Items.Select(e => new MediaRef(e.Id, e.Payload<MediaPayload>()!, e.BlobHash))];
+        }
+    }
+}

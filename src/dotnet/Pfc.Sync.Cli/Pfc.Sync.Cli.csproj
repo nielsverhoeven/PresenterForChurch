@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Console tool pfc-sync: connects a library to PfC Central and synchronises it without the desktop application</Description>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>pfc-sync</AssemblyName>
+    <RootNamespace>Pfc.Sync.Cli</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Sync\Pfc.Sync.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pfc.Sync.Tests" />
+  </ItemGroup>
+</Project>

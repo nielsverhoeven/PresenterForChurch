@@ -13,7 +13,22 @@ public sealed partial class ToolbarView : UserControl
     {
         InitializeComponent();
         ThemesButton.Click += (_, _) => OpenThemes();
+        foreach (Control content in new[] { AudienceButton, NdiButton, PhonesButton }.Select(b => (b.Flyout as Flyout)?.Content).OfType<Control>())
+        {
+            MenuBarView.ForwardOutputKeys(content);
+        }
     }
+
+    /// <summary>
+    /// A button inside a popover was clicked: the popover closes after the click, because a button runs its command after its
+    /// Click handlers and a closed popover has no command any more.
+    /// </summary>
+    private void OnPopoverButtonClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        AudienceButton.Flyout?.Hide();
+        NdiButton.Flyout?.Hide();
+        PhonesButton.Flyout?.Hide();
+    });
 
     /// <summary>
     /// The Themes button hosts the theme gallery in a popover. Until the gallery is built (work package UX6 switches

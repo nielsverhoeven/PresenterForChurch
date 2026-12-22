@@ -1,0 +1,57 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@{
+    Theme theme = Context.State.DefaultThemeId is { } chosen && Context.References.Themes.TryGetValue(chosen, out ThemePayload? payload)
+        ? payload.Theme
+        : Theme.Default;
+    Guid? backgroundId = Context.State.DefaultThemeId is { } t ? Context.References.Themes.GetValueOrDefault(t)?.BackgroundMediaId : null;
+    string? background = backgroundId is { } m ? Context.References.Media.GetValueOrDefault(m)?.BlobHash : null;
+    List<ServiceEntry> deviating = [.. Context.State.Entries.Where(e => e.ThemeId is not null)];
+}
+<section class="svc-card">
+    <h2>Default theme of this service</h2>
+    <label class="svc-field">
+        <span>Theme</span>
+        <ThemeSelect Themes="Context.References.Themes" Value="Context.State.DefaultThemeId" None="Default theme of the computer"
+                     disabled="@(!Context.CanWrite)" ValueChanged="id => Context.ChangeAsync(s => s.DefaultThemeId = id)" />
+    </label>
+    <div class="svc-preview" style="@ThemeCss.Preview(theme, background)" role="img" aria-label="@($"Preview of theme {theme.Name}")">
+        <span>Sample line of a slide<br />and a second line</span>
+    </div>
+    @if (Context.State.DefaultThemeId is null)
+    {
+        <p class="svc-muted">The preview shows the built-in theme; each computer uses its own default.</p>
+    }
+</section>
+
+<section class="svc-card">
+    <h2>Items with their own theme</h2>
+    @if (deviating.Count == 0)
+    {
+        <p>All items follow the theme of the service.</p>
+    }
+    else
+    {
+        <ul class="svc-list">
+            @foreach (ServiceEntry entry in deviating)
+            {
+                <li @key="entry.Id">
+                    <span class="svc-grow">
+                        <strong>@ServiceText.Describe(entry, Context.References).Title</strong>
+                        <span class="svc-muted">@(Context.References.Themes.GetValueOrDefault(entry.ThemeId!.Value)?.Theme.Name ?? "Missing theme")</span>
+                    </span>
+                    @if (Context.CanWrite)
+                    {
+                        <button type="button" @onclick="() => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { ThemeId = null }))">
+                            Use service default
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+}
