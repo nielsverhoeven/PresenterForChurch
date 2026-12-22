@@ -15,7 +15,7 @@ COPY Pfc.Central.Contracts/ Pfc.Central.Contracts/
 COPY Pfc.Central/ Pfc.Central/
 RUN dotnet publish Pfc.Central/Pfc.Central.csproj -c Release -o /app --no-restore -p:Version=$VERSION
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app ./
 # /data holds the database (SQLite), the files and the cookie keys: mount a volume there.
