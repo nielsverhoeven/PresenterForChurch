@@ -248,6 +248,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Handles a mapped shortcut. A shortcut whose function is not available does nothing.</summary>
     public void Handle(KeyAction action)
     {
+        // A shortcut runs the same command object as its menu item and its tool bar button (MainViewModel.Menu.cs).
+        if (CommandFor(action.Command) is var (command, parameter))
+        {
+            if (command.CanExecute(parameter))
+            {
+                command.Execute(parameter);
+            }
+
+            return;
+        }
+
         switch (action.Command)
         {
             case KeyCommand.Next:
