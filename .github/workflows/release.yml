@@ -105,7 +105,8 @@ jobs:
           # artifacts/<name>/, so find the files instead of assuming a layout.
           notes=$(find artifacts -type f -name notes.md | head -1)
           [ -n "$notes" ] || { echo "release notes missing"; exit 1; }
-          mapfile -t files < <(find artifacts -type f ! -name notes.md | sort)
+          # Only the packages: the build also leaves test reports and screenshots as artifacts.
+          mapfile -t files < <(find artifacts -type f \( -name 'pfc-*.zip' -o -name 'pfc-*.exe' -o -name 'pfc-*.apk' \) | sort)
           if [ "${#files[@]}" -gt 0 ]; then
             for f in "${files[@]}"; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done > SHA256SUMS.txt
             files+=(SHA256SUMS.txt)

@@ -122,7 +122,8 @@ public sealed class ConnectionTests(ITestOutputHelper output)
 
         await Wait.PropertyAsync(controlA, () => controlA.OtherDevices, n => n == 1, "A sees B");
         await Wait.PropertyAsync(controlB, () => controlB.OtherDevices, n => n == 1, "B sees A");
-        Assert.Equal(AppResources.Get("Control_OthersOne"), controlA.OthersText);
+        // The text follows the number in a separate change, so wait for it too.
+        await Wait.PropertyAsync(controlA, () => controlA.OthersText, t => t == AppResources.Get("Control_OthersOne"), "text about B");
 
         Assert.True((await a.GotoItemAsync("song-2")).IsOk);
         await Wait.PropertyAsync(controlB, () => controlB.ItemTitle, t => t == "Placeholder Song Two", "B follows A");

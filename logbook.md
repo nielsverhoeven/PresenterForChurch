@@ -436,3 +436,20 @@ Choices for Niels to review:
 - Transition and logo apply at once.
 - A monitor with a changed resolution must be chosen again.
 - "Ctrl" is the key name in German too.
+
+## 2026-12-22 (session 22: the whole suite tested end to end)
+
+- Ask from Niels: have the whole suite running and tested with evidence, the web application with Playwright.
+- Run on `main` after pull request 44: all .NET and Rust tests, the Playwright suite against a local server, and the real
+  desktop application with the real engine on Linux with a virtual display: live output, engine killed and restarted, a
+  Bible download, the legacy import of an invented library, a SongSelect file, and the sync with a local central server
+  through the page "Central library" (enrol, receive, send, conflict, revoked device, sync at start).
+- The connection code of the remote app was run against that same application: pairing with check code and approval, paging
+  and Blank. NDI, the new interface on Windows and a real phone were not part of this session.
+- Found and fixed (pull request 45): a song changed by a sync kept its old slides in the open service; after opening the Edit
+  workspace the paging keys still moved the live slide and Ctrl+S did nothing; releases carried the screenshots of the
+  end-to-end tests; table headings of the central server broke inside a word; a flaky test of the remote app.
+- Checked: the song search ignores accents in imported songs (the doubt noted in session 20).
+- Seen and not changed: "1 slides" in the heading of an item with one slide; the result line of the legacy import stands
+  against the edge of the page; the translation name shows twice behind "Next" for a Bible passage; in preview mode, Take
+  uses the text as it is after a sync or an edit, not as it was previewed.

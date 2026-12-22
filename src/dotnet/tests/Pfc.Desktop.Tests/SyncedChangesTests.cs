@@ -41,6 +41,26 @@ public class SyncedChangesTests
     }
 
     [Fact]
+    public async Task A_song_changed_by_a_sync_shows_in_the_open_service_without_touching_what_is_live()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        await env.Main.Workspace.AddItemAsync(new SongItem(env.Song1));
+        string item = env.Main.Workspace.Current!.Items[^1].Id;
+        env.Show.Execute(new Pfc.Show.ItemGoto(item), Pfc.Show.CommandOrigin.Operator);
+        string shown = env.Show.State.Live!.Text;
+        Song song = (await env.Db.Songs.GetAsync(env.Song1))!;
+        await env.Db.Songs.SaveAsync(song with { Sections = [.. song.Sections.Select(s => s with { Lines = ["Text from the server"] })] });
+
+        env.Host.SyncHost.RaiseLibraryChanged();
+
+        await env.WaitForUiAsync(() =>
+        {
+            Assert.Equal(shown, env.Show.State.Live!.Text);
+            return env.Main.Grid.Tiles.Count > 0 && env.Main.Grid.Tiles[0].Text == "Text from the server";
+        });
+    }
+
+    [Fact]
     public async Task An_edit_never_overwrites_a_service_that_changed_underneath()
     {
         await using TestEnv env = await TestEnv.CreateAsync();

@@ -254,10 +254,17 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
         }
     }
 
+    /// <summary>
+    /// Raised (UI thread) when the operator asked for something in this workspace, also when it was open already. The view takes
+    /// the keyboard focus then.
+    /// </summary>
+    internal event Action? Presented;
+
     private void Present(bool themes)
     {
         IsThemesMode = themes;
         _main?.SelectWorkspace(WorkspaceKind.Edit);
+        Presented?.Invoke();
     }
 
     /// <summary>A new song.</summary>
@@ -339,7 +346,13 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
 
     /// <summary>Shows the song side of the workspace.</summary>
     [RelayCommand]
-    private void ShowSongs() => IsThemesMode = false;
+    private void ShowSongs() => ShowSongSide();
+
+    private void ShowSongSide()
+    {
+        IsThemesMode = false;
+        Presented?.Invoke();
+    }
 
     /// <summary>Opens the theme editor in the workspace.</summary>
     public async Task OpenThemesAsync()
@@ -373,7 +386,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
 
     private void CloseThemes()
     {
-        IsThemesMode = false;
+        ShowSongSide();
         if (Song is null)
         {
             _main?.SelectWorkspace(WorkspaceKind.Show);
