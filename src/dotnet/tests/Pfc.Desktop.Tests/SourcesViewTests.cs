@@ -328,10 +328,19 @@ public class SourcesViewTests
 
             await UntilAsync(() => Named<TextBox>(view, "TextTitleBox").IsFocused);
 
-            // Bible: the passage is looked up in the Bible workspace. Ctrl+3, type a reference, Enter adds it; Ctrl+1 goes back.
+            // Bible: the passage is looked up in the Bible workspace. Ctrl+3, type a reference, Enter looks it up, Tab to
+            // "Add to service", Enter; Ctrl+1 goes back.
             Key(window, PhysicalKey.Digit3, RawInputModifiers.Control);
             await UntilAsync(() => vm.IsBibleWorkspace && Focused(window) is TextBox { Name: "ReferenceBox" });
             Type(window, "John 3:16-17");
+            Key(window, PhysicalKey.Enter);
+            await UntilAsync(() => vm.Bible.HasPassage);
+            for (int i = 0; i < 12 && Focused(window) is not Button { Name: "AddButton" }; i++)
+            {
+                Key(window, PhysicalKey.Tab);
+            }
+
+            Assert.True(Focused(window) is Button { Name: "AddButton" }, "Tab reaches Add to service from the reference");
             Key(window, PhysicalKey.Enter);
             await UntilAsync(() => vm.ServicePanel.Items.Count == 6);
             Assert.Equal(

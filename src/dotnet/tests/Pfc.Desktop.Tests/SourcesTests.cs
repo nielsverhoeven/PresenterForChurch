@@ -53,12 +53,12 @@ public class SourcesTests
         await using TestEnv env = await TestEnv.CreateAsync();
         long id = await env.Db.Songs.SaveAsync(TestEnv.MakeSong("Sample Song Four", "An invented line", "Blue Book", 7));
         await env.Main.Library.SearchNowAsync(string.Empty);
-        Assert.Equal(["All songs", "Blue Book", "Hymn", "Placeholder", "Texts", "Pictures", "Bible"], env.Main.Library.Sources.Select(s => s.Title));
+        Assert.Equal(["All songs", "Blue Book", "Hymn", "Placeholder", "Texts", "Pictures"], env.Main.Library.Sources.Select(s => s.Title));
         Assert.Equal("4", env.Main.Library.Sources[0].CountText);
 
         await env.Db.Songs.DeleteAsync(id);
         await env.Main.Library.SearchNowAsync(string.Empty);
-        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures", "Bible"], env.Main.Library.Sources.Select(s => s.Title));
+        Assert.Equal(["All songs", "Hymn", "Placeholder", "Texts", "Pictures"], env.Main.Library.Sources.Select(s => s.Title));
     }
 
     [Fact]
