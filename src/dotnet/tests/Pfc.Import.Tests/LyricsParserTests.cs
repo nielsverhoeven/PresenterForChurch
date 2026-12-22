@@ -167,4 +167,15 @@ public class SongbookInferenceTests
     [InlineData("Hallelujah 12345")]
     [InlineData("")]
     public void RejectsOrdinaryTitles(string title) => Assert.Null(SongbookInference.Extract(title));
+
+    /// <summary>Two different tags need different labels, otherwise the order of the song shows the first one twice.</summary>
+    [Fact]
+    public void DifferentTagsHaveDifferentLabels()
+    {
+        ParsedLyrics p = LyricsParser.Parse("Verse 1\na\n\nTag\nt1\n\nVerse 2\nb\n\nTag\nt2\n\nTag\nt1");
+        Assert.Equal(["V1", "Tag", "V2", "Tag2"], p.Sections.Select(s => s.Label));
+        Assert.Equal(["V1", "Tag", "V2", "Tag2", "Tag"], p.Order);
+        var song = new Song { Sections = p.Sections, Arrangements = [new Arrangement("O", p.Order)], DefaultArrangement = "O" };
+        Assert.Equal(["a", "t1", "b", "t2", "t1"], song.ResolveSections("O").SelectMany(s => s.Lines));
+    }
 }
