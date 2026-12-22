@@ -53,7 +53,7 @@ public sealed partial class ServiceRowViewModel : ObservableObject
     public bool HasProblem => Problem is not null;
 
     /// <summary>Tooltip text.</summary>
-    public string Tooltip => Options.ProblemText(Problem) ?? Loc.Format("Service.SlideCount", SlideCount);
+    public string Tooltip => Options.ProblemText(Problem) ?? Options.SlideCount(SlideCount);
 }
 
 /// <summary>

@@ -137,6 +137,7 @@
   <data name="Service.Remove" xml:space="preserve"><value>Aus dem Gottesdienst entfernen (Entf)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Umbenennen</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} Folien</value></data>
+  <data name="Service.SlideCountOne" xml:space="preserve"><value>1 Folie</value></data>
   <data name="Settings.BibleDone" xml:space="preserve"><value>{0} wurde importiert.</value></data>
   <data name="Settings.BibleFile" xml:space="preserve"><value>Zefania-XML-Datei</value></data>
   <data name="Settings.BibleId" xml:space="preserve"><value>Kürzel der Übersetzung</value></data>

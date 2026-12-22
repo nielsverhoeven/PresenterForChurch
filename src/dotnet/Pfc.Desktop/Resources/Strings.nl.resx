@@ -137,6 +137,7 @@
   <data name="Service.Remove" xml:space="preserve"><value>Uit dienst halen (Delete)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Hernoemen</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} dia's</value></data>
+  <data name="Service.SlideCountOne" xml:space="preserve"><value>1 dia</value></data>
   <data name="Settings.BibleDone" xml:space="preserve"><value>{0} is geïmporteerd.</value></data>
   <data name="Settings.BibleFile" xml:space="preserve"><value>Zefania XML-bestand</value></data>
   <data name="Settings.BibleId" xml:space="preserve"><value>Vertaling-id</value></data>

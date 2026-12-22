@@ -263,6 +263,14 @@ public partial class ResourceTests
         Assert.Equal("Clear", Loc.Get("Prompt.Clear", "en"));
     }
 
+    [Fact]
+    public void One_slide_is_not_written_as_a_plural()
+    {
+        Assert.Equal("1 slide", Pfc.Desktop.ViewModels.Options.SlideCount(1));
+        Assert.Equal("0 slides", Pfc.Desktop.ViewModels.Options.SlideCount(0));
+        Assert.Equal("6 slides", Pfc.Desktop.ViewModels.Options.SlideCount(6));
+    }
+
     private static string Placeholders(string s) => string.Join(',', PlaceholderRegex().Matches(s).Select(m => m.Value).OrderBy(x => x, StringComparer.Ordinal));
 
     [GeneratedRegex(@"\{res:T ([A-Za-z0-9.]+)\}")]

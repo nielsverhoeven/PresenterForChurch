@@ -31,7 +31,7 @@
   <data name="Pairing_Connect" xml:space="preserve"><value>Verbinden</value></data>
   <data name="Pairing_ScanQr" xml:space="preserve"><value>QR-Code scannen</value></data>
   <data name="Pairing_Busy" xml:space="preserve"><value>Verbindung wird hergestellt…</value></data>
-  <data name="Pairing_Hint" xml:space="preserve"><value>Öffnen Sie auf dem PfC-Computer „Remote-Geräte“, um den Code und den QR-Code zu sehen.</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>Öffnen Sie auf dem PfC-Computer „Telefone“ und wählen Sie „Gerät koppeln“, um den Code und den QR-Code zu sehen.</value></data>
   <data name="Pairing_Success" xml:space="preserve"><value>Verbunden mit {0}</value></data>
   <data name="Err_InvalidQr" xml:space="preserve"><value>Das ist kein PfC-Kopplungscode.</value></data>
   <data name="Err_InvalidAddress" xml:space="preserve"><value>Die Adresse ist ungültig.</value></data>
@@ -41,7 +41,7 @@
   <data name="Err_PinMismatch" xml:space="preserve"><value>Das Sicherheitszertifikat stimmt nicht überein. Koppeln Sie erneut mit dem QR-Code.</value></data>
   <data name="Err_WrongCode" xml:space="preserve"><value>Falscher oder abgelaufener Code.</value></data>
   <data name="Err_RateLimited" xml:space="preserve"><value>Zu viele Versuche. Versuchen Sie es in {0} Sekunden erneut.</value></data>
-  <data name="Err_NotOpen" xml:space="preserve"><value>Die Kopplung ist nicht aktiv. Öffnen Sie zuerst „Remote-Geräte“ in PfC.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>Die Kopplung ist nicht aktiv. Öffnen Sie in PfC zuerst „Telefone“ und wählen Sie „Gerät koppeln“.</value></data>
   <data name="Err_Refused" xml:space="preserve"><value>Der Bediener hat dieses Gerät abgelehnt.</value></data>
   <data name="Err_Timeout" xml:space="preserve"><value>PfC hat nicht rechtzeitig geantwortet.</value></data>
   <data name="Err_Unexpected" xml:space="preserve"><value>Die Kopplung ist unerwartet fehlgeschlagen.</value></data>

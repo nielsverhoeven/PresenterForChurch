@@ -450,6 +450,8 @@ Choices for Niels to review:
   workspace the paging keys still moved the live slide and Ctrl+S did nothing; releases carried the screenshots of the
   end-to-end tests; table headings of the central server broke inside a word; a flaky test of the remote app.
 - Checked: the song search ignores accents in imported songs (the doubt noted in session 20).
-- Seen and not changed: "1 slides" in the heading of an item with one slide; the result line of the legacy import stands
+- Fixed after that: the remote app pointed to "Remote devices", a page that is now called "Phones"; "1 slides" in the heading
+  of an item with one slide.
+- Seen and not changed: the result line of the legacy import stands
   against the edge of the page; the translation name shows twice behind "Next" for a Bible passage; in preview mode, Take
   uses the text as it is after a sync or an edit, not as it was previewed.

@@ -31,7 +31,7 @@
   <data name="Pairing_Connect" xml:space="preserve"><value>Connect</value></data>
   <data name="Pairing_ScanQr" xml:space="preserve"><value>Scan QR code</value></data>
   <data name="Pairing_Busy" xml:space="preserve"><value>Connecting…</value></data>
-  <data name="Pairing_Hint" xml:space="preserve"><value>On the PfC computer open Remote devices to see the code and the QR code.</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>On the PfC computer, open Phones and choose Pair a device to see the code and the QR code.</value></data>
   <data name="Pairing_Success" xml:space="preserve"><value>Connected to {0}</value></data>
   <data name="Err_InvalidQr" xml:space="preserve"><value>This is not a PfC pairing code.</value></data>
   <data name="Err_InvalidAddress" xml:space="preserve"><value>The address is not valid.</value></data>
@@ -41,7 +41,7 @@
   <data name="Err_PinMismatch" xml:space="preserve"><value>The security certificate does not match. Pair again with the QR code.</value></data>
   <data name="Err_WrongCode" xml:space="preserve"><value>Wrong or expired code.</value></data>
   <data name="Err_RateLimited" xml:space="preserve"><value>Too many attempts. Try again in {0} seconds.</value></data>
-  <data name="Err_NotOpen" xml:space="preserve"><value>Pairing is not open. Open Remote devices in PfC first.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>Pairing is not open. In PfC, open Phones and choose Pair a device first.</value></data>
   <data name="Err_Refused" xml:space="preserve"><value>The operator refused this device.</value></data>
   <data name="Err_Timeout" xml:space="preserve"><value>PfC did not answer in time.</value></data>
   <data name="Err_Unexpected" xml:space="preserve"><value>Pairing failed unexpectedly.</value></data>
