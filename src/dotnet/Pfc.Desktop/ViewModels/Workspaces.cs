@@ -35,6 +35,9 @@ public enum SettingsPage
     /// <summary>Songs, services, Bible.</summary>
     Import,
 
+    /// <summary>The link with the central library server and the sync.</summary>
+    Central,
+
     /// <summary>Licence and usage report.</summary>
     Ccli,
 

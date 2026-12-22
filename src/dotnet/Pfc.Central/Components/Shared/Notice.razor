@@ -1,0 +1,17 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<div class="notice notice-@Kind" role="@(Kind is "error" or "warning" ? "alert" : "status")">
+    <strong class="notice-label">@Label</strong>
+    <div class="notice-body">@ChildContent</div>
+</div>
+
+@code {
+    /// <summary><c>info</c>, <c>success</c>, <c>warning</c> or <c>error</c>.</summary>
+    [Parameter]
+    public string Kind { get; set; } = "info";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    // A word as well as a colour.
+    private string Label => Kind switch { "error" => "Problem", "warning" => "Attention", "success" => "Done", _ => "Note" };
+}

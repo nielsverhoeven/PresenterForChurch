@@ -1,0 +1,38 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@inject NavigationManager Navigation
+
+<NavigationLock OnBeforeInternalNavigation="Check" ConfirmExternalNavigation="IsDirty()" />
+@if (_target is not null)
+{
+    <ConfirmDialog Title="Leave without saving?" ConfirmText="Discard changes" OnConfirm="Leave" OnCancel="() => _target = null">
+        <p>The changes on this page are not saved.</p>
+    </ConfirmDialog>
+}
+
+@code {
+    private string? _target;
+    private bool _leaving;
+
+    [Parameter, EditorRequired]
+    public Func<bool> IsDirty { get; set; } = () => false;
+
+    private void Check(LocationChangingContext context)
+    {
+        if (!_leaving && IsDirty())
+        {
+            context.PreventNavigation();
+            _target = context.TargetLocation;
+            StateHasChanged();
+        }
+
+        _leaving = false;
+    }
+
+    private void Leave()
+    {
+        string target = _target!;
+        _target = null;
+        _leaving = true;
+        Navigation.NavigateTo(target);
+    }
+}

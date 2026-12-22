@@ -32,6 +32,7 @@ calendars, P90 estimates, stop rules or capacity questions. Do present technical
 | `logbook.md` | What was done per session |
 | `START-HERE.md` | Setting the project up on another device |
 | `src/`, `schema/`, `tests/`, `tools/`, `docs/` | The code (engine, .NET apps, remote app), contracts, golden frames, scripts, user guide |
+| `docs/central-server.md`, `deploy/central/` | The central library server (PfC Central): running it, settings, sign-in, sync |
 | `CONTRIBUTING.md` | Pull request rules, commit convention, versions and releases, build layout for CI |
 
 Earlier research and analyses are archived privately and are not part of this repository.
@@ -45,7 +46,8 @@ in `src/mobile`; every module has an `AGENTS.md`. The Android remote app has run
 start-up crash was fixed there), not yet on a real phone. Next: Niels tests v0.1 on the Windows PC and on his phones
 (audience screen on a second monitor, pairing, legacy import on the real library; NDI with a real receiver on the
 same PC is verified, see the logbook), then the items left out
-of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. Niels
+of v0.1: media (B06), `Pfc.Probe` (B03), the installer (B11), per-NIC NDI groups and the measured norms. A central library server (`Pfc.Central`, design `08-central-server.md`) with a sync to the application was
+added in session 20; it is built and tested but not yet used with the real library. Niels
 supplies: an encrypted copy of the legacy system's data folder (outside every repo), the choice of the
 production PC (GPU, Windows build), the inventory of current usage with the team and the licence applications
 (Bible translations, CCLI). Whether development happens on a home server is still open in

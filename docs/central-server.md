@@ -1,0 +1,226 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# PfC Central: the central library server
+
+PfC Central is a small web server where a church keeps its shared songs, Bibles, themes and media, and prepares
+its services. People use it in a browser; every computer that runs Presenter for Church pulls the library in and
+keeps working without the network. The design is in [`design/08-central-server.md`](../design/08-central-server.md).
+
+Version 0.1 of the server: English web pages, one church per server, one instance.
+
+## What you need
+
+- A machine that runs containers (a home server, a NAS, a small cloud machine) or an Azure subscription.
+- A name for the server and **HTTPS**. The application refuses to sync over plain HTTP (except with `localhost`),
+  so put a reverse proxy with a certificate in front (for example Caddy, Traefik or nginx; on Azure the platform
+  does it). The proxy must pass WebSockets and the headers `X-Forwarded-Proto`, `X-Forwarded-Host` and
+  `X-Forwarded-For`.
+- Do **not** publish port 8080 to the internet next to the proxy: the server trusts the forwarded headers of
+  whoever reaches it.
+
+## Run it with Docker
+
+From a clone of this repository:
+
+```
+PFC_ADMIN_EMAIL=you@example.org PFC_ADMIN_PASSWORD='a long password' \
+  docker compose -f deploy/central/docker-compose.yml up -d --build
+```
+
+That builds the image from `src/dotnet/Pfc.Central/Dockerfile`, keeps all data in the volume `central-data`
+(mounted at `/data`: the SQLite database, the files and the cookie keys) and listens on `127.0.0.1:8080`.
+Point the reverse proxy at that port. `docker-compose.postgres.yml` is the same with PostgreSQL.
+
+Without the two admin variables the server writes a one-time setup code to its log (`docker logs <container>`)
+and asks for it at `/setup`.
+
+Running the image yourself:
+
+```
+docker build -f Pfc.Central/Dockerfile -t pfc-central src/dotnet
+docker run -d --name pfc-central --restart unless-stopped -p 127.0.0.1:8080:8080 -v /srv/pfc-central:/data pfc-central
+```
+
+The container runs as a non-root user (uid 1654). A folder of the host that is mounted at `/data` must be writable
+by the user the container runs as; either give the folder to that uid or start the container as the owner of the
+folder (`--user <uid>:<gid>`).
+
+**Back up** the `/data` folder (and the PostgreSQL database when you use it). With SQLite, stop the container or
+use `sqlite3 central.db ".backup ..."` for a consistent copy.
+
+## Settings
+
+Environment variables (two underscores between the parts):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `Central__ServerName` | `Presenter for Church Central` | Shown in the pages and in the application |
+| `Central__DataDirectory` | `/data` in the image | Database (SQLite), files, cookie keys |
+| `Central__Database__Provider` | `sqlite` | `sqlite` or `postgres` |
+| `Central__Database__ConnectionString` | | For `postgres`, e.g. `Host=db;Database=pfc_central;Username=pfc;Password=...` |
+| `Central__Bootstrap__AdminEmail`, `Central__Bootstrap__AdminPassword` | | The first administrator; used only while there is none. Password at least 12 characters |
+| `Central__Bootstrap__Recover` | `false` | Locked out: make the account above an enabled administrator with that password at start. Remove it afterwards |
+| `Central__MaxBlobMegabytes` | `200` | Largest media or Bible file |
+| `Central__TrustForwardedHeaders` | `true` in the image | Believe the reverse proxy about HTTPS and the host name |
+| `Central__AllowInsecureHttp` | `false` | Allow plain HTTP. Only for a test on a trusted network |
+| `Central__Oidc__...` | off | Sign-in through an identity provider, see below |
+
+`GET /healthz` answers without sign-in; the image has a health check that uses it.
+
+## Accounts, roles and rights
+
+| Right | Viewer | Library editor | Service planner | Admin |
+|---|---|---|---|---|
+| Read the library and the services | yes | yes | yes | yes |
+| Change songs, Bibles, themes, media | | yes | | yes |
+| Create and change services | | | yes | yes |
+| Devices, accounts, activity | | | | yes |
+
+An account can have several roles. Admins manage accounts under **Users**; everyone changes their own password
+under **My account**. An account without a role sees only a page that says so. The last admin cannot be removed, and
+with an identity provider switched on neither can the last admin with a password.
+
+After 5 wrong passwords in a row an address has to wait between attempts, from 1 up to 30 seconds ("Too many attempts;
+try again in a moment"). Accounts are never locked. A sign-in lasts at most 24 hours (12 through the identity provider,
+and 12 without use).
+
+**Locked out.** When no administrator can sign in (password forgotten, the provider gone), add
+`Central__Bootstrap__Recover=true` to the environment next to `Central__Bootstrap__AdminEmail` and
+`Central__Bootstrap__AdminPassword` (at least 12 characters) and restart. The server creates that account, or enables
+it, gives it the `Admin` role and that password. Sign in (with local sign-in switched off: at `/login?local=1`, which
+needs `BreakGlassLocalAdmin`), then remove `Recover` and restart: as long as it is set, every start sets the password again.
+
+### Sign-in through an identity provider (OpenID Connect)
+
+Any provider that follows OpenID Connect works by configuration. Register the server there as a confidential web
+client with redirect address `https://<your server>/signin-oidc` and sign-out address
+`https://<your server>/signout-callback-oidc`, then set:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `Central__Oidc__Enabled` | `false` | Switch it on |
+| `Central__Oidc__DisplayName` | `Single sign-on` | Text of the button on the sign-in page |
+| `Central__Oidc__Authority` | | Issuer address of the provider |
+| `Central__Oidc__ClientId`, `Central__Oidc__ClientSecret` | | From the provider |
+| `Central__Oidc__Scopes` | `openid profile email` | |
+| `Central__Oidc__RoleClaim` | `groups` | The claim that carries groups or roles |
+| `Central__Oidc__RoleMap__<value>` | | Role(s) for a value of that claim: `Viewer`, `LibraryEditor`, `ServicePlanner`, `Admin` (several separated by commas) |
+| `Central__Oidc__DefaultRoles__0`, `__1`, … | none | Roles for someone no mapping applies to. None = no access until an admin gives a role |
+| `Central__Oidc__SyncRolesOnSignIn` | on when there is a role map | Replace the roles at every sign-in by the mapped ones |
+| `Central__Oidc__AllowLocalSignIn` | `true` | Show the e-mail and password form too |
+| `Central__Oidc__BreakGlassLocalAdmin` | `true` | With local sign-in off, admins can still use a password at `/login?local=1` when the provider is down |
+| `Central__Oidc__RequireVerifiedEmail` | `true` | Refuse a sign-in whose `email_verified` claim is false, and only link to an existing account on a verified address |
+
+How an account is found: by provider and subject; else an existing account with the same **verified** e-mail
+address is linked; else a new account is made. Nobody becomes admin by being first: the first admin through the
+provider needs a mapping to `Admin` (or use the bootstrap admin and give roles by hand).
+
+**authentik** (self-hosted). Create an *OAuth2/OpenID Provider* (confidential client, with a signing key selected)
+and an application for it; the authority is `https://<authentik host>/application/o/<application slug>/`. The
+`groups` claim comes with the `profile` scope. Recent versions send `email_verified: false` by default: change the
+e-mail scope mapping there so that it states the address as verified when your addresses are, or set
+`RequireVerifiedEmail=false` if every account in that provider is yours to trust.
+
+```
+Central__Oidc__Enabled=true
+Central__Oidc__DisplayName=Church account
+Central__Oidc__Authority=https://auth.example.org/application/o/pfc-central/
+Central__Oidc__ClientId=<client id>
+Central__Oidc__ClientSecret=<client secret>
+Central__Oidc__RoleMap__pfc-admins=Admin
+Central__Oidc__RoleMap__pfc-library=LibraryEditor
+Central__Oidc__RoleMap__pfc-planners=ServicePlanner
+Central__Oidc__RoleMap__pfc-viewers=Viewer
+```
+
+**Microsoft Entra ID.** Register an application (web platform) with both addresses above, give it a client secret,
+define app roles (for example `PfcAdmin`, `PfcLibrary`, `PfcPlanner`) and assign people or groups to them. The
+authority is `https://login.microsoftonline.com/<tenant id>/v2.0`, the role claim is `roles`:
+
+```
+Central__Oidc__Enabled=true
+Central__Oidc__DisplayName=Microsoft account
+Central__Oidc__Authority=https://login.microsoftonline.com/<tenant id>/v2.0
+Central__Oidc__ClientId=<application id>
+Central__Oidc__ClientSecret=<client secret>
+Central__Oidc__RoleClaim=roles
+Central__Oidc__RoleMap__PfcAdmin=Admin
+Central__Oidc__RoleMap__PfcLibrary=LibraryEditor
+Central__Oidc__RoleMap__PfcPlanner=ServicePlanner
+```
+
+Entra ID sends no `email_verified` claim. With the default settings an account that already exists with the same
+address (the bootstrap admin, for example) is therefore not linked and that sign-in is refused; set
+`RequireVerifiedEmail=false` for a single tenant whose addresses you control, or remove the old account first.
+This sign-in was tested against a standards test provider, not yet against a real authentik
+or Entra ID.
+
+## Connect the application
+
+1. In the web pages: **Devices → Enrol a device**, choose whether that computer may send its own songs and themes,
+   and note the code (valid 15 minutes, single use).
+2. In Presenter for Church: **Settings → Central library**: the server address (`https://...`) and the code, then
+   *Connect* and *Sync now*.
+
+What sync does: songs, themes, Bibles and media come in; services marked **Ready** on the server become services in
+the application. A song or theme that is on the computer already with exactly the same content is matched with the
+server's, not added a second time. When a song was changed on both sides, the server's text wins and the local text is
+kept as "*title* (local copy)"; "(local copy)" items stay on the computer until you change them. Removing something for
+everybody is done in the web pages. With "Send my changes to the server" on (and a device that may write), local songs
+and themes are sent up; it is off again after every *Connect*. Computers that have the same imported library do not
+double it on the server, as long as each has synchronised the server's copy before its songs are edited.
+
+Media files arrive in the folder `central-media` next to the library file.
+
+## Azure Web App
+
+`deploy/central/azure/main.bicep` creates a Linux App Service plan, a Web App for Containers (HTTPS only,
+WebSockets and session affinity on, health check, one instance) and Azure Database for PostgreSQL flexible server.
+The database is PostgreSQL there because the persistent `/home` share of App Service cannot hold a SQLite database
+(it cannot lock the file); files and cookie keys do live on `/home`.
+
+```
+az group create -n pfc-central -l westeurope
+az deployment group create -g pfc-central -f deploy/central/azure/main.bicep \
+  -p name=<short-name> image=<registry>/pfc-central:<tag> \
+     adminEmail=you@example.org adminPassword='<long password>' databasePassword='<another one>'
+```
+
+The image has to be in a registry the web app can pull from (push the image you built, for example to a container
+registry of your own; give `registryUrl`, `registryUsername` and `registryPassword` when it is private). Identity
+provider settings go in `extraSettings` (a secure parameter). The database accepts connections from inside Azure
+only and is protected by its password; use a virtual network when you need more. Do not scale out to more than one instance. This template was validated
+with the Bicep compiler; it has not been deployed by this project.
+
+## End-to-end tests
+
+`tests/central-e2e` drives the web pages and the sync API in a real browser (Playwright, Node 22) and leaves a report
+and numbered screenshots. Its [`README.md`](../tests/central-e2e/README.md) has the details.
+
+Against a server built from the source tree (empty temporary data, stopped afterwards):
+
+```
+cd tests/central-e2e
+npm ci && npx playwright install chromium
+./run-local.sh
+```
+
+Against a deployed server:
+
+```
+PFC_E2E_BASE_URL=https://central.example.org PFC_E2E_ADMIN_EMAIL=you@example.org PFC_E2E_ADMIN_PASSWORD='...' \
+  npx playwright test
+```
+
+The account is a local administrator of that server. Optional, to sign in through the identity provider as well:
+`PFC_E2E_SSO_USER`, `PFC_E2E_SSO_PASSWORD`, `PFC_E2E_SSO_KIND=authentik`. `PFC_E2E_EVIDENCE_DIR` sets where the
+screenshots go (`evidence/`).
+
+Everything the suite makes starts with `E2E <run id>` (accounts: `e2e-<run id>-...@e2e.example.org`) and is removed at
+the end, also after failures; it changes and deletes nothing else. Devices cannot be deleted, so the test device stays
+in the list as revoked, and the actions stay in the activity log. The report of a failed test holds traces with
+passwords and session cookies: do not pass it on.
+
+## Licences
+
+Song texts and Bible translations are usually under licence. The server gives them only to signed-in people and
+enrolled computers; it has no public pages. The church remains responsible for its licences.

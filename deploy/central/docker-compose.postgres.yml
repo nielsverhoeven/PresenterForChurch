@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# PfC Central with PostgreSQL. Set PFC_DB_PASSWORD (and optionally the admin variables) in a .env
+# file next to this file; never commit it.
+#   docker compose -f deploy/central/docker-compose.postgres.yml up -d --build
+services:
+  central:
+    build:
+      context: ../../src/dotnet
+      dockerfile: Pfc.Central/Dockerfile
+    image: pfc-central
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      Central__ServerName: Presenter for Church Central
+      Central__Database__Provider: postgres
+      Central__Database__ConnectionString: Host=database;Database=pfc_central;Username=pfc;Password=${PFC_DB_PASSWORD:?set PFC_DB_PASSWORD}
+      Central__Bootstrap__AdminEmail: ${PFC_ADMIN_EMAIL:-}
+      Central__Bootstrap__AdminPassword: ${PFC_ADMIN_PASSWORD:-}
+    volumes:
+      - central-data:/data
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pfc_central
+      POSTGRES_USER: pfc
+      POSTGRES_PASSWORD: ${PFC_DB_PASSWORD:?set PFC_DB_PASSWORD}
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pfc -d pfc_central"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  central-data:
+  database-data:

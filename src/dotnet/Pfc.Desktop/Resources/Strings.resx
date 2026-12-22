@@ -355,4 +355,22 @@ Second line of the sample slide</value></data>
   <data name="SongSelect.Clipboard" xml:space="preserve"><value>clipboard</value></data>
   <data name="SongSelect.ClipboardEmpty" xml:space="preserve"><value>The clipboard holds no song. Use the copy button on the Lyrics page of SongSelect first.</value></data>
   <data name="SongSelect.Terms" xml:space="preserve"><value>You need a SongSelect subscription and a valid church copyright licence. Presenter for Church only reads what you download yourself; every download counts towards the limit of your subscription, and use of the songs is reported to CCLI as usual.</value></data>
+  <data name="Central.Help" xml:space="preserve"><value>Connect to the church’s PfC Central server with a code from its administrator.</value></data>
+  <data name="Central.ServerAddress" xml:space="preserve"><value>Server address (https://…)</value></data>
+  <data name="Central.Code" xml:space="preserve"><value>Enrolment code</value></data>
+  <data name="Central.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Central.ConnectedTo" xml:space="preserve"><value>Connected to {0}.</value></data>
+  <data name="Central.SyncNow" xml:space="preserve"><value>Sync now</value></data>
+  <data name="Central.Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Central.Syncing" xml:space="preserve"><value>Synchronising…</value></data>
+  <data name="Central.NeverSynced" xml:space="preserve"><value>Not synchronised yet.</value></data>
+  <data name="Central.LastResult" xml:space="preserve"><value>Last sync {0}: {1} received, {2} removed, {3} sent.</value></data>
+  <data name="Central.LastFailed" xml:space="preserve"><value>Last sync {0} had a problem: {1}</value></data>
+  <data name="Central.Skipped" xml:space="preserve"><value>{0} skipped.</value></data>
+  <data name="Central.Conflicts" xml:space="preserve"><value>{0} conflicts: your versions were kept as “(local copy)”.</value></data>
+  <data name="Central.ConflictLine" xml:space="preserve"><value>{0}: your version is now “{1}”.</value></data>
+  <data name="Central.More" xml:space="preserve"><value>… and {0} more.</value></data>
+  <data name="Notice.SavedAsCopy" xml:space="preserve"><value>A library sync changed this in the meantime. Your version was saved as “{0}”; it stays on this computer.</value></data>
+  <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Enter the server address and the enrolment code.</value></data>
+  <data name="Central.Failed" xml:space="preserve"><value>That did not work: {0}</value></data>
 </root>

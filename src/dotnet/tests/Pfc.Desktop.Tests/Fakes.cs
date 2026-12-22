@@ -224,6 +224,12 @@ public sealed class FakeAppHost : IAppHost
     /// <inheritdoc />
     public IRemoteHost Remote => RemoteHost;
 
+    /// <summary>The library sync host.</summary>
+    public FakeLibrarySync SyncHost { get; } = new();
+
+    /// <inheritdoc />
+    public ISyncHost Sync => SyncHost;
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
@@ -231,6 +237,51 @@ public sealed class FakeAppHost : IAppHost
         Library.Dispose();
         return ValueTask.CompletedTask;
     }
+}
+
+/// <summary>A sync host that does nothing but raise what a test asks for.</summary>
+public sealed class FakeLibrarySync : ISyncHost
+{
+    /// <inheritdoc />
+    public bool IsAvailable => false;
+
+    /// <inheritdoc />
+    public SyncStatus Status { get; } = new();
+
+    /// <inheritdoc />
+    public event Action? Changed
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public event Action? LibraryChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc />
+    public event Action<long>? LoadedServiceChanged;
+
+    /// <summary>As after a sync that rewrote this service.</summary>
+    public void RaiseLoadedServiceChanged(long id) => LoadedServiceChanged?.Invoke(id);
+
+    /// <inheritdoc />
+    public Task ConnectAsync(string serverAddress, string enrolmentCode, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task SyncNowAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task SetSyncOnStartAsync(bool value, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task SetPushChangesAsync(bool value, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 /// <summary>A file picker that returns canned answers.</summary>

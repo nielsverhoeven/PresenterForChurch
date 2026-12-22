@@ -1,0 +1,355 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/media"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@inherits LibraryPageBase
+@inject BlobStore Blobs
+
+<PageTitle>Media</PageTitle>
+<h1>Media</h1>
+
+@if (CanWrite)
+{
+    <div class="block">
+        <label>Upload files (at most @Format.Size(Blobs.MaxBytes) each)
+            <InputFile @key="_inputKey" id="media-files" multiple OnChange="UploadAsync" disabled="@_busy" />
+        </label>
+        @if (_progress.Count > 0)
+        {
+            <ul class="progress" role="status">
+                @foreach (string line in _progress)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+@if (_message is not null)
+{
+    <Notice Kind="success">@_message</Notice>
+}
+@if (_problem is not null)
+{
+    <Notice Kind="error">@_problem</Notice>
+}
+
+@if (_editing is not null)
+{
+    <form class="block" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <h2>Edit @_editing.Name</h2>
+        <div class="form-grid">
+            <label>Name <input id="media-name" @bind="_name" maxlength="200" /></label>
+            <label>Tags (separated by commas) <input id="media-tags" @bind="_tags" /></label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" @onclick="() => _editing = null">Cancel</button>
+        </div>
+    </form>
+}
+
+<SearchBox Label="Search name or tag" Value="@_search" ValueChanged="SearchAsync" />
+@if (_list is null)
+{
+    <p>Loading…</p>
+}
+else if (_list.Total == 0)
+{
+    <p>@(_search.Length == 0 ? "There are no media files yet." : "No file matches the search.")</p>
+}
+else
+{
+    <ul class="tiles">
+        @foreach (LibraryEntry entry in _list.Items)
+        {
+            MediaPayload? media = entry.Payload<MediaPayload>();
+            BlobRef? blob = entry.BlobHash is { } h ? _files.GetValueOrDefault(h) : null;
+            <li class="tile" @key="entry.Id">
+                <div class="thumb">
+                    @if (blob is not null && MediaFiles.IsShowableImage(blob.ContentType))
+                    {
+                        <img src="/files/@blob.Hash" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span>@media?.MediaType</span>
+                    }
+                </div>
+                <strong class="tile-name">@entry.Name</strong>
+                <span class="muted">
+                    @media?.MediaType@(blob is null ? "" : " · " + Format.Size(blob.Size))@(media is { Width: { } w, Height: { } height } ? $" · {w} × {height}" : "")
+                </span>
+                @if (media is { Tags.Count: > 0 })
+                {
+                    <span>Tags: @string.Join(", ", media.Tags)</span>
+                }
+                <span class="muted">@entry.UpdatedBy · @Format.When(entry.UpdatedAt)</span>
+                <span class="row-actions">
+                    @if (entry.BlobHash is not null)
+                    {
+                        <a class="button" href="/files/@entry.BlobHash" download="@entry.Name" aria-label="@("Download " + entry.Name)">Download</a>
+                    }
+                    @if (CanWrite)
+                    {
+                        <button type="button" aria-label="@("Edit " + entry.Name)" @onclick="() => Edit(entry)">Edit</button>
+                        <button type="button" class="danger" aria-label="@("Delete " + entry.Name)" @onclick="() => AskDeleteAsync(entry)">Delete</button>
+                    }
+                </span>
+            </li>
+        }
+    </ul>
+    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="file" PageChanged="PageAsync" />
+}
+
+@if (_deleting is not null)
+{
+    <ConfirmDialog Title="Delete this file?" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
+        <p>"@_deleting.Name" is removed for the whole church.</p>
+        @if (_uses.Count > 0)
+        {
+            <p><strong>Attention:</strong> it is still used by:</p>
+            <ul>
+                @foreach (string use in _uses)
+                {
+                    <li>@use</li>
+                }
+            </ul>
+        }
+    </ConfirmDialog>
+}
+
+@code {
+    private const int PageSize = 24;
+    private const int MaxFiles = 100;
+
+    private PagedList<LibraryEntry>? _list;
+    private Dictionary<string, BlobRef> _files = [];
+    private readonly List<string> _progress = [];
+    private string _search = string.Empty;
+    private int _page;
+    private bool _busy;
+    private int _inputKey;
+    private string? _message;
+    private string? _problem;
+    private LibraryEntry? _editing;
+    private string _name = string.Empty;
+    private string _tags = string.Empty;
+    private LibraryEntry? _deleting;
+    private List<string> _uses = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    protected override Task OnLibraryChangedAsync(LibraryChangedEventArgs change) =>
+        change.Kind == ItemKinds.Media ? LoadAsync() : Task.CompletedTask;
+
+    private async Task LoadAsync()
+    {
+        PagedList<LibraryEntry> list = await Store.ListAsync(ItemKinds.Media, _search, _page, PageSize);
+        if (list.Items.Count == 0 && list.Total > 0)
+        {
+            _page = (list.Total - 1) / PageSize;
+            list = await Store.ListAsync(ItemKinds.Media, _search, _page, PageSize);
+        }
+
+        var files = new Dictionary<string, BlobRef>();
+        foreach (string hash in list.Items.Select(i => i.BlobHash).OfType<string>().Distinct())
+        {
+            if (await Blobs.GetAsync(hash) is { } blob)
+            {
+                files[hash] = blob;
+            }
+        }
+
+        (_files, _list) = (files, list);
+    }
+
+    private Task SearchAsync(string value)
+    {
+        (_search, _page) = (value, 0);
+        return LoadAsync();
+    }
+
+    private Task PageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync();
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _message = _problem = null;
+        _progress.Clear();
+        if (e.FileCount > MaxFiles)
+        {
+            _problem = $"Choose at most {MaxFiles} files at a time.";
+            _inputKey++;
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            foreach (IBrowserFile file in e.GetMultipleFiles(MaxFiles))
+            {
+                if (await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+                {
+                    break;
+                }
+
+                string name = MediaFiles.SafeName(file.Name);
+                _progress.Add($"{name}: uploading…");
+                StateHasChanged();
+                string result = await AddAsync(file, name, actor);
+                _progress[^1] = $"{name}: {result}";
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            _busy = false;
+            _inputKey++;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task<string> AddAsync(IBrowserFile file, string name, string actor)
+    {
+        if (file.Size > Blobs.MaxBytes)
+        {
+            return $"not added, larger than {Format.Size(Blobs.MaxBytes)}.";
+        }
+
+        try
+        {
+            string contentType = MediaFiles.ContentType(name, file.ContentType);
+            BlobSaveResult saved;
+            await using (Stream content = file.OpenReadStream(Blobs.MaxBytes))
+            {
+                saved = await Blobs.SaveAsync(content, null, contentType, Blobs.MaxBytes);
+            }
+
+            string type = MediaFiles.MediaType(contentType);
+            (int Width, int Height)? size = null;
+            if (type == "image")
+            {
+                await using FileStream stored = Blobs.OpenRead(saved.Blob.Hash);
+                size = await ImageHeader.ReadSizeAsync(stored);
+            }
+
+            await Store.UpsertAsync(ItemKinds.Media, null,
+                new MediaPayload { FileName = name, MediaType = type, Width = size?.Width, Height = size?.Height },
+                saved.Blob.Hash, actor);
+            return "added.";
+        }
+        catch (Exception ex) when (ex is CentralException or IOException)
+        {
+            return ex is CentralException ? "not added. " + ex.Message : "not added, the upload failed.";
+        }
+    }
+
+    private void Edit(LibraryEntry entry)
+    {
+        MediaPayload? media = entry.Payload<MediaPayload>();
+        _message = _problem = null;
+        _editing = entry;
+        _name = entry.Name;
+        _tags = string.Join(", ", media?.Tags ?? []);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing is null || _editing.Payload<MediaPayload>() is not { } media || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _message = _problem = null;
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _problem = "Give the file a name.";
+            return;
+        }
+
+        // The application tells the format by the extension, so it stays.
+        string name = MediaFiles.SafeName(_name, Path.GetExtension(media.FileName));
+        try
+        {
+            UpsertResult result = await Store.UpsertAsync(ItemKinds.Media, _editing.Id,
+                media with { FileName = name, Tags = MediaFiles.Tags(_tags) }, _editing.BlobHash, actor, _editing.Revision);
+            if (result.Status == UpsertStatus.Conflict)
+            {
+                _problem = "Not saved: this file was changed by someone else. Cancel and open it again.";
+                return;
+            }
+
+            _message = $"\"{name}\" is saved.";
+            _editing = null;
+            await LoadAsync();
+        }
+        catch (CentralException ex)
+        {
+            _problem = ex.Message;
+        }
+    }
+
+    private async Task AskDeleteAsync(LibraryEntry entry)
+    {
+        var uses = new List<string>();
+        foreach (LibraryEntry theme in (await Store.ListAsync(ItemKinds.Theme, pageSize: int.MaxValue)).Items)
+        {
+            if (theme.Payload<ThemePayload>()?.BackgroundMediaId == entry.Id)
+            {
+                uses.Add($"the theme \"{theme.Name}\" as its background");
+            }
+        }
+
+        foreach (LibraryEntry service in (await Store.ListAsync(ItemKinds.Service, pageSize: int.MaxValue)).Items)
+        {
+            if (service.Payload<ServicePayload>()?.Entries.Any(x => x.MediaId == entry.Id) == true)
+            {
+                uses.Add($"the service \"{service.Name}\"");
+            }
+        }
+
+        _uses = uses;
+        _deleting = entry;
+    }
+
+    private async Task DeleteAsync()
+    {
+        LibraryEntry? entry = _deleting;
+        _deleting = null;
+        if (entry is null || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        _message = _problem = null;
+        UpsertResult result = await Store.DeleteAsync(entry.Id, actor, entry.Revision);
+        if (result.Status == UpsertStatus.Conflict)
+        {
+            _problem = "Not deleted: this file was changed by someone else. Look at it again.";
+        }
+        else
+        {
+            _message = $"\"{entry.Name}\" is deleted.";
+            if (_editing?.Id == entry.Id)
+            {
+                _editing = null;
+            }
+        }
+
+        await LoadAsync();
+    }
+}

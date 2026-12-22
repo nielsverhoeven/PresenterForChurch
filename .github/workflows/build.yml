@@ -45,6 +45,7 @@ jobs:
       gateway: ${{ steps.detect.outputs.gateway }}
       maui: ${{ steps.detect.outputs.maui }}
       maui-project: ${{ steps.detect.outputs.maui-project }}
+      central: ${{ steps.detect.outputs.central }}
     steps:
       # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
       - name: Checkout (SHA-256 repository)
@@ -78,6 +79,7 @@ jobs:
           fi
           out maui "$(yes test -n "$maui")"
           out maui-project "$maui"
+          out central "$(yes test -f src/dotnet/Pfc.Central/Dockerfile)"
 
   native-and-dotnet:
     name: native-and-dotnet (${{ matrix.os }})
@@ -169,6 +171,106 @@ jobs:
           path: dist/*
           if-no-files-found: ignore
           retention-days: 7
+
+  central:
+    # The central server: its tests on PostgreSQL (the solution run above uses SQLite) and the container image.
+    name: central-server
+    needs: detect
+    if: needs.detect.outputs.central == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          REF: ${{ inputs.ref || github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$REF"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: src/dotnet/global.json
+      - name: Server tests on SQLite and PostgreSQL
+        working-directory: src/dotnet
+        env:
+          PFC_CENTRAL_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci-only
+          TZ: Europe/Amsterdam
+        run: dotnet test tests/Pfc.Central.Tests -c Release
+      - name: Build the container image
+        working-directory: src/dotnet
+        run: docker build -f Pfc.Central/Dockerfile --build-arg VERSION="$PFC_VERSION" -t pfc-central:ci .
+      - name: Start the container and wait until it is healthy
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name central -p 127.0.0.1:8080:8080 pfc-central:ci
+          for _ in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' central)
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          docker logs central 2>&1 | grep -v 'setup code' || true
+          [ "$state" = healthy ]
+          curl -sSf http://127.0.0.1:8080/healthz
+          test "$(docker inspect --format '{{.Config.User}}' central)" != root
+          docker rm -f central
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install the end-to-end tests and their browser
+        working-directory: tests/central-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Start the container for the end-to-end tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "PFC_E2E_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name central-e2e -p 127.0.0.1:5290:8080 -e Central__AllowInsecureHttp=true \
+            -e Central__Bootstrap__AdminEmail=admin@e2e.example.org -e Central__Bootstrap__AdminPassword="$password" pfc-central:ci
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://127.0.0.1:5290/healthz && break
+            sleep 2
+          done
+          curl -sSf http://127.0.0.1:5290/healthz
+          # Without the Blazor script no page reacts, while the health check still answers.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5290/_framework/blazor.web.js)" = 200
+      - name: End-to-end tests (Playwright)
+        working-directory: tests/central-e2e
+        env:
+          PFC_E2E_ADMIN_EMAIL: admin@e2e.example.org
+        run: npx playwright test
+      - name: Upload the end-to-end report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pfc-central-e2e
+          path: |
+            tests/central-e2e/playwright-report
+            tests/central-e2e/evidence
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove the container
+        if: always()
+        run: docker rm -f central-e2e || true
 
   android:
     name: remote-app (android)

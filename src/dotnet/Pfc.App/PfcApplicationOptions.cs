@@ -20,6 +20,12 @@ public sealed record PfcApplicationOptions
     /// <summary>Start the remote-control server.</summary>
     public bool EnableRemote { get; init; } = true;
 
+    /// <summary>Offer library sync with a central server, and run it at start-up when the operator switched that on.</summary>
+    public bool EnableSync { get; init; } = true;
+
+    /// <summary>Transport of the sync calls, for tests; null = the normal network. Not disposed by the application.</summary>
+    public HttpMessageHandler? SyncHttpHandler { get; init; }
+
     /// <summary>Load the service that was open last (or the newest one) into the show controller.</summary>
     public bool LoadLastService { get; init; } = true;
 

@@ -1,0 +1,56 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@inject LibraryStore Store
+
+<Dialog Title="Add a song" OnClose="OnClose">
+    <label class="svc-field">
+        <span>Search by title, first line or songbook number</span>
+        <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
+    </label>
+    @if (_songs.Count == 0)
+    {
+        <p>No songs found.</p>
+    }
+    else
+    {
+        <ul class="svc-pick">
+            @foreach ((Guid id, SongPayload song) in _songs)
+            {
+                <li @key="id">
+                    <button type="button" @onclick="() => OnPick.InvokeAsync(id)">
+                        <strong>@ServiceText.SongTitle(song)</strong>
+                        <span class="svc-muted">@song.ToSong().FirstLine</span>
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (_total > _songs.Count)
+        {
+            <p class="svc-muted">@_songs.Count of @_total shown; search to narrow down.</p>
+        }
+    }
+</Dialog>
+
+@code {
+    private List<(Guid, SongPayload)> _songs = [];
+    private string _search = string.Empty;
+    private int _total;
+
+    [Parameter]
+    public EventCallback<Guid> OnPick { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        string search = _search;
+        PagedList<LibraryEntry> found = await Store.ListAsync(ItemKinds.Song, search);
+        if (search == _search)
+        {
+            _total = found.Total;
+            _songs = [.. found.Items.Select(e => (e.Id, e.Payload<SongPayload>()!))];
+        }
+    }
+}

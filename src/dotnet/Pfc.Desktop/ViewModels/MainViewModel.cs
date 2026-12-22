@@ -54,6 +54,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Workspace = new ServiceWorkspace(host.Library, host.Show);
         ServicePanel = new ServicePanelViewModel(Workspace, host.Show, ui, ReportError);
         Library = new LibraryViewModel(host.Library, Workspace, picker, ui, ReportError);
+        CentralSync = new CentralSyncViewModel(host.Sync, ui);
         Grid = new SlideGridViewModel(host.Show, Themes, prefs, Workspace, host.Library, ui, ReportError);
         Live = new LivePanelViewModel(host.Preview, _time);
         Status = new StatusBarViewModel(host.Outputs, host.Remote, prefs, host.Outputs.RestartEngine);
@@ -62,6 +63,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Host.Show.StateChanged += HandleShowStateChanged;
         Host.Outputs.Changed += OnHostChanged;
         Host.Remote.Changed += OnHostChanged;
+        Host.Sync.LibraryChanged += OnLibrarySynced;
+        Host.Sync.LoadedServiceChanged += OnLoadedServiceSynced;
+        Workspace.SavedAsCopy += ReportSavedAsCopy;
         Workspace.ServicesChanged += () => _ = ServicePanel.RefreshServicesAsync();
         Prefs.PropertyChanged += OnPrefsChanged;
         OnLiveCreated();
@@ -83,6 +87,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>The open service.</summary>
     public ServiceWorkspace Workspace { get; }
+
+    /// <summary>The "Central library" settings.</summary>
+    public CentralSyncViewModel CentralSync { get; }
 
     /// <summary>The SERVICE panel.</summary>
     public ServicePanelViewModel ServicePanel { get; }
@@ -335,9 +342,48 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Shows an error banner (UI thread safe).</summary>
     public void ReportError(Exception ex) => _ui.Post(() => ErrorMessage = Loc.Format("Error.Storage", ex.Message));
 
+    /// <summary>Tells the operator that an edit became a local copy (UI thread safe).</summary>
+    public void ReportSavedAsCopy(string name) => _ui.Post(() => ErrorMessage = Loc.Format("Notice.SavedAsCopy", name));
+
     /// <summary>Hides the error banner.</summary>
     [RelayCommand]
     private void DismissError() => ErrorMessage = null;
+
+    private void OnLibrarySynced() => _ = RefreshAfterSyncAsync();
+
+    private void OnLoadedServiceSynced(long id) => _ = ReloadServiceAsync(id);
+
+    private async Task ReloadServiceAsync(long id)
+    {
+        try
+        {
+            await Workspace.ReloadAsync(id).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is Pfc.Storage.StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            ReportError(ex);
+        }
+    }
+
+    /// <summary>
+    /// A sync changed the library in the background: lists and thumbnails are read again. The open service is only read again when
+    /// its stored form changed; what is live does not change (G-6).
+    /// </summary>
+    private async Task RefreshAfterSyncAsync()
+    {
+        try
+        {
+            await Themes.ReloadAsync(Host.Library).ConfigureAwait(false);
+            _ui.Post(Grid.Invalidate);
+            await ServicePanel.RefreshServicesAsync().ConfigureAwait(false);
+            await Library.SearchNowAsync(Library.SearchText).ConfigureAwait(false);
+            await Library.RefreshBiblesAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is Pfc.Storage.StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            ReportError(ex);
+        }
+    }
 
     /// <summary>Waits for pending preference writes (call before the app exits).</summary>
     public Task FlushAsync() => Prefs.FlushAsync();
@@ -356,6 +402,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Host.Show.StateChanged -= HandleShowStateChanged;
         Host.Outputs.Changed -= OnHostChanged;
         Host.Remote.Changed -= OnHostChanged;
+        Host.Sync.LibraryChanged -= OnLibrarySynced;
+        Host.Sync.LoadedServiceChanged -= OnLoadedServiceSynced;
+        CentralSync.Dispose();
         Prefs.PropertyChanged -= OnPrefsChanged;
     }
 
