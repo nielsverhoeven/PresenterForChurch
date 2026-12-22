@@ -246,7 +246,7 @@ jobs:
           curl -sSf http://127.0.0.1:8080/healthz
           test "$(docker inspect --format '{{.Config.User}}' central)" != root
           docker rm -f central
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Install the end-to-end tests and their browser
