@@ -600,15 +600,41 @@ public class EditWorkspaceTests
 
             var live = env.Show.State.Live;
             string? selected = env.Show.State.SelectedItemId;
-            foreach (Key key in new[] { Key.Space, Key.Right, Key.PageDown, Key.D2, Key.R })
+            void Press(Key key)
             {
                 window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, Source = window });
                 Shots.Settle();
+            }
+
+            foreach (Key key in new[] { Key.Space, Key.Right, Key.PageDown, Key.D2, Key.R })
+            {
+                Press(key);
                 Assert.Equal(live, env.Show.State.Live);
                 Assert.Equal(selected, env.Show.State.SelectedItemId);
             }
 
             Assert.IsNotType<TextBox>(TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement());
+
+            async Task FocusComesBackAsync() => await env.WaitForUiAsync(() =>
+            {
+                Shots.Settle();
+                return window.EditWorkspace.IsKeyboardFocusWithin;
+            });
+
+            // Asked for again while it is open: the focus had gone back to the list.
+            Assert.True(items.ContainerFromIndex(0)!.Focus());
+            Shots.Settle();
+            Assert.False(window.EditWorkspace.IsKeyboardFocusWithin);
+            await (withSong ? env.Main.OpenSongEditorAsync(env.Song1) : env.Main.EditWorkspace.OpenThemesAsync());
+            await FocusComesBackAsync();
+
+            // From one side of the workspace to the other: the control that had the focus is hidden.
+            await env.Main.EditWorkspace.OpenThemesAsync();
+            await FocusComesBackAsync();
+            env.Main.EditWorkspace.ShowSongsCommand.Execute(null);
+            await FocusComesBackAsync();
+            Press(Key.Space);
+            Assert.Equal(live, env.Show.State.Live);
             window.Close();
         }
     }

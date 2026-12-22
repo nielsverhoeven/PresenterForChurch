@@ -11,18 +11,28 @@ namespace Pfc.Desktop.Views.Edit;
 /// <summary>The Edit workspace: the song editor and the theme editor inside the main window.</summary>
 public sealed partial class EditWorkspaceView : UserControl
 {
+    private EditWorkspaceViewModel? _workspace;
+
     /// <summary>Creates the view.</summary>
     public EditWorkspaceView()
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
-        SongHost.PropertyChanged += (_, e) =>
+        DataContextChanged += (_, _) => Attach();
+    }
+
+    private void Attach()
+    {
+        if (_workspace is not null)
         {
-            if (e.Property == ContentControl.ContentProperty)
-            {
-                TakeFocus();
-            }
-        };
+            _workspace.Presented -= TakeFocus;
+        }
+
+        _workspace = (DataContext as MainViewModel)?.EditWorkspace;
+        if (_workspace is not null)
+        {
+            _workspace.Presented += TakeFocus;
+        }
     }
 
     /// <inheritdoc />
@@ -36,7 +46,7 @@ public sealed partial class EditWorkspaceView : UserControl
     }
 
     /// <summary>
-    /// The focus moves into the workspace when it opens, or when another song is opened in it. Otherwise it would stay in the
+    /// The focus moves into the workspace when it opens and each time something is opened in it. Otherwise it would stay in the
     /// service list or the tool bar, where Space and the arrows page the live slide, and Ctrl+S would not save. The focus goes to
     /// the section list and not into the text: a key meant for the slides must not change the lyrics either.
     /// </summary>
