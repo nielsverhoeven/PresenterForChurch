@@ -225,4 +225,29 @@ public class SettingsScreenshotTests
             window.Close();
         }
     }
+
+    /// <summary>The rows with the number of song lines show what is stored and stay as they are when the window closes.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    public async Task Outputs_page_shows_the_song_lines_per_output(string language)
+    {
+        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync(language);
+        await using (env)
+        {
+            env.Prefs.SongLinesAudience = 4;
+            env.Prefs.SongLinesStream = 2;
+            env.Prefs.SongLinesStage = 0;
+            await env.Main.OpenSettings(SettingsPage.Outputs);
+            Shots.Settle();
+            screens.Last!.Height = 1000;
+            Shots.Shot(screens.Last!, "settings-song-lines-" + language);
+            var shown = screens.Last!.GetVisualDescendants().OfType<ComboBox>().Select(c => c.SelectedItem).OfType<Choice<int?>>().Select(c => c.Value).ToList();
+            Assert.Equal([4, 2, 0], shown);
+            screens.Last!.Close();
+            Shots.Settle();
+            Assert.Equal(new Pfc.Domain.SongLines(4, 2, 0), env.Prefs.SongLines);
+            window.Close();
+        }
+    }
 }

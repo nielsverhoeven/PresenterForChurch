@@ -84,6 +84,11 @@ public static partial class LyricsParser
     }
 
     /// <summary>Parses plain text (blank lines separate sections; label lines name the following block).</summary>
+    /// <remarks>
+    /// Texts from presentation software often have a blank line where a long verse went on on the next slide. So when the
+    /// text labels its verses, a block without a label belongs to the labelled section before it, and the section is stored
+    /// whole. When no verse has a label (only the chorus is named, or nothing), a block without a label is a verse of its own.
+    /// </remarks>
     public static ParsedLyrics Parse(string text)
     {
         var sections = new List<SongSection>();
@@ -94,6 +99,9 @@ public static partial class LyricsParser
         int unlabelled = 0;
         int merged = 0;
         int maxVerse = 0;
+
+        string[] rows = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        bool versesAreLabelled = rows.Any(r => TryParseLabel(r, out SectionKind k, out _, out _) && k == SectionKind.Verse);
 
         void Finish()
         {
@@ -142,12 +150,15 @@ public static partial class LyricsParser
             order.Add(section.Label);
         }
 
-        foreach (string raw in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (string raw in rows)
         {
             string line = raw.Trim();
             if (line.Length == 0)
             {
-                Finish();
+                if (!(versesAreLabelled && pending is not null))
+                {
+                    Finish();
+                }
             }
             else if (TryParseLabel(line, out SectionKind k, out int? n, out string? custom))
             {

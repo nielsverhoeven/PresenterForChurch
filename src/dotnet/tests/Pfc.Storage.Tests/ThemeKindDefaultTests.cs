@@ -47,4 +47,16 @@ public class ThemeKindDefaultTests
         Assert.Equal(theme.Blocks!, back.Blocks!);
         Assert.Equal(theme.TitleBlocks!, back.TitleBlocks!);
     }
+
+    [Fact]
+    public async Task The_song_lines_per_output_come_from_the_settings()
+    {
+        await using TestDb t = await TestDb.CreateAsync();
+        var service = new Service { Name = "S", Items = [] };
+        Assert.Equal(SongLines.FollowTheme, (await PrefetchedServiceContent.LoadAsync(t.Db, service)).Options!.Lines);
+        await t.Db.Settings.SetAsync(SettingKeys.SongLinesStream, "2");
+        await t.Db.Settings.SetAsync(SettingKeys.SongLinesStage, "0");
+        await t.Db.Settings.SetAsync(SettingKeys.SongLinesAudience, "many");
+        Assert.Equal(new SongLines(null, 2, 0), (await PrefetchedServiceContent.LoadAsync(t.Db, service)).Options!.Lines);
+    }
 }

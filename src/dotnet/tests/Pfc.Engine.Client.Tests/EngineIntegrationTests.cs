@@ -286,4 +286,52 @@ public class EngineIntegrationTests(ITestOutputHelper output)
         await Wait.UntilAsync(() => PreviewReader.TryOpen(path, out r), "preview ring opens");
         return r!;
     }
+
+    /// <summary>Four lines on the stage and the audience, two on the stream: the second click changes the stream only.</summary>
+    [EngineFact]
+    public async Task A_click_inside_a_block_changes_the_stream_and_not_the_audience_or_the_stage()
+    {
+        using var rings = RingDirectory.Create();
+        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { Ndi = false });
+        await using var sup = new EngineSupervisor(new EngineSupervisorOptions { Client = ClientOptions });
+        await sup.ConfigureAsync(plan.Outputs);
+        await sup.StartAsync();
+        var song = new Song { Id = 1, Title = "Placeholder", Sections = [new SongSection(SectionKind.Verse, 1, [.. Enumerable.Range(1, 8).Select(i => $"This is line number {i}")])] };
+        var service = new CompiledService(1, "S", [new CompiledServiceItem("A", ServiceItemKind.Song, song.Title, null,
+            SlideGenerator.ForSong(song, null, Blue, new SlideOptions { Lines = new SongLines(4, 2, 4) }), song.Id)]);
+        // The clock on the stage changes by itself.
+        using var show = new ShowController();
+        using var bridge = new ShowEngineBridge(show, sup, _ => Blue, new SceneOptions(StageShowsClock: false), new BridgeOptions { FadeSlideChanges = false });
+        bridge.Start();
+        PreviewFeed[] feeds = [.. new[] { OutputPlan.Ids.PreviewAudience, OutputPlan.Ids.PreviewStream, OutputPlan.Ids.PreviewStage }.Select(id => new PreviewFeed(((PreviewTarget)plan.Find(id)!.Target).RingPath))];
+        try
+        {
+            show.Execute(new ServiceLoad(service), CommandOrigin.Operator);
+            var shown = new List<byte[][]>();
+            for (int click = 0; click < 3; click++)
+            {
+                byte[] before = feeds[1].TryRead() ? feeds[1].Pixels.ToArray() : [];
+                show.Execute(new SlideNext(), CommandOrigin.Operator);
+                await Wait.UntilAsync(() => feeds[1].TryRead() && !feeds[1].Pixels.Span.SequenceEqual(before), "the stream changes on every click");
+                await Task.Delay(300);
+                shown.Add([.. feeds.Select(f =>
+                {
+                    f.TryRead();
+                    return f.Pixels.ToArray();
+                })]);
+            }
+
+            Assert.Equal(shown[0][0], shown[1][0]);
+            Assert.Equal(shown[0][2], shown[1][2]);
+            Assert.NotEqual(shown[1][0], shown[2][0]);
+            Assert.NotEqual(shown[1][2], shown[2][2]);
+        }
+        finally
+        {
+            foreach (PreviewFeed f in feeds)
+            {
+                f.Dispose();
+            }
+        }
+    }
 }

@@ -75,6 +75,18 @@ public sealed partial class UiPreferences : ObservableObject
     [ObservableProperty]
     private string _logoImagePath = string.Empty;
 
+    /// <summary>Lyric lines at a time on the audience output: null = as the theme, 0 = the whole section.</summary>
+    [ObservableProperty]
+    private int? _songLinesAudience;
+
+    /// <summary>Lyric lines at a time on the stream output: null = as the theme, 0 = the whole section.</summary>
+    [ObservableProperty]
+    private int? _songLinesStream;
+
+    /// <summary>Lyric lines at a time on the stage output: null = as the theme, 0 = the whole section.</summary>
+    [ObservableProperty]
+    private int? _songLinesStage;
+
     [ObservableProperty]
     private bool _audienceScreenEnabled;
 
@@ -151,6 +163,9 @@ public sealed partial class UiPreferences : ObservableObject
         _onError = onError;
     }
 
+    /// <summary>How the text of a song is divided over the outputs.</summary>
+    public SongLines SongLines => new(SongLinesAudience, SongLinesStream, SongLinesStage);
+
     /// <summary>The output part of the preferences, as the host wants it.</summary>
     public OutputSettings ToOutputSettings() => new(
         AudienceScreenEnabled,
@@ -189,6 +204,9 @@ public sealed partial class UiPreferences : ObservableObject
             DefaultTransition = Get(SettingNames.Transition, "cut") == "fade" ? "fade" : "cut";
             TransitionMilliseconds = int.TryParse(Get(SettingNames.TransitionMs, "400"), out int ms) ? Math.Clamp(ms, 50, 5000) : 400;
             LogoImagePath = Get(SettingNames.LogoPath, string.Empty);
+            SongLinesAudience = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesAudience, string.Empty));
+            SongLinesStream = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesStream, string.Empty));
+            SongLinesStage = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesStage, string.Empty));
             // Off until the operator chose a monitor: a window on the wrong screen cannot be dealt with during a service.
             AudienceScreenEnabled = Get(SettingNames.AudienceEnabled, "0") == "1";
             AudienceMonitorId = Get(SettingNames.AudienceMonitor, string.Empty);
@@ -240,6 +258,9 @@ public sealed partial class UiPreferences : ObservableObject
             nameof(DefaultTransition) => (SettingNames.Transition, DefaultTransition),
             nameof(TransitionMilliseconds) => (SettingNames.TransitionMs, TransitionMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             nameof(LogoImagePath) => (SettingNames.LogoPath, LogoImagePath),
+            nameof(SongLinesAudience) => (SettingKeys.SongLinesAudience, Pfc.Domain.SongLines.Format(SongLinesAudience)),
+            nameof(SongLinesStream) => (SettingKeys.SongLinesStream, Pfc.Domain.SongLines.Format(SongLinesStream)),
+            nameof(SongLinesStage) => (SettingKeys.SongLinesStage, Pfc.Domain.SongLines.Format(SongLinesStage)),
             nameof(AudienceScreenEnabled) => (SettingNames.AudienceEnabled, AudienceScreenEnabled ? "1" : "0"),
             nameof(AudienceMonitorId) => (SettingNames.AudienceMonitor, AudienceMonitorId),
             nameof(AudienceMonitorRect) => (SettingNames.AudienceMonitorRect, AudienceMonitorRect),
@@ -268,7 +289,8 @@ public sealed partial class UiPreferences : ObservableObject
                 {
                     try
                     {
-                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingNames.AudienceMonitorName or SettingNames.AudienceMonitorLayout or SettingNames.SectionColors or SettingKeys.CcliLicenceNumber)
+                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingNames.AudienceMonitorName or SettingNames.AudienceMonitorLayout or SettingNames.SectionColors or SettingKeys.CcliLicenceNumber
+                            or SettingKeys.SongLinesAudience or SettingKeys.SongLinesStream or SettingKeys.SongLinesStage)
                         {
                             await _db.Settings.DeleteAsync(key).ConfigureAwait(false);
                         }

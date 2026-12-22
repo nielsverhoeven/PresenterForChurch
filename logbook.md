@@ -524,3 +524,22 @@ iframe as an idea.
 - Changed for existing content: a text slide whose first line starts with `# ` now shows that line as a title, without the mark.
 - Open: the deployed central server must be updated before themes with blocks are sent to it; the canvas and the
   thumbnails approximate the line breaks of the engine; not tried on Windows, a second monitor or with NDI.
+
+
+## 2026-12-22 (session 24: song lines per output)
+
+- Ask from Niels: store a song as its lyrics are, set per output how many lines show at a time, and let the output with the
+  fewest lines decide the click (D18).
+- Built: the division in the domain (`SongDivision`), an own text per output in the scene and the engine, the stage's "next"
+  after its whole block, three rows on the Outputs page in four languages, the editor's slides follow the setting. A change
+  during a service leaves the screen alone; "next" then repeats lines where needed and never skips one. Phones and the grid show the clicks.
+- With a theme made of blocks every output gets its own lines and its own slide number in the blocks.
+- Measured on the pilot site's library (counts only): in 534 of the 784 songs with labels, a blank line cuts a labelled verse
+  or chorus in pieces, and the import made a verse of its own of each piece. `LyricsParser` now adds such a piece to the
+  section before it when the song labels its verses. Songs without labels stay as they were: nothing says which blocks
+  belong together.
+- Found by an independent review and fixed: a change to more lines in the middle of a verse skipped the lines that had not been
+  shown, and the preview and the place in a service that was left did not move along.
+- Open: songs that were imported before keep their pieces until they are imported again, which replaces the text and the
+  arrangements in the library. The place of the text on the stream still comes from the theme. Not tried on Windows, with NDI
+  or with a real phone.

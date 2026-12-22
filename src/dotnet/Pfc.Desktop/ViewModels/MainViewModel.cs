@@ -226,6 +226,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case nameof(UiPreferences.StopAtEndOfItem):
                 Show.Execute(new OptionsSet(Prefs.StopAtEndOfItem), CommandOrigin.Operator);
                 break;
+            case nameof(UiPreferences.SongLinesAudience):
+            case nameof(UiPreferences.SongLinesStream):
+            case nameof(UiPreferences.SongLinesStage):
+                SongLinesApplied = ApplySongLinesAsync(SongLinesApplied);
+                break;
             case nameof(UiPreferences.SourcePanelVisible):
                 OnPropertyChanged(nameof(ShowSourcePanel));
                 break;

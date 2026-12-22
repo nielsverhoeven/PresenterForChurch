@@ -97,11 +97,32 @@ public class LyricsParserTests
         Assert.Equal(["R", "R2", "V1", "V2"], p.Sections.Select(s => s.Label));
     }
 
+    /// <summary>A blank line inside a labelled verse or chorus is where a slide ended, not where the section ends.</summary>
     [Fact]
-    public void MixedLabelledAndUnlabelledVersesDoNotCollide()
+    public void BlocksAfterALabelStayInThatSectionWhenVersesAreLabelled()
     {
-        ParsedLyrics p = LyricsParser.Parse("Verse 2\ntwo\n\nplain block");
-        Assert.Equal(["V2", "V3"], p.Sections.Select(s => s.Label));
+        ParsedLyrics p = LyricsParser.Parse("Verse 1\na1\na2\n\na3\na4\n\nChorus\nc1\n\nc2\n\nVerse 2\nb1\n\nChorus\nc1\n\nc2");
+        Assert.Equal(["V1", "R", "V2"], p.Sections.Select(s => s.Label));
+        Assert.Equal(["a1", "a2", "a3", "a4"], p.Sections[0].Lines);
+        Assert.Equal(["c1", "c2"], p.Sections[1].Lines);
+        Assert.Equal(["V1", "R", "V2", "R"], p.Order);
+        Assert.Equal(0, p.UnlabelledBlocks);
+    }
+
+    /// <summary>When only the chorus is named, the other blocks are the verses.</summary>
+    [Fact]
+    public void BlocksWithoutALabelAreVersesWhenNoVerseIsLabelled()
+    {
+        ParsedLyrics p = LyricsParser.Parse("one\n\nChorus\nc\n\ntwo\n\nChorus\nc\n\nthree");
+        Assert.Equal(["V1", "R", "V2", "V3"], p.Sections.Select(s => s.Label));
+        Assert.Equal(["V1", "R", "V2", "R", "V3"], p.Order);
+    }
+
+    [Fact]
+    public void AnUnlabelledStartBeforeALabelledVerseIsAVerseOfItsOwn()
+    {
+        ParsedLyrics p = LyricsParser.Parse("start\n\nVerse 2\ntwo");
+        Assert.Equal(["V1", "V2"], p.Sections.Select(s => s.Label));
     }
 
     [Fact]

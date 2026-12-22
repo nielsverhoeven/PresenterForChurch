@@ -44,15 +44,24 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
     private int? _orphanAnchor;
 
     // The place in the service that was reached when its item was taken out of the service (the item may be put back).
-    private (string Item, int Slide)? _orphaned;
+    private (string Item, int Slide, Slide? Shown)? _orphaned;
 
     // The place that was reached in the service that was open before this one (the operator may come back to it), with
     // the items that came after it: when the item itself is gone by then, the show carries on at the first of those.
     // Known tells whether anything of that service is still there (then the end was reached, not a new service).
-    private (long ServiceId, string Item, int Slide, IReadOnlyList<string> After, IReadOnlyList<string> Before)? _left;
+    private (long ServiceId, string Item, int Slide, Slide? Shown, IReadOnlyList<string> After, IReadOnlyList<string> Before)? _left;
     private bool _stopAtEnd;
     private long _loggedServiceId = long.MinValue;
     private HashSet<long> _logged = [];
+
+    /// <summary>
+    /// The slide at the cursor as it was when it went live. A song can be divided again under it (another number of lines on an
+    /// output), more than once; the place is always worked out from what was really shown, never from an earlier result.
+    /// </summary>
+    private Slide? _cursorShown;
+
+    /// <summary>True when the slide at the cursor holds lines that were not shown yet: "next" shows it, rather than skipping them.</summary>
+    private bool _cursorUnfinished;
 
     /// <summary>Creates a controller.</summary>
     /// <param name="options">Behaviour options.</param>
@@ -102,6 +111,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
                     Seq = _state.Seq + 1,
                     LastOrigin = origin,
                     Next = ComputeNextRef(cand.SelectedItemId),
+                    StageNext = cand.Live is null ? null : ComputeNextRef(cand.SelectedItemId, SlidesKnownOnStage(cand.Live)),
                     StopAtEndOfItem = _stopAtEnd,
                 };
                 _state = committed;
@@ -326,6 +336,8 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         CompiledServiceItem item = _service!.Items[ordinal];
         _cursorItem = item.ItemId;
         _cursorSlide = index;
+        _cursorShown = item.Slides[index];
+        _cursorUnfinished = false;
         _orphanAnchor = null;
         _orphaned = null;
         LogUsage(item);
@@ -348,10 +360,34 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
     // ------------------------------------------------------------------ navigation targets
 
-    private SlideRef? ComputeNextRef(string? selectedItemId) =>
-        NextTarget(selectedItemId) is var (o, i) ? MakeRef(_service!.Items[o], i) : null;
+    private SlideRef? ComputeNextRef(string? selectedItemId, int skip = 0) =>
+        NextTarget(selectedItemId, skip) is var (o, i) ? MakeRef(_service!.Items[o], i) : null;
 
-    private (int Ordinal, int Index)? NextTarget(string? selectedItemId)
+    /// <summary>
+    /// How many of the coming slides hold only lines that the stage shows already; 0 when the live slide is not where navigation
+    /// stands. It compares lines, so it is also right while the live slide is still one of an earlier division.
+    /// </summary>
+    private int SlidesKnownOnStage(SlideRef live)
+    {
+        if (_cursorShown is not { Source: { } was } shown || !ReferenceEquals(live.Slide, shown) || live.ItemId != _cursorItem || !_ordinals.TryGetValue(live.ItemId, out int ord))
+        {
+            return 0;
+        }
+
+        int stageEnd = shown.Views?.Stage.EndLine ?? was.EndLine;
+        IReadOnlyList<Slide> slides = _service!.Items[ord].Slides;
+        int first = _cursorSlide + (_cursorUnfinished ? 0 : 1);
+        int i = first;
+        while (i < slides.Count && InSameSection(shown, slides[i]) && slides[i].Source!.EndLine <= stageEnd)
+        {
+            i++;
+        }
+
+        return i - first;
+    }
+
+    /// <param name="skip">Slides of the live item to pass over (0 = the very next one).</param>
+    private (int Ordinal, int Index)? NextTarget(string? selectedItemId, int skip = 0)
     {
         if (_service is null || _service.Items.Count == 0)
         {
@@ -369,9 +405,10 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         if (_cursorItem is not null)
         {
             int ord = _ordinals[_cursorItem];
-            if (_cursorSlide + 1 < items[ord].Slides.Count)
+            int next = _cursorSlide + (_cursorUnfinished ? 0 : 1) + skip;
+            if (next < items[ord].Slides.Count)
             {
-                return (ord, _cursorSlide + 1);
+                return (ord, next);
             }
 
             if (_stopAtEnd)
@@ -470,19 +507,24 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
         bool update = isUpdate && _service is not null;
         string? selected = _state.SelectedItemId;
+        SlideRef? live = _state.Live;
         if (update)
         {
+            if (_cursorItem is not null && newOrdinals.TryGetValue(_cursorItem, out int same))
+            {
+                PlaceCursor(svc.Items[same], _cursorSlide, _cursorShown);
+            }
+
             if (_cursorItem is not null && !newOrdinals.ContainsKey(_cursorItem))
             {
                 _orphanAnchor = SurvivorAfter(_ordinals[_cursorItem], newOrdinals, svc.Items.Count);
-                _orphaned = (_cursorItem, _cursorSlide);
+                _orphaned = (_cursorItem, _cursorSlide, _cursorShown);
                 _cursorItem = null;
             }
-            else if (_cursorItem is null && _orphaned is { } back && newOrdinals.ContainsKey(back.Item))
+            else if (_cursorItem is null && _orphaned is { } back && newOrdinals.TryGetValue(back.Item, out int again))
             {
                 // The item that was taken out is back (Undo): carry on where it was, not at its first slide.
-                _cursorItem = back.Item;
-                _cursorSlide = back.Slide;
+                PlaceCursor(svc.Items[again], back.Slide, back.Shown);
                 _orphanAnchor = null;
                 _orphaned = null;
             }
@@ -498,20 +540,19 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
             // Another service is opened, or this one again. The place that was reached is kept for the service that is
             // left, so that choosing another service and coming back does not move "next" to the start; what is live
             // is never touched by a load.
-            (long ServiceId, string Item, int Slide, IReadOnlyList<string> After, IReadOnlyList<string> Before)? here = _service is not null && _cursorItem is not null
-                ? (_service.ServiceId, _cursorItem, _cursorSlide, ItemsFrom(_ordinals[_cursorItem] + 1), ItemsBefore(_ordinals[_cursorItem]))
+            (long ServiceId, string Item, int Slide, Slide? Shown, IReadOnlyList<string> After, IReadOnlyList<string> Before)? here = _service is not null && _cursorItem is not null
+                ? (_service.ServiceId, _cursorItem, _cursorSlide, _cursorShown, ItemsFrom(_ordinals[_cursorItem] + 1), ItemsBefore(_ordinals[_cursorItem]))
                 : _service is not null && _orphaned is { } gone
-                    ? (_service.ServiceId, gone.Item, gone.Slide, ItemsFrom(_orphanAnchor ?? _service.Items.Count), ItemsBefore(_orphanAnchor ?? _service.Items.Count))
+                    ? (_service.ServiceId, gone.Item, gone.Slide, gone.Shown, ItemsFrom(_orphanAnchor ?? _service.Items.Count), ItemsBefore(_orphanAnchor ?? _service.Items.Count))
                     : null;
             _left = here ?? _left;
             _cursorItem = null;
             _orphanAnchor = null;
             _orphaned = null;
             selected = svc.Items.Count == 0 ? null : svc.Items[0].ItemId;
-            if (_left is { } left && left.ServiceId == svc.ServiceId && newOrdinals.ContainsKey(left.Item))
+            if (_left is { } left && left.ServiceId == svc.ServiceId && newOrdinals.TryGetValue(left.Item, out int reached))
             {
-                _cursorItem = left.Item;
-                _cursorSlide = left.Slide;
+                PlaceCursor(svc.Items[reached], left.Slide, left.Shown);
                 selected = left.Item;
                 _left = null;
             }
@@ -525,7 +566,7 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
                 if (follower is not null || gone2.Before.Any(newOrdinals.ContainsKey))
                 {
                     _orphanAnchor = follower is null ? svc.Items.Count : newOrdinals[follower];
-                    _orphaned = (gone2.Item, gone2.Slide);
+                    _orphaned = (gone2.Item, gone2.Slide, gone2.Shown);
                     selected = follower ?? (svc.Items.Count == 0 ? null : svc.Items[^1].ItemId);
                 }
 
@@ -543,6 +584,16 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
             _loggedServiceId = svc.ServiceId;
         }
 
+        if (live is not null && live.ItemId == _cursorItem && ReferenceEquals(live.Slide, _cursorShown))
+        {
+            // The text on screen stays; only its place can be another one when its song was divided differently.
+            int count = svc.Items[newOrdinals[_cursorItem]].Slides.Count;
+            if (live.Slide.Source is not null && _cursorSlide < count && (live.Index != _cursorSlide || live.Count != count))
+            {
+                live = live with { Index = _cursorSlide, Count = count };
+            }
+        }
+
         _service = svc;
         _ordinals = newOrdinals;
         ServiceOutline outline = BuildOutline(svc);
@@ -550,10 +601,61 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
         {
             Service = outline,
             SelectedItemId = selected,
-            Preview = update ? _state.Preview : null,
+            Live = live,
+            Preview = update ? MovedPreview(_state.Preview, svc, newOrdinals) : null,
         };
         return Changed(candidate);
     }
+
+    /// <summary>
+    /// Puts the cursor in an item that may have been divided differently since <paramref name="shown"/> was live (another number of
+    /// lines on an output, another theme): on the last slide that has one of the shown lines. When that slide also has lines
+    /// after them, it is unfinished and "next" shows it: showing a line twice is better than skipping one. The index stays as it
+    /// is for other items and when the section is not at that place any more.
+    /// </summary>
+    private void PlaceCursor(CompiledServiceItem item, int index, Slide? shown)
+    {
+        _cursorItem = item.ItemId;
+        _cursorSlide = index;
+        _cursorShown = shown;
+        _cursorUnfinished = false;
+        if (shown is { Source: { } was } && LastSlide(item, shown, was.EndLine) is >= 0 and int found)
+        {
+            _cursorSlide = found;
+            _cursorUnfinished = item.Slides[found].Source!.EndLine > was.EndLine;
+        }
+    }
+
+    /// <summary>The preview after the service changed: when its song was divided differently, the slide where its first line is now.</summary>
+    private static SlideRef? MovedPreview(SlideRef? preview, CompiledService service, Dictionary<string, int> ordinals)
+    {
+        if (preview is not { Slide.Source: { } was } || !ordinals.TryGetValue(preview.ItemId, out int ord))
+        {
+            return preview;
+        }
+
+        CompiledServiceItem item = service.Items[ord];
+        int found = LastSlide(item, preview.Slide, was.FirstLine + 1);
+        return found < 0 || (found == preview.Index && item.Slides[found].Source == was) ? preview : MakeRef(item, found);
+    }
+
+    /// <summary>The last slide in the section of <paramref name="of"/> that starts before a line; -1 when there is none.</summary>
+    private static int LastSlide(CompiledServiceItem item, Slide of, int beforeLine)
+    {
+        int found = -1;
+        for (int i = 0; i < item.Slides.Count; i++)
+        {
+            if (InSameSection(of, item.Slides[i]) && item.Slides[i].Source!.FirstLine < beforeLine)
+            {
+                found = i;
+            }
+        }
+
+        return found;
+    }
+
+    private static bool InSameSection(Slide a, Slide b) =>
+        a.Source is { } x && b.Source is { } y && x.SectionIndex == y.SectionIndex && a.Section == b.Section && a.SectionNumber == b.SectionNumber;
 
     private List<string> ItemsFrom(int ordinal) =>
         _service is null ? [] : [.. _service.Items.Skip(Math.Max(0, ordinal)).Select(i => i.ItemId)];

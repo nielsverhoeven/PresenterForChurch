@@ -53,6 +53,13 @@ public sealed record ShowState
     /// <summary>The slide that <see cref="SlideNext"/> would put live, or null.</summary>
     public SlideRef? Next { get; init; }
 
+    /// <summary>
+    /// The first slide after the text that the stage shows now. It is not always <see cref="Next"/>: when the stage shows more
+    /// lines than another output, the next click can still be inside the text that is on the stage. Null when nothing is live
+    /// or nothing follows.
+    /// </summary>
+    public SlideRef? StageNext { get; init; }
+
     /// <summary>The preview slide (preview mode), or null.</summary>
     public SlideRef? Preview { get; init; }
 

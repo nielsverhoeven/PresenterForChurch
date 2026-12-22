@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Storage;
+using Pfc.Show;
+using Pfc.Desktop.ViewModels;
 using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
@@ -151,5 +154,38 @@ public class PreferencesTests
         Assert.Null(SectionColors.OverrideOf("Chorus=red;Nonsense=#112233;=;7=#112233", SectionColorKind.Chorus));
         Assert.Null(SectionColors.OverrideOf("Chorus=# 12345", SectionColorKind.Chorus));
         Assert.Null(SectionColors.OverrideOf("Chorus=#+12345", SectionColorKind.Chorus));
+    }
+
+    /// <summary>A number of song lines divides the open service again, leaves the screen alone and survives a restart.</summary>
+    [Fact]
+    public async Task Song_lines_per_output_divide_the_open_service_again()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        long song = await env.Db.Songs.SaveAsync(new Song { Title = "Eight", Sections = [new SongSection(SectionKind.Verse, 1, ["1", "2", "3", "4", "5", "6", "7", "8"])] });
+        await env.Main.Workspace.AddItemAsync(new SongItem(song));
+        CompiledServiceItem Item() => env.Show.Service!.Items.Single(i => i.SongId == song);
+        Assert.Equal(2, Item().Slides.Count);
+        env.Show.Execute(new SlideGoto(Item().ItemId, 0), CommandOrigin.Operator);
+
+        OutputsViewModel page = env.Main.Settings.Outputs;
+        Assert.Null(page.StreamLines!.Value);
+        page.StreamLines = page.SongLineOptions.Single(o => o.Value == 2);
+        page.StageLines = page.SongLineOptions.Single(o => o.Value == 4);
+        page.StageLines = null;
+        await env.Main.SongLinesApplied;
+        Assert.Equal(["1\n2", "3\n4", "5\n6", "7\n8"], Item().Slides.Select(s => s.Text));
+        Assert.Equal("1\n2\n3\n4", Item().Slides[1].Views!.Stage.Text);
+        Assert.Equal("1\n2\n3\n4", env.Show.State.Live!.Text);
+        Assert.Equal("5\n6", env.Show.State.Next!.Text);
+        Assert.False(page.HasPendingChanges);
+
+        var fresh = new UiPreferences(env.Db);
+        await fresh.LoadAsync();
+        Assert.Equal(new SongLines(null, 2, 4), fresh.SongLines);
+        page.StreamLines = page.SongLineOptions[0];
+        page.StageLines = page.SongLineOptions[0];
+        await env.Main.SongLinesApplied;
+        Assert.Equal(2, Item().Slides.Count);
+        Assert.Null(await env.Db.Settings.GetAsync(SettingKeys.SongLinesStream));
     }
 }

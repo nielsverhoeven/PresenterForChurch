@@ -228,6 +228,10 @@ message Scene {
   Message message = 7;
   // Used by the Stage profile only (all other profiles ignore it).
   StageContent stage = 8;
+  // Layer 3 of the Stream profile when it differs from `slide` (the stream shows fewer lines of a
+  // song at a time than the audience). Absent = the Stream profile draws `slide`. All other
+  // profiles ignore it.
+  TextSlide stream_slide = 9;
 }
 
 // Colours are straight (not premultiplied) sRGB, 8 bits per channel.

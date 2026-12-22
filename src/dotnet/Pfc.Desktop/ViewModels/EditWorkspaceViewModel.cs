@@ -117,7 +117,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
 
     private void OnPrefsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(UiPreferences.SectionColorOverrides))
+        if (e.PropertyName is nameof(UiPreferences.SectionColorOverrides) or nameof(UiPreferences.SongLinesAudience) or nameof(UiPreferences.SongLinesStream) or nameof(UiPreferences.SongLinesStage))
         {
             Song?.RefreshSlides();
         }
@@ -195,7 +195,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
                     return;
                 }
 
-                SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.DefaultFor(ThemeKind.Song), () => main.Prefs.SectionColorOverrides));
+                SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.DefaultFor(ThemeKind.Song), () => main.Prefs.SectionColorOverrides, () => main.Prefs.SongLines));
                 Present(themes: false);
                 SelectAskedSection();
             });

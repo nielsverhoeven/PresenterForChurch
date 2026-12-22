@@ -10,6 +10,9 @@ their text, used by the engine client, the thumbnails and the web pages) and `Th
 properties in step. The content hash of the sync is made of the JSON: a new property of `Theme` or `ThemeBlock` must be left out at its
 default value (`JsonIgnore`), otherwise every existing theme looks changed (`PullTests` guards the names).
 
+Songs over outputs: `SongDivision` divides a section by the number of lines per output (`SongLines`). `Slide.Text` is the click (the
+output with the fewest lines); `Slide.Views` holds what each output shows and is null when they all show just the click.
+
 Boundaries
 - No dependencies beyond the BCL; no I/O, no clocks, no static mutable state. Everything is a pure function or an immutable record.
 - Does not know storage, UI, the engine or the wire format.

@@ -63,6 +63,27 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>The last change of the number of song lines per output being carried through (for tests and shutdown order).</summary>
+    internal Task SongLinesApplied { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// After the number of lines of an output changed: the songs of the open service are divided again. What is live stays on
+    /// screen; the new division counts from the next click.
+    /// </summary>
+    private async Task ApplySongLinesAsync(Task previous)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        try
+        {
+            await Prefs.FlushAsync().ConfigureAwait(false);
+            await Workspace.RecompileAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException or ObjectDisposedException)
+        {
+            ReportError(ex);
+        }
+    }
+
     /// <summary>Reloads the themes everywhere after they changed outside the theme screen (for example by an import).</summary>
     internal Task NotifyThemesChangedAsync() => OnThemesChangedAsync();
 

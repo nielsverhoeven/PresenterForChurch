@@ -18,7 +18,14 @@ public sealed record Slide(
     string? ImagePath = null,
     SectionKind? Section = null,
     int SectionNumber = 0,
-    SlideFields? Fields = null);
+    SlideFields? Fields = null)
+{
+    /// <summary>What each output shows while this slide is live; null when every output shows <see cref="Text"/>.</summary>
+    public SlideOutputs? Views { get; init; }
+
+    /// <summary>The lyric lines this slide stands for (song slides); null for other items.</summary>
+    public SlideSource? Source { get; init; }
+}
 
 /// <summary>The parts of a slide that a <see cref="ThemeBlock"/> can show. Null = the slide has no such part.</summary>
 public sealed record SlideFields
@@ -56,12 +63,20 @@ public sealed record SlideFields
 
 /// <summary>Settings that influence slide generation.</summary>
 /// <param name="CcliLicenceNumber">The church's CCLI licence number; null when not configured.</param>
-public sealed record SlideOptions(string? CcliLicenceNumber = null);
+public sealed record SlideOptions(string? CcliLicenceNumber = null)
+{
+    /// <summary>How many lyric lines each output shows at a time.</summary>
+    public SongLines Lines { get; init; } = SongLines.FollowTheme;
+}
 
 /// <summary>Pure functions that turn content plus a theme into slides.</summary>
 public static class SlideGenerator
 {
-    /// <summary>Song + arrangement + theme → slides. Long sections are split evenly: V1, V1b, V1c.</summary>
+    /// <summary>
+    /// Song + arrangement + theme → slides, one per click. Long sections are split evenly: V1, V1b, V1c. The output with the
+    /// fewest lines decides where the clicks fall; an output with more lines keeps its block while the clicks are inside it
+    /// (<see cref="Slide.Views"/>, see <see cref="SongDivision"/>).
+    /// </summary>
     public static IReadOnlyList<Slide> ForSong(Song song, string? arrangementName, Theme theme, SlideOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(song);
@@ -69,26 +84,60 @@ public static class SlideGenerator
         string? footer = theme.FooterEnabled ? SongFooter(song, options) : null;
         var fields = new SlideFields { Title = Trimmed(song.Title), Authors = SongAuthors(song), Copyright = SongCopyright(song, options) };
         var slides = new List<Slide>();
+        SongLines limits = options?.Lines ?? SongLines.FollowTheme;
+        int sectionIndex = -1;
         foreach (SongSection section in song.ResolveSections(arrangementName))
         {
+            sectionIndex++;
             string[] lines = section.Lines.Select(l => l.TrimEnd()).Where(l => l.Length > 0).ToArray();
             if (lines.Length == 0)
             {
                 continue;
             }
 
-            int max = theme.MaxLinesPerSlide;
-            int chunks = max > 0 ? (lines.Length + max - 1) / max : 1;
-            int size = (lines.Length + chunks - 1) / chunks;
-            for (int i = 0; i < chunks; i++)
+            SongDivision division = SongDivision.Of(lines.Length, limits, theme.MaxLinesPerSlide);
+            for (int i = 0; i < division.Steps; i++)
             {
                 string label = i == 0 ? section.Label : section.Label + ChunkSuffix(i);
-                string text = string.Join('\n', lines.Skip(i * size).Take(size));
-                slides.Add(new Slide(label, text, footer, null, section.Kind, section.Number, fields));
+                int first = i * division.StepLines;
+                string text = string.Join('\n', lines.Skip(first).Take(division.StepLines));
+                slides.Add(new Slide(label, text, footer, null, section.Kind, section.Number, fields)
+                {
+                    Views = division.ViewsOf(i, lines),
+                    Source = new SlideSource(sectionIndex, first, Math.Min(division.StepLines, lines.Length - first)),
+                });
             }
         }
 
-        return Numbered(slides);
+        return WithOutputNumbers(Numbered(slides));
+    }
+
+    /// <summary>
+    /// Numbers the blocks of text per output, for themes that show the slide number: an output that keeps its text during a click
+    /// keeps its number too. Does nothing when every output shows just the slide.
+    /// </summary>
+    private static Slide[] WithOutputNumbers(Slide[] slides)
+    {
+        if (slides.All(s => s.Views is null))
+        {
+            return slides;
+        }
+
+        SlideOutputs[] views = [.. slides.Select(s => s.Views ?? Same(new OutputView(s.Text) { EndLine = s.Source!.EndLine }))];
+        OutputView[] audience = Number(views.Select(v => v.Audience));
+        OutputView[] stream = Number(views.Select(v => v.Stream));
+        OutputView[] stage = Number(views.Select(v => v.Stage));
+        return [.. slides.Select((s, i) => s with { Views = new SlideOutputs(audience[i], stream[i], stage[i]) })];
+
+        static SlideOutputs Same(OutputView view) => new(view, view, view);
+
+        static OutputView[] Number(IEnumerable<OutputView> shown)
+        {
+            OutputView[] all = [.. shown];
+            int count = all.Count(v => v.StepsLeft == 0);
+            int done = 0;
+            return [.. all.Select(v => v with { Number = v.StepsLeft == 0 ? ++done : done + 1, Count = count })];
+        }
     }
 
     /// <summary>The footer of song slides: title, authors, copyright and the CCLI numbers.</summary>

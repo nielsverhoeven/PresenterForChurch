@@ -111,6 +111,41 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     /// <summary>Transition options.</summary>
     public IReadOnlyList<Choice<string>> TransitionOptions { get; } = Options.Transitions();
 
+    /// <summary>The numbers of song lines to choose from.</summary>
+    public IReadOnlyList<Choice<int?>> SongLineOptions { get; } = Options.SongLineCounts();
+
+    /// <summary>Song lines at a time on the audience output. Applies at once: what is live stays, the next click uses it.</summary>
+    public Choice<int?>? AudienceLines
+    {
+        get => LinesChoice(Prefs.SongLinesAudience);
+        set => SetLines(value, v => Prefs.SongLinesAudience = v);
+    }
+
+    /// <summary>Song lines at a time on the stream output (applies at once).</summary>
+    public Choice<int?>? StreamLines
+    {
+        get => LinesChoice(Prefs.SongLinesStream);
+        set => SetLines(value, v => Prefs.SongLinesStream = v);
+    }
+
+    /// <summary>Song lines at a time on the stage output (applies at once).</summary>
+    public Choice<int?>? StageLines
+    {
+        get => LinesChoice(Prefs.SongLinesStage);
+        set => SetLines(value, v => Prefs.SongLinesStage = v);
+    }
+
+    private Choice<int?> LinesChoice(int? value) => SongLineOptions.First(o => o.Value == value);
+
+    // A combo box that is being taken down hands over null: that is not a choice.
+    private static void SetLines(Choice<int?>? choice, Action<int?> store)
+    {
+        if (choice is not null)
+        {
+            store(choice.Value);
+        }
+    }
+
     /// <summary>True when there are no outputs to list.</summary>
     public bool IsEmpty => Rows.Count == 0;
 
@@ -210,6 +245,15 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         {
             case nameof(UiPreferences.LogoImagePath):
                 OnPropertyChanged(nameof(NoLogo));
+                return;
+            case nameof(UiPreferences.SongLinesAudience):
+                OnPropertyChanged(nameof(AudienceLines));
+                return;
+            case nameof(UiPreferences.SongLinesStream):
+                OnPropertyChanged(nameof(StreamLines));
+                return;
+            case nameof(UiPreferences.SongLinesStage):
+                OnPropertyChanged(nameof(StageLines));
                 return;
             case nameof(UiPreferences.AudienceScreenEnabled):
                 OnPropertyChanged(nameof(AudienceEnabled));
