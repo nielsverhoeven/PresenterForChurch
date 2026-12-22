@@ -10,6 +10,9 @@ namespace Pfc.Storage;
 /// <summary>A row of the song list or of search results.</summary>
 public sealed record SongSummary(long Id, string Title, string? Songbook, int? SongbookNumber, string? FirstLine, bool ExactNumberMatch = false);
 
+/// <summary>A songbook of the library with the number of its songs.</summary>
+public sealed record SongbookSummary(string Name, int Count);
+
 /// <summary>Result of a batch save.</summary>
 public sealed record SongSaveResult(long Id, bool Created);
 
@@ -92,6 +95,42 @@ public sealed partial class SongRepository
             return list;
         }, cancellationToken);
 
+    /// <summary>Lists the songs of one songbook (without lyrics) ordered by number, then by title.</summary>
+    public Task<IReadOnlyList<SongSummary>> ListBySongbookAsync(string songbook, int skip = 0, int take = int.MaxValue, CancellationToken cancellationToken = default) =>
+        _db.RunAsync<IReadOnlyList<SongSummary>>(c =>
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT id, title, songbook, songbook_number FROM song WHERE songbook_key = $b " +
+                              "ORDER BY songbook_number IS NULL, songbook_number, title COLLATE NOCASE LIMIT $take OFFSET $skip";
+            cmd.Parameters.AddWithValue("$b", TextFolding.Fold(songbook));
+            cmd.Parameters.AddWithValue("$take", take);
+            cmd.Parameters.AddWithValue("$skip", skip);
+            var list = new List<SongSummary>();
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                list.Add(new SongSummary(r.GetInt64(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.IsDBNull(3) ? null : r.GetInt32(3), null));
+            }
+
+            return list;
+        }, cancellationToken);
+
+    /// <summary>The songbooks that have songs, ordered by name. Names that only differ in case or diacritics are one songbook.</summary>
+    public Task<IReadOnlyList<SongbookSummary>> ListSongbooksAsync(CancellationToken cancellationToken = default) =>
+        _db.RunAsync<IReadOnlyList<SongbookSummary>>(c =>
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT MIN(songbook), COUNT(*) FROM song WHERE songbook_key IS NOT NULL AND songbook_key <> '' GROUP BY songbook_key ORDER BY MIN(songbook) COLLATE NOCASE";
+            var list = new List<SongbookSummary>();
+            using SqliteDataReader r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                list.Add(new SongbookSummary(r.GetString(0), r.GetInt32(1)));
+            }
+
+            return list;
+        }, cancellationToken);
+
     /// <summary>Number of songs.</summary>
     public Task<long> CountAsync(CancellationToken cancellationToken = default) =>
         _db.RunAsync(c => Scalar<long>(c, "SELECT COUNT(*) FROM song"), cancellationToken);
@@ -140,11 +179,15 @@ public sealed partial class SongRepository
     /// A query like <c>Ps 42</c> or <c>Song 123</c> (songbook abbreviation + number) puts the exact songbook hit first.
     /// </summary>
     public Task<IReadOnlyList<SongSummary>> SearchAsync(string query, int limit = 50, CancellationToken cancellationToken = default) =>
-        _db.RunAsync<IReadOnlyList<SongSummary>>(c => Search(c, query, limit), cancellationToken);
+        _db.RunAsync<IReadOnlyList<SongSummary>>(c => Search(c, query, limit, null), cancellationToken);
+
+    /// <summary>Searches like <see cref="SearchAsync"/>, within one songbook when <paramref name="songbook"/> is given.</summary>
+    public Task<IReadOnlyList<SongSummary>> SearchInSongbookAsync(string query, string? songbook, int limit = 50, CancellationToken cancellationToken = default) =>
+        _db.RunAsync<IReadOnlyList<SongSummary>>(c => Search(c, query, limit, string.IsNullOrEmpty(songbook) ? null : TextFolding.Fold(songbook)), cancellationToken);
 
     // ------------------------------------------------------------------ internals
 
-    private static List<SongSummary> Search(SqliteConnection c, string? query, int limit)
+    private static List<SongSummary> Search(SqliteConnection c, string? query, int limit, string? songbookKey)
     {
         var results = new List<SongSummary>();
         if (string.IsNullOrWhiteSpace(query) || limit <= 0)
@@ -161,12 +204,18 @@ public sealed partial class SongRepository
             using SqliteCommand cmd = c.CreateCommand();
             cmd.CommandText = "SELECT s.id, s.title, s.songbook, s.songbook_number, f.first_line FROM song s LEFT JOIN song_fts f ON f.rowid = s.id " +
                               "WHERE s.songbook_number = $n" + (book.Length > 0 ? " AND s.songbook_key LIKE $b || '%'" : string.Empty) +
+                              (songbookKey is not null ? " AND s.songbook_key = $only" : string.Empty) +
                               " ORDER BY s.songbook_key, s.title LIMIT $limit";
             cmd.Parameters.AddWithValue("$n", number);
             cmd.Parameters.AddWithValue("$limit", limit);
             if (book.Length > 0)
             {
                 cmd.Parameters.AddWithValue("$b", book);
+            }
+
+            if (songbookKey is not null)
+            {
+                cmd.Parameters.AddWithValue("$only", songbookKey);
             }
 
             using SqliteDataReader r = cmd.ExecuteReader();
@@ -189,8 +238,14 @@ public sealed partial class SongRepository
         using (SqliteCommand cmd = c.CreateCommand())
         {
             cmd.CommandText = "SELECT s.id, s.title, s.songbook, s.songbook_number, f.first_line FROM song_fts f JOIN song s ON s.id = f.rowid " +
-                              "WHERE song_fts MATCH $q ORDER BY bm25(song_fts, 10.0, 4.0, 1.0, 6.0) LIMIT $limit";
+                              "WHERE song_fts MATCH $q" + (songbookKey is not null ? " AND s.songbook_key = $only" : string.Empty) +
+                              " ORDER BY bm25(song_fts, 10.0, 4.0, 1.0, 6.0) LIMIT $limit";
             cmd.Parameters.AddWithValue("$q", match);
+            if (songbookKey is not null)
+            {
+                cmd.Parameters.AddWithValue("$only", songbookKey);
+            }
+
             cmd.Parameters.AddWithValue("$limit", limit);
             using SqliteDataReader r = cmd.ExecuteReader();
             while (r.Read() && results.Count < limit)

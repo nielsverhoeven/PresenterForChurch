@@ -5,66 +5,132 @@
              xmlns:vm="using:Pfc.Desktop.ViewModels"
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
-             xmlns:st="using:Pfc.Storage"
+             xmlns:src="using:Pfc.Desktop.Views.Sources"
              xmlns:dom="using:Pfc.Domain"
              x:Class="Pfc.Desktop.Views.Sources.SourcesView"
              x:DataType="vm:MainViewModel">
-  <!-- The source panel: the open service above, the library below. The line between them can be dragged. -->
-  <Border Background="{StaticResource Bg2Brush}">
-    <Grid RowDefinitions="*,Auto,1.25*">
+  <!--
+    The source panel. Above: the sources (services, newest first, and the library). Below: the contents of the chosen source
+    with a count, the bar that undoes a removal, and the filter. The line between the two parts can be dragged.
+  -->
+  <Panel>
+    <Grid RowDefinitions="*,Auto,*,Auto,Auto" Background="{StaticResource Bg2Brush}">
 
-      <!-- Service -->
-      <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Grid ColumnDefinitions="*,Auto" Margin="10,7,10,3">
-          <TextBlock Classes="header" Text="{res:T Panel.Service}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding ServicePanel.Items.Count}" Classes="muted" FontSize="{StaticResource FontSecondary}" />
-        </Grid>
-        <Button x:Name="ServiceButton" Grid.Row="1" Margin="6,0,6,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                AutomationProperties.Name="{res:T Top.Service}">
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-            <c:Icon Data="{StaticResource IconService}" Width="16" Height="16" />
-            <TextBlock Grid.Column="1" Text="{Binding ServicePanel.ServiceName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <c:Icon Grid.Column="2" Data="{StaticResource IconDown}" Width="14" Height="14" />
+      <!-- Sources -->
+      <ScrollViewer x:Name="SourceScroll" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{res:T Sources.SourceList}">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Classes="srchead">
+            <TextBlock Classes="header" Text="{res:T Sources.Services}" VerticalAlignment="Center" />
+            <Button x:Name="NewServiceButton" Grid.Column="1" Classes="icon mini" Command="{Binding ServicePanel.NewServiceCommand}"
+                    ToolTip.Tip="{res:T Sources.NewService.Tip}" AutomationProperties.Name="{res:T Sources.NewService.Tip}">
+              <c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+            </Button>
           </Grid>
-          <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedLeft">
-              <StackPanel x:Name="ServiceFlyout" Width="340" Spacing="8" x:DataType="vm:MainViewModel">
-                <TextBlock Classes="header" Text="{res:T Service.Open}" />
-                <ListBox ItemsSource="{Binding ServicePanel.Services}" MaxHeight="240" SelectionChanged="OnServicePicked">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="st:ServiceSummary">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Text="{Binding Date, StringFormat=yyyy-MM-dd}" Classes="muted" Margin="12,0,0,0" />
-                      </Grid>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Classes="label" Text="{res:T Service.Name}" />
-                <TextBox x:Name="ServiceNameBox" Text="{Binding ServicePanel.NameEdit}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Button Classes="primary" Content="{res:T Service.New}" Command="{Binding ServicePanel.NewServiceCommand}" />
-                  <Button Content="{res:T Service.Rename}" Command="{Binding ServicePanel.RenameServiceCommand}" />
-                  <Button Classes="danger" Command="{Binding ServicePanel.DeleteServiceCommand}">
-                    <Grid>
-                      <TextBlock Text="{res:T Service.Delete}" IsVisible="{Binding !ServicePanel.ConfirmingDelete}" />
-                      <TextBlock Text="{res:T Service.ConfirmDelete}" IsVisible="{Binding ServicePanel.ConfirmingDelete}" />
-                    </Grid>
-                  </Button>
-                </StackPanel>
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-        <ListBox x:Name="ServiceList" Grid.Row="2" ItemsSource="{Binding ServicePanel.Items}" SelectedItem="{Binding ServicePanel.SelectedRow, Mode=TwoWay}"
+          <ListBox x:Name="ServiceSourceList" Classes="arrows sources" ItemsSource="{Binding ServicePanel.ServiceRows}"
+                   SelectedItem="{Binding Sources.SelectedService, Mode=TwoWay}" AutomationProperties.Name="{res:T Sources.Services}">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{res:T Service.New}" Command="{Binding ServicePanel.NewServiceCommand}" />
+                <MenuItem Header="{res:T Service.Rename}" Command="{Binding ServicePanel.BeginRenameServiceCommand}" CommandParameter="{Binding Sources.MenuService}" />
+                <Separator />
+                <MenuItem Header="{res:T Sources.DeleteService}" Command="{Binding ServicePanel.DeleteServiceRowCommand}" CommandParameter="{Binding Sources.MenuService}" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SourceRowViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" ToolTip.Tip="{Binding Detail}">
+                  <c:Icon Data="{StaticResource IconService}" Classes="muted" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" Classes.open="{Binding IsOpen}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                             IsVisible="{Binding !IsRenaming}" />
+                  <src:RenameBox Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding EditName, Mode=TwoWay}" IsVisible="{Binding IsRenaming}"
+                                 AutomationProperties.Name="{res:T Sources.Rename.Box}" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
+                    <Ellipse Classes="openmark" IsVisible="{Binding IsOpen}" ToolTip.Tip="{res:T Sources.Open.Mark}" />
+                    <TextBlock Text="{Binding CountText}" Classes="muted" FontSize="{StaticResource FontSecondary}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Grid ColumnDefinitions="*,Auto" Classes="srchead">
+            <TextBlock Classes="header" Text="{res:T Panel.Library}" VerticalAlignment="Center" />
+            <Button x:Name="NewSongButton" Grid.Column="1" Classes="icon mini" Command="{Binding Library.NewSongCommand}"
+                    ToolTip.Tip="{res:T Library.NewSong}" AutomationProperties.Name="{res:T Library.NewSong}">
+              <c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+            </Button>
+          </Grid>
+          <ListBox x:Name="LibrarySourceList" Classes="arrows sources" ItemsSource="{Binding Library.Sources}"
+                   SelectedItem="{Binding Sources.SelectedLibrary, Mode=TwoWay}" AutomationProperties.Name="{res:T Panel.Library}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SourceRowViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <c:Icon Data="{Binding Kind, Converter={x:Static src:SourceIcons.ForKind}}" Classes="muted" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding CountText}" Classes="muted" FontSize="{StaticResource FontSecondary}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="1" Classes="sep" Height="1" />
+      <GridSplitter Grid.Row="1" Height="7" Margin="0,-3" ZIndex="1" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+
+      <!-- Contents of the chosen source -->
+      <Grid Grid.Row="2" RowDefinitions="Auto,*" Background="{StaticResource Bg1Brush}">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Classes="srchead">
+          <TextBlock x:Name="ContentsTitle" Classes="header" Text="{Binding Sources.ContentsTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <TextBlock x:Name="ContentsCount" Grid.Column="1" Classes="muted" Text="{Binding Sources.ContentsCount}" FontSize="{StaticResource FontSecondary}" VerticalAlignment="Center" />
+          <Panel Grid.Column="2">
+            <Button x:Name="AddButton" Classes="icon mini" IsVisible="{Binding Sources.IsServiceChosen}"
+                    ToolTip.Tip="{res:T Sources.Add.Tip}" AutomationProperties.Name="{res:T Sources.Add.Tip}">
+              <c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                  <MenuItem Header="{res:T Sources.Add.Song}" Command="{Binding Sources.ShowSongsCommand}" />
+                  <MenuItem Header="{res:T Sources.Add.Text}" Command="{Binding Sources.ShowTextsCommand}" />
+                  <MenuItem Header="{res:T Sources.Add.Picture}" Command="{Binding Library.AddImageCommand}" />
+                  <MenuItem Header="{res:T Sources.Add.Passage}" Command="{Binding Sources.ShowBibleCommand}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button x:Name="AddSongsButton" Classes="icon mini" IsVisible="{Binding Sources.IsSongsChosen}" Command="{Binding Library.AddSongCommand}"
+                    ToolTip.Tip="{res:T Sources.AddSongs}" AutomationProperties.Name="{res:T Sources.AddSongs}">
+              <c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+            </Button>
+          </Panel>
+        </Grid>
+
+        <!-- The items of the open service -->
+        <ListBox x:Name="ServiceList" Grid.Row="1" Classes="contents" SelectionMode="Multiple" IsVisible="{Binding Sources.IsServiceChosen}"
+                 ItemsSource="{Binding ServicePanel.Items}" SelectedItem="{Binding ServicePanel.SelectedRow, Mode=TwoWay}"
                  AutomationProperties.Name="{res:T Panel.Service}">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem" x:DataType="vm:ServiceRowViewModel">
+              <Setter Property="IsVisible" Value="{Binding MatchesFilter}" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="{res:T Grid.EditSong}" Command="{Binding EditSelectedSongCommand}" IsVisible="{Binding ServicePanel.SelectedIsSong}" />
+              <MenuItem Header="{res:T Service.Rename}" Command="{Binding ServicePanel.BeginRenameItemCommand}" IsVisible="{Binding ServicePanel.CanRenameSelectedItem}" />
+              <MenuItem Header="{res:T Service.MoveUp}" Command="{Binding ServicePanel.MoveUpCommand}" />
+              <MenuItem Header="{res:T Service.MoveDown}" Command="{Binding ServicePanel.MoveDownCommand}" />
+              <Separator />
+              <MenuItem Header="{res:T Service.Remove}" Command="{Binding ServicePanel.RemoveSelectedCommand}" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ServiceRowViewModel">
-              <Grid ColumnDefinitions="22,22,*,Auto" ToolTip.Tip="{Binding Tooltip}">
-                <TextBlock Text="{Binding Number}" Classes="muted" VerticalAlignment="Center" />
-                <c:Icon Grid.Column="1" Data="{Binding Kind, Converter={x:Static c:Converters.KindIcon}}" Classes="muted" Width="16" Height="16" HorizontalAlignment="Left" />
-                <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Grid ColumnDefinitions="18,Auto,*,Auto" ColumnSpacing="6" ToolTip.Tip="{Binding Tooltip}">
+                <TextBlock Text="{Binding Number}" Classes="muted" FontSize="{StaticResource FontSecondary}" VerticalAlignment="Center" />
+                <c:Icon Grid.Column="1" Data="{Binding Kind, Converter={x:Static c:Converters.KindIcon}}" Classes="muted" />
+                <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}" />
+                <src:RenameBox Grid.Column="2" Grid.ColumnSpan="2" Text="{Binding EditTitle, Mode=TwoWay}" IsVisible="{Binding IsRenaming}"
+                               AutomationProperties.Name="{res:T Sources.Rename.Box}" />
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
                   <TextBlock Classes="warn" Text="!" FontWeight="Bold" IsVisible="{Binding HasProblem}" />
                   <Ellipse Classes="live" IsVisible="{Binding IsLive}" />
                 </StackPanel>
@@ -72,73 +138,88 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="0" Margin="4,0">
-          <Button Classes="icon" Command="{Binding ServicePanel.MoveUpCommand}" ToolTip.Tip="{res:T Service.MoveUp}" AutomationProperties.Name="{res:T Service.MoveUp}"><c:Icon Data="{StaticResource IconUp}" /></Button>
-          <Button Classes="icon" Command="{Binding ServicePanel.MoveDownCommand}" ToolTip.Tip="{res:T Service.MoveDown}" AutomationProperties.Name="{res:T Service.MoveDown}"><c:Icon Data="{StaticResource IconDown}" /></Button>
-          <Button Classes="icon" Command="{Binding ServicePanel.RemoveSelectedCommand}" ToolTip.Tip="{res:T Service.Remove}" AutomationProperties.Name="{res:T Service.Remove}"><c:Icon Data="{StaticResource IconClose}" /></Button>
+        <TextBlock Grid.Row="1" Classes="muted hint" Text="{res:T Sources.Empty.Service}" IsVisible="{Binding Sources.IsServiceEmpty}" />
+
+        <!-- Songs: number and title on one line -->
+        <ListBox x:Name="SongList" Grid.Row="1" Classes="arrows contents" SelectionMode="Multiple" IsVisible="{Binding Sources.IsSongsChosen}"
+                 ItemsSource="{Binding Library.Songs}" SelectedItem="{Binding Library.SelectedSong, Mode=TwoWay}"
+                 AutomationProperties.Name="{res:T Library.Songs}">
+          <ListBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="{res:T Sources.AddSongs}" Command="{Binding Library.AddSongCommand}" />
+              <MenuItem Header="{res:T Grid.EditSong}" Command="{Binding Library.EditSongCommand}" />
+              <Separator />
+              <MenuItem Header="{res:T Library.NewSong}" Command="{Binding Library.NewSongCommand}" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SongRowViewModel">
+              <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{Binding FirstLine}">
+                <TextBlock Text="{Binding Number}" Classes="muted songno" IsVisible="{Binding Number, Converter={x:Static c:Converters.NotEmpty}}" />
+                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="1" Classes="muted hint" Text="{res:T Sources.Empty.Songs}" IsVisible="{Binding Sources.IsSongListEmpty}" />
+
+        <!-- Texts, pictures and Bible passages are "add" actions -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding Sources.IsTextsChosen}" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="4" Margin="10,2,10,8">
+            <TextBox x:Name="TextTitleBox" Text="{Binding Library.TextTitle}" PlaceholderText="{res:T Library.TextTitleHint}" />
+            <TextBox Text="{Binding Library.TextBody}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" PlaceholderText="{res:T Library.TextBodyHint}" />
+            <Button x:Name="AddTextButton" Classes="primary" Content="{res:T Library.AddText}" Command="{Binding Library.AddTextCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Spacing="8" Margin="10,2,10,8" IsVisible="{Binding Sources.IsPicturesChosen}">
+          <TextBlock Text="{res:T Library.MediaHelp}" Classes="muted" TextWrapping="Wrap" />
+          <Button x:Name="AddImageButton" Classes="primary" Content="{res:T Library.AddImage}" Command="{Binding Library.AddImageCommand}" HorizontalAlignment="Left" />
         </StackPanel>
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding Sources.IsBibleChosen}" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="4" Margin="10,0,10,8">
+            <TextBlock Classes="label" Text="{res:T Library.Translation}" Margin="0,0,0,3" />
+            <ComboBox ItemsSource="{Binding Library.Bibles}" SelectedItem="{Binding Library.SelectedBible}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="dom:Bible"><TextBlock Text="{Binding Name}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="label" Text="{res:T Library.Reference}" />
+            <TextBox x:Name="ReferenceBox" Text="{Binding Library.ReferenceText}" PlaceholderText="{res:T Library.ReferenceHint}" />
+            <TextBlock Text="{Binding Library.ReferenceFeedback}" Classes="muted" Classes.error="{Binding !Library.ReferenceValid}" MinHeight="20" />
+            <Button Classes="primary" Content="{res:T Library.AddPassage}" Command="{Binding Library.AddPassageCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
 
-      <Border Grid.Row="1" Classes="sep" Height="1" />
-      <GridSplitter Grid.Row="1" Height="7" Margin="0,-3" ZIndex="1" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+      <!-- A removal asks no question; for ten seconds this bar takes it back. -->
+      <Border x:Name="UndoBar" Grid.Row="3" Classes="undo" IsVisible="{Binding ServicePanel.HasUndo}">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+          <TextBlock Text="{Binding ServicePanel.UndoMessage}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding ServicePanel.UndoMessage}" />
+          <Button x:Name="UndoButton" Grid.Column="1" Content="{res:T Sources.Undo}" Command="{Binding ServicePanel.UndoCommand}" />
+          <Button Grid.Column="2" Classes="icon mini" Command="{Binding ServicePanel.DismissUndoCommand}"
+                  ToolTip.Tip="{res:T Sources.Undo.Dismiss}" AutomationProperties.Name="{res:T Sources.Undo.Dismiss}">
+            <c:Icon Data="{StaticResource IconClose}" Width="12" Height="12" />
+          </Button>
+        </Grid>
+      </Border>
 
-      <!-- Library -->
-      <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*">
-        <TextBlock Classes="header" Text="{res:T Panel.Library}" Margin="10,7,10,3" />
-        <Grid Grid.Row="1" Margin="6,0,6,4">
-          <TextBox x:Name="SearchBox" Text="{Binding Library.SearchText}" PlaceholderText="{res:T Top.SearchHint}" Padding="30,4,8,4"
-                   AutomationProperties.Name="{res:T Top.Search}" />
+      <!-- Filter -->
+      <Border Grid.Row="4" Classes="filter">
+        <Grid>
+          <TextBox x:Name="SearchBox" Text="{Binding Sources.FilterText, Mode=TwoWay}" PlaceholderText="{Binding Sources.FilterHint}" Padding="28,4,8,4"
+                   AutomationProperties.Name="{res:T Sources.Filter}" />
           <c:Icon Classes="muted" Data="{StaticResource IconSearch}" Margin="8,0,0,0" HorizontalAlignment="Left" />
         </Grid>
-        <TabControl Grid.Row="2" SelectedIndex="{Binding Library.SelectedTab}">
-          <TabItem Header="{res:T Library.Songs}">
-            <Grid RowDefinitions="*,Auto">
-              <ListBox x:Name="SongList" ItemsSource="{Binding Library.Songs}" SelectedItem="{Binding Library.SelectedSong}" AutomationProperties.Name="{res:T Library.Songs}">
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:SongRowViewModel">
-                    <StackPanel Spacing="0" MinHeight="38" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="{StaticResource FontSecondary}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="6">
-                <Button Classes="primary" Content="{res:T Library.AddToService}" Command="{Binding Library.AddSongCommand}" />
-                <Button Content="{res:T Library.EditSong}" Command="{Binding Library.EditSongCommand}" />
-                <Button Classes="icon" Command="{Binding Library.NewSongCommand}" ToolTip.Tip="{res:T Library.NewSong}" AutomationProperties.Name="{res:T Library.NewSong}"><c:Icon Data="{StaticResource IconPlus}" /></Button>
-              </StackPanel>
-            </Grid>
-          </TabItem>
-          <TabItem Header="{res:T Library.Bible}">
-            <StackPanel Spacing="4" Margin="10,6">
-              <TextBlock Classes="label" Text="{res:T Library.Translation}" Margin="0,0,0,3" />
-              <ComboBox ItemsSource="{Binding Library.Bibles}" SelectedItem="{Binding Library.SelectedBible}" HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="dom:Bible"><TextBlock Text="{Binding Name}" /></DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <TextBlock Classes="label" Text="{res:T Library.Reference}" />
-              <TextBox x:Name="ReferenceBox" Text="{Binding Library.ReferenceText}" PlaceholderText="{res:T Library.ReferenceHint}" />
-              <TextBlock Text="{Binding Library.ReferenceFeedback}" Classes="muted" Classes.error="{Binding !Library.ReferenceValid}" MinHeight="20" />
-              <Button Classes="primary" Content="{res:T Library.AddPassage}" Command="{Binding Library.AddPassageCommand}" HorizontalAlignment="Left" />
-            </StackPanel>
-          </TabItem>
-          <TabItem Header="{res:T Library.Text}">
-            <StackPanel Spacing="4" Margin="10,6">
-              <TextBox Text="{Binding Library.TextTitle}" PlaceholderText="{res:T Library.TextTitleHint}" />
-              <TextBox Text="{Binding Library.TextBody}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" PlaceholderText="{res:T Library.TextBodyHint}" />
-              <Button Classes="primary" Content="{res:T Library.AddText}" Command="{Binding Library.AddTextCommand}" HorizontalAlignment="Left" />
-            </StackPanel>
-          </TabItem>
-          <TabItem Header="{res:T Library.Media}">
-            <StackPanel Spacing="8" Margin="10">
-              <TextBlock Text="{res:T Library.MediaHelp}" Classes="muted" TextWrapping="Wrap" />
-              <Button Classes="primary" Content="{res:T Library.AddImage}" Command="{Binding Library.AddImageCommand}" HorizontalAlignment="Left" />
-            </StackPanel>
-          </TabItem>
-        </TabControl>
-      </Grid>
+      </Border>
     </Grid>
-  </Border>
+
+    <!-- Feedback of a drag: where the rows will land, and what is being dragged. -->
+    <Canvas x:Name="DragLayer" IsHitTestVisible="False">
+      <Border x:Name="DropLine" Classes="dropline" IsVisible="False" />
+      <Border x:Name="DragBadge" Classes="dragbadge" IsVisible="False">
+        <TextBlock x:Name="DragBadgeText" />
+      </Border>
+    </Canvas>
+  </Panel>
 </UserControl>

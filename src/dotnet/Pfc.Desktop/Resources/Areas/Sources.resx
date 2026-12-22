@@ -26,4 +26,31 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Sources.Add.Passage" xml:space="preserve"><value>Bible passage…</value></data>
+  <data name="Sources.Add.Picture" xml:space="preserve"><value>Picture…</value></data>
+  <data name="Sources.Add.Song" xml:space="preserve"><value>Song…</value></data>
+  <data name="Sources.Add.Text" xml:space="preserve"><value>Text…</value></data>
+  <data name="Sources.Add.Tip" xml:space="preserve"><value>Add to this service</value></data>
+  <data name="Sources.AddSongs" xml:space="preserve"><value>Add to service (Enter)</value></data>
+  <data name="Sources.AllSongs" xml:space="preserve"><value>All songs</value></data>
+  <data name="Sources.Contents" xml:space="preserve"><value>Contents of the chosen source</value></data>
+  <data name="Sources.CountOf" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Sources.DeleteService" xml:space="preserve"><value>Delete service</value></data>
+  <data name="Sources.Empty.Service" xml:space="preserve"><value>This service is empty. Choose a song in the library and press Enter, or drag it onto the service.</value></data>
+  <data name="Sources.Empty.Songs" xml:space="preserve"><value>No songs found.</value></data>
+  <data name="Sources.Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Sources.Filter.Service" xml:space="preserve"><value>Filter this service</value></data>
+  <data name="Sources.Filter.Songs" xml:space="preserve"><value>Search songs…  (Ctrl+F)</value></data>
+  <data name="Sources.NewService.Tip" xml:space="preserve"><value>New service (Ctrl+N)</value></data>
+  <data name="Sources.Open.Mark" xml:space="preserve"><value>Open service</value></data>
+  <data name="Sources.Pictures" xml:space="preserve"><value>Pictures</value></data>
+  <data name="Sources.Rename.Box" xml:space="preserve"><value>New name; Enter confirms, Escape cancels</value></data>
+  <data name="Sources.Services" xml:space="preserve"><value>SERVICES</value></data>
+  <data name="Sources.SourceList" xml:space="preserve"><value>Sources</value></data>
+  <data name="Sources.Texts" xml:space="preserve"><value>Texts</value></data>
+  <data name="Sources.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Sources.Undo.Dismiss" xml:space="preserve"><value>Hide this bar</value></data>
+  <data name="Sources.Undo.Removed" xml:space="preserve"><value>Removed “{0}”</value></data>
+  <data name="Sources.Undo.RemovedMany" xml:space="preserve"><value>Removed {0} items</value></data>
+  <data name="Sources.Undo.ServiceDeleted" xml:space="preserve"><value>Deleted service “{0}”</value></data>
 </root>

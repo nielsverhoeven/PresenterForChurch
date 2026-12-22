@@ -463,9 +463,7 @@ public class MainViewModelTests
         await env.Main.ServicePanel.OpenAsync(first);
         Assert.Equal(3, env.Show.State.Service!.Items.Count);
 
-        await env.Main.ServicePanel.DeleteServiceCommand.ExecuteAsync(null);
-        Assert.True(env.Main.ServicePanel.ConfirmingDelete);
-        Assert.Equal(2, (await env.Db.Services.ListAsync()).Count);
+        // Deleting asks no question (it can be undone, see SourcesTests).
         await env.Main.ServicePanel.DeleteServiceCommand.ExecuteAsync(null);
         Assert.Single(await env.Db.Services.ListAsync());
         Assert.Equal("Evening prayer", env.Show.State.Service!.Name);
