@@ -69,6 +69,10 @@ On this software-emulated CPU a float-to-int conversion of NaN gives the largest
 without an explicit minimum size an endless minimum: pages are blank. That is the emulator, not the app (real phones and
 emulators with hardware acceleration are not affected). For a screenshot run only, reset the minimum of such views in a
 local, uncommitted `ViewHandler.ViewMapper.AppendToMapping` in `MauiProgram`.
+An `android-34;google_atd` image works too, but its apps draw nothing (black screenshots) until
+`adb shell setprop debug.hwui.drawing_enabled 1` is set before the app starts. If Connect keeps failing with "cannot be reached",
+the emulator is too slow for the 5 s TLS handshake limit of the server; press Connect again, or lengthen the limits in a local,
+uncommitted build.
 Verified this way: start, pairing by address and code with the check code and Allow, connect, Next, service list, slide list.
 Rule learned there: services built by the container must not touch Activity-bound platform APIs in their constructor
 (`DeviceDisplay.KeepScreenOn` threw "current Activity cannot be detected" and killed the app at start); apply such state

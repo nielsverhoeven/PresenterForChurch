@@ -137,6 +137,7 @@
   <data name="Service.Remove" xml:space="preserve"><value>Retirer du culte (Suppr)</value></data>
   <data name="Service.Rename" xml:space="preserve"><value>Renommer</value></data>
   <data name="Service.SlideCount" xml:space="preserve"><value>{0} diapos</value></data>
+  <data name="Service.SlideCountOne" xml:space="preserve"><value>1 diapo</value></data>
   <data name="Settings.BibleDone" xml:space="preserve"><value>Importation terminée : {0}</value></data>
   <data name="Settings.BibleFile" xml:space="preserve"><value>Fichier Zefania XML</value></data>
   <data name="Settings.BibleId" xml:space="preserve"><value>Identifiant de la traduction</value></data>

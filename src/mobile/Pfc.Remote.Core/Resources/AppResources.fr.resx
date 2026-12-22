@@ -31,7 +31,7 @@
   <data name="Pairing_Connect" xml:space="preserve"><value>Se connecter</value></data>
   <data name="Pairing_ScanQr" xml:space="preserve"><value>Scanner le code QR</value></data>
   <data name="Pairing_Busy" xml:space="preserve"><value>Connexion…</value></data>
-  <data name="Pairing_Hint" xml:space="preserve"><value>Sur l’ordinateur PfC, ouvrez « Appareils distants » pour voir le code et le code QR.</value></data>
+  <data name="Pairing_Hint" xml:space="preserve"><value>Sur l’ordinateur PfC, ouvrez « Téléphones » et choisissez « Associer un appareil » pour voir le code et le code QR.</value></data>
   <data name="Pairing_Success" xml:space="preserve"><value>Connecté à {0}</value></data>
   <data name="Err_InvalidQr" xml:space="preserve"><value>Ce n’est pas un code d’association PfC.</value></data>
   <data name="Err_InvalidAddress" xml:space="preserve"><value>L’adresse n’est pas valide.</value></data>
@@ -41,7 +41,7 @@
   <data name="Err_PinMismatch" xml:space="preserve"><value>Le certificat de sécurité ne correspond pas. Associez à nouveau l’appareil avec le code QR.</value></data>
   <data name="Err_WrongCode" xml:space="preserve"><value>Code erroné ou expiré.</value></data>
   <data name="Err_RateLimited" xml:space="preserve"><value>Trop de tentatives. Réessayez dans {0} secondes.</value></data>
-  <data name="Err_NotOpen" xml:space="preserve"><value>L’association n’est pas activée. Ouvrez d’abord « Appareils distants » dans PfC.</value></data>
+  <data name="Err_NotOpen" xml:space="preserve"><value>L’association n’est pas activée. Dans PfC, ouvrez d’abord « Téléphones » et choisissez « Associer un appareil ».</value></data>
   <data name="Err_Refused" xml:space="preserve"><value>L’opérateur a refusé cet appareil.</value></data>
   <data name="Err_Timeout" xml:space="preserve"><value>PfC n’a pas répondu à temps.</value></data>
   <data name="Err_Unexpected" xml:space="preserve"><value>L’association a échoué de façon inattendue.</value></data>

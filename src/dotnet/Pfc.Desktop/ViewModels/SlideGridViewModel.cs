@@ -282,7 +282,7 @@ public sealed partial class SlideGridViewModel : ObservableObject
             return string.Empty;
         }
 
-        string count = Loc.Format("Service.SlideCount", item.Slides.Count);
+        string count = Options.SlideCount(item.Slides.Count);
         return _songbook is null ? count : _songbook + "  ·  " + count;
     }
 
