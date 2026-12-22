@@ -70,9 +70,10 @@ public static partial class ScheduleImport
     /// <param name="db">The PfC library; null on a dry run without a library.</param>
     /// <param name="mediaDirectory">Where images are copied to; required unless <paramref name="dryRun"/>.</param>
     /// <param name="dryRun">Read and report only.</param>
+    /// <param name="language">Language of the notes and placeholder names (<see cref="UiLanguages"/>); unknown codes mean English.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     public static async Task<ScheduleImportResult> RunAsync(string source, LegacyLibrary legacy, LibraryDatabase? db, string? mediaDirectory, bool dryRun,
-        CancellationToken cancellationToken = default)
+        string language = UiLanguages.Default, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentNullException.ThrowIfNull(legacy);
@@ -84,7 +85,8 @@ public static partial class ScheduleImport
         // Stored paths must not depend on the working directory of the import.
         mediaDirectory = string.IsNullOrWhiteSpace(mediaDirectory) ? null : Path.GetFullPath(mediaDirectory);
 
-        (IReadOnlyList<string> files, IReadOnlyList<string> old) = LegacyScheduleReader.FindFiles(source);
+        (IReadOnlyList<string> files, IReadOnlyList<string> old) = LegacyScheduleReader.FindFiles(source, language);
+        string T(string key, params object?[] args) => ImportText.Format(key, language, args);
         Dictionary<string, long> rowByUid = legacy.Songs.Where(s => !string.IsNullOrWhiteSpace(s.ItemUid))
             .GroupBy(s => s.ItemUid!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().RowId, StringComparer.OrdinalIgnoreCase);
         HashSet<long> legacyRows = legacy.Songs.Select(s => s.RowId).ToHashSet();
@@ -130,15 +132,17 @@ public static partial class ScheduleImport
             LegacySchedule schedule;
             try
             {
-                schedule = LegacyScheduleReader.Read(file);
+                schedule = LegacyScheduleReader.Read(file, language);
             }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                unreadable.Add((Path.GetRelativePath(common, file), ex.Message));
+                // The reader's own errors are already in the right language.
+                string reason = ex is InvalidDataException ? ex.Message : T("Schedule.NotReadable", ex.Message);
+                unreadable.Add((Path.GetRelativePath(common, file), reason));
                 continue;
             }
 
-            (string name, DateOnly date) = NameAndDate(file, common);
+            (string name, DateOnly date) = NameAndDate(file, common, language);
             string mediaFolder = mediaDirectory is null ? string.Empty : Path.Combine(mediaDirectory, MediaFolderName(file));
             var items = new List<ServiceItem>();
             var toCopy = new List<(string Entry, string Target)>();
@@ -167,7 +171,7 @@ public static partial class ScheduleImport
 
             foreach (LegacyScheduleItem item in schedule.Items)
             {
-                string title = item.Title.Length == 0 ? "(untitled)" : item.Title;
+                string title = item.Title.Length == 0 ? T("Schedule.UntitledItem") : item.Title;
                 void Issue(string message) => issues.Add(new ScheduleIssue(name, Truncate(title), message));
                 switch (item.Kind)
                 {
@@ -192,12 +196,12 @@ public static partial class ScheduleImport
                         {
                             items.Add(fallback);
                             Count(counts, "text");
-                            Issue("The song is not in the imported song library; its slides were imported as text slides.");
+                            Issue(T("Item.SongAsText"));
                         }
                         else
                         {
                             skipped++;
-                            Issue("The song is not in the imported song library and has no text; it was not imported.");
+                            Issue(T("Item.SongMissing"));
                         }
 
                         break;
@@ -218,15 +222,15 @@ public static partial class ScheduleImport
                             items.Add(fallback);
                             Count(counts, "text");
                             Issue(!parsed
-                                ? "The Bible reference was not recognised; the reading was imported as text slides."
+                                ? T("Item.ReferenceNotRecognised")
                                 : translation is null
-                                    ? "The reading names no translation; it was imported as text slides."
-                                    : $"Translation {translation} is not loaded in PfC; the reading was imported as text slides. Load that Bible and import again to get a live passage.");
+                                    ? T("Item.NoTranslation")
+                                    : T("Item.TranslationNotLoaded", translation));
                         }
                         else
                         {
                             skipped++;
-                            Issue("The reading has no text; it was not imported.");
+                            Issue(T("Item.ReadingEmpty"));
                         }
 
                         break;
@@ -260,7 +264,7 @@ public static partial class ScheduleImport
                         int missingImages = item.Slides.Sum(x => x.MissingImages);
                         if (missingImages > 0)
                         {
-                            Issue($"{missingImages.ToString(CultureInfo.InvariantCulture)} picture(s) are missing in the schedule file and were left out.");
+                            Issue(T("Item.PicturesMissing", missingImages));
                         }
 
                         foreach (LegacySlide slide in item.Slides)
@@ -293,11 +297,11 @@ public static partial class ScheduleImport
                         if (items.Count == before)
                         {
                             skipped++;
-                            Issue("The item has no text and no image; it was not imported.");
+                            Issue(T("Item.Empty"));
                         }
                         else if (droppedImages)
                         {
-                            Issue("Pictures that do not fill the slide were left out (logos, photos next to text); only full-slide pictures were kept, as an image or as the background of the text.");
+                            Issue(T("Item.PicturesDropped"));
                         }
 
                         break;
@@ -305,15 +309,15 @@ public static partial class ScheduleImport
 
                     case LegacyItemKind.Video:
                         skipped++;
-                        Issue("Video items are not supported yet; it was not imported.");
+                        Issue(T("Item.Video"));
                         break;
                     case LegacyItemKind.SlideShow:
                         skipped++;
-                        Issue("Slide-show documents are not supported; export them as images and add those instead. It was not imported.");
+                        Issue(T("Item.SlideShow"));
                         break;
                     default:
                         skipped++;
-                        Issue($"This kind of item (type {item.Type.ToString(CultureInfo.InvariantCulture)}) is not supported; it was not imported.");
+                        Issue(T("Item.Unsupported", item.Type));
                         break;
                 }
             }
@@ -327,7 +331,7 @@ public static partial class ScheduleImport
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
                 {
-                    unreadable.Add((Path.GetRelativePath(common, file), "The media folder could not be created: " + ex.Message));
+                    unreadable.Add((Path.GetRelativePath(common, file), T("Schedule.MediaFolderFailed", ex.Message)));
                     continue;
                 }
 
@@ -340,7 +344,7 @@ public static partial class ScheduleImport
                     }
                     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
                     {
-                        issues.Add(new ScheduleIssue(name, Path.GetFileName(entry), "The image could not be copied: " + ex.Message));
+                        issues.Add(new ScheduleIssue(name, Path.GetFileName(entry), T("Item.ImageCopyFailed", ex.Message)));
                     }
                 }
 
@@ -374,7 +378,7 @@ public static partial class ScheduleImport
     /// The service name and date of a schedule file. The date comes from a yyyy-MM-dd in the file name or a parent folder name,
     /// otherwise from the file's last write time. A name that is only a date gets the nearest named parent folder in front.
     /// </summary>
-    public static (string Name, DateOnly Date) NameAndDate(string file, string root)
+    public static (string Name, DateOnly Date) NameAndDate(string file, string root, string language = UiLanguages.Default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         string stem = Path.GetFileNameWithoutExtension(file).Trim();
@@ -407,7 +411,7 @@ public static partial class ScheduleImport
             }
         }
 
-        return (name.Length == 0 ? "Imported service" : name, date.Value);
+        return (name.Length == 0 ? ImportText.Get("Schedule.ImportedService", language) : name, date.Value);
     }
 
     private static DateOnly? FindDate(string text)

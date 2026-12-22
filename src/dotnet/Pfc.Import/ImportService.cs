@@ -14,8 +14,10 @@ namespace Pfc.Import;
 /// <param name="DryRun">Read and report, but do not write the library.</param>
 /// <param name="Schedules">A schedule file, or a folder searched recursively for schedules; null = songs only.</param>
 /// <param name="MediaDirectory">Where images of imported schedules are copied; default: a <c>media</c> folder next to the library.</param>
+/// <param name="Language">Language of the report and its messages (<see cref="UiLanguages"/>); unknown codes mean English.</param>
 public sealed record ImportOptions(string LegacyFolder, string? LibraryPath, string? ReportPath = null, string? OpenLyricsDirectory = null, bool DryRun = false,
-    string? Schedules = null, string? MediaDirectory = null);
+    string? Schedules = null, string? MediaDirectory = null,
+    string Language = "en");
 
 /// <summary>A note about one song. Never contains lyric text.</summary>
 public sealed record SongIssue(long RowId, string Title, string Message);
@@ -94,7 +96,9 @@ public static class ImportService
             throw new ArgumentException("A library path is required unless this is a dry run.", nameof(options));
         }
 
-        LegacyLibrary legacy = LegacyReader.Read(options.LegacyFolder);
+        string language = UiLanguages.Normalize(options.Language);
+        string T(string key, params object?[] args) => ImportText.Format(key, language, args);
+        LegacyLibrary legacy = LegacyReader.Read(options.LegacyFolder, language);
         var notImported = new List<SongIssue>();
         var warnings = new List<SongIssue>();
         var songs = new List<Song>();
@@ -110,7 +114,7 @@ public static class ImportService
             cancellationToken.ThrowIfCancellationRequested();
             var issues = new List<string>();
             string title = (ls.Title ?? string.Empty).Trim();
-            string display = Truncate(title.Length == 0 ? $"(untitled #{ls.RowId})" : title);
+            string display = Truncate(title.Length == 0 ? T("Song.UntitledRow", ls.RowId) : title);
             if (!string.IsNullOrWhiteSpace(ls.Administrator))
             {
                 admin++;
@@ -120,24 +124,24 @@ public static class ImportService
             string text = string.Join("\n\n", texts);
             if (title.Length == 0 && text.Length == 0)
             {
-                notImported.Add(new SongIssue(ls.RowId, display, "Empty record: no title and no lyrics."));
+                notImported.Add(new SongIssue(ls.RowId, display, T("Song.EmptyRecord")));
                 continue;
             }
 
             if (title.Length == 0)
             {
-                title = $"(untitled {ls.RowId})";
-                issues.Add("No title; a placeholder title was used.");
+                title = T("Song.UntitledTitle", ls.RowId);
+                issues.Add(T("Song.NoTitle"));
             }
 
             if (text.Length == 0)
             {
-                issues.Add("No lyrics text.");
+                issues.Add(T("Song.NoLyrics"));
             }
 
             if (ls.WordsRtf.Count > 1)
             {
-                issues.Add($"{ls.WordsRtf.Count} lyric records were joined in order.");
+                issues.Add(T("Song.RecordsJoined", ls.WordsRtf.Count));
             }
 
             ParsedLyrics parsed = LyricsParser.Parse(text);
@@ -162,7 +166,7 @@ public static class ImportService
 
             if (ccli is not null && !ccli.All(char.IsAsciiDigit))
             {
-                issues.Add("The CCLI number (reference_number) is not numeric; it was kept as it is.");
+                issues.Add(T("Song.CcliNotNumeric"));
             }
 
             string? vendor = NullIfEmpty(ls.VendorId);
@@ -171,8 +175,8 @@ public static class ImportService
             if (vendor is not null && vendor.Length >= 4 && vendor.All(char.IsAsciiDigit) && vendor != ccli)
             {
                 issues.Add(ccli is null
-                    ? $"vendor_id {vendor} is set but reference_number (CCLI) is empty; vendor_id was not used."
-                    : $"vendor_id {vendor} differs from the CCLI number {ccli}; reference_number was used.");
+                    ? T("Song.VendorWithoutCcli", vendor)
+                    : T("Song.VendorDiffers", vendor, ccli));
             }
 
             if (ccli is not null)
@@ -231,12 +235,12 @@ public static class ImportService
             if (!string.IsNullOrWhiteSpace(options.Schedules))
             {
                 string media = options.MediaDirectory ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.LibraryPath!)) ?? ".", ScheduleImport.DefaultMediaFolder);
-                schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, db, media, dryRun: false, cancellationToken).ConfigureAwait(false);
+                schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, db, media, dryRun: false, language, cancellationToken).ConfigureAwait(false);
             }
         }
         else if (!string.IsNullOrWhiteSpace(options.Schedules))
         {
-            schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, null, null, dryRun: true, cancellationToken).ConfigureAwait(false);
+            schedules = await ScheduleImport.RunAsync(options.Schedules, legacy, null, null, dryRun: true, language, cancellationToken).ConfigureAwait(false);
         }
 
         int exported = 0;
@@ -275,7 +279,7 @@ public static class ImportService
                 Directory.CreateDirectory(dir);
             }
 
-            await File.WriteAllTextAsync(options.ReportPath, ImportReport.Render(result, time.GetUtcNow()), new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(options.ReportPath, ImportReport.Render(result, time.GetUtcNow(), language), new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
         }
 
         return result;
@@ -299,142 +303,156 @@ public static class ImportService
 /// <summary>Renders the Markdown import report. The report lists titles and reasons only, never lyric text.</summary>
 public static class ImportReport
 {
-    /// <summary>Renders the report.</summary>
-    public static string Render(ImportResult r, DateTimeOffset generated)
+    /// <summary>Renders the report in English.</summary>
+    public static string Render(ImportResult r, DateTimeOffset generated) => Render(r, generated, UiLanguages.Default);
+
+    /// <summary>Renders the report. The messages in <paramref name="r"/> are already in the language of the run.</summary>
+    /// <param name="r">The result of the run.</param>
+    /// <param name="generated">When the report was made.</param>
+    /// <param name="language">Language of the headings and rows (<see cref="UiLanguages"/>); unknown codes mean English.</param>
+    public static string Render(ImportResult r, DateTimeOffset generated, string language)
     {
         ArgumentNullException.ThrowIfNull(r);
         var sb = new StringBuilder();
         static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
-        sb.AppendLine("# Legacy import report").AppendLine();
-        sb.AppendLine($"Generated {generated.UtcDateTime:yyyy-MM-dd HH:mm} UTC" + (r.DryRun ? " — **dry run, nothing was written**" : string.Empty)).AppendLine();
-        sb.AppendLine("This report lists song titles and reasons only. It contains no lyric text.").AppendLine();
-        sb.AppendLine("## Summary").AppendLine();
-        sb.AppendLine("| | Count |").AppendLine("|---|---|");
-        sb.AppendLine($"| Songs in the legacy library | {N(r.Total)} |");
-        sb.AppendLine(r.DryRun
-            ? $"| Would be imported | {N(r.Songs.Count)} |"
-            : $"| Imported (new) | {N(r.Created)} |");
-        if (!r.DryRun)
+        string T(string key, params object?[] args) => ImportText.Format(key, language, args);
+        void Row(string key, int count) => sb.AppendLine($"| {T(key)} | {N(count)} |");
+        sb.AppendLine(T("Report.Title")).AppendLine();
+        sb.AppendLine(T("Report.Generated", generated.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)) + (r.DryRun ? T("Report.DryRunNote") : string.Empty)).AppendLine();
+        sb.AppendLine(T("Report.NoLyrics")).AppendLine();
+        sb.AppendLine("## " + T("Report.Summary")).AppendLine();
+        sb.AppendLine($"| | {T("Report.Count")} |").AppendLine("|---|---|");
+        Row("Report.SongsTotal", r.Total);
+        if (r.DryRun)
         {
-            sb.AppendLine($"| Updated (already imported before) | {N(r.Updated)} |");
+            Row("Report.WouldImport", r.Songs.Count);
+        }
+        else
+        {
+            Row("Report.Created", r.Created);
+            Row("Report.Updated", r.Updated);
         }
 
-        sb.AppendLine($"| Not imported | {N(r.NotImported.Count)} |");
-        sb.AppendLine($"| Imported with a warning | {N(r.Warnings.Count)} |");
-        sb.AppendLine($"| With a CCLI number | {N(r.WithCcli)} |");
-        sb.AppendLine($"| With recognised section labels | {N(r.SongsWithLabels)} |");
-        sb.AppendLine($"| Without section labels (blocks became verses) | {N(r.SongsWithoutLabels)} |");
-        sb.AppendLine($"| Repeated blocks merged (kept as arrangement \"Original\") | {N(r.RepeatsMerged)} |");
-        sb.AppendLine($"| Administrator value present but not imported | {N(r.AdministratorNotImported)} |");
+        Row("Report.NotImported", r.NotImported.Count);
+        Row("Report.WithWarning", r.Warnings.Count);
+        Row("Report.WithCcli", r.WithCcli);
+        Row("Report.WithLabels", r.SongsWithLabels);
+        Row("Report.WithoutLabels", r.SongsWithoutLabels);
+        Row("Report.RepeatsMerged", r.RepeatsMerged);
+        Row("Report.Administrator", r.AdministratorNotImported);
         if (r.Exported > 0)
         {
-            sb.AppendLine($"| Exported as OpenLyrics | {N(r.Exported)} |");
+            Row("Report.Exported", r.Exported);
         }
 
-        sb.AppendLine().AppendLine("## Songbooks inferred from titles").AppendLine();
+        sb.AppendLine().AppendLine("## " + T("Report.Songbooks")).AppendLine();
         if (r.InferredSongbooks.Count == 0)
         {
-            sb.AppendLine("None.");
+            sb.AppendLine(T("Report.None"));
         }
         else
         {
             foreach (KeyValuePair<string, int> kv in r.InferredSongbooks.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
-                sb.AppendLine($"- {kv.Key}: {N(kv.Value)} songs");
+                sb.AppendLine("- " + T("Report.SongbookLine", kv.Key, N(kv.Value)));
             }
         }
 
         if (r.RejectedSongbookWords.Count > 0)
         {
-            sb.AppendLine().AppendLine($"Not inferred (fewer than {N(SongbookInference.MinimumUnknownCount)} titles use the word): " +
-                string.Join(", ", r.RejectedSongbookWords.OrderBy(k => k.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key} ({N(kv.Value)})")));
+            sb.AppendLine().AppendLine(T("Report.SongbooksRejected", N(SongbookInference.MinimumUnknownCount),
+                string.Join(", ", r.RejectedSongbookWords.OrderBy(k => k.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key} ({N(kv.Value)})"))));
         }
 
         if (r.SourceNotes.Count > 0)
         {
-            sb.AppendLine().AppendLine("## Notes about the legacy database").AppendLine();
+            sb.AppendLine().AppendLine("## " + T("Report.SourceNotes")).AppendLine();
             foreach (string n in r.SourceNotes)
             {
                 sb.AppendLine("- " + n);
             }
         }
 
-        sb.AppendLine().AppendLine($"## Songs not imported ({N(r.NotImported.Count)})").AppendLine();
-        AppendIssues(sb, r.NotImported);
-        sb.AppendLine().AppendLine($"## Songs imported with a warning ({N(r.Warnings.Count)})").AppendLine();
-        AppendIssues(sb, r.Warnings);
+        sb.AppendLine().AppendLine("## " + T("Report.SongsNotImported", N(r.NotImported.Count))).AppendLine();
+        AppendIssues(sb, r.NotImported, language);
+        sb.AppendLine().AppendLine("## " + T("Report.SongsWithWarning", N(r.Warnings.Count))).AppendLine();
+        AppendIssues(sb, r.Warnings, language);
         if (r.Schedules is { } s)
         {
-            AppendSchedules(sb, s, r.DryRun);
+            AppendSchedules(sb, s, r.DryRun, language);
         }
 
         return sb.ToString();
     }
 
-    private static void AppendSchedules(StringBuilder sb, ScheduleImportResult s, bool dryRun)
+    private static void AppendSchedules(StringBuilder sb, ScheduleImportResult s, bool dryRun, string language)
     {
         static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
-        sb.AppendLine().AppendLine("## Services").AppendLine();
+        string T(string key, params object?[] args) => ImportText.Format(key, language, args);
+        void Row(string key, int count) => sb.AppendLine($"| {T(key)} | {N(count)} |");
+        sb.AppendLine().AppendLine("## " + T("Report.Services")).AppendLine();
         if (dryRun)
         {
-            sb.AppendLine("A dry run does not open the PfC library: songs found in the legacy library count as linked, and every reading is counted as text slides because no Bible is known yet.").AppendLine();
+            sb.AppendLine(T("Report.ServicesDryRun")).AppendLine();
         }
 
-        sb.AppendLine("| | Count |").AppendLine("|---|---|");
-        sb.AppendLine($"| Schedule files found | {N(s.Files)} |");
-        sb.AppendLine(dryRun
-            ? $"| Services that would be imported | {N(s.Services.Count)} |"
-            : $"| Services imported (new) | {N(s.Services.Count(x => x.Created))} |");
+        sb.AppendLine($"| | {T("Report.Count")} |").AppendLine("|---|---|");
+        Row("Report.ScheduleFiles", s.Files);
+        if (dryRun)
+        {
+            Row("Report.ServicesWouldImport", s.Services.Count);
+        }
+        else
+        {
+            Row("Report.ServicesCreated", s.Services.Count(x => x.Created));
+            Row("Report.ServicesReplaced", s.Services.Count(x => !x.Created));
+        }
+
+        Row("Report.Unreadable", s.Unreadable.Count);
+        Row("Report.OldFormat", s.OldFormat);
+        foreach ((string kind, string key) in new[] { ("song", "Report.SongItems"), ("reading", "Report.Readings"), ("text", "Report.TextItems"), ("image", "Report.ImageItems") })
+        {
+            Row(key, s.ItemCounts.GetValueOrDefault(kind));
+        }
+
+        Row("Report.ItemsSkipped", s.ItemsSkipped);
         if (!dryRun)
         {
-            sb.AppendLine($"| Services replaced (imported before) | {N(s.Services.Count(x => !x.Created))} |");
-        }
-
-        sb.AppendLine($"| Schedule files that could not be read | {N(s.Unreadable.Count)} |");
-        sb.AppendLine($"| Schedules in the old format (not supported) | {N(s.OldFormat)} |");
-        foreach ((string kind, string label) in new[] { ("song", "Song items"), ("reading", "Bible readings"), ("text", "Text slide items"), ("image", "Image items") })
-        {
-            sb.AppendLine($"| {label} | {N(s.ItemCounts.GetValueOrDefault(kind))} |");
-        }
-
-        sb.AppendLine($"| Items not imported | {N(s.ItemsSkipped)} |");
-        if (!dryRun)
-        {
-            sb.AppendLine($"| Images copied | {N(s.ImagesCopied)} |");
+            Row("Report.ImagesCopied", s.ImagesCopied);
         }
 
         if (s.Unreadable.Count > 0)
         {
-            sb.AppendLine().AppendLine("### Schedule files that could not be read").AppendLine();
+            sb.AppendLine().AppendLine("### " + T("Report.Unreadable")).AppendLine();
             foreach ((string file, string reason) in s.Unreadable)
             {
-                sb.AppendLine($"- {file}: {reason}");
+                sb.AppendLine(T("Report.FileLine", file, reason));
             }
         }
 
-        sb.AppendLine().AppendLine($"### Service items with a note ({N(s.Issues.Count)})").AppendLine();
+        sb.AppendLine().AppendLine("### " + T("Report.ItemNotes", N(s.Issues.Count))).AppendLine();
         if (s.Issues.Count == 0)
         {
-            sb.AppendLine("None.");
+            sb.AppendLine(T("Report.None"));
         }
 
         foreach (ScheduleIssue i in s.Issues)
         {
-            sb.AppendLine($"- {i.Service.Replace('\n', ' ')} — {i.Item.Replace('\n', ' ')}: {i.Message}");
+            sb.AppendLine(T("Report.ItemLine", i.Service.Replace('\n', ' '), i.Item.Replace('\n', ' '), i.Message));
         }
     }
 
-    private static void AppendIssues(StringBuilder sb, IReadOnlyList<SongIssue> issues)
+    private static void AppendIssues(StringBuilder sb, IReadOnlyList<SongIssue> issues, string language)
     {
         if (issues.Count == 0)
         {
-            sb.AppendLine("None.");
+            sb.AppendLine(ImportText.Get("Report.None", language));
             return;
         }
 
         foreach (SongIssue i in issues)
         {
-            sb.AppendLine($"- legacy row {i.RowId.ToString(CultureInfo.InvariantCulture)} — {i.Title.Replace('\n', ' ')}: {i.Message}");
+            sb.AppendLine(ImportText.Format("Report.SongLine", language, i.RowId.ToString(CultureInfo.InvariantCulture), i.Title.Replace('\n', ' '), i.Message));
         }
     }
 }

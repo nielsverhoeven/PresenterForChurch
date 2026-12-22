@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.Data.Sqlite;
+using Pfc.Domain;
 
 namespace Pfc.Import;
 
@@ -37,7 +38,10 @@ public static class LegacyReader
     public static (string Songs, string Words) FindFiles(string folder) => FindFiles(folder, out _);
 
     /// <summary>Same as <see cref="FindFiles(string)"/>, and lists other candidate data folders that were not used.</summary>
-    public static (string Songs, string Words) FindFiles(string folder, out IReadOnlyList<string> otherCandidates)
+    public static (string Songs, string Words) FindFiles(string folder, out IReadOnlyList<string> otherCandidates) =>
+        FindFiles(folder, out otherCandidates, UiLanguages.Default);
+
+    private static (string Songs, string Words) FindFiles(string folder, out IReadOnlyList<string> otherCandidates, string language)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         otherCandidates = [];
@@ -72,30 +76,29 @@ public static class LegacyReader
             }
         }
 
-        throw new FileNotFoundException("Songs.db was not found in the legacy data folder.");
+        throw new FileNotFoundException(ImportText.Get("Error.SongsDbNotFound", language));
     }
 
     internal static bool IsBackupPath(string relative) =>
         relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .Any(p => p.Equals("Archive", StringComparison.OrdinalIgnoreCase) || p.Equals("Backup", StringComparison.OrdinalIgnoreCase) || p.Equals("Backups", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Reads all songs and their lyrics (RTF).</summary>
-    public static LegacyLibrary Read(string folder)
+    /// <summary>Reads all songs and their lyrics (RTF). Notes and errors are written in <paramref name="language"/>.</summary>
+    public static LegacyLibrary Read(string folder, string language = UiLanguages.Default)
     {
-        (string songsPath, string wordsPath) = FindFiles(folder, out IReadOnlyList<string> others);
+        (string songsPath, string wordsPath) = FindFiles(folder, out IReadOnlyList<string> others, language);
         var notes = new List<string>();
         string dataFolder = Path.GetDirectoryName(Path.GetFullPath(songsPath)) ?? folder;
         if (others.Count > 0)
         {
-            notes.Add($"{others.Count.ToString(CultureInfo.InvariantCulture)} other legacy data folder(s) were found; the most recently written one was used: " +
-                      Path.GetRelativePath(Path.GetFullPath(folder), dataFolder) + ".");
+            notes.Add(ImportText.Format("Source.OtherFolders", language, others.Count, Path.GetRelativePath(Path.GetFullPath(folder), dataFolder)));
         }
         var songs = new List<LegacySong>();
         Dictionary<long, List<string>> words = [];
 
         if (wordsPath.Length == 0)
         {
-            notes.Add("SongWords.db was not found: no lyrics could be read.");
+            notes.Add(ImportText.Get("Source.NoWordsDb", language));
         }
         else
         {
@@ -103,7 +106,7 @@ public static class LegacyReader
             HashSet<string> cols = Columns(wc, "word");
             if (!cols.Contains("song_id") || !cols.Contains("words"))
             {
-                notes.Add("Table 'word' (columns song_id, words) is missing in SongWords.db: no lyrics could be read.");
+                notes.Add(ImportText.Get("Source.NoWordTable", language));
             }
             else
             {
@@ -138,14 +141,14 @@ public static class LegacyReader
         HashSet<string> songCols = Columns(sc, "song");
         if (songCols.Count == 0)
         {
-            throw new InvalidDataException("Table 'song' was not found in Songs.db.");
+            throw new InvalidDataException(ImportText.Get("Error.NoSongTable", language));
         }
 
         string[] wanted = ["title", "author", "copyright", "administrator", "reference_number", "vendor_id", "song_item_uid"];
         string[] present = wanted.Where(songCols.Contains).ToArray();
         foreach (string missing in wanted.Where(c => !songCols.Contains(c) && c != "song_item_uid"))
         {
-            notes.Add($"Column 'song.{missing}' is missing in Songs.db; it was treated as empty.");
+            notes.Add(ImportText.Format("Source.MissingColumn", language, missing));
         }
 
         using (SqliteCommand cmd = sc.CreateCommand())

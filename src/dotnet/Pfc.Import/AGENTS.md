@@ -6,13 +6,19 @@ with a SQLite `main.db` and a `media` folder) into the PfC library as songs and 
 OpenLyrics 0.9. Library plus console tool `pfc-import`.
 
     pfc-import --legacy-data <folder> --library <file.db> [--schedules <folder|file>] [--media-dir <dir>]
-               [--report <file.md>] [--export-openlyrics <dir>] [--dry-run]
+               [--report <file.md>] [--export-openlyrics <dir>] [--dry-run] [--language <en|nl|de|fr>]
 
 - `LegacyReader`: songs; finds the data folder below any folder of the legacy profile tree (newest, outside backup folders).
 - `LegacyScheduleReader`: one schedule file → items with slides (visible text boxes, pictures by archive entry).
 - `ScheduleImport`: items → `SongItem` (by the song's item uid), `BiblePassageItem` (when the translation is loaded),
   `TextSlidesItem`, `ImageItem`; pictures are copied to the media folder (default `media` next to the library); a full-slide
   picture behind text becomes a theme named "Imported background: ...". Video and slide-show items are reported only.
+
+Languages
+- Everything that ends up in the report (headings, rows, issues, notes, unreadable reasons, placeholder titles) comes from
+  `ImportText` and `Resources/ImportMessages{,.nl,.de,.fr}.resx`, in `ImportOptions.Language` (`--language`, default `en`).
+  A new message needs the same key and placeholders in all four files. Messages of .NET or the operating system inside a
+  reason stay English, and so do the command line's own output and stored identifiers (`Original`, `Imported background: `).
 
 SongSelect (`analysis/ccli-integration.md`)
 - `SongSelectFile`: reads what a signed-in SongSelect user downloads (lyrics text, `.usr`, ChordPro) or copies, into a `Song`

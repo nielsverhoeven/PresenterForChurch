@@ -264,7 +264,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
             string report = Path.Combine(dir, "import-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".md");
             string folder = LegacyFolder;
             string? schedules = ImportSchedules ? folder : null;
-            ImportResult result = await Task.Run(() => ImportService.RunAsync(new ImportOptions(folder, library, report, Schedules: schedules))).ConfigureAwait(false);
+            ImportResult result = await Task.Run(() => ImportService.RunAsync(new ImportOptions(folder, library, report, Schedules: schedules, Language: Loc.Language))).ConfigureAwait(false);
             string summary = Loc.Format("Settings.ImportDone", result.Total, result.Created, result.Updated, result.NotImported.Count, report);
             if (result.Schedules is { } s)
             {

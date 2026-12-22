@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Report.Title" xml:space="preserve"><value># Rapport van de import uit het oude systeem</value></data>
+  <data name="Report.Generated" xml:space="preserve"><value>Gemaakt op {0} UTC</value></data>
+  <data name="Report.DryRunNote" xml:space="preserve"><value> — **proefrun, er is niets weggeschreven**</value></data>
+  <data name="Report.NoLyrics" xml:space="preserve"><value>Dit rapport noemt alleen titels van liederen en redenen. Er staat geen liedtekst in.</value></data>
+  <data name="Report.Summary" xml:space="preserve"><value>Samenvatting</value></data>
+  <data name="Report.Count" xml:space="preserve"><value>Aantal</value></data>
+  <data name="Report.SongsTotal" xml:space="preserve"><value>Liederen in de oude bibliotheek</value></data>
+  <data name="Report.WouldImport" xml:space="preserve"><value>Zouden worden geïmporteerd</value></data>
+  <data name="Report.Created" xml:space="preserve"><value>Geïmporteerd (nieuw)</value></data>
+  <data name="Report.Updated" xml:space="preserve"><value>Bijgewerkt (al eerder geïmporteerd)</value></data>
+  <data name="Report.NotImported" xml:space="preserve"><value>Niet geïmporteerd</value></data>
+  <data name="Report.WithWarning" xml:space="preserve"><value>Geïmporteerd met een waarschuwing</value></data>
+  <data name="Report.WithCcli" xml:space="preserve"><value>Met een CCLI-nummer</value></data>
+  <data name="Report.WithLabels" xml:space="preserve"><value>Met herkende kopjes (couplet, refrein, ...)</value></data>
+  <data name="Report.WithoutLabels" xml:space="preserve"><value>Zonder kopjes (de blokken werden coupletten)</value></data>
+  <data name="Report.RepeatsMerged" xml:space="preserve"><value>Herhaalde blokken samengevoegd (bewaard als arrangement "Original")</value></data>
+  <data name="Report.Administrator" xml:space="preserve"><value>Beheerder ingevuld, maar niet geïmporteerd</value></data>
+  <data name="Report.Exported" xml:space="preserve"><value>Geëxporteerd als OpenLyrics</value></data>
+  <data name="Report.Songbooks" xml:space="preserve"><value>Liedbundels afgeleid uit de titels</value></data>
+  <data name="Report.None" xml:space="preserve"><value>Geen.</value></data>
+  <data name="Report.SongbookLine" xml:space="preserve"><value>{0}: {1} lied(eren)</value></data>
+  <data name="Report.SongbooksRejected" xml:space="preserve"><value>Niet afgeleid (minder dan {0} titels gebruiken het woord): {1}</value></data>
+  <data name="Report.SourceNotes" xml:space="preserve"><value>Opmerkingen over de oude database</value></data>
+  <data name="Report.SongsNotImported" xml:space="preserve"><value>Niet geïmporteerde liederen ({0})</value></data>
+  <data name="Report.SongsWithWarning" xml:space="preserve"><value>Liederen geïmporteerd met een waarschuwing ({0})</value></data>
+  <data name="Report.SongLine" xml:space="preserve"><value>- oude regel {0} — {1}: {2}</value></data>
+  <data name="Report.Services" xml:space="preserve"><value>Diensten</value></data>
+  <data name="Report.ServicesDryRun" xml:space="preserve"><value>Een proefrun opent de PfC-bibliotheek niet: liederen uit de oude bibliotheek tellen als gekoppeld, en elke schriftlezing telt als tekstdia’s omdat er nog geen Bijbel bekend is.</value></data>
+  <data name="Report.ScheduleFiles" xml:space="preserve"><value>Gevonden dienstbestanden</value></data>
+  <data name="Report.ServicesWouldImport" xml:space="preserve"><value>Diensten die zouden worden geïmporteerd</value></data>
+  <data name="Report.ServicesCreated" xml:space="preserve"><value>Geïmporteerde diensten (nieuw)</value></data>
+  <data name="Report.ServicesReplaced" xml:space="preserve"><value>Vervangen diensten (al eerder geïmporteerd)</value></data>
+  <data name="Report.Unreadable" xml:space="preserve"><value>Dienstbestanden die niet gelezen konden worden</value></data>
+  <data name="Report.OldFormat" xml:space="preserve"><value>Diensten in het oude bestandsformaat (niet ondersteund)</value></data>
+  <data name="Report.SongItems" xml:space="preserve"><value>Liederen in diensten</value></data>
+  <data name="Report.Readings" xml:space="preserve"><value>Schriftlezingen</value></data>
+  <data name="Report.TextItems" xml:space="preserve"><value>Onderdelen met tekstdia’s</value></data>
+  <data name="Report.ImageItems" xml:space="preserve"><value>Afbeeldingen</value></data>
+  <data name="Report.ItemsSkipped" xml:space="preserve"><value>Niet geïmporteerde onderdelen</value></data>
+  <data name="Report.ImagesCopied" xml:space="preserve"><value>Gekopieerde afbeeldingen</value></data>
+  <data name="Report.FileLine" xml:space="preserve"><value>- {0}: {1}</value></data>
+  <data name="Report.ItemNotes" xml:space="preserve"><value>Onderdelen van diensten met een opmerking ({0})</value></data>
+  <data name="Report.ItemLine" xml:space="preserve"><value>- {0} — {1}: {2}</value></data>
+  <data name="Song.UntitledRow" xml:space="preserve"><value>(zonder titel #{0})</value></data>
+  <data name="Song.UntitledTitle" xml:space="preserve"><value>(zonder titel {0})</value></data>
+  <data name="Song.EmptyRecord" xml:space="preserve"><value>Leeg record: geen titel en geen liedtekst.</value></data>
+  <data name="Song.NoTitle" xml:space="preserve"><value>Geen titel; er is een tijdelijke titel gebruikt.</value></data>
+  <data name="Song.NoLyrics" xml:space="preserve"><value>Geen liedtekst.</value></data>
+  <data name="Song.RecordsJoined" xml:space="preserve"><value>{0} tekstrecords zijn op volgorde samengevoegd.</value></data>
+  <data name="Song.CcliNotNumeric" xml:space="preserve"><value>Het CCLI-nummer (reference_number) bestaat niet alleen uit cijfers; het is ongewijzigd overgenomen.</value></data>
+  <data name="Song.VendorWithoutCcli" xml:space="preserve"><value>vendor_id {0} is ingevuld, maar reference_number (CCLI) is leeg; vendor_id is niet gebruikt.</value></data>
+  <data name="Song.VendorDiffers" xml:space="preserve"><value>vendor_id {0} wijkt af van het CCLI-nummer {1}; reference_number is gebruikt.</value></data>
+  <data name="Source.OtherFolders" xml:space="preserve"><value>Nog {0} andere map(pen) met oude gegevens gevonden; de laatst bijgewerkte map is gebruikt: {1}.</value></data>
+  <data name="Source.NoWordsDb" xml:space="preserve"><value>SongWords.db is niet gevonden: er konden geen liedteksten worden gelezen.</value></data>
+  <data name="Source.NoWordTable" xml:space="preserve"><value>Tabel 'word' (kolommen song_id, words) ontbreekt in SongWords.db: er konden geen liedteksten worden gelezen.</value></data>
+  <data name="Source.MissingColumn" xml:space="preserve"><value>Kolom 'song.{0}' ontbreekt in Songs.db; die is als leeg beschouwd.</value></data>
+  <data name="Error.SongsDbNotFound" xml:space="preserve"><value>Songs.db is niet gevonden in de map met oude gegevens.</value></data>
+  <data name="Error.NoSongTable" xml:space="preserve"><value>Tabel 'song' is niet gevonden in Songs.db.</value></data>
+  <data name="Error.ScheduleFolderNotFound" xml:space="preserve"><value>De map met diensten is niet gevonden.</value></data>
+  <data name="Schedule.NoMainDb" xml:space="preserve"><value>Het dienstbestand bevat geen main.db.</value></data>
+  <data name="Schedule.DatabaseUnreadable" xml:space="preserve"><value>De database van het dienstbestand kon niet worden gelezen: {0}</value></data>
+  <data name="Schedule.NotReadable" xml:space="preserve"><value>Het bestand kon niet worden gelezen ({0})</value></data>
+  <data name="Schedule.MediaFolderFailed" xml:space="preserve"><value>De mediamap kon niet worden gemaakt: {0}</value></data>
+  <data name="Schedule.ImportedService" xml:space="preserve"><value>Geïmporteerde dienst</value></data>
+  <data name="Schedule.UntitledItem" xml:space="preserve"><value>(zonder titel)</value></data>
+  <data name="Item.SongAsText" xml:space="preserve"><value>Het lied staat niet in de geïmporteerde liedbibliotheek; de dia’s zijn als tekstdia’s geïmporteerd.</value></data>
+  <data name="Item.SongMissing" xml:space="preserve"><value>Het lied staat niet in de geïmporteerde liedbibliotheek en heeft geen tekst; het is niet geïmporteerd.</value></data>
+  <data name="Item.ReferenceNotRecognised" xml:space="preserve"><value>De Bijbelverwijzing is niet herkend; de schriftlezing is als tekstdia’s geïmporteerd.</value></data>
+  <data name="Item.NoTranslation" xml:space="preserve"><value>Bij de schriftlezing staat geen vertaling; die is als tekstdia’s geïmporteerd.</value></data>
+  <data name="Item.TranslationNotLoaded" xml:space="preserve"><value>Vertaling {0} is niet in PfC geladen; de schriftlezing is als tekstdia’s geïmporteerd. Laad die Bijbel en importeer opnieuw om een gekoppeld Bijbelgedeelte te krijgen.</value></data>
+  <data name="Item.ReadingEmpty" xml:space="preserve"><value>De schriftlezing heeft geen tekst; die is niet geïmporteerd.</value></data>
+  <data name="Item.PicturesMissing" xml:space="preserve"><value>{0} afbeelding(en) ontbreken in het dienstbestand en zijn weggelaten.</value></data>
+  <data name="Item.Empty" xml:space="preserve"><value>Het onderdeel heeft geen tekst en geen afbeelding; het is niet geïmporteerd.</value></data>
+  <data name="Item.PicturesDropped" xml:space="preserve"><value>Afbeeldingen die niet de hele dia vullen zijn weggelaten (logo’s, foto’s naast tekst); alleen beeldvullende afbeeldingen zijn bewaard, als afbeelding of als achtergrond van de tekst.</value></data>
+  <data name="Item.Video" xml:space="preserve"><value>Video’s worden nog niet ondersteund; dit onderdeel is niet geïmporteerd.</value></data>
+  <data name="Item.SlideShow" xml:space="preserve"><value>Diapresentatiebestanden worden niet ondersteund; exporteer de dia’s als afbeeldingen en voeg die toe. Dit onderdeel is niet geïmporteerd.</value></data>
+  <data name="Item.Unsupported" xml:space="preserve"><value>Dit soort onderdeel (type {0}) wordt niet ondersteund; het is niet geïmporteerd.</value></data>
+  <data name="Item.ImageCopyFailed" xml:space="preserve"><value>De afbeelding kon niet worden gekopieerd: {0}</value></data>
+</root>
