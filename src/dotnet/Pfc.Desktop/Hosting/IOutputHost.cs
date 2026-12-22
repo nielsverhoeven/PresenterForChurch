@@ -48,6 +48,10 @@ public sealed record OutputInfo(string Id, string Name, OutputKind Kind, string 
 /// </summary>
 public sealed record MonitorInfo(string Id, string Name, int Width, int Height, bool IsPrimary, int X = 0, int Y = 0, string SystemName = "")
 {
+    /// <summary>The set of these monitors as stored in the settings (<c>Pfc.Engine.Client.MonitorLayout</c>).</summary>
+    public static string LayoutOf(IEnumerable<MonitorInfo> monitors) =>
+        Pfc.Engine.Client.MonitorLayout.Format(monitors.Select(m => new Pfc.Engine.Client.MonitorRect(m.X, m.Y, m.Width, m.Height)));
+
     /// <summary>The rectangle as stored in the settings: <c>x,y,width,height</c>.</summary>
     public string Rect => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X},{Y},{Width},{Height}");
 
@@ -65,11 +69,22 @@ public sealed record MonitorInfo(string Id, string Name, int Width, int Height, 
     /// <param name="storedRect">The stored rectangle (<c>x,y,width,height</c>), or empty.</param>
     /// <param name="storedId">The stored monitor number, or empty.</param>
     /// <param name="storedName">The stored system name, or empty.</param>
-    public static MonitorInfo? Chosen(IEnumerable<MonitorInfo> monitors, string? storedRect, string? storedId, string? storedName = null)
+    /// <param name="storedLayout">The stored set of monitors (<see cref="LayoutOf"/>), or empty. When stored, the choice only
+    /// counts while all of those monitors are still connected at their place: the operator's screen can take over the place and
+    /// even the name of an unplugged monitor, but then one of them is missing. A monitor that was added does not matter.</param>
+    public static MonitorInfo? Chosen(IEnumerable<MonitorInfo> monitors, string? storedRect, string? storedId, string? storedName = null, string? storedLayout = null)
     {
         ArgumentNullException.ThrowIfNull(monitors);
         if (!string.IsNullOrWhiteSpace(storedRect))
         {
+            monitors = [.. monitors];
+            if (!string.IsNullOrWhiteSpace(storedLayout)
+                && !(Pfc.Engine.Client.MonitorLayout.TryParse(storedLayout, out IReadOnlyList<Pfc.Engine.Client.MonitorRect> then)
+                    && Pfc.Engine.Client.MonitorLayout.StillThere(monitors.Select(m => new Pfc.Engine.Client.MonitorRect(m.X, m.Y, m.Width, m.Height)), then)))
+            {
+                return null;
+            }
+
             return monitors.FirstOrDefault(m => m.Rect == storedRect && (string.IsNullOrEmpty(storedName) || m.SystemName == storedName));
         }
 
@@ -95,6 +110,7 @@ public sealed record NdiSummary(bool RuntimeAvailable, int SourceCount, int Rece
 /// <param name="LogoImagePath">The image shown by Logo (F2), or null.</param>
 /// <param name="AudienceMonitorRect">The chosen monitor's rectangle (<c>x,y,width,height</c>), or null.</param>
 /// <param name="AudienceMonitorName">The chosen monitor's system name, or null.</param>
+/// <param name="AudienceMonitorLayout">The set of monitors at the moment of choosing, or null.</param>
 public sealed record OutputSettings(
     bool AudienceScreenEnabled = false,
     string? AudienceMonitorId = null,
@@ -105,7 +121,8 @@ public sealed record OutputSettings(
     int TransitionMilliseconds = 400,
     string? LogoImagePath = null,
     string? AudienceMonitorRect = null,
-    string? AudienceMonitorName = null);
+    string? AudienceMonitorName = null,
+    string? AudienceMonitorLayout = null);
 
 /// <summary>Read-only view of the state of the outputs (status bar and Outputs screen).</summary>
 public interface IOutputStatusSource

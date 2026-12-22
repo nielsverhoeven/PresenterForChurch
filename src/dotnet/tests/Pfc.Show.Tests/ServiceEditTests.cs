@@ -204,6 +204,17 @@ public class ServiceEditTests
     }
 
     [Fact]
+    public void ComingBackWhenTheItemAndEverythingAfterItAreGoneIsAtTheEnd()
+    {
+        using var c = Loaded();
+        c.Do(new SlideGoto("B", 0));
+        c.Do(new ServiceLoad(Service(2, Item("X", 2))));
+        c.Do(new ServiceLoad(Service(1, Item("A", 2))));
+        Assert.Null(c.State.Next);
+        Assert.Equal("A", c.State.SelectedItemId);
+    }
+
+    [Fact]
     public void ComingBackToAServiceThatSharesNothingStartsAtItsFirstItem()
     {
         using var c = Loaded();

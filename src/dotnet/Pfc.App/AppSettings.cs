@@ -25,6 +25,9 @@ public static class AppSettings
     /// <summary>The system's name of the audience monitor, as the engine reported it when the operator chose it.</summary>
     public const string AudienceMonitorName = "outputs.audience_monitor_name";
 
+    /// <summary>The rectangles of all monitors that were connected when the operator chose (<see cref="Pfc.Engine.Client.MonitorLayout"/>).</summary>
+    public const string AudienceMonitorLayout = "outputs.audience_monitor_layout";
+
     /// <summary>NDI name of the audience output.</summary>
     public const string NdiAudience = "outputs.ndi_audience";
 
@@ -55,7 +58,8 @@ public static class AppSettings
         ArgumentNullException.ThrowIfNull(db);
         IReadOnlyDictionary<string, string> all = await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false);
         string Get(string key, string fallback) => all.TryGetValue(key, out string? v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
-        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = ParseMonitor(Get(AudienceMonitor, string.Empty), Get(AudienceMonitorRect, string.Empty));
+        string layout = Get(AudienceMonitorLayout, string.Empty);
+        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = ParseMonitor(Get(AudienceMonitor, string.Empty), Get(AudienceMonitorRect, string.Empty), layout);
         return new AppOutputSettings(
             Get(AudienceEnabled, "0") == "1", // off until the operator chose a monitor and switched it on
             monitor,
@@ -66,7 +70,8 @@ public static class AppSettings
             int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
             Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
             rect,
-            rect is null ? null : Get(AudienceMonitorName, string.Empty) is { Length: > 0 } name ? name : null);
+            rect is null ? null : Get(AudienceMonitorName, string.Empty) is { Length: > 0 } name ? name : null,
+            rect is null || layout.Length == 0 ? null : layout);
     }
 
     /// <summary>
@@ -76,12 +81,14 @@ public static class AppSettings
     /// </summary>
     /// <param name="indexText">The stored monitor number, or empty.</param>
     /// <param name="rectText">The stored rectangle, or empty.</param>
+    /// <param name="layoutText">The stored set of monitors, or empty. One that cannot be read means "no monitor chosen" as well.</param>
     /// <returns>The number (null = none chosen, no window opens) and the rectangle.</returns>
-    public static (int? Index, Pfc.Engine.Client.MonitorRect? Rect) ParseMonitor(string? indexText, string? rectText)
+    public static (int? Index, Pfc.Engine.Client.MonitorRect? Rect) ParseMonitor(string? indexText, string? rectText, string? layoutText = null)
     {
         int? index = int.TryParse(indexText, NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
         Pfc.Engine.Client.MonitorRect? rect = ParseRect(rectText);
-        return !string.IsNullOrWhiteSpace(rectText) && rect is null ? (null, null) : (index, rect);
+        bool unreadable = (!string.IsNullOrWhiteSpace(rectText) && rect is null) || !Pfc.Engine.Client.MonitorLayout.TryParse(layoutText, out _);
+        return unreadable ? (null, null) : (index, rect);
     }
 
     /// <summary>Parses "x,y,width,height"; null when it is not that.</summary>
@@ -128,6 +135,7 @@ public static class AppSettings
 /// <param name="TransitionMilliseconds">Duration of a fade.</param>
 /// <param name="LogoImagePath">The image shown by Logo, or null.</param>
 /// <param name="AudienceMonitorRect">Position and size of the chosen monitor. When given, it identifies the monitor: the engine never falls back to the index.</param>
+/// <param name="AudienceMonitorLayout">The set of monitors at the moment of choosing; with a rectangle given, the monitor only counts while it is unchanged (null: no such condition).</param>
 /// <param name="AudienceMonitorName">The system's name of the chosen monitor; with a rectangle given, the monitor must have this name too (null: the rectangle alone).</param>
 public sealed record AppOutputSettings(
     bool AudienceScreenEnabled = false,
@@ -139,4 +147,5 @@ public sealed record AppOutputSettings(
     int TransitionMilliseconds = 400,
     string? LogoImagePath = null,
     Pfc.Engine.Client.MonitorRect? AudienceMonitorRect = null,
-    string? AudienceMonitorName = null);
+    string? AudienceMonitorName = null,
+    string? AudienceMonitorLayout = null);

@@ -179,7 +179,7 @@ public sealed partial class MainViewModel
                     OnPropertyChanged(nameof(LargerSlidesHint));
                     OnPropertyChanged(nameof(SmallerSlidesHint));
                     break;
-                case nameof(UiPreferences.AudienceScreenEnabled) or nameof(UiPreferences.AudienceMonitorId) or nameof(UiPreferences.AudienceMonitorRect) or nameof(UiPreferences.AudienceMonitorName):
+                case nameof(UiPreferences.AudienceScreenEnabled) or nameof(UiPreferences.AudienceMonitorId) or nameof(UiPreferences.AudienceMonitorRect) or nameof(UiPreferences.AudienceMonitorName) or nameof(UiPreferences.AudienceMonitorLayout):
                     RaiseOutputState();
                     break;
             }
@@ -286,7 +286,7 @@ public sealed partial class MainViewModel
     /// exactly (the number of a monitor shifts when one is unplugged), and without a stored choice there is none.
     /// </summary>
     private MonitorInfo? ChosenMonitor() =>
-        MonitorInfo.Chosen(Host.Outputs.GetMonitors(), Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName);
+        MonitorInfo.Chosen(Host.Outputs.GetMonitors(), Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName, Prefs.AudienceMonitorLayout);
 
     /// <summary>What was last asked of the engine: the preference, without an edit on the Outputs page that still waits for Apply.</summary>
     private bool AudienceScreenAsked => (Settings.OutputsIfMade?.SettingsWithoutPendingEdits() ?? Prefs.ToOutputSettings()).AudienceScreenEnabled;

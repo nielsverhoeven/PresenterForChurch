@@ -256,7 +256,11 @@ Second line of the sample slide</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion: {0} ({1}×{2}) is not your main screen. Use it for the audience?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Use this monitor</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choose the monitor of the audience screen first. Nothing opens on a screen you did not choose.</value></data>
-  <data name="Outputs.MonitorAway" xml:space="preserve"><value>The chosen monitor is not connected. The audience screen opens by itself when it is back; nothing opens on another screen.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>The chosen monitor is not connected, or the monitors are set up differently than when you chose it. Nothing opens on another screen.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>The audience screen opens by itself when everything is as it was. Otherwise choose the monitor again.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Applied. The audience screen waits for its monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>This monitor was chosen before PfC kept what it needs to recognise it reliably. Confirm once that this is the audience monitor.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>This is the audience monitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Restarting the engine…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>No logo image set. The Logo button then shows the plain background. Choose an image (PNG or JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>

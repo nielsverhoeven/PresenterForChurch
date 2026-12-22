@@ -189,9 +189,9 @@ internal sealed class AppOutputHost : IOutputHost
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(settings.AudienceMonitorId, settings.AudienceMonitorRect);
+        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(settings.AudienceMonitorId, settings.AudienceMonitorRect, settings.AudienceMonitorLayout);
         return _app.ApplyOutputSettingsAsync(
-            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, rect, rect is null ? null : settings.AudienceMonitorName),
+            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, rect, rect is null ? null : settings.AudienceMonitorName, rect is null ? null : settings.AudienceMonitorLayout),
             cancellationToken);
     }
 

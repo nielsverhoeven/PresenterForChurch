@@ -134,6 +134,12 @@ message Display {
   // (the operator's screen takes the place of an unplugged primary projector). Empty = the
   // rectangle alone decides (settings stored before the name existed).
   string monitor_name = 5;
+  // The rectangles of ALL monitors that were connected when the operator chose (any order). Read
+  // only together with `monitor_rect`: when given, the chosen monitor only counts while all of
+  // these are still connected at their place (monitors that were added do not matter). This is what keeps the window off the operator's screen when
+  // that screen takes over the place AND the name of an unplugged monitor (on some systems the
+  // name is that of an output slot, not of the screen). Empty = no such condition.
+  repeated MonitorRect monitor_layout = 6;
 }
 
 message MonitorRect {

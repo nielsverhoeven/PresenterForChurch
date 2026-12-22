@@ -372,9 +372,12 @@ The seven packages of `design/07-ui-refresh.md` were built on the foundation (UX
 
 UX8 joined them up:
 
-- Audience screen: one rule in the engine and the application. A stored monitor rectangle is the choice and the stored
-  monitor name must agree with it (new setting `outputs.audience_monitor_name`, contract field `Display.monitor_name`);
-  the number only counts without a rectangle. Nothing opens on another monitor. A window whose monitor goes is closed
+- Audience screen: one rule in the engine and the application. A stored monitor rectangle is the choice; the stored
+  monitor name must agree with it and every monitor that was connected at the moment of choosing must still be there
+  (new settings `outputs.audience_monitor_name` and `outputs.audience_monitor_layout`, contract fields
+  `Display.monitor_name` and `Display.monitor_layout`). The set of monitors was added after a second review: on Windows
+  the name is that of an output slot, which the remaining screen can take over. The number only counts without a
+  rectangle. A window that does not stay on its own monitor is closed and not opened again by itself. Nothing opens on another monitor. A window whose monitor goes is closed
   within half a second and opens again when the monitor is back; the switch stays on meanwhile. An unreadable rectangle
   means no monitor. A monitor with a changed resolution must now be chosen again. The engine reports a changed monitor
   list by itself, so the Outputs page follows what is plugged in.
@@ -390,15 +393,21 @@ UX8 joined them up:
 
 Choices that wait for Niels' review:
 
-- A monitor chosen before this change has no stored name and is known by its rectangle alone until it is chosen once
-  more. Choosing the audience monitor again on the production PC closes that gap.
-- When the layout of the monitors changes (another resolution or position of the audience monitor), the audience window
-  closes and the monitor must be chosen again: a dark screen was judged safer than a guess.
+- A monitor chosen before this change has no stored name or set of monitors and is known by its rectangle alone until
+  it is confirmed once with the button on the Outputs page. Doing that on the production PC closes the gap.
+- When any monitor of the moment of choosing is unplugged, moved or set to another resolution, the audience window
+  closes (or does not open) until things are as they were or the monitor is chosen again: a dark screen was judged safer
+  than a guess. Plugging in an extra monitor does not close it.
+- Two identical monitors that are swapped between ports cannot be told apart on Windows (same place, size and slot
+  name). Reading the monitor's own identity from the system would settle that; it needs Windows-only code that cannot be
+  tested in the cloud.
 - At the last slide of a service, leaving the service and coming back leaves "next" empty (the end was reached).
 
 Open points:
 
 - The audience monitor rule is tested with invented monitor lists; unplugging a real projector has not been tried.
+- A window that cannot be created is retried every two seconds without a growing pause.
+- The monitor number, rectangle, name and set are stored as four settings, not in one transaction.
 - `ShowController`: after the live item was removed, a second edit of the service does not move the remembered place.
 
 - Check F1 to F4 from an open menu or popover on real Windows.

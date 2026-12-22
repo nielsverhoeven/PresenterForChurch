@@ -48,7 +48,8 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
     // The place that was reached in the service that was open before this one (the operator may come back to it), with
     // the items that came after it: when the item itself is gone by then, the show carries on at the first of those.
-    private (long ServiceId, string Item, int Slide, IReadOnlyList<string> After)? _left;
+    // Known tells whether anything of that service is still there (then the end was reached, not a new service).
+    private (long ServiceId, string Item, int Slide, IReadOnlyList<string> After, IReadOnlyList<string> Before)? _left;
     private bool _stopAtEnd;
     private long _loggedServiceId = long.MinValue;
     private HashSet<long> _logged = [];
@@ -497,10 +498,10 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
             // Another service is opened, or this one again. The place that was reached is kept for the service that is
             // left, so that choosing another service and coming back does not move "next" to the start; what is live
             // is never touched by a load.
-            (long ServiceId, string Item, int Slide, IReadOnlyList<string> After)? here = _service is not null && _cursorItem is not null
-                ? (_service.ServiceId, _cursorItem, _cursorSlide, ItemsFrom(_ordinals[_cursorItem] + 1))
+            (long ServiceId, string Item, int Slide, IReadOnlyList<string> After, IReadOnlyList<string> Before)? here = _service is not null && _cursorItem is not null
+                ? (_service.ServiceId, _cursorItem, _cursorSlide, ItemsFrom(_ordinals[_cursorItem] + 1), ItemsBefore(_ordinals[_cursorItem]))
                 : _service is not null && _orphaned is { } gone
-                    ? (_service.ServiceId, gone.Item, gone.Slide, ItemsFrom(_orphanAnchor ?? _service.Items.Count))
+                    ? (_service.ServiceId, gone.Item, gone.Slide, ItemsFrom(_orphanAnchor ?? _service.Items.Count), ItemsBefore(_orphanAnchor ?? _service.Items.Count))
                     : null;
             _left = here ?? _left;
             _cursorItem = null;
@@ -518,9 +519,10 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
             {
                 // The item that was reached is not in the service any more (it was removed while the service was not
                 // open here). The show does not start again at the top: "next" is the first item that came after it and
-                // is still there, and the end of the service when it was the last one.
+                // is still there, and the end of the service when nothing after it is left. Only a service that shares
+                // nothing with what was left starts at its first item.
                 string? follower = gone2.After.FirstOrDefault(newOrdinals.ContainsKey);
-                if (follower is not null || gone2.After.Count == 0)
+                if (follower is not null || gone2.Before.Any(newOrdinals.ContainsKey))
                 {
                     _orphanAnchor = follower is null ? svc.Items.Count : newOrdinals[follower];
                     _orphaned = (gone2.Item, gone2.Slide);
@@ -555,6 +557,9 @@ public sealed class ShowController : IDisposable, IObservable<ShowState>
 
     private List<string> ItemsFrom(int ordinal) =>
         _service is null ? [] : [.. _service.Items.Skip(Math.Max(0, ordinal)).Select(i => i.ItemId)];
+
+    private List<string> ItemsBefore(int ordinal) =>
+        _service is null ? [] : [.. _service.Items.Take(Math.Max(0, ordinal)).Select(i => i.ItemId)];
 
     private int SurvivorAfter(int oldOrdinal, Dictionary<string, int> newOrdinals, int newCount)
     {

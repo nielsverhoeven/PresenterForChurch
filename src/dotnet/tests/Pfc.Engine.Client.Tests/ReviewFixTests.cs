@@ -122,11 +122,20 @@ public class ReviewFixTests(ITestOutputHelper output)
             AudienceMonitorIndex = 1,
             AudienceMonitorRect = new MonitorRect(1920, 0, 2560, 1440),
             AudienceMonitorName = "HDMI-1",
+            AudienceMonitorLayout = "0,0,1920,1080;1920,0,2560,1440",
         });
         EngineV1.Display d = plan.Find(OutputPlan.Ids.AudienceScreen)!.ToProto().Display;
         Assert.Equal(1, d.MonitorIndex);
         Assert.Equal((1920, 0, 2560u, 1440u), (d.MonitorRect.X, d.MonitorRect.Y, d.MonitorRect.Width, d.MonitorRect.Height));
         Assert.Equal("HDMI-1", d.MonitorName);
+        Assert.Equal([(0, 1920u), (1920, 2560u)], d.MonitorLayout.Select(l => (l.X, l.Width)));
+        OutputPlan unreadable = OutputPlan.CreateDefault(rings, new OutputPlanOptions
+        {
+            AudienceScreen = true,
+            AudienceMonitorRect = new MonitorRect(0, 0, 1, 1),
+            AudienceMonitorLayout = "nonsense",
+        });
+        Assert.Throws<InvalidOperationException>(() => unreadable.Find(OutputPlan.Ids.AudienceScreen)!.ToProto());
         OutputPlan without = OutputPlan.CreateDefault(rings, new OutputPlanOptions { AudienceScreen = true });
         Assert.Null(without.Find(OutputPlan.Ids.AudienceScreen)!.ToProto().Display.MonitorRect);
     }

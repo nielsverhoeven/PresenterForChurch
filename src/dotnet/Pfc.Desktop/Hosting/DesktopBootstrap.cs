@@ -159,6 +159,9 @@ public static class SettingNames
     /// <summary>The system's name of the audience monitor.</summary>
     public const string AudienceMonitorName = "outputs.audience_monitor_name";
 
+    /// <summary>The rectangles of all monitors that were connected when the audience monitor was chosen.</summary>
+    public const string AudienceMonitorLayout = "outputs.audience_monitor_layout";
+
     /// <summary>NDI name of the audience output.</summary>
     public const string NdiAudience = "outputs.ndi_audience";
 

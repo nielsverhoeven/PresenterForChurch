@@ -256,7 +256,11 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestie: {0} ({1}×{2}) is niet je hoofdscherm. Gebruiken voor het publiek?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Gebruik deze monitor</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Kies eerst de monitor van het publiekscherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
-  <data name="Outputs.MonitorAway" xml:space="preserve"><value>De gekozen monitor is niet aangesloten. Het publiekscherm opent vanzelf als hij terug is; op een ander scherm opent niets.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>De gekozen monitor is niet aangesloten, of de monitoren staan anders ingesteld dan toen je hem koos. Op een ander scherm opent niets.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>Het publiekscherm opent vanzelf als alles weer is zoals het was. Kies anders de monitor opnieuw.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Toegepast. Het publiekscherm wacht op zijn monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Deze monitor is gekozen voordat PfC bewaarde wat nodig is om hem betrouwbaar te herkennen. Bevestig één keer dat dit de publieksmonitor is.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>Dit is de publieksmonitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Engine wordt herstart…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Geen logo-afbeelding ingesteld. De Logo-knop toont dan alleen de achtergrond. Kies een afbeelding (PNG of JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>

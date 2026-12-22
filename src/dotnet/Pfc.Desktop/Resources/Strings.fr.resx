@@ -256,7 +256,11 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion : {0} ({1}×{2}) n’est pas votre écran principal. L’utiliser pour la salle ?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Utiliser ce moniteur</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choisissez d’abord le moniteur de l’écran de la salle. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
-  <data name="Outputs.MonitorAway" xml:space="preserve"><value>Le moniteur choisi n’est pas connecté. L’écran de la salle s’ouvre de lui-même dès qu’il est de retour ; rien ne s’ouvre sur un autre écran.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>Le moniteur choisi n’est pas connecté, ou les moniteurs sont disposés autrement qu’au moment du choix. Rien ne s’ouvre sur un autre écran.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>L’écran de la salle s’ouvre de lui-même dès que tout est comme avant. Sinon, choisissez à nouveau le moniteur.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Appliqué. L’écran de la salle attend son moniteur.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Ce moniteur a été choisi avant que PfC ne conserve ce qu’il faut pour le reconnaître de façon fiable. Confirmez une fois qu’il s’agit du moniteur de la salle.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>C’est le moniteur de la salle</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Redémarrage du moteur…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Aucune image de logo définie. Le bouton Logo affiche alors seulement l’arrière-plan. Choisissez une image (PNG ou JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Redémarrer le moteur</value></data>

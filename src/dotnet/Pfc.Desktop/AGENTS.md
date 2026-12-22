@@ -78,12 +78,16 @@ a sync cannot be overwritten. Only new items are written directly; `ResourceTest
 
 ## Audience monitor rule
 - The stored rectangle (position and size) is the choice, and the stored system name (`outputs.audience_monitor_name`, `MonitorInfo.SystemName`)
-  must agree with it (`MonitorInfo.Chosen`, `AppSettings.ParseMonitor`, engine `pick_monitor`). The name tells the operator's screen apart from an
-  unplugged primary projector whose place it took. A choice stored without a name goes by the rectangle alone. The number counts
+  must agree with it (`MonitorInfo.Chosen`, `AppSettings.ParseMonitor`, engine `pick_monitor`). The choice also only counts while
+  every monitor that was connected when it was made is still there (`outputs.audience_monitor_layout`, `MonitorInfo.LayoutOf`,
+  `MonitorLayout.StillThere`); added monitors do not matter. Name and set tell the operator's screen apart from an
+  unplugged primary projector whose place it took (on Windows the name is an output slot name, so the set is what holds).
+  A choice stored without name or set goes by the rectangle alone and the Outputs page asks to confirm it once
+  (`NeedsConfirmation`, `ConfirmMonitorCommand`); nothing is filled in silently. The number counts
   only when no rectangle is stored. An unreadable rectangle means "no monitor chosen". A monitor with a changed resolution must be chosen again.
 - Chosen monitor gone: nothing opens elsewhere. An open window whose monitor goes (or that the system moved) is closed,
   reported as failed, and reopens when the monitor is back. The choice and the "on" switch are kept meanwhile (`OutputsViewModel.ChosenMonitorIsAway`):
-  Apply still sends the stored monitor, never another one. The engine reports a changed monitor list by itself, so the page follows.
+  Apply still sends the stored monitor, never another one, and the switch can always be switched off (`CanSwitchAudience`). The engine reports a changed monitor list by itself, so the page follows.
 
 ## Toolkit lessons
 - A `Button` raises `Click` before it runs its `Command`: hide its flyout with `Dispatcher.UIThread.Post`.

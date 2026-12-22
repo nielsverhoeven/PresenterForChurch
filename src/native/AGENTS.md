@@ -41,13 +41,18 @@ last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio t
   without a payload copy (`schema/shm/v1.md`, "Slot reuse and idle"). The NDI deadline wait spins only the last 0.5 ms
   (the preview ring none): the grid position comes from the deadline, not from the wake-up time.
 - **Monitors:** `Monitors` is sent after `Ready`, on `ListMonitors`, and by itself when the list changes (checked every
-  0.5 s with a window open, every second without). A stored rectangle is the choice of monitor and a stored name
-  (`Display.monitor_name`) must agree with it; the index counts only without a rectangle (`pick_monitor`). There is
+  0.5 s with a window open, every second without). A stored rectangle is the choice of monitor; a stored name
+  (`Display.monitor_name`) must agree with it and every monitor of the stored set (`Display.monitor_layout`, the
+  rectangles of all monitors at the moment of choosing) must still be connected. The set is what holds on Windows, where
+  the name is that of an output slot (`\\.\DISPLAY1`) that the remaining screen can take over. The index counts only
+  without a rectangle (`pick_monitor`). There is
   **never a fallback** to another monitor (`OutputStatus FAILED "monitor N not present"`; retried every 2 s, also after a
   window that could not be created). An open window whose monitor goes away is closed within 500 ms, reported as failed
   and reopened when the monitor is back (`may_stay_open`). A window found on another monitor than its own (by the place
-  of its centre) is closed too, but only after it has been open for 2 s and was seen there twice in a row: a window
-  system may report a wrong place while it is placing a window. Listing monitors is guarded against a panic of the
+  of its centre; its own monitor is tested first because rectangles can overlap) is closed too, but only after it has
+  been open for 2 s and was seen there twice in a row: a window system may report a wrong place while it is placing a
+  window. Such an output is parked (`MISPLACED`) and not opened again until the monitors change or a new `Configure`
+  arrives. Listing monitors and opening a window are guarded against a panic of the
   windowing library during a hot-plug. On the primary monitor the window shows the cursor and Esc/Alt+F4 stops it (`Stopped`, message
   `window closed`); elsewhere it is cursor-less and not closable.
 - **Logo screen** (`Overlay.logo`): Audience = background colour (no background image) + logo contained in the frame with a

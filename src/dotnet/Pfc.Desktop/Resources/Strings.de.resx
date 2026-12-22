@@ -256,7 +256,11 @@ Zweite Zeile der Beispielfolie</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Vorschlag: {0} ({1}×{2}) ist nicht Ihr Hauptbildschirm. Für den Saal verwenden?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Diesen Monitor verwenden</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Wählen Sie zuerst den Monitor für den Saalbildschirm. Auf einem Bildschirm, den Sie nicht ausgewählt haben, wird nichts geöffnet.</value></data>
-  <data name="Outputs.MonitorAway" xml:space="preserve"><value>Der gewählte Monitor ist nicht angeschlossen. Der Saalbildschirm öffnet sich von selbst, sobald er wieder da ist; auf einem anderen Bildschirm wird nichts geöffnet.</value></data>
+  <data name="Outputs.MonitorAway" xml:space="preserve"><value>Der gewählte Monitor ist nicht angeschlossen, oder die Monitore sind anders eingerichtet als bei der Auswahl. Auf einem anderen Bildschirm wird nichts geöffnet.</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>Der Saalbildschirm öffnet sich von selbst, sobald alles wieder ist wie zuvor. Wählen Sie sonst den Monitor erneut.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Übernommen. Der Saalbildschirm wartet auf seinen Monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Dieser Monitor wurde gewählt, bevor PfC speicherte, was zum sicheren Wiedererkennen nötig ist. Bestätigen Sie einmal, dass dies der Saalmonitor ist.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>Dies ist der Saalmonitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Engine wird neu gestartet…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Kein Logobild festgelegt. Die Schaltfläche „Logo“ zeigt dann nur den Hintergrund. Wählen Sie ein Bild (PNG oder JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Engine neu starten</value></data>

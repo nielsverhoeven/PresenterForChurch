@@ -31,13 +31,72 @@ public abstract record OutputTarget;
 /// <summary>A monitor's rectangle in the virtual desktop, in physical pixels.</summary>
 public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
 
+/// <summary>
+/// The set of monitors that was connected when the operator chose the audience monitor, as text: the rectangles
+/// <c>x,y,width,height</c> joined with <c>;</c>, sorted. The chosen monitor only counts while all of these monitors are
+/// still connected at their place (one that was added since does not matter): that is what keeps the audience picture off the operator's screen when that screen takes over the place
+/// (and, on some systems, the name) of an unplugged monitor.
+/// </summary>
+public static class MonitorLayout
+{
+    /// <summary>The text for a set of monitors (any order in, sorted out).</summary>
+    public static string Format(IEnumerable<MonitorRect> monitors)
+    {
+        ArgumentNullException.ThrowIfNull(monitors);
+        return string.Join(';', monitors
+            .OrderBy(r => r.X).ThenBy(r => r.Y).ThenBy(r => r.Width).ThenBy(r => r.Height)
+            .Select(r => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{r.X},{r.Y},{r.Width},{r.Height}")));
+    }
+
+    /// <summary>Whether every monitor of <paramref name="then"/> is among <paramref name="now"/> (the engine's rule, <c>same_layout</c>).</summary>
+    public static bool StillThere(IEnumerable<MonitorRect> now, IEnumerable<MonitorRect> then)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        ArgumentNullException.ThrowIfNull(then);
+        List<MonitorRect> left = [.. now];
+        return then.All(left.Remove);
+    }
+
+    /// <summary>Reads the text. False when any part of it is not a rectangle; empty text is an empty set.</summary>
+    public static bool TryParse(string? text, out IReadOnlyList<MonitorRect> monitors)
+    {
+        var list = new List<MonitorRect>();
+        monitors = list;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        foreach (string part in text.Split(';'))
+        {
+            string[] n = part.Split(',');
+            System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (n.Length != 4
+                || !int.TryParse(n[0], System.Globalization.NumberStyles.AllowLeadingSign, inv, out int x)
+                || !int.TryParse(n[1], System.Globalization.NumberStyles.AllowLeadingSign, inv, out int y)
+                || !int.TryParse(n[2], System.Globalization.NumberStyles.None, inv, out int w)
+                || !int.TryParse(n[3], System.Globalization.NumberStyles.None, inv, out int h)
+                || w <= 0 || h <= 0)
+            {
+                monitors = [];
+                return false;
+            }
+
+            list.Add(new MonitorRect(x, y, w, h));
+        }
+
+        return true;
+    }
+}
+
 /// <summary>A screen window.</summary>
 /// <param name="MonitorIndex">Index into the engine's monitor list (0 = first); only used when no <paramref name="Rect"/> is given.</param>
 /// <param name="Fullscreen">Borderless fullscreen on that monitor.</param>
 /// <param name="Windowed">A normal resizable window (debugging); wins over <paramref name="Fullscreen"/>.</param>
 /// <param name="Rect">Position and size of the monitor the operator chose. When given, it identifies the monitor (with <paramref name="MonitorName"/>): the engine never falls back to the index or to another monitor.</param>
 /// <param name="MonitorName">The system's name of that monitor, as the engine reported it. With a rectangle given, the monitor must have this name as well; null or empty leaves the rectangle to decide alone.</param>
-public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null, string? MonitorName = null) : OutputTarget;
+/// <param name="Layout">The set of monitors at the moment of choosing (<see cref="MonitorLayout"/>). With a rectangle given, the monitor only counts while all of these are still connected; null or empty: no such condition.</param>
+public sealed record ScreenTarget(int MonitorIndex = 0, bool Fullscreen = true, bool Windowed = false, MonitorRect? Rect = null, string? MonitorName = null, string? Layout = null) : OutputTarget;
 
 /// <summary>An NDI source: a shared-memory ring for a <c>Pfc.NdiGateway</c>.</summary>
 /// <param name="SourceName">NDI source name, for example "PFC Audience".</param>
@@ -86,6 +145,13 @@ public sealed record OutputDefinition(string Id, string Name, OutputProfile Prof
                 {
                     o.Display.MonitorRect = new V1.MonitorRect { X = r.X, Y = r.Y, Width = (uint)r.Width, Height = (uint)r.Height };
                     o.Display.MonitorName = s.MonitorName ?? string.Empty;
+                    if (!MonitorLayout.TryParse(s.Layout, out IReadOnlyList<MonitorRect> layout))
+                    {
+                        // Never "no condition" for a text that cannot be read: that would widen the choice.
+                        throw new InvalidOperationException("The stored set of monitors cannot be read.");
+                    }
+
+                    o.Display.MonitorLayout.AddRange(layout.Select(l => new V1.MonitorRect { X = l.X, Y = l.Y, Width = (uint)l.Width, Height = (uint)l.Height }));
                 }
 
 
@@ -118,6 +184,9 @@ public sealed record OutputPlanOptions
 
     /// <summary>The system's name of the chosen monitor; with a rectangle given, the engine wants both to agree.</summary>
     public string? AudienceMonitorName { get; init; }
+
+    /// <summary>The set of monitors at the moment of choosing (<see cref="MonitorLayout"/>); the engine wants it unchanged.</summary>
+    public string? AudienceMonitorLayout { get; init; }
 
     /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
     public bool AudienceScreenWindowed { get; init; }
@@ -212,7 +281,7 @@ public sealed class OutputPlan
         if (options.AudienceScreen)
         {
             list.Add(new OutputDefinition(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, 1920, 1080, FrameRate.Fps60,
-                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect, MonitorName: options.AudienceMonitorName)));
+                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect, MonitorName: options.AudienceMonitorName, Layout: options.AudienceMonitorLayout)));
         }
 
         if (options.Ndi)

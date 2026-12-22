@@ -213,6 +213,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
                 return;
             case nameof(UiPreferences.AudienceScreenEnabled):
                 OnPropertyChanged(nameof(AudienceEnabled));
+                RaiseMonitorState();
                 break;
             case nameof(UiPreferences.AudienceNdiName):
                 OnPropertyChanged(nameof(AudienceNdiName));
@@ -226,8 +227,8 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             case nameof(UiPreferences.AudienceMonitorId):
             case nameof(UiPreferences.AudienceMonitorRect):
             case nameof(UiPreferences.AudienceMonitorName):
-                OnPropertyChanged(nameof(ChosenMonitorIsAway));
-                OnPropertyChanged(nameof(NeedsMonitorChoice));
+            case nameof(UiPreferences.AudienceMonitorLayout):
+                RaiseMonitorState();
                 break;
             default:
                 return;
@@ -244,6 +245,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
                 nameof(UiPreferences.AudienceMonitorId) => before with { AudienceMonitorId = now.AudienceMonitorId },
                 nameof(UiPreferences.AudienceMonitorRect) => before with { AudienceMonitorRect = now.AudienceMonitorRect },
                 nameof(UiPreferences.AudienceMonitorName) => before with { AudienceMonitorName = now.AudienceMonitorName },
+                nameof(UiPreferences.AudienceMonitorLayout) => before with { AudienceMonitorLayout = now.AudienceMonitorLayout },
                 nameof(UiPreferences.AudienceNdiName) => before with { AudienceNdiName = now.AudienceNdiName },
                 nameof(UiPreferences.StreamNdiName) => before with { StreamNdiName = now.StreamNdiName },
                 _ => before with { StageNdiName = now.StageNdiName },
@@ -275,7 +277,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
 
         // No fallback to the primary monitor, and none to the stored number when the stored rectangle is gone: an
         // unplugged monitor leaves nothing selected (the stored choice stays, so the monitor is chosen again when it is back).
-        MonitorInfo? chosen = MonitorInfo.Chosen(Monitors, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName);
+        MonitorInfo? chosen = MonitorInfo.Chosen(Monitors, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName, Prefs.AudienceMonitorLayout);
         _reloading = true;
         try
         {
@@ -287,8 +289,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         }
 
         OnPropertyChanged(nameof(HasMonitor));
-        OnPropertyChanged(nameof(ChosenMonitorIsAway));
-        OnPropertyChanged(nameof(NeedsMonitorChoice));
+        RaiseMonitorState();
         OnPropertyChanged(nameof(SuggestedMonitor));
         OnPropertyChanged(nameof(HasSuggestion));
         OnPropertyChanged(nameof(SuggestionText));
@@ -340,7 +341,53 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     /// True when a monitor was chosen earlier and is not connected now. The choice is kept: the audience screen stays
     /// asked for and opens by itself, on that monitor only, when it is back.
     /// </summary>
-    public bool ChosenMonitorIsAway => SelectedMonitor is null && !string.IsNullOrWhiteSpace(Prefs.AudienceMonitorRect);
+    public bool ChosenMonitorIsAway => SelectedMonitor is null
+        && Pfc.App.AppSettings.ParseMonitor(Prefs.AudienceMonitorId, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorLayout).Rect is not null;
+
+    /// <summary>What the page says while the chosen monitor is away; the promise that the screen opens by itself only when it is switched on.</summary>
+    public string MonitorAwayText => Prefs.AudienceScreenEnabled
+        ? Loc.Get("Outputs.MonitorAway") + " " + Loc.Get("Outputs.MonitorAwayOpens")
+        : Loc.Get("Outputs.MonitorAway");
+
+    /// <summary>The switch works with a chosen monitor, and always for switching off (a screen that waits for a monitor that is away).</summary>
+    public bool CanSwitchAudience => HasMonitor || Prefs.AudienceScreenEnabled;
+
+    /// <summary>
+    /// True when the chosen monitor is connected but was stored without what recognises it reliably (its name and the set
+    /// of monitors): a choice from an earlier version, or one made before the engine reported its monitors. Nothing is
+    /// filled in silently, because the monitor at the stored place may not be the one that was meant; the operator
+    /// confirms it once (<see cref="ConfirmMonitorCommand"/>).
+    /// </summary>
+    public bool NeedsConfirmation => SelectedMonitor is { } m
+        && (string.IsNullOrWhiteSpace(Prefs.AudienceMonitorLayout) || (string.IsNullOrEmpty(Prefs.AudienceMonitorName) && m.SystemName.Length > 0));
+
+    /// <summary>Stores the name of the selected monitor and the set of monitors that is connected now.</summary>
+    [RelayCommand]
+    private void ConfirmMonitor()
+    {
+        if (SelectedMonitor is { } m)
+        {
+            Edit(() => StoreChoice(m));
+            RaiseMonitorState();
+        }
+    }
+
+    private void StoreChoice(MonitorInfo? value)
+    {
+        Prefs.AudienceMonitorId = value?.Id ?? string.Empty;
+        Prefs.AudienceMonitorRect = value?.Rect ?? string.Empty;
+        Prefs.AudienceMonitorName = value?.SystemName ?? string.Empty;
+        Prefs.AudienceMonitorLayout = value is null ? string.Empty : MonitorInfo.LayoutOf(Monitors);
+    }
+
+    private void RaiseMonitorState()
+    {
+        OnPropertyChanged(nameof(ChosenMonitorIsAway));
+        OnPropertyChanged(nameof(NeedsMonitorChoice));
+        OnPropertyChanged(nameof(MonitorAwayText));
+        OnPropertyChanged(nameof(CanSwitchAudience));
+        OnPropertyChanged(nameof(NeedsConfirmation));
+    }
 
     /// <summary>True when no monitor was ever chosen (or the choice was cleared): the operator has to choose one first.</summary>
     public bool NeedsMonitorChoice => SelectedMonitor is null && !ChosenMonitorIsAway;
@@ -348,8 +395,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     partial void OnSelectedMonitorChanged(MonitorInfo? value)
     {
         OnPropertyChanged(nameof(HasMonitor));
-        OnPropertyChanged(nameof(ChosenMonitorIsAway));
-        OnPropertyChanged(nameof(NeedsMonitorChoice));
+        RaiseMonitorState();
         OnPropertyChanged(nameof(SuggestedMonitor));
         OnPropertyChanged(nameof(HasSuggestion));
         OnPropertyChanged(nameof(SuggestionText));
@@ -360,9 +406,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
 
         Edit(() =>
         {
-            Prefs.AudienceMonitorId = value?.Id ?? string.Empty;
-            Prefs.AudienceMonitorRect = value?.Rect ?? string.Empty;
-            Prefs.AudienceMonitorName = value?.SystemName ?? string.Empty;
+            StoreChoice(value);
             if (value is null)
             {
                 Prefs.AudienceScreenEnabled = false;
@@ -398,7 +442,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             {
                 await Prefs.FlushAsync().ConfigureAwait(false);
                 await _host.ApplyAsync(settings).ConfigureAwait(false);
-                _ui.Post(() => ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : away ? "Outputs.MonitorAway" : "Outputs.Applied"));
+                _ui.Post(() => ApplyStatus = Loc.Get(refused ? "Outputs.ChooseMonitorFirst" : away ? "Outputs.MonitorAwayApplied" : "Outputs.Applied"));
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException)
             {

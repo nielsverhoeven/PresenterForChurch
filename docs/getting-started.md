@@ -153,9 +153,11 @@ outputs, all driven from the same show:
   wait for *Apply*; other settings work at once. The *Audience* button of the tool bar switches the screen on and off.
 - **If the audience monitor is unplugged**, the audience picture does not move to another screen. The window closes, the
   output is shown as failed, and it opens again by itself when the monitor is back; you do not have to switch it on
-  again. PfC knows the monitor by its name, its position and its size together, so another screen that takes its place is
-  never mistaken for it. The list of monitors on this page follows what is plugged in. If the monitor's resolution or
-  position has changed, choose it again.
+  again. PfC remembers the monitor by its position, its size and its name, and also which other monitors were connected
+  when you chose it. The audience screen only opens while all of those are still there, so that your own screen is not
+  taken for the projector when it moves to the projector's place. The list of monitors on this page follows what is
+  plugged in. If a monitor's resolution or position has changed, or you work with fewer monitors than before, choose the
+  audience monitor again. A monitor chosen in an earlier version shows a button to confirm it once.
 - **NDI source names** can be changed; *Apply* restarts the gateways. Receivers see `<computer name> (<source name>)`.
 - Status colours in the status bar and on this page: **green** sending with at least one receiver, **grey** no receiver (or
   off), **orange** starting, restarting or NDI runtime missing, **red** failed. A source without a receiver costs no
