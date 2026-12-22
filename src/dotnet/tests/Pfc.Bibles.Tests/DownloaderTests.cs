@@ -149,6 +149,40 @@ public class DownloaderTests
     }
 
     [Fact]
+    public async Task AFailureCarriesAMachineReadableReason()
+    {
+        await using TempLibrary lib = await TempLibrary.CreateAsync();
+        byte[] good = Fixtures.Bytes(Fixtures.Usfx);
+        byte[] broken = Fixtures.Bytes("<usfx><book id=\"GEN\"><c id=\"1\"/><v id=\"1\"/>text");
+        BibleCatalogEntry missing = Fixtures.Entry("MISSING", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry longer = Fixtures.Entry("LONGER", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry shorter = Fixtures.Entry("SHORTER", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry bad = Fixtures.Entry("BROKEN", BibleFileFormat.Usfx, broken);
+        BibleCatalogEntry offline = Fixtures.Entry("OFFLINE", BibleFileFormat.Usfx, good);
+        BibleCatalogEntry plain = Fixtures.Entry("PLAIN", BibleFileFormat.Usfx, good) with { Url = new Uri("http://raw.githubusercontent.com/x.xml") };
+        using var server = new FakeServer().Serve(longer, [.. good, .. good]).Serve(shorter, good[..100]).Serve(bad, broken)
+            .Serve(offline.Url, () => throw new HttpRequestException("connection refused"));
+        using HttpClient http = server.Client();
+        var downloader = new BibleDownloader(lib.Db.Bibles, http) { TempDirectory = Path.GetDirectoryName(lib.Path)! };
+
+        IReadOnlyList<BibleInstallResult> results = await downloader.InstallManyAsync([missing, longer, shorter, bad, offline, plain]);
+
+        Assert.Equal(
+            [BibleDownloadError.ServerStatus, BibleDownloadError.TooLarge, BibleDownloadError.Mismatch, BibleDownloadError.Conversion,
+                BibleDownloadError.Network, BibleDownloadError.NotHttps],
+            results.Select(r => r.Failure!.Error));
+        Assert.All(results, r =>
+        {
+            Assert.Equal(r.Entry.Name, r.Failure!.TranslationName);
+            Assert.Equal(r.Failure.Message, r.Error);
+        });
+        Assert.Equal("404", results[0].Failure!.Detail);
+        Assert.Null(results[1].Failure!.Detail);
+        Assert.False(string.IsNullOrWhiteSpace(results[3].Failure!.Detail));
+        Assert.Equal("connection refused", results[4].Failure!.Detail);
+    }
+
+    [Fact]
     public async Task InstalledIdsAreComparedExactly()
     {
         await using TempLibrary lib = await TempLibrary.CreateAsync();

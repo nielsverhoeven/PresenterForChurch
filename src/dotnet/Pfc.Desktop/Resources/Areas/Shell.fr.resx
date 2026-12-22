@@ -50,6 +50,7 @@
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>T_out effacer</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>Effacer le _texte</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>_Supprimer le culte…</value></data>
+  <data name="Shell.Menu.DownloadBibles" xml:space="preserve"><value>_Télécharger des Bibles gratuites…</value></data>
   <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Édition</value></data>
   <data name="Shell.Menu.EditSong" xml:space="preserve"><value>_Modifier ce chant</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Quitter</value></data>
@@ -57,7 +58,7 @@
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Fichier</value></data>
   <data name="Shell.Menu.Help" xml:space="preserve"><value>A_ide</value></data>
   <data name="Shell.Menu.Import" xml:space="preserve"><value>_Importer</value></data>
-  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible…</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible depuis un fichier…</value></data>
   <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Chants depuis _SongSelect…</value></data>
   <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Chants et cultes…</value></data>
   <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>Diapos plus g_randes</value></data>

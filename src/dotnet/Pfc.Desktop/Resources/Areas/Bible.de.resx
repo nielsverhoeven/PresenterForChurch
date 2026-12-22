@@ -56,7 +56,40 @@
   <data name="Bible.Download.Verifying" xml:space="preserve"><value>Datei wird geprüft</value></data>
   <data name="Bible.Download.Waiting" xml:space="preserve"><value>Wartet</value></data>
   <data name="Bible.Empty" xml:space="preserve"><value>In der Bibliothek ist noch keine Bibelübersetzung vorhanden.</value></data>
+  <data name="Bible.Error.Conversion" xml:space="preserve"><value>Die Datei von {0} konnte nicht umgewandelt werden: {1}</value></data>
+  <data name="Bible.Error.Mismatch" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Die Datei passt nicht zum Katalog (Größe oder Prüfsumme).</value></data>
+  <data name="Bible.Error.Network" xml:space="preserve"><value>Download von {0} fehlgeschlagen: {1}</value></data>
+  <data name="Bible.Error.NotHttps" xml:space="preserve"><value>{0}: Nur Downloads über HTTPS sind erlaubt.</value></data>
+  <data name="Bible.Error.Redirected" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Weiterleitung auf einen anderen Server.</value></data>
+  <data name="Bible.Error.ServerStatus" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Der Server antwortete mit {1}.</value></data>
+  <data name="Bible.Error.Stalled" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Der Server sendet keine Daten mehr.</value></data>
+  <data name="Bible.Error.Storage" xml:space="preserve"><value>Speichern von {0} fehlgeschlagen: {1}</value></data>
+  <data name="Bible.Error.TooLarge" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Die Datei ist größer als im Katalog angegeben.</value></data>
   <data name="Bible.Hint" xml:space="preserve"><value>Geben Sie eine Bibelstelle ein und drücken Sie die Eingabetaste, oder wählen Sie ein Buch.</value></data>
+  <data name="Bible.Language.chr" xml:space="preserve"><value>Cherokee</value></data>
+  <data name="Bible.Language.cs" xml:space="preserve"><value>Tschechisch</value></data>
+  <data name="Bible.Language.da" xml:space="preserve"><value>Dänisch</value></data>
+  <data name="Bible.Language.de" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Bible.Language.en" xml:space="preserve"><value>Englisch</value></data>
+  <data name="Bible.Language.es" xml:space="preserve"><value>Spanisch</value></data>
+  <data name="Bible.Language.fi" xml:space="preserve"><value>Finnisch</value></data>
+  <data name="Bible.Language.hu" xml:space="preserve"><value>Ungarisch</value></data>
+  <data name="Bible.Language.it" xml:space="preserve"><value>Italienisch</value></data>
+  <data name="Bible.Language.ja" xml:space="preserve"><value>Japanisch</value></data>
+  <data name="Bible.Language.ko" xml:space="preserve"><value>Koreanisch</value></data>
+  <data name="Bible.Language.la" xml:space="preserve"><value>Latein</value></data>
+  <data name="Bible.Language.nl" xml:space="preserve"><value>Niederländisch</value></data>
+  <data name="Bible.Language.no" xml:space="preserve"><value>Norwegisch</value></data>
+  <data name="Bible.Language.pl" xml:space="preserve"><value>Polnisch</value></data>
+  <data name="Bible.Language.pt" xml:space="preserve"><value>Portugiesisch</value></data>
+  <data name="Bible.Language.pt-BR" xml:space="preserve"><value>Portugiesisch (Brasilien)</value></data>
+  <data name="Bible.Language.ru" xml:space="preserve"><value>Russisch</value></data>
+  <data name="Bible.Language.sv" xml:space="preserve"><value>Schwedisch</value></data>
+  <data name="Bible.Language.sw" xml:space="preserve"><value>Suaheli</value></data>
+  <data name="Bible.Language.tl" xml:space="preserve"><value>Tagalog</value></data>
+  <data name="Bible.Language.vi" xml:space="preserve"><value>Vietnamesisch</value></data>
+  <data name="Bible.Language.zh-Hans" xml:space="preserve"><value>Chinesisch (vereinfacht)</value></data>
+  <data name="Bible.Language.zh-Hant" xml:space="preserve"><value>Chinesisch (traditionell)</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Gemeinfrei</value></data>
   <data name="Bible.LicenceLabel" xml:space="preserve"><value>Lizenz dieser Übersetzung:</value></data>
   <data name="Bible.Next" xml:space="preserve"><value>Nächster Abschnitt</value></data>
@@ -64,6 +97,24 @@
   <data name="Bible.NoPrevious" xml:space="preserve"><value>Das ist der erste Abschnitt dieser Übersetzung.</value></data>
   <data name="Bible.NoText" xml:space="preserve"><value>Diese Übersetzung hat keinen Text für {0}.</value></data>
   <data name="Bible.NoTranslation" xml:space="preserve"><value>Wählen Sie zuerst eine Übersetzung.</value></data>
+  <data name="Bible.Note.ARC1911" xml:space="preserve"><value>Historische Rechtschreibung.</value></data>
+  <data name="Bible.Note.ASV" xml:space="preserve"><value>In der Quelldatei endet der letzte Vers jedes Psalms mit der Überschrift des nächsten Psalms.</value></data>
+  <data name="Bible.Note.BDL" xml:space="preserve"><value>Einige Verse, die die Übersetzung auslässt, sind als einzelner Punkt gespeichert.</value></data>
+  <data name="Bible.Note.BPM" xml:space="preserve"><value>Die Quelle kennzeichnet diesen Text als Entwurf.</value></data>
+  <data name="Bible.Note.BSB" xml:space="preserve"><value>Vom Herausgeber in die Gemeinfreiheit entlassen.</value></data>
+  <data name="Bible.Note.DARBY" xml:space="preserve"><value>Hervorhebungen sind im Text mit Sternchen gekennzeichnet.</value></data>
+  <data name="Bible.Note.DRA" xml:space="preserve"><value>Kapitel- und Verszählung der Vulgata (die Psalmen weichen von den meisten anderen Übersetzungen ab).</value></data>
+  <data name="Bible.Note.KAROLI" xml:space="preserve"><value>Die Quelldatei verwendet õ und û, wo im Ungarischen ő und ű stehen.</value></data>
+  <data name="Bible.Note.KJV" xml:space="preserve"><value>Außerhalb des Vereinigten Königreichs gemeinfrei.</value></data>
+  <data name="Bible.Note.NOR1930" xml:space="preserve"><value>Die Quelldatei enthält in manchen Versen Anmerkungen der Übersetzer, mit einem Sternchen markiert.</value></data>
+  <data name="Bible.Note.OEBCW" xml:space="preserve"><value>Noch in Arbeit: Nicht jedes Buch ist enthalten.</value></data>
+  <data name="Bible.Note.OEBUS" xml:space="preserve"><value>Noch in Arbeit: Nicht jedes Buch ist enthalten.</value></data>
+  <data name="Bible.Note.PBG" xml:space="preserve"><value>In der Quelldatei enthalten etwa 1.300 Verse auch den folgenden Vers, dessen Nummer im Text steht.</value></data>
+  <data name="Bible.Note.SPAPDT" xml:space="preserve"><value>Einige Verse enthalten nur Klammerzeichen.</value></data>
+  <data name="Bible.Note.SWAHILI" xml:space="preserve"><value>Die Quelldatei enthält in manchen Versen Fußnotenzeichen. Der Philipperbrief fehlt.</value></data>
+  <data name="Bible.Note.SYNODAL" xml:space="preserve"><value>Kapitel- und Verszählung der Synodalübersetzung (die Psalmen weichen von den meisten anderen Übersetzungen ab).</value></data>
+  <data name="Bible.Note.TFTP" xml:space="preserve"><value>Manche Verse sind zusammengefasst und unter der ersten Versnummer gespeichert. Kürzel der Übersetzer in eckigen Klammern und Alternativen in geschweiften Klammern gehören zum Text.</value></data>
+  <data name="Bible.Note.VULCLEM" xml:space="preserve"><value>Kapitel- und Verszählung der Vulgata (die Psalmen weichen von den meisten anderen Übersetzungen ab).</value></data>
   <data name="Bible.OpenDownloads" xml:space="preserve"><value>Freie Bibeln herunterladen…</value></data>
   <data name="Bible.OpenImport" xml:space="preserve"><value>Bibeldatei importieren…</value></data>
   <data name="Bible.Previous" xml:space="preserve"><value>Vorheriger Abschnitt</value></data>

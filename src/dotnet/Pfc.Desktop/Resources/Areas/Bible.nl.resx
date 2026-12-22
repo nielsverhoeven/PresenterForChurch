@@ -56,7 +56,40 @@
   <data name="Bible.Download.Verifying" xml:space="preserve"><value>Bestand controleren</value></data>
   <data name="Bible.Download.Waiting" xml:space="preserve"><value>Wacht</value></data>
   <data name="Bible.Empty" xml:space="preserve"><value>Er staat nog geen bijbelvertaling in de bibliotheek.</value></data>
+  <data name="Bible.Error.Conversion" xml:space="preserve"><value>Het bestand van {0} kon niet worden omgezet: {1}</value></data>
+  <data name="Bible.Error.Mismatch" xml:space="preserve"><value>Downloaden van {0} is mislukt: het bestand komt niet overeen met de lijst (grootte of controlegetal).</value></data>
+  <data name="Bible.Error.Network" xml:space="preserve"><value>Downloaden van {0} is mislukt: {1}</value></data>
+  <data name="Bible.Error.NotHttps" xml:space="preserve"><value>{0}: alleen downloaden via HTTPS is toegestaan.</value></data>
+  <data name="Bible.Error.Redirected" xml:space="preserve"><value>Downloaden van {0} is mislukt: er werd doorgestuurd naar een andere server.</value></data>
+  <data name="Bible.Error.ServerStatus" xml:space="preserve"><value>Downloaden van {0} is mislukt: de server antwoordde met {1}.</value></data>
+  <data name="Bible.Error.Stalled" xml:space="preserve"><value>Downloaden van {0} is mislukt: de server stuurt geen gegevens meer.</value></data>
+  <data name="Bible.Error.Storage" xml:space="preserve"><value>Opslaan van {0} is mislukt: {1}</value></data>
+  <data name="Bible.Error.TooLarge" xml:space="preserve"><value>Downloaden van {0} is mislukt: het bestand is groter dan in de lijst staat.</value></data>
   <data name="Bible.Hint" xml:space="preserve"><value>Typ een verwijzing en druk op Enter, of kies een boek.</value></data>
+  <data name="Bible.Language.chr" xml:space="preserve"><value>Cherokee</value></data>
+  <data name="Bible.Language.cs" xml:space="preserve"><value>Tsjechisch</value></data>
+  <data name="Bible.Language.da" xml:space="preserve"><value>Deens</value></data>
+  <data name="Bible.Language.de" xml:space="preserve"><value>Duits</value></data>
+  <data name="Bible.Language.en" xml:space="preserve"><value>Engels</value></data>
+  <data name="Bible.Language.es" xml:space="preserve"><value>Spaans</value></data>
+  <data name="Bible.Language.fi" xml:space="preserve"><value>Fins</value></data>
+  <data name="Bible.Language.hu" xml:space="preserve"><value>Hongaars</value></data>
+  <data name="Bible.Language.it" xml:space="preserve"><value>Italiaans</value></data>
+  <data name="Bible.Language.ja" xml:space="preserve"><value>Japans</value></data>
+  <data name="Bible.Language.ko" xml:space="preserve"><value>Koreaans</value></data>
+  <data name="Bible.Language.la" xml:space="preserve"><value>Latijn</value></data>
+  <data name="Bible.Language.nl" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Bible.Language.no" xml:space="preserve"><value>Noors</value></data>
+  <data name="Bible.Language.pl" xml:space="preserve"><value>Pools</value></data>
+  <data name="Bible.Language.pt" xml:space="preserve"><value>Portugees</value></data>
+  <data name="Bible.Language.pt-BR" xml:space="preserve"><value>Portugees (Brazilië)</value></data>
+  <data name="Bible.Language.ru" xml:space="preserve"><value>Russisch</value></data>
+  <data name="Bible.Language.sv" xml:space="preserve"><value>Zweeds</value></data>
+  <data name="Bible.Language.sw" xml:space="preserve"><value>Swahili</value></data>
+  <data name="Bible.Language.tl" xml:space="preserve"><value>Tagalog</value></data>
+  <data name="Bible.Language.vi" xml:space="preserve"><value>Vietnamees</value></data>
+  <data name="Bible.Language.zh-Hans" xml:space="preserve"><value>Chinees (vereenvoudigd)</value></data>
+  <data name="Bible.Language.zh-Hant" xml:space="preserve"><value>Chinees (traditioneel)</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Publiek domein</value></data>
   <data name="Bible.LicenceLabel" xml:space="preserve"><value>Licentie van deze vertaling:</value></data>
   <data name="Bible.Next" xml:space="preserve"><value>Volgend gedeelte</value></data>
@@ -64,6 +97,24 @@
   <data name="Bible.NoPrevious" xml:space="preserve"><value>Dit is het eerste gedeelte van deze vertaling.</value></data>
   <data name="Bible.NoText" xml:space="preserve"><value>Deze vertaling heeft geen tekst voor {0}.</value></data>
   <data name="Bible.NoTranslation" xml:space="preserve"><value>Kies eerst een vertaling.</value></data>
+  <data name="Bible.Note.ARC1911" xml:space="preserve"><value>Oude spelling.</value></data>
+  <data name="Bible.Note.ASV" xml:space="preserve"><value>In het bronbestand eindigt het laatste vers van elke psalm met het opschrift van de volgende psalm.</value></data>
+  <data name="Bible.Note.BDL" xml:space="preserve"><value>Enkele verzen die de vertaling weglaat, staan er als één punt in.</value></data>
+  <data name="Bible.Note.BPM" xml:space="preserve"><value>De bron noemt deze tekst een voorlopige versie.</value></data>
+  <data name="Bible.Note.BSB" xml:space="preserve"><value>Door de uitgever vrijgegeven in het publieke domein.</value></data>
+  <data name="Bible.Note.DARBY" xml:space="preserve"><value>Nadruk is in de tekst aangegeven met sterretjes.</value></data>
+  <data name="Bible.Note.DRA" xml:space="preserve"><value>Hoofdstuk- en versnummering van de Vulgaat (de Psalmen wijken af van de meeste andere vertalingen).</value></data>
+  <data name="Bible.Note.KAROLI" xml:space="preserve"><value>Het bronbestand gebruikt õ en û waar het Hongaars ő en ű schrijft.</value></data>
+  <data name="Bible.Note.KJV" xml:space="preserve"><value>Publiek domein buiten het Verenigd Koninkrijk.</value></data>
+  <data name="Bible.Note.NOR1930" xml:space="preserve"><value>Het bronbestand heeft in sommige verzen aantekeningen van de vertalers, gemarkeerd met een sterretje.</value></data>
+  <data name="Bible.Note.OEBCW" xml:space="preserve"><value>Nog niet af: niet elk bijbelboek staat erin.</value></data>
+  <data name="Bible.Note.OEBUS" xml:space="preserve"><value>Nog niet af: niet elk bijbelboek staat erin.</value></data>
+  <data name="Bible.Note.PBG" xml:space="preserve"><value>In het bronbestand bevatten ongeveer 1300 verzen ook het volgende vers, met het versnummer in de tekst.</value></data>
+  <data name="Bible.Note.SPAPDT" xml:space="preserve"><value>Enkele verzen bevatten alleen haakjes.</value></data>
+  <data name="Bible.Note.SWAHILI" xml:space="preserve"><value>Het bronbestand heeft in sommige verzen voetnoottekens. Filippenzen ontbreekt.</value></data>
+  <data name="Bible.Note.SYNODAL" xml:space="preserve"><value>Hoofdstuk- en versnummering van de Synodale vertaling (de Psalmen wijken af van de meeste andere vertalingen).</value></data>
+  <data name="Bible.Note.TFTP" xml:space="preserve"><value>Sommige verzen zijn samengevoegd en staan onder het eerste versnummer. Codes van de vertalers tussen vierkante haken en alternatieven tussen accolades horen bij de tekst.</value></data>
+  <data name="Bible.Note.VULCLEM" xml:space="preserve"><value>Hoofdstuk- en versnummering van de Vulgaat (de Psalmen wijken af van de meeste andere vertalingen).</value></data>
   <data name="Bible.OpenDownloads" xml:space="preserve"><value>Gratis bijbels downloaden…</value></data>
   <data name="Bible.OpenImport" xml:space="preserve"><value>Bijbelbestand importeren…</value></data>
   <data name="Bible.Previous" xml:space="preserve"><value>Vorig gedeelte</value></data>
