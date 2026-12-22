@@ -181,3 +181,6 @@ summary { cursor: pointer; padding: .3rem 0; }
 
 .badge-bad { color: var(--danger); font-weight: 600; }
 .block .paste-label { margin-top: .7rem; }
+.block details { margin-top: .7rem; }
+.block details > summary { cursor: pointer; color: var(--accent); margin-bottom: .6rem; }
+.block input[type="file"].drop { padding: 1.2rem .8rem; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--bg); }

@@ -158,13 +158,24 @@ the larger buffer named above); it was not yet tried against Entra ID.
 
 ## Import songs from SongSelect
 
-On the Songs page, **Import from SongSelect** takes the lyrics that a signed-in SongSelect user downloaded: a lyrics text
-file, a `.usr` file or a ChordPro file, or the text copied from the page. Open SongSelect in another tab with your own
-account, download the song there, add the file (several at once is fine) or paste the text, check the list and import.
+On the Songs page, **Import from SongSelect** brings in the lyrics that a signed-in SongSelect user downloads: a lyrics
+text file, a `.usr` file or a ChordPro file.
+
+1. **Open SongSelect beside this page.** SongSelect forbids being shown inside another site (its own framing rules), so
+   it opens in a window of its own next to the import page. Sign in there with your own account.
+2. **Choose the folder for SongSelect downloads** (Chrome and Edge). Browsers do not let a page read the Downloads
+   folder itself, so make a folder inside it (for example `SongSelect`), choose it once on the page and save the
+   downloads there (as the browser's download location, or by letting the browser ask where to save). While the page
+   stays open, every lyrics download with a CCLI song number that lands in the folder is picked up by itself. A new
+   song goes into the library at once (you can switch that off); a song that is there already waits in the list for
+   your check.
+3. In other browsers, or if you prefer: drop the downloaded file on the page, or copy the lyrics in SongSelect and use
+   **Paste the copied lyrics from the clipboard**.
+
 A song whose CCLI song number is already in the library gets the new text and credits; it keeps its place in services,
-its songbook, its language and the arrangements that still fit. The server itself never contacts SongSelect, and
-using the downloads is subject to your own SongSelect terms and licence. The desktop application reads the same files
-with the same code.
+its songbook, its language and the arrangements that still fit. The server itself never contacts SongSelect: the page
+only reads files in the folder you picked and text you copied, in your own browser. Using the downloads is subject to
+your own SongSelect terms and licence. The desktop application reads the same files with the same code.
 
 ## Connect the application
 
