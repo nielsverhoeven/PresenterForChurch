@@ -440,14 +440,15 @@ public class ShellTests
         await TestEnv.WaitForAsync(() => vm.State.Service?.Name == "Sunday evening");
 
         // Arrangement: the named arrangements of the song; choosing one leaves the live slide alone.
-        await TestEnv.WaitForAsync(() => vm.Grid.Arrangement is not null && vm.ArrangementMenu.Count > 1);
-        Assert.Equal(vm.Grid.Arrangement!.Names, vm.ArrangementMenu.Select(e => e.Title));
-        Assert.Equal(vm.Grid.Arrangement.SelectedArrangement, vm.ArrangementMenu.Single(e => e.IsChecked).Title);
+        // Every edit of the service compiles it again and then loads the arrangements anew in the background.
+        await env.WaitForUiAsync(() => vm.Grid.Arrangement is { } a && vm.ArrangementMenu.Count > 1
+            && vm.ArrangementMenu.Select(e => e.Title).SequenceEqual(a.Names)
+            && vm.ArrangementMenu.Single(e => e.IsChecked).Title == a.SelectedArrangement);
         SlideRef? live = env.Show.State.Live;
         Assert.NotNull(live);
         vm.ArrangementMenu[0].Command.Execute(null);
-        Assert.Equal(ArrangementEditorViewModel.NaturalOrder, vm.Grid.Arrangement.SelectedArrangement);
-        Assert.Equal(ArrangementEditorViewModel.NaturalOrder, vm.ArrangementMenu.Single(e => e.IsChecked).Title);
+        await env.WaitForUiAsync(() => vm.Grid.Arrangement?.SelectedArrangement == ArrangementEditorViewModel.NaturalOrder
+            && vm.ArrangementMenu.Single(e => e.IsChecked).Title == ArrangementEditorViewModel.NaturalOrder);
         Assert.Equal(live.Slide, env.Show.State.Live!.Slide);
 
         // New text item brings the place forward where it is typed.
