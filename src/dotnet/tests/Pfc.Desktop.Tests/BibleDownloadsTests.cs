@@ -20,7 +20,7 @@ public class BibleDownloadsTests
         downloads.Catalog = catalog;
         downloads.HttpFactory = fake.Client;
         env.Main.OpenBibleDownloadsCommand.Execute(null);
-        await TestEnv.WaitForAsync(() => downloads.Groups.Count > 0);
+        await env.WaitForUiAsync(() => downloads.Groups.Count > 0);
         return (env, downloads, fake, catalog);
     }
 
@@ -116,13 +116,13 @@ public class BibleDownloadsTests
 
             // The Bible workspace, the library panel and the open service follow.
             BibleViewModel bible = env.Main.Bible;
-            await TestEnv.WaitForAsync(() => bible.Translations.Any(b => b.TranslationId == "BETA"));
-            await TestEnv.WaitForAsync(() => env.Main.Library.Bibles.Any(b => b.TranslationId == "BETA"));
-            await TestEnv.WaitForAsync(() => env.Show.State.Service!.Items[^1].Problem is null);
+            await env.WaitForUiAsync(() => bible.Translations.Any(b => b.TranslationId == "BETA"));
+            await env.WaitForUiAsync(() => env.Main.Library.Bibles.Any(b => b.TranslationId == "BETA"));
+            await env.WaitForUiAsync(() => env.Show.State.Service!.Items[^1].Problem is null);
             Assert.True(env.Show.State.Service!.Items[^1].SlideCount > 0);
             env.Ui.Post(() => bible.SelectedTranslation = bible.Translations.Single(b => b.TranslationId == "BETA"));
             Assert.Equal(note, bible.LicenceNote);
-            await TestEnv.WaitForAsync(() => bible.Books.Count == 2);
+            await env.WaitForUiAsync(() => bible.Books.Count == 2);
             bible.ReferenceText = "John 3:16";
             await bible.LookupAsync();
             Assert.Contains("invented sixteen", bible.Slides[0].Slide.Text, StringComparison.Ordinal);
@@ -181,7 +181,7 @@ public class BibleDownloadsTests
             Row(downloads, "DELTA").IsChecked = true;
             Task run = downloads.InstallCheckedCommand.ExecuteAsync(null);
             BibleDownloadRowViewModel beta = Row(downloads, "BETA");
-            await TestEnv.WaitForAsync(() => beta.IsDownloading);
+            await env.WaitForUiAsync(() => beta.IsDownloading);
             Assert.True(downloads.IsInstalling);
             Assert.True(downloads.CancelCommand.CanExecute(null));
             Assert.False(downloads.InstallCommand.CanExecute(Row(downloads, "GAMMA")));

@@ -31,7 +31,7 @@ public class SyncedChangesTests
         await env.Db.Services.SaveAsync(stored with { Name = "From the server", Items = [.. stored.Items, Text("Added there")] });
 
         env.Host.SyncHost.RaiseLoadedServiceChanged(stored.Id);
-        await TestEnv.WaitForAsync(() => env.Main.Workspace.Current!.Name == "From the server"
+        await env.WaitForUiAsync(() => env.Main.Workspace.Current!.Name == "From the server"
             && env.Show.State.Service!.Items.Count == stored.Items.Count + 1);
 
         Assert.Equal((live.ItemId, live.Index), (env.Show.State.Live!.ItemId, env.Show.State.Live.Index));
@@ -98,7 +98,7 @@ public class SyncedChangesTests
         string? copied = null;
         vm.SavedAsCopy += name => copied = name;
         await vm.LoadAsync();
-        await TestEnv.WaitForAsync(() => vm.Name == "Default" && vm.PreviewTheme.Id != 0);
+        await env.WaitForUiAsync(() => vm.Name == "Default" && vm.PreviewTheme.Id != 0);
         Theme stored = await env.Db.Themes.GetDefaultAsync();
         await env.Db.Themes.SaveAsync(stored with { BackgroundColor = "#222222" });
 

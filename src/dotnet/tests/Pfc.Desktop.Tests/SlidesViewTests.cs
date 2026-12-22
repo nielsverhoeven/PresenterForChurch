@@ -105,7 +105,7 @@ public class SlidesViewTests(ITestOutputHelper output)
         var item = new TextSlidesItem("Many slides", [.. Enumerable.Range(1, slides).Select(i => "Invented slide " + i + "\nsecond line")]);
         await env.Main.Workspace.AddItemAsync(item);
         env.Show.Execute(new ItemSelect(item.Id), CommandOrigin.Operator);
-        await TestEnv.WaitForAsync(() =>
+        await env.WaitForUiAsync(() =>
         {
             Shots.Settle();
             return env.Main.Grid.Tiles.Count == slides;
@@ -361,7 +361,7 @@ public class SlidesViewTests(ITestOutputHelper output)
 
             async Task<ArrangementEditorViewModel> EditorAsync(Func<ArrangementEditorViewModel, bool> ready)
             {
-                await TestEnv.WaitForAsync(() =>
+                await env.WaitForUiAsync(() =>
                 {
                     Shots.Settle();
                     return env.Main.Grid.Arrangement is { } a && ready(a);
@@ -527,7 +527,7 @@ public class SlidesViewTests(ITestOutputHelper output)
             // The entry for the natural order is not a name: the default name is used instead.
             name.Text = "With a second bridge";
             confirm.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Arrangement is { SelectedArrangement: "With a second bridge", IsModified: false };
@@ -563,7 +563,7 @@ public class SlidesViewTests(ITestOutputHelper output)
 
             editor.NewName = "Long";
             await editor.SaveCommand.ExecuteAsync(null);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Tiles.Count == 36 && env.Main.Grid.Arrangement is { SelectedArrangement: "Long" };
@@ -579,7 +579,7 @@ public class SlidesViewTests(ITestOutputHelper output)
             Assert.True(offset > 100);
 
             await env.Main.Workspace.RenameAsync("Another name");
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return !ReferenceEquals(env.Main.Grid.Arrangement, editor) && env.Main.Grid.Arrangement is not null;
@@ -595,7 +595,7 @@ public class SlidesViewTests(ITestOutputHelper output)
 
             // Another item: the section that was asked for is forgotten, and so is the order of the other song.
             env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[3].ItemId), CommandOrigin.Operator);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Arrangement is { } a && !ReferenceEquals(a, again);
@@ -857,7 +857,7 @@ public class SlidesViewTests(ITestOutputHelper output)
         Click(menu[2]);
         Assert.Equal("bridge line one", copied);
         Click(menu[1]);
-        await TestEnv.WaitForAsync(() =>
+        await env.WaitForUiAsync(() =>
         {
             Shots.Settle();
             return env.Main.EditWorkspace.Song is not null;

@@ -243,7 +243,7 @@ public class MainViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         (string song, _, _) = await env.BuildServiceAsync();
         env.Main.ServicePanel.SelectedRow = env.Main.ServicePanel.Items.First(r => r.ItemId == song);
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Arrangement is not null);
+        await env.WaitForUiAsync(() => env.Main.Grid.Arrangement is not null);
         env.Main.Grid.Tiles[1].ActivateCommand.Execute(null);
         SlideRef before = env.Show.State.Live!;
         ArrangementEditorViewModel editor = env.Main.Grid.Arrangement!;
@@ -309,7 +309,7 @@ public class MainViewModelTests
     public async Task Bible_reference_is_validated_while_typing_and_adds_a_passage()
     {
         await using TestEnv env = await TestEnv.CreateAsync();
-        await TestEnv.WaitForAsync(() => env.Main.Library.SelectedBible is not null);
+        await env.WaitForUiAsync(() => env.Main.Library.SelectedBible is not null);
         LibraryViewModel lib = env.Main.Library;
 
         lib.ReferenceText = "Joh 3:16-19";

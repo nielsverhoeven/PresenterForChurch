@@ -84,7 +84,7 @@ public static class Shots
         string song = env.Show.State.Service!.Items[1].ItemId;
         env.Show.Execute(new ItemSelect(song), CommandOrigin.Operator);
         Settle();
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Arrangement is not null);
+        await env.WaitForUiAsync(() => env.Main.Grid.Arrangement is not null);
         env.Show.Execute(new SlideGoto(song, 1), CommandOrigin.Operator);
         env.Host.PreviewSource.NewFrame();
         env.Main.Live.Tick();

@@ -171,7 +171,7 @@ public class WindowLayoutTests
             themes.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             if (!EditWorkspaceViewModel.IsThemeGalleryAvailable)
             {
-                await TestEnv.WaitForAsync(() =>
+                await env.WaitForUiAsync(() =>
                 {
                     Shots.Settle();
                     return screens.Last?.ScreenViewModel is ThemesViewModel;
@@ -288,7 +288,7 @@ public class WindowLayoutTests
         {
             await env.Main.Workspace.AddItemAsync(new Pfc.Domain.TextSlidesItem(string.Join(' ', Enumerable.Repeat("A very long invented title", 12)), ["One slide"]));
             env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[0].ItemId), CommandOrigin.Operator);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Tiles.Count == 1;
@@ -350,7 +350,7 @@ public class WindowLayoutTests
                 Press(window, Key.N, KeyModifiers.Control);
             }
 
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.ServicePanel.Services.Count > services;
@@ -362,7 +362,7 @@ public class WindowLayoutTests
             // Releasing the key arms it again.
             window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyUpEvent, Key = Key.N, KeyModifiers = KeyModifiers.Control, Source = window });
             Press(window, Key.N, KeyModifiers.Control);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.ServicePanel.Services.Count == services + 2;

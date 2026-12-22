@@ -40,6 +40,10 @@ updates:
       nuget:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # Avalonia.Headless.XUnit accepts xunit.v3 below 4.0.0 only; remove this once it supports 4.x.
+      - dependency-name: "xunit.v3"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /src/dotnet/Pfc.Central

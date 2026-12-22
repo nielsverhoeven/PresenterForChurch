@@ -153,6 +153,7 @@ public sealed class TestEnv : IAsyncDisposable
     /// <summary>
     /// Polls until <paramref name="condition"/> holds (async view-model work). The limit is generous: the build machines run the
     /// tests of the whole solution next to each other, and a test that passes does not wait any longer for it.
+    /// With a <see cref="TestEnv"/>, use <see cref="WaitForUiAsync"/>: a list may be changing while this one reads it.
     /// </summary>
     public static async Task WaitForAsync(Func<bool> condition, int milliseconds = 30000)
     {
@@ -169,12 +170,12 @@ public sealed class TestEnv : IAsyncDisposable
     }
 
     /// <summary>As <see cref="WaitForAsync"/>, but never sees a background update that is half done.</summary>
-    public Task WaitForUiAsync(Func<bool> condition) => WaitForAsync(() =>
+    public Task WaitForUiAsync(Func<bool> condition, int milliseconds = 30000) => WaitForAsync(() =>
     {
         bool met = false;
         Ui.Post(() => met = condition());
         return met;
-    });
+    }, milliseconds);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

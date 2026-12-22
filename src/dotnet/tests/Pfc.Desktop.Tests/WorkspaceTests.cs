@@ -124,7 +124,7 @@ public class WorkspaceTests
         await using TestEnv env = await TestEnv.CreateAsync();
         int services = env.Main.ServicePanel.Services.Count;
         env.Main.Handle(new KeyAction(KeyCommand.NewService));
-        await TestEnv.WaitForAsync(() => env.Main.ServicePanel.Services.Count == services + 1);
+        await env.WaitForUiAsync(() => env.Main.ServicePanel.Services.Count == services + 1);
 
         // No song selected: the shortcut does nothing.
         await env.Main.Workspace.AddItemAsync(new TextSlidesItem("Welcome", ["Welcome"]));
@@ -137,7 +137,7 @@ public class WorkspaceTests
         env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[1].ItemId), CommandOrigin.Operator);
         env.Main.Handle(new KeyAction(KeyCommand.EditSong));
         // The song opens in the Edit workspace of the main window, not in a window of its own.
-        await TestEnv.WaitForAsync(() => env.Main.EditWorkspace.Song is not null);
+        await env.WaitForUiAsync(() => env.Main.EditWorkspace.Song is not null);
         Assert.Equal(env.Song1, env.Main.EditWorkspace.Song!.SongId);
         Assert.True(env.Main.IsEditWorkspace);
         Assert.DoesNotContain(env.Screens.Shown, s => s is SongEditorViewModel);

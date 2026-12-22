@@ -30,7 +30,7 @@ public class EditScreenshotTests
 
             // Nothing open yet.
             Assert.True(env.Main.SelectWorkspace(WorkspaceKind.Edit));
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.EditWorkspace.Song is not null;
@@ -56,7 +56,7 @@ public class EditScreenshotTests
 
             // The theme editor in the same workspace.
             await env.Main.OpenThemesCommand.ExecuteAsync(null);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.EditWorkspace.Themes?.SelectedTheme is not null && env.Main.EditWorkspace.Themes.PreviewTheme.Id != 0;
