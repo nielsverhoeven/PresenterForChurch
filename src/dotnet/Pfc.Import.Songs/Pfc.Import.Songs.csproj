@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Reads song texts (SongSelect downloads, pasted lyrics) into songs; shared by the import tool, the desktop application and the central server</Description>
+    <!-- The types keep the namespace of the import module they come from. -->
+    <RootNamespace>Pfc.Import</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+    <InternalsVisibleTo Include="Pfc.Import.Tests" />
+    <InternalsVisibleTo Include="pfc-import" />
+  </ItemGroup>
+</Project>

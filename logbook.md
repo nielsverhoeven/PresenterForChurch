@@ -466,3 +466,17 @@ Choices for Niels to review:
   `docs/central-server.md` now says so.
 - Seen in the web pages, not changed: times are shown in UTC, "Last changed" shows the technical prefix `device:`, and the
   sign-in page is English only.
+
+After the first sign-in Niels asked for two things, built the same day:
+
+- **Logo and styling of the suite.** The pages now show the logo (navigation, sign-in pages, browser tab icon) and use
+  the colours and corner radius of the operator application's tokens.
+- **Import from SongSelect in the web pages** (`/songs/import`, for people who may change the library): open
+  SongSelect in a new tab, add the downloaded files or paste the text, check the list, import. A song with the same
+  CCLI song number gets the new text and keeps its id, songbook, language and fitting arrangements. The server never
+  contacts SongSelect. On Niels' request the code is shared: the new project `Pfc.Import.Songs` holds the file reader
+  (`SongSelectFile`, `LyricsParser`, moved from `Pfc.Import`) and the merge rule (`SongSelectMerge`, taken out of
+  `SongSelectImporter`); the desktop application and the server each only store the result in their own way.
+- Verified: unit tests for the merge rule and the server import, three new end-to-end tests (upload, preview, replace
+  by pasted text, logo and icon served); the whole solution's tests and the end-to-end suite pass. Not verified: a
+  real SongSelect download in the web page (the tests use invented text).

@@ -156,6 +156,16 @@ address (the bootstrap admin, for example) is therefore not linked and that sign
 This sign-in was tested against a standards test provider and works with a real authentik (behind nginx, with
 the larger buffer named above); it was not yet tried against Entra ID.
 
+## Import songs from SongSelect
+
+On the Songs page, **Import from SongSelect** takes the lyrics that a signed-in SongSelect user downloaded: a lyrics text
+file, a `.usr` file or a ChordPro file, or the text copied from the page. Open SongSelect in another tab with your own
+account, download the song there, add the file (several at once is fine) or paste the text, check the list and import.
+A song whose CCLI song number is already in the library gets the new text and credits; it keeps its place in services,
+its songbook, its language and the arrangements that still fit. The server itself never contacts SongSelect, and
+using the downloads is subject to your own SongSelect terms and licence. The desktop application reads the same files
+with the same code.
+
 ## Connect the application
 
 1. In the web pages: **Devices → Enrol a device**, choose whether that computer may send its own songs and themes,

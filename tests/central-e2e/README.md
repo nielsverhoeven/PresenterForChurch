@@ -27,7 +27,7 @@ npm run report                      # open the HTML report
 |---|---|
 | `tests/00-setup.ts` | The Blazor script is served; the administrator signs in once |
 | `tests/01-auth.spec.ts` | Sign-in and out, redirects, security headers, health, API without a token |
-| `tests/02-songs.spec.ts` … `05-services.spec.ts` | Songs, Bibles, media and themes, services |
+| `tests/02-songs.spec.ts` … `05-services.spec.ts` | Songs, the import of a SongSelect download (invented text), Bibles, media and themes, services |
 | `tests/06-roles.spec.ts` | What each role may and may not do |
 | `tests/07-devices-sync-api.spec.ts` | Enrolment, the sync API, revocation, the activity log |
 | `tests/08-sso.spec.ts` | Optional sign-in through the identity provider |
