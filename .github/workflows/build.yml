@@ -46,6 +46,7 @@ jobs:
       maui: ${{ steps.detect.outputs.maui }}
       maui-project: ${{ steps.detect.outputs.maui-project }}
       central: ${{ steps.detect.outputs.central }}
+      remote-app-changed: ${{ steps.changes.outputs.remote-app }}
     steps:
       # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).
       - name: Checkout (SHA-256 repository)
@@ -55,7 +56,7 @@ jobs:
         run: |
           git init -q --object-format=sha256 .
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          git fetch -q --depth 1 origin "$REF"
+          git fetch -q --depth 2 origin "$REF"
           git checkout -q --detach FETCH_HEAD
           git log -1 --format='%H %s'
       - name: Detect the parts of the code base
@@ -80,6 +81,22 @@ jobs:
           out maui "$(yes test -n "$maui")"
           out maui-project "$maui"
           out central "$(yes test -f src/dotnet/Pfc.Central/Dockerfile)"
+      # GitHub gives up on a job when no macOS runner is free for 15 minutes, which happens often. A change that
+      # cannot affect the remote app must not wait for that, so the iOS check runs only when its input changed.
+      - name: Detect changes to the remote app
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed=true
+          # The first parent is main, for a pull request (merge commit) as well as for a push to main (squash).
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && git rev-parse -q --verify HEAD^1 >/dev/null; then
+            if git diff --quiet HEAD^1 HEAD -- src/mobile src/dotnet/Pfc.Contracts 'src/dotnet/Directory.Build.*' \
+                src/dotnet/global.json global.json .github/workflows/build.yml .github/workflows/ci.yml; then
+              changed=false
+            fi
+          fi
+          echo "remote-app=$changed" | tee -a "$GITHUB_OUTPUT"
 
   native-and-dotnet:
     name: native-and-dotnet (${{ matrix.os }})
@@ -322,9 +339,10 @@ jobs:
 
   ios:
     # Compile check only: a signed iOS build needs an Apple developer account and certificates.
+    # Skipped when nothing changed that the remote app is built from (see "detect").
     name: remote-app (ios)
     needs: detect
-    if: inputs.ios && needs.detect.outputs.maui == 'true'
+    if: inputs.ios && needs.detect.outputs.maui == 'true' && needs.detect.outputs.remote-app-changed == 'true'
     runs-on: macos-latest
     steps:
       # actions/checkout cannot fetch SHA-256 repositories, so check out with plain git (public repo).

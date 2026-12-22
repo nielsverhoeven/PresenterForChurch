@@ -49,3 +49,7 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # The images follow the target framework (net10.0). A new major version is a deliberate step for the whole solution.
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
