@@ -64,6 +64,33 @@ public class EditScreenshotTests
             Assert.NotEmpty(window.EditWorkspace.GetVisualDescendants().OfType<ThemeEditorView>());
             Shots.Shot(window, "edit-themes-" + size);
 
+            // A theme per kind, from the first template; the last one also with its layout for title slides.
+            ThemesViewModel themeEditor = env.Main.EditWorkspace.Themes!;
+            foreach (ThemeKind kind in new[] { ThemeKind.Song, ThemeKind.Bible, ThemeKind.Presentation })
+            {
+                ThemeTemplateViewModel template = themeEditor.Templates.SelectMany(g => g.Templates).Last(t => t.Theme.Kind == kind);
+                await themeEditor.NewThemeCommand.ExecuteAsync(template);
+                await env.WaitForUiAsync(() =>
+                {
+                    Shots.Settle();
+                    return themeEditor.Name == template.Name && themeEditor.Blocks.Count > 0;
+                });
+                Shots.Shot(window, "edit-theme-" + kind.ToString().ToLowerInvariant() + "-" + size);
+            }
+
+            Button newTheme = window.EditWorkspace.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "NewThemeButton");
+            newTheme.Flyout!.ShowAt(newTheme);
+            Shots.Settle();
+            Shots.Shot(window, "edit-theme-templates-" + size);
+            newTheme.Flyout.Hide();
+
+            themeEditor.InspectorPage = 1;
+            themeEditor.EditingTitle = themeEditor.HasTitleLayout;
+            Shots.Settle();
+            Shots.Shot(window, "edit-theme-title-" + size);
+            themeEditor.CloseCommand.Execute(null);
+            Assert.False(env.Main.EditWorkspace.IsThemesMode);
+
             // Back to the song: the unsaved text is still there.
             env.Main.SelectWorkspace(WorkspaceKind.Show);
             env.Main.SelectWorkspace(WorkspaceKind.Edit);

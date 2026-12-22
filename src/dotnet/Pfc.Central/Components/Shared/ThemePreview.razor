@@ -1,12 +1,28 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @using Pfc.Central.Editing
+@using Pfc.Domain
 <div class="preview" style="@ThemePreviewStyle.Slide(Payload, BackgroundHash)" role="img" aria-label="@("Preview of the theme " + Payload.Theme.Name)">
-    <div class="preview-area" style="@ThemePreviewStyle.Area(Payload.Theme)">
-        <div style="@ThemePreviewStyle.Text(Payload.Theme.Text)">Sample text<br />A second line of sample text</div>
-    </div>
-    @if (Payload.Theme.FooterEnabled)
+    @if (Payload.Theme.Blocks is not null)
     {
-        <div class="preview-footer" style="@ThemePreviewStyle.Footer(Payload.Theme)">Footer text · example.org</div>
+        @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, ThemePreviewStyle.Sample))
+        {
+            <div class="@(item.Block.Content == ThemeBlockContent.Picture ? "preview-block picture" : "preview-block")" style="@ThemePreviewStyle.Block(item.Block)">
+                @if (item.Text is not null)
+                {
+                    <div>@item.Text</div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="preview-area" style="@ThemePreviewStyle.Area(Payload.Theme)">
+            <div style="@ThemePreviewStyle.Text(Payload.Theme.Text)">Sample text<br />A second line of sample text</div>
+        </div>
+        @if (Payload.Theme.FooterEnabled)
+        {
+            <div class="preview-footer" style="@ThemePreviewStyle.Footer(Payload.Theme)">Footer text · example.org</div>
+        }
     }
 </div>
 

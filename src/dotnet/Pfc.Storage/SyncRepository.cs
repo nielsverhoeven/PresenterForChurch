@@ -124,7 +124,14 @@ public sealed class SyncSession
     }
 
     /// <summary>Deletes a theme. The caller keeps the default theme and the last theme.</summary>
-    public void DeleteTheme(long id) => Exec("DELETE FROM theme WHERE id = $id", ("$id", id));
+    public void DeleteTheme(long id)
+    {
+        ThemeRepository.ForgetDefault(_c, id, _tx);
+        Exec("DELETE FROM theme WHERE id = $id", ("$id", id));
+    }
+
+    /// <summary>True when the theme is the default for songs, Bible texts or presentations.</summary>
+    public bool IsKindDefaultTheme(long id) => ThemeRepository.IsKindDefault(_c, id, _tx);
 
     // ------------------------------------------------------------------ services and Bibles
 

@@ -88,6 +88,14 @@ public sealed class TextStyleEdit
 /// <summary>The form of the theme editor, mapped from and to <see cref="ThemePayload"/>.</summary>
 public sealed class ThemeEditModel
 {
+    private Theme _source = new();
+
+    /// <summary>
+    /// The theme is laid out with blocks in the application. This form keeps that layout and only edits the name, the background and
+    /// the division into slides.
+    /// </summary>
+    public bool HasBlocks => _source.Blocks is not null;
+
     public string Name { get; set; } = string.Empty;
     public TextStyleEdit Text { get; private set; } = new();
     public TextStyleEdit Footer { get; private set; } = new();
@@ -108,6 +116,7 @@ public sealed class ThemeEditModel
         Theme theme = payload.Theme;
         return new ThemeEditModel
         {
+            _source = theme,
             Name = theme.Name,
             Text = TextStyleEdit.From(theme.Text),
             Footer = TextStyleEdit.From(theme.FooterStyle),
@@ -134,19 +143,23 @@ public sealed class ThemeEditModel
             problems.Add("Give the theme a name.");
         }
 
-        Text.Validate("Text", problems);
-        Footer.Validate("Footer", problems);
+        if (!HasBlocks)
+        {
+            Text.Validate("Text", problems);
+            Footer.Validate("Footer", problems);
+        }
+
         if (!CssGuard.IsColor(BackgroundColor.Trim()))
         {
             problems.Add("Background: the colour is written as #RRGGBB or #AARRGGBB.");
         }
 
-        if (MarginLeft is not (>= 0 and <= 1920) || MarginRight is not (>= 0 and <= 1920) || !(MarginLeft + MarginRight < 1920))
+        if (!HasBlocks && (MarginLeft is not (>= 0 and <= 1920) || MarginRight is not (>= 0 and <= 1920) || !(MarginLeft + MarginRight < 1920)))
         {
             problems.Add("The left and right margins must leave room on a width of 1920.");
         }
 
-        if (MarginTop is not (>= 0 and <= 1080) || MarginBottom is not (>= 0 and <= 1080) || !(MarginTop + MarginBottom < 1080))
+        if (!HasBlocks && (MarginTop is not (>= 0 and <= 1080) || MarginBottom is not (>= 0 and <= 1080) || !(MarginTop + MarginBottom < 1080)))
         {
             problems.Add("The top and bottom margins must leave room on a height of 1080.");
         }
@@ -165,7 +178,9 @@ public sealed class ThemeEditModel
     }
 
     public ThemePayload ToPayload() => ThemePayload.From(
-        new Theme
+        HasBlocks
+            ? _source with { Name = Name.Trim(), BackgroundColor = BackgroundColor.Trim(), MaxLinesPerSlide = MaxLinesPerSlide, ApproxCharsPerLine = ApproxCharsPerLine }
+            : _source with
         {
             Name = Name.Trim(),
             Text = Text.ToStyle(),
@@ -195,6 +210,46 @@ public static class ThemePreviewStyle
 
         return css.ToString();
     }
+
+    /// <summary>One block of a theme that is laid out with blocks.</summary>
+    public static string Block(ThemeBlock block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        string justify = block.VerticalAlignment switch
+        {
+            VerticalAlignment.Top => "flex-start",
+            VerticalAlignment.Bottom => "flex-end",
+            _ => "center",
+        };
+        var css = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
+            $"left:{CssGuard.Canvas(block.X)};top:{CssGuard.Canvas(block.Y)};width:{CssGuard.Canvas(block.Width)};height:{CssGuard.Canvas(block.Height)};"));
+        css.Append(CultureInfo.InvariantCulture, $"justify-content:{justify};padding:{CssGuard.Canvas(Math.Max(0, block.Padding))};border-radius:{CssGuard.Canvas(Math.Max(0, block.CornerRadius))};");
+        css.Append(CultureInfo.InvariantCulture, $"opacity:{Math.Clamp(block.Opacity, 0, 1):0.###};line-height:{Math.Clamp(block.LineSpacing, 0.5, 4):0.###};");
+        if (block.FillColor is not null)
+        {
+            css.Append("background-color:").Append(CssGuard.Color(block.FillColor)).Append(';');
+        }
+
+        if (block.BorderWidth > 0)
+        {
+            css.Append("border:").Append(CssGuard.Canvas(block.BorderWidth)).Append(" solid ").Append(CssGuard.Color(block.BorderColor, "#FFFFFF")).Append(';');
+        }
+
+        return block.Style is { } style ? css.Append(Text(style)).ToString() : css.ToString();
+    }
+
+    /// <summary>A slide that has something for every kind of block.</summary>
+    public static Slide Sample { get; } = new("1", "Sample text\nA second line of sample text", "Footer text · example.org", Fields: new SlideFields
+    {
+        Title = "Title",
+        Subtitle = "Subtitle",
+        Authors = "Authors",
+        Copyright = "© Copyright line",
+        Reference = "Reference 1:2-3",
+        Translation = "Translation",
+        Number = 1,
+        Count = 4,
+    });
 
     /// <summary>The area of the main text: the margins and the vertical placement.</summary>
     public static string Area(Theme theme)

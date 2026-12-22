@@ -11,109 +11,83 @@ using Pfc.Sync;
 namespace Pfc.Desktop.ViewModels;
 
 /// <summary>A theme in the list.</summary>
-public sealed partial class ThemeRowViewModel : ObservableObject
+public sealed class ThemeRowViewModel
 {
-    [ObservableProperty]
-    private string _name;
-
-    [ObservableProperty]
-    private bool _isDefault;
-
     /// <summary>Creates a row.</summary>
-    public ThemeRowViewModel(long id, string name, bool isDefault, Theme? theme = null)
+    public ThemeRowViewModel(Theme theme, bool isGeneralDefault, bool isKindDefault)
     {
-        Theme = theme ?? Theme.Default;
-        Id = id;
-        _name = name;
-        _isDefault = isDefault;
+        ArgumentNullException.ThrowIfNull(theme);
+        Theme = theme;
+        IsGeneralDefault = isGeneralDefault;
+        IsDefault = isGeneralDefault || isKindDefault;
+        Sample = ThemeSamples.For(theme);
     }
 
     /// <summary>Database id.</summary>
-    public long Id { get; }
+    public long Id => Theme.Id;
+
+    /// <summary>Name.</summary>
+    public string Name => Theme.Name;
+
+    /// <summary>What the theme is made for.</summary>
+    public string KindName => ThemeSamples.KindName(Theme.Kind);
+
+    /// <summary>The default for everything that has no other default.</summary>
+    public bool IsGeneralDefault { get; }
+
+    /// <summary>The default for everything or for its kind.</summary>
+    public bool IsDefault { get; }
 
     /// <summary>The theme as stored, for the small picture in the list.</summary>
     public Theme Theme { get; }
+
+    /// <summary>The slide in that picture.</summary>
+    public Slide Sample { get; }
 }
 
-/// <summary>The theme editor of the Edit workspace: a form (no free-form editor) with a live preview.</summary>
+/// <summary>A starting point for a new theme.</summary>
+public sealed class ThemeTemplateViewModel
+{
+    /// <summary>Creates a template.</summary>
+    public ThemeTemplateViewModel(ThemeTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        Name = Loc.Get("Edit.Theme.Template." + template.Key);
+        Theme = template.Theme;
+        Sample = ThemeSamples.For(Theme);
+    }
+
+    /// <summary>Its name, also of the theme made from it.</summary>
+    public string Name { get; }
+
+    /// <summary>The theme.</summary>
+    public Theme Theme { get; }
+
+    /// <summary>The slide in the picture.</summary>
+    public Slide Sample { get; }
+}
+
+/// <summary>The templates of one kind.</summary>
+public sealed record ThemeTemplateGroup(string Name, IReadOnlyList<ThemeTemplateViewModel> Templates);
+
+/// <summary>
+/// The theme editor of the Edit workspace: a canvas with movable blocks, the list of themes and the properties of the selected
+/// block and of the theme. What is being edited is one immutable <see cref="Theme"/> (<see cref="PreviewTheme"/>); every change
+/// replaces it, so undo is a list of earlier themes. The blocks are in <c>ThemesViewModel.Blocks.cs</c>.
+/// </summary>
 public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 {
-    private static readonly HashSet<string> FormProperties =
-    [
-        nameof(Name), nameof(FontFamily), nameof(FontSize), nameof(TextColor), nameof(Bold), nameof(Italic), nameof(Alignment),
-        nameof(VerticalAlignment), nameof(ShadowEnabled), nameof(OutlineWidth), nameof(OutlineColor), nameof(MarginLeft), nameof(MarginTop),
-        nameof(MarginRight), nameof(MarginBottom), nameof(BackgroundColor), nameof(BackgroundImagePath), nameof(MaxLines), nameof(FooterEnabled),
-    ];
-
     private readonly LibraryDatabase _db;
     private readonly IUiDispatcher _ui;
+    private readonly IFilePicker _picker;
     private readonly Action<Exception> _onError;
     private Theme _model = Theme.Default;
-    private bool _loading;
-    private long _defaultId;
+    private Theme _draft = Theme.Default;
+    private int _selectRequest;
+    private Func<Task>? _afterQuestion;
 
     [ObservableProperty]
     private ThemeRowViewModel? _selectedTheme;
-
-    [ObservableProperty]
-    private string _name = string.Empty;
-
-    [ObservableProperty]
-    private string _fontFamily = "Inter";
-
-    [ObservableProperty]
-    private decimal _fontSize = 72;
-
-    [ObservableProperty]
-    private string _textColor = "#FFFFFF";
-
-    [ObservableProperty]
-    private bool _bold;
-
-    [ObservableProperty]
-    private bool _italic;
-
-    [ObservableProperty]
-    private Choice<TextAlignment> _alignment;
-
-    [ObservableProperty]
-    private Choice<VerticalAlignment> _verticalAlignment;
-
-    [ObservableProperty]
-    private bool _shadowEnabled = true;
-
-    [ObservableProperty]
-    private decimal _outlineWidth;
-
-    [ObservableProperty]
-    private string _outlineColor = "#000000";
-
-    [ObservableProperty]
-    private decimal _marginLeft = 96;
-
-    [ObservableProperty]
-    private decimal _marginTop = 72;
-
-    [ObservableProperty]
-    private decimal _marginRight = 96;
-
-    [ObservableProperty]
-    private decimal _marginBottom = 140;
-
-    [ObservableProperty]
-    private string _backgroundColor = "#000000";
-
-    [ObservableProperty]
-    private string _backgroundImagePath = string.Empty;
-
-    [ObservableProperty]
-    private decimal _maxLines = 4;
-
-    [ObservableProperty]
-    private bool _footerEnabled = true;
-
-    [ObservableProperty]
-    private Theme _previewTheme = Theme.Default;
 
     [ObservableProperty]
     private string _errors = string.Empty;
@@ -121,15 +95,21 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     [ObservableProperty]
     private bool _confirmingDelete;
 
+    /// <summary>True while the bar asks what to do with unsaved changes.</summary>
+    [ObservableProperty]
+    private bool _isAsking;
+
     /// <summary>Creates the screen. Call <see cref="LoadAsync"/> next.</summary>
-    public ThemesViewModel(LibraryDatabase db, IUiDispatcher ui, Action<Exception> onError)
+    public ThemesViewModel(LibraryDatabase db, IUiDispatcher ui, Action<Exception> onError, IFilePicker? picker = null)
     {
         _db = db;
         _ui = ui;
         _onError = onError;
-        _alignment = AlignmentOptions[1];
-        _verticalAlignment = VerticalOptions[1];
+        _picker = picker ?? new NoFilePicker();
         Fonts = InstalledFonts();
+        Templates = [.. new[] { ThemeKind.Song, ThemeKind.Bible, ThemeKind.Presentation, ThemeKind.General }
+            .Select(k => new ThemeTemplateGroup(ThemeSamples.KindName(k), [.. ThemeTemplates.For(k).Select(t => new ThemeTemplateViewModel(t))]))];
+        Show();
     }
 
     /// <inheritdoc />
@@ -141,29 +121,41 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     /// <summary>Raised with the new name when the theme had changed underneath and the edit became a local copy.</summary>
     public event Action<string>? SavedAsCopy;
 
-    /// <summary>The themes.</summary>
+    /// <summary>The themes, by kind and name.</summary>
     public ObservableCollection<ThemeRowViewModel> Themes { get; } = [];
+
+    /// <summary>What a new theme can start from.</summary>
+    public IReadOnlyList<ThemeTemplateGroup> Templates { get; }
 
     /// <summary>Installed font families.</summary>
     public IReadOnlyList<string> Fonts { get; }
 
-    /// <summary>Horizontal alignments.</summary>
-    public IReadOnlyList<Choice<TextAlignment>> AlignmentOptions { get; } = Options.Alignments();
+    /// <summary>The theme as it is being edited.</summary>
+    public Theme PreviewTheme => _draft;
 
-    /// <summary>Vertical alignments.</summary>
-    public IReadOnlyList<Choice<VerticalAlignment>> VerticalOptions { get; } = Options.VerticalAlignments();
+    /// <summary>True when there are changes that are not saved.</summary>
+    public bool IsDirty => !ReferenceEquals(_draft, _model);
 
-    /// <summary>Sample text for the preview.</summary>
-    public string SampleText { get; } = Loc.Get("Themes.Sample");
+    /// <summary>True when the selected theme is the default theme, for everything or for its kind.</summary>
+    public bool SelectedIsDefault => SelectedTheme?.IsDefault == true;
 
-    /// <summary>True when the selected theme is the default theme.</summary>
-    public bool SelectedIsDefault => SelectedTheme?.Id == _defaultId;
+    /// <summary>True when the selected theme is the default for its kind only; that can be taken back.</summary>
+    public bool SelectedIsKindDefault => SelectedTheme is { IsDefault: true, IsGeneralDefault: false };
+
+    /// <summary>The text of the button that makes the theme the default.</summary>
+    public string SetDefaultText => Loc.Get((SelectedTheme?.Theme.Kind ?? ThemeKind.General) switch
+    {
+        ThemeKind.Song => "Edit.Theme.DefaultForSongs",
+        ThemeKind.Bible => "Edit.Theme.DefaultForBible",
+        ThemeKind.Presentation => "Edit.Theme.DefaultForPresentations",
+        _ => "Themes.SetDefault",
+    });
 
     private static string[] InstalledFonts()
     {
         try
         {
-            return Avalonia.Media.FontManager.Current.SystemFonts.Select(f => f.Name).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+            return Avalonia.Media.FontManager.Current.SystemFonts.Select(f => f.Name).Append("Inter").Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
         }
         catch (InvalidOperationException)
         {
@@ -171,24 +163,24 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Reads the themes and selects the default one.</summary>
+    /// <summary>Reads the themes and selects the default one. Unsaved changes stay.</summary>
     public async Task LoadAsync(long? select = null)
     {
         try
         {
             IReadOnlyList<Theme> all = await _db.Themes.ListAsync().ConfigureAwait(false);
-            Theme def = await _db.Themes.GetDefaultAsync().ConfigureAwait(false);
-            _defaultId = def.Id;
+            long defaultId = (await _db.Themes.GetDefaultAsync().ConfigureAwait(false)).Id;
+            IReadOnlyDictionary<ThemeKind, long> kinds = await _db.Themes.GetKindDefaultsAsync().ConfigureAwait(false);
             _ui.Post(() =>
             {
                 Themes.Clear();
-                foreach (Theme t in all)
+                foreach (Theme t in all.OrderBy(t => t.Kind).ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
                 {
-                    Themes.Add(new ThemeRowViewModel(t.Id, t.Name, t.Id == _defaultId, t));
+                    Themes.Add(new ThemeRowViewModel(t, t.Id == defaultId, kinds.TryGetValue(t.Kind, out long id) && id == t.Id));
                 }
 
-                SelectedTheme = Themes.FirstOrDefault(t => t.Id == (select ?? _defaultId)) ?? Themes.FirstOrDefault();
-                OnPropertyChanged(nameof(SelectedIsDefault));
+                long wanted = IsDirty && _draft.Id != 0 ? _draft.Id : select ?? defaultId;
+                SelectedTheme = Themes.FirstOrDefault(t => t.Id == wanted) ?? (IsDirty ? null : Themes.FirstOrDefault());
             });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -201,20 +193,48 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     {
         ConfirmingDelete = false;
         OnPropertyChanged(nameof(SelectedIsDefault));
-        if (value is not null)
+        OnPropertyChanged(nameof(SelectedIsKindDefault));
+        OnPropertyChanged(nameof(SetDefaultText));
+        if (value is null)
         {
-            _ = SelectAsync(value.Id);
+            return;
         }
+
+        if (IsDirty && value.Id != _draft.Id)
+        {
+            // The list goes back to the theme on the canvas until the question is answered.
+            long wanted = value.Id;
+            _ui.Post(() =>
+            {
+                SelectedTheme = Themes.FirstOrDefault(t => t.Id == _draft.Id);
+                _ = WhenSavedAsync(() =>
+                {
+                    SelectedTheme = Themes.FirstOrDefault(t => t.Id == wanted);
+                    return Task.CompletedTask;
+                });
+            });
+            return;
+        }
+
+        _ = SelectAsync(value.Id);
     }
 
     private async Task SelectAsync(long id)
     {
+        int request = Interlocked.Increment(ref _selectRequest);
         try
         {
             Theme? theme = await _db.Themes.GetAsync(id).ConfigureAwait(false);
             if (theme is not null)
             {
-                _ui.Post(() => Load(theme));
+                _ui.Post(() =>
+                {
+                    // A newer choice wins, and what was changed meanwhile is never replaced.
+                    if (request == _selectRequest && !IsDirty)
+                    {
+                        Load(theme);
+                    }
+                });
             }
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -223,115 +243,125 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Fills the form from a theme.</summary>
+    /// <summary>Puts a theme on the canvas. Undo starts again, unless it is the same theme as it was saved.</summary>
     public void Load(Theme theme)
     {
-        _loading = true;
-        try
+        ArgumentNullException.ThrowIfNull(theme);
+        bool same = theme.Id == _draft.Id && theme.Id != 0;
+        _model = theme;
+        _draft = theme;
+        ForgetTyped();
+        _undo.Clear();
+        _redo.Clear();
+        _lastKey = null;
+        Errors = string.Empty;
+        if (!same)
         {
-            _model = theme;
-            Name = theme.Name;
-            FontFamily = theme.Text.FontFamily;
-            FontSize = (decimal)theme.Text.FontSize;
-            TextColor = theme.Text.Color;
-            Bold = theme.Text.Bold;
-            Italic = theme.Text.Italic;
-            Alignment = AlignmentOptions.First(o => o.Value == theme.Text.Alignment);
-            VerticalAlignment = VerticalOptions.First(o => o.Value == theme.VerticalAlignment);
-            ShadowEnabled = theme.Text.Shadow is not null;
-            OutlineWidth = (decimal)(theme.Text.Outline?.Width ?? 0);
-            OutlineColor = theme.Text.Outline?.Color ?? "#000000";
-            MarginLeft = (decimal)theme.Margins.Left;
-            MarginTop = (decimal)theme.Margins.Top;
-            MarginRight = (decimal)theme.Margins.Right;
-            MarginBottom = (decimal)theme.Margins.Bottom;
-            BackgroundColor = theme.BackgroundColor;
-            BackgroundImagePath = theme.BackgroundImagePath ?? string.Empty;
-            MaxLines = theme.MaxLinesPerSlide;
-            FooterEnabled = theme.FooterEnabled;
-            Errors = string.Empty;
-        }
-        finally
-        {
-            _loading = false;
+            EditingTitle = false;
         }
 
-        PreviewTheme = Build(out _);
+        if (!same || CurrentBlocks.All(b => b.Id != _selectedId))
+        {
+            _selectedId = MainBlock()?.Id;
+        }
+
+        EditingTitle &= HasTitleLayout;
+        Show();
     }
 
-    /// <inheritdoc />
-    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    // ------------------------------------------------------------------ unsaved changes
+
+    /// <summary>Does something that would lose unsaved changes: at once when there are none, else after the bar was answered.</summary>
+    private Task WhenSavedAsync(Func<Task> action)
     {
-        base.OnPropertyChanged(e);
-        if (!_loading && e.PropertyName is { } n && FormProperties.Contains(n))
+        if (!IsDirty)
         {
-            PreviewTheme = Build(out _);
+            return action();
         }
+
+        _afterQuestion = action;
+        IsAsking = true;
+        return Task.CompletedTask;
     }
 
-    /// <summary>Builds the theme from the form; invalid colours keep the previous value and are reported in <see cref="Errors"/>.</summary>
-    public Theme Build(out bool valid)
+    /// <summary>The bar: save, then go on. A theme that cannot be saved stays with its problem shown.</summary>
+    [RelayCommand]
+    private async Task SaveAndContinueAsync()
     {
-        var problems = new List<string>();
-        string Color(string value, string fallback, string field)
+        await SaveAsync().ConfigureAwait(false);
+        _ui.Post(() =>
         {
-            if (Avalonia.Media.Color.TryParse(value.Trim(), out _))
+            Func<Task>? next = _afterQuestion;
+            KeepEditing();
+            if (!IsDirty)
             {
-                return value.Trim();
+                _ = next?.Invoke();
             }
-
-            problems.Add(Loc.Format("Themes.ErrColor", field));
-            return fallback;
-        }
-
-        string text = Color(TextColor, _model.Text.Color, Loc.Get("Themes.TextColor"));
-        string bg = Color(BackgroundColor, _model.BackgroundColor, Loc.Get("Themes.BackgroundColor"));
-        string outline = Color(OutlineColor, _model.Text.Outline?.Color ?? "#000000", Loc.Get("Themes.OutlineColor"));
-        Errors = string.Join('\n', problems);
-        valid = problems.Count == 0 && !string.IsNullOrWhiteSpace(Name);
-        return _model with
-        {
-            Name = string.IsNullOrWhiteSpace(Name) ? _model.Name : Name.Trim(),
-            Text = _model.Text with
-            {
-                FontFamily = string.IsNullOrWhiteSpace(FontFamily) ? "Inter" : FontFamily,
-                FontSize = (double)Math.Clamp(FontSize, 12, 300),
-                Color = text,
-                Bold = Bold,
-                Italic = Italic,
-                Alignment = Alignment.Value,
-                Shadow = ShadowEnabled ? _model.Text.Shadow ?? new TextShadow(2, 2, 6, "#CC000000") : null,
-                Outline = OutlineWidth > 0 ? new TextOutline((double)OutlineWidth, outline) : null,
-            },
-            VerticalAlignment = VerticalAlignment.Value,
-            Margins = new Margins((double)MarginLeft, (double)MarginTop, (double)MarginRight, (double)MarginBottom),
-            BackgroundColor = bg,
-            BackgroundImagePath = string.IsNullOrWhiteSpace(BackgroundImagePath) ? null : BackgroundImagePath.Trim(),
-            MaxLinesPerSlide = (int)MaxLines,
-            FooterEnabled = FooterEnabled,
-        };
+        });
     }
 
-    /// <summary>Saves the theme in the form.</summary>
+    /// <summary>The bar: drop the changes and go on.</summary>
+    [RelayCommand]
+    private void DiscardAndContinue()
+    {
+        Func<Task>? next = _afterQuestion;
+        KeepEditing();
+        Load(_model);
+        _ = next?.Invoke();
+    }
+
+    /// <summary>The bar: go on editing this theme.</summary>
+    [RelayCommand]
+    private void KeepEditing()
+    {
+        _afterQuestion = null;
+        IsAsking = false;
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    /// <summary>Saves the theme.</summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
-        Theme theme = Build(out bool valid);
-        if (!valid)
+        Theme draft = _draft;
+        if (_invalid.Count > 0)
         {
-            if (string.IsNullOrWhiteSpace(Name))
-            {
-                Errors = Loc.Get("Themes.ErrName");
-            }
+            return;
+        }
 
+        if (string.IsNullOrWhiteSpace(draft.Name))
+        {
+            Errors = Loc.Get("Themes.ErrName");
             return;
         }
 
         try
         {
-            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, _model, theme).ConfigureAwait(false);
-            // The form now holds what is stored, also before the list has been read again.
-            _model = await _db.Themes.GetAsync(saved.Id).ConfigureAwait(false) ?? _model;
+            Theme loaded = _model;
+            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, loaded, draft with { Name = draft.Name.Trim() }).ConfigureAwait(false);
+            Theme stored = await _db.Themes.GetAsync(saved.Id).ConfigureAwait(false) ?? draft with { Id = saved.Id };
+            if (loaded.Kind != stored.Kind
+                && (await _db.Themes.GetKindDefaultsAsync().ConfigureAwait(false)).TryGetValue(loaded.Kind, out long kindDefault) && kindDefault == stored.Id)
+            {
+                // It was the default for songs and is a theme for Bible texts now.
+                await _db.Themes.SetKindDefaultAsync(loaded.Kind, null).ConfigureAwait(false);
+            }
+
+            _ui.Post(() =>
+            {
+                if (ReferenceEquals(_draft, draft))
+                {
+                    Load(stored);
+                }
+                else
+                {
+                    // Something was changed while saving: that stays, as a change to what is stored now.
+                    _model = stored;
+                    _draft = _draft with { Id = stored.Id };
+                    Show();
+                }
+            });
             if (saved.SavedAsCopy)
             {
                 SavedAsCopy?.Invoke(saved.Name);
@@ -346,13 +376,20 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Creates a new theme (a copy of the current form) and selects it.</summary>
+    /// <summary>Makes a new theme from a template (without one: the general template) and selects it.</summary>
     [RelayCommand]
-    private async Task NewThemeAsync()
+    private Task NewThemeAsync(ThemeTemplateViewModel? template) => WhenSavedAsync(() => AddAsync(
+        (template?.Theme ?? ThemeTemplates.For(ThemeKind.General)[0].Theme) with { Name = template?.Name ?? Loc.Get("Themes.NewName") }));
+
+    /// <summary>Makes a copy of the theme and selects it.</summary>
+    [RelayCommand]
+    private Task DuplicateAsync() => WhenSavedAsync(() => AddAsync(_draft with { Name = Loc.Format("Edit.Theme.CopyName", _draft.Name) }));
+
+    private async Task AddAsync(Theme theme)
     {
         try
         {
-            Theme copy = Build(out _) with { Id = 0, Name = Loc.Get("Themes.NewName") };
+            Theme copy = theme with { Id = 0 };
             long id = await _db.Themes.SaveAsync(copy).ConfigureAwait(false);
             await LoadAsync(id).ConfigureAwait(false);
             ThemesChanged?.Invoke();
@@ -363,32 +400,21 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Makes the selected theme the default one.</summary>
+    /// <summary>Makes the selected theme the default: a general theme for everything, another one for its kind.</summary>
     [RelayCommand]
-    private async Task SetDefaultAsync()
-    {
-        if (SelectedTheme is not { } row)
-        {
-            return;
-        }
+    private Task SetDefaultAsync() => SelectedTheme is not { } row ? Task.CompletedTask
+        : ChangeAsync(row.Id, row.Theme.Kind == ThemeKind.General ? _db.Themes.SetDefaultAsync(row.Id) : _db.Themes.SetKindDefaultAsync(row.Theme.Kind, row.Id));
 
-        try
-        {
-            await _db.Themes.SetDefaultAsync(row.Id).ConfigureAwait(false);
-            await LoadAsync(row.Id).ConfigureAwait(false);
-            ThemesChanged?.Invoke();
-        }
-        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            _onError(ex);
-        }
-    }
+    /// <summary>The kind of the selected theme follows the general default again.</summary>
+    [RelayCommand]
+    private Task ClearDefaultAsync() => SelectedTheme is not { } row || !SelectedIsKindDefault ? Task.CompletedTask
+        : ChangeAsync(row.Id, _db.Themes.SetKindDefaultAsync(row.Theme.Kind, null));
 
-    /// <summary>Deletes the selected theme (not the default one) after a second click.</summary>
+    /// <summary>Deletes the selected theme (not a default one) after a second click.</summary>
     [RelayCommand]
     private async Task DeleteAsync()
     {
-        if (SelectedTheme is not { } row || row.Id == _defaultId)
+        if (SelectedTheme is not { IsDefault: false } row)
         {
             return;
         }
@@ -399,10 +425,17 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
             return;
         }
 
+        // Its unsaved changes go with it.
+        Load(_model);
+        await ChangeAsync(null, _db.Themes.DeleteAsync(row.Id)).ConfigureAwait(false);
+    }
+
+    private async Task ChangeAsync(long? select, Task change)
+    {
         try
         {
-            await _db.Themes.DeleteAsync(row.Id).ConfigureAwait(false);
-            await LoadAsync().ConfigureAwait(false);
+            await change.ConfigureAwait(false);
+            await LoadAsync(select).ConfigureAwait(false);
             ThemesChanged?.Invoke();
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -411,7 +444,11 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
     }
 
-    /// <summary>Closes the screen.</summary>
+    /// <summary>Closes the screen; with unsaved changes the bar asks first.</summary>
     [RelayCommand]
-    private void Close() => CloseRequested?.Invoke();
+    private Task CloseAsync() => WhenSavedAsync(() =>
+    {
+        CloseRequested?.Invoke();
+        return Task.CompletedTask;
+    });
 }

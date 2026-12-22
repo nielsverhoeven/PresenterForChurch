@@ -757,7 +757,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
             }
 
             var passage = new BiblePassage(bible, resolved, inPassage);
-            Theme theme = _themes.Default;
+            Theme theme = _themes.DefaultFor(ThemeKind.Bible);
             IReadOnlyList<Slide> slides = SlideGenerator.ForPassage(passage, theme);
             BibleVerseRow[] rows = [.. read.Verses.Where(v => v.Chapter == resolved.StartChapter)
                 .Select(v => new BibleVerseRow(v.Verse, v.Text) { IsSelected = resolved.Contains(v.Chapter, v.Verse) })];

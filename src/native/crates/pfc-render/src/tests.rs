@@ -650,3 +650,90 @@ fn logo_screen_is_transparent_on_stream_and_does_not_touch_stage() {
     plain.set_scene(&no_logo, None, &ctx(Instant::now()));
     assert_eq!(st.frame().data, plain.frame().data);
 }
+
+fn block_scene(blocks: Vec<pb::Block>) -> pb::Scene {
+    let mut s = text_scene();
+    let slide = s.slide.as_mut().unwrap();
+    slide.use_blocks = true;
+    slide.blocks = blocks;
+    s
+}
+
+fn red_block() -> pb::Block {
+    pb::Block {
+        x: 0.25,
+        y: 0.25,
+        width: 0.5,
+        height: 0.5,
+        fill: Some(pb::Color {
+            r: 200,
+            g: 0,
+            b: 0,
+            a: None,
+        }),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn blocks_replace_the_text_of_the_slide() {
+    let now = Instant::now();
+    let mut s = comp(Profile::Stream);
+    s.set_scene(&block_scene(vec![]), None, &ctx(now));
+    assert!(s.frame().data.iter().all(|v| *v == 0), "nothing is drawn");
+    s.set_scene(&block_scene(vec![red_block()]), None, &ctx(now));
+    assert_eq!(px(&s.frame(), 160, 90), [200, 0, 0, 255]);
+    assert_eq!(px(&s.frame(), 70, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn an_audience_only_block_is_not_on_the_stream() {
+    let now = Instant::now();
+    let scene = block_scene(vec![pb::Block {
+        audience_only: true,
+        ..red_block()
+    }]);
+    let mut a = comp(Profile::Audience);
+    a.set_scene(&scene, None, &ctx(now));
+    assert_eq!(px(&a.frame(), 160, 90), [200, 0, 0, 255]);
+    let mut s = comp(Profile::Stream);
+    s.set_scene(&scene, None, &ctx(now));
+    assert_eq!(px(&s.frame(), 160, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_block_with_impossible_numbers_does_no_harm() {
+    let now = Instant::now();
+    let mut a = comp(Profile::Audience);
+    let blocks = vec![
+        pb::Block {
+            x: f32::NAN,
+            width: f32::INFINITY,
+            ..red_block()
+        },
+        pb::Block {
+            width: 1e9,
+            height: 1e9,
+            corner_radius: 1e9,
+            border_width: 1e9,
+            ..red_block()
+        },
+        pb::Block {
+            width: -1.0,
+            ..red_block()
+        },
+    ];
+    a.set_scene(&block_scene(blocks), None, &ctx(now));
+    assert_eq!(a.frame().width, 320);
+}
+
+#[test]
+fn a_missing_picture_in_a_block_is_reported() {
+    let mut a = comp(Profile::Audience);
+    let scene = block_scene(vec![pb::Block {
+        image_path: "/does/not/exist.png".into(),
+        ..red_block()
+    }]);
+    let out = a.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(out.warnings[0].code, "image_load_failed");
+}

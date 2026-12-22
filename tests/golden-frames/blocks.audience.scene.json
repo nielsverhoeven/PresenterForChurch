@@ -1,0 +1,19 @@
+{
+  "background": { "color": { "r": 16, "g": 21, "b": 28 } },
+  "slide": {
+    "text": "Not drawn when there are blocks", "footer": "Not drawn either", "useBlocks": true,
+    "blocks": [
+      { "x": 0, "y": 0, "width": 0.34, "height": 1, "fill": { "r": 34, "g": 48, "b": 63 } },
+      { "x": 0.03, "y": 0.1, "width": 0.28, "height": 0.4, "text": "Placeholder title",
+        "style": { "size": 0.08, "bold": true, "halign": "H_LEFT", "valign": "V_TOP", "autoShrink": true } },
+      { "x": 0.06, "y": 0.6, "width": 0.22, "height": 0.3, "imagePath": "@GOLDEN@/logo-mark.png", "imageFit": "COVER",
+        "cornerRadius": 0.05, "borderWidth": 0.01, "borderColor": { "r": 91, "g": 155, "b": 213 }, "audienceOnly": true },
+      { "x": 0.4, "y": 0.12, "width": 0.55, "height": 0.5, "text": "First line of the text\nand a second line that is long enough to wrap",
+        "fill": { "r": 245, "g": 242, "b": 234 }, "cornerRadius": 0.04,
+        "style": { "size": 0.07, "halign": "H_CENTER", "valign": "V_MIDDLE", "marginX": 0.02, "marginY": 0.03, "autoShrink": true, "color": { "r": 30, "g": 35, "b": 41 } } },
+      { "x": 0.55, "y": 0.55, "width": 0.4, "height": 0.3, "text": "Half transparent", "transparency": 0.5,
+        "fill": { "r": 180, "g": 40, "b": 40 }, "borderWidth": 0.02,
+        "style": { "size": 0.06, "halign": "H_RIGHT", "valign": "V_BOTTOM", "marginX": 0.02, "marginY": 0.03 } }
+    ]
+  }
+}

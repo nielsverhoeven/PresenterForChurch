@@ -98,7 +98,8 @@ internal static class LocalContent
             ? p : null;
 
     public static ThemePayload? ReadTheme(SyncItem item) =>
-        CentralJson.Read<ThemePayload>(item.Payload) is { Theme: { Name: not null, Text: not null, FooterStyle: not null, Margins: not null } } p ? p : null;
+        CentralJson.Read<ThemePayload>(item.Payload) is { Theme: { Name: not null, Text: not null, FooterStyle: not null, Margins: not null } } p
+        && ThemeLayout.AreValid(p.Theme.Blocks) && ThemeLayout.AreValid(p.Theme.TitleBlocks) ? p : null;
 
     public static BiblePayload? ReadBible(SyncItem item) =>
         CentralJson.Read<BiblePayload>(item.Payload) is { Format: BiblePayload.ZefaniaXml } p && !string.IsNullOrWhiteSpace(p.TranslationId) ? p : null;

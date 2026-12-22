@@ -59,4 +59,106 @@
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Select an item in the service to give it a theme.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>The slide that is live keeps its look until the next slide.</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Edit themes…</value></data>
+  <data name="Edit.Theme.Kind.General" xml:space="preserve"><value>General</value></data>
+  <data name="Edit.Theme.Kind.Song" xml:space="preserve"><value>Songs</value></data>
+  <data name="Edit.Theme.Kind.Bible" xml:space="preserve"><value>Bible texts</value></data>
+  <data name="Edit.Theme.Kind.Presentation" xml:space="preserve"><value>Presentations</value></data>
+  <data name="Edit.Theme.Block.Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Edit.Theme.Block.Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Edit.Theme.Block.Subtitle" xml:space="preserve"><value>Subtitle</value></data>
+  <data name="Edit.Theme.Block.Authors" xml:space="preserve"><value>Authors</value></data>
+  <data name="Edit.Theme.Block.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="Edit.Theme.Block.Footer" xml:space="preserve"><value>Footer (authors and copyright)</value></data>
+  <data name="Edit.Theme.Block.Reference" xml:space="preserve"><value>Bible reference</value></data>
+  <data name="Edit.Theme.Block.Translation" xml:space="preserve"><value>Bible translation</value></data>
+  <data name="Edit.Theme.Block.SlideNumber" xml:space="preserve"><value>Slide number</value></data>
+  <data name="Edit.Theme.Block.FixedText" xml:space="preserve"><value>Own text</value></data>
+  <data name="Edit.Theme.Block.Shape" xml:space="preserve"><value>Colour box</value></data>
+  <data name="Edit.Theme.Block.Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Edit.Theme.Fit.Contain" xml:space="preserve"><value>Fit inside the block</value></data>
+  <data name="Edit.Theme.Fit.Cover" xml:space="preserve"><value>Fill the block</value></data>
+  <data name="Edit.Theme.Fit.Stretch" xml:space="preserve"><value>Stretch</value></data>
+  <data name="Edit.Theme.Template.SongCentred" xml:space="preserve"><value>Lyrics in the centre</value></data>
+  <data name="Edit.Theme.Template.SongTitled" xml:space="preserve"><value>Title above the lyrics</value></data>
+  <data name="Edit.Theme.Template.SongLowerBand" xml:space="preserve"><value>Lyrics in a band below</value></data>
+  <data name="Edit.Theme.Template.BibleReferenceBelow" xml:space="preserve"><value>Bible text, reference below</value></data>
+  <data name="Edit.Theme.Template.BibleReferenceAbove" xml:space="preserve"><value>Bible text, reference above</value></data>
+  <data name="Edit.Theme.Template.BibleCard" xml:space="preserve"><value>Bible text on a panel</value></data>
+  <data name="Edit.Theme.Template.PresentationTitleText" xml:space="preserve"><value>Title and text</value></data>
+  <data name="Edit.Theme.Template.PresentationPanel" xml:space="preserve"><value>Title on a coloured panel</value></data>
+  <data name="Edit.Theme.Template.General" xml:space="preserve"><value>One text block</value></data>
+  <data name="Edit.Theme.Sample.Title" xml:space="preserve"><value>Title of the slide</value></data>
+  <data name="Edit.Theme.Sample.Subtitle" xml:space="preserve"><value>A line below the title</value></data>
+  <data name="Edit.Theme.Sample.Reference" xml:space="preserve"><value>Book 1:2-3</value></data>
+  <data name="Edit.Theme.Sample.Translation" xml:space="preserve"><value>Translation</value></data>
+  <data name="Edit.Theme.Sample.VerseA" xml:space="preserve"><value>This is the text of the first verse, so that you see how it wraps.</value></data>
+  <data name="Edit.Theme.Sample.VerseB" xml:space="preserve"><value>And this is the second verse.</value></data>
+  <data name="Edit.Theme.Sample.Author" xml:space="preserve"><value>Name of the author</value></data>
+  <data name="Edit.Theme.Sample.Copyright" xml:space="preserve"><value>© Name of the publisher</value></data>
+  <data name="Edit.Theme.DefaultForSongs" xml:space="preserve"><value>Default for songs</value></data>
+  <data name="Edit.Theme.DefaultForBible" xml:space="preserve"><value>Default for Bible texts</value></data>
+  <data name="Edit.Theme.DefaultForPresentations" xml:space="preserve"><value>Default for presentations</value></data>
+  <data name="Edit.Theme.ClearDefault" xml:space="preserve"><value>No longer the default</value></data>
+  <data name="Edit.Theme.CopyName" xml:space="preserve"><value>{0} (copy)</value></data>
+  <data name="Edit.Theme.NewText" xml:space="preserve"><value>Your text</value></data>
+  <data name="Edit.Theme.AddBlock" xml:space="preserve"><value>Add block</value></data>
+  <data name="Edit.Theme.Undo" xml:space="preserve"><value>Undo (Ctrl+Z)</value></data>
+  <data name="Edit.Theme.Redo" xml:space="preserve"><value>Redo (Ctrl+Y)</value></data>
+  <data name="Edit.Theme.Layout.Content" xml:space="preserve"><value>Content</value></data>
+  <data name="Edit.Theme.Layout.Title" xml:space="preserve"><value>Title slide</value></data>
+  <data name="Edit.Theme.LongSample" xml:space="preserve"><value>Long text</value></data>
+  <data name="Edit.Theme.Canvas" xml:space="preserve"><value>Slide with the blocks of this theme</value></data>
+  <data name="Edit.Theme.CanvasHint" xml:space="preserve"><value>Drag a block or one of its handles. Shift: straight, or in proportion. Alt: no guides. Arrow keys: one pixel.</value></data>
+  <data name="Edit.Theme.Blocks" xml:space="preserve"><value>Blocks</value></data>
+  <data name="Edit.Theme.Shown" xml:space="preserve"><value>Shown</value></data>
+  <data name="Edit.Theme.Locked" xml:space="preserve"><value>Locked</value></data>
+  <data name="Edit.Theme.Forward" xml:space="preserve"><value>Bring forward</value></data>
+  <data name="Edit.Theme.Backward" xml:space="preserve"><value>Send backward</value></data>
+  <data name="Edit.Theme.DuplicateBlock" xml:space="preserve"><value>Duplicate block (Ctrl+D)</value></data>
+  <data name="Edit.Theme.DeleteBlock" xml:space="preserve"><value>Delete block (Delete)</value></data>
+  <data name="Edit.Theme.Duplicate" xml:space="preserve"><value>Duplicate theme</value></data>
+  <data name="Edit.Theme.SaveHint" xml:space="preserve"><value>Save the theme (Ctrl+S)</value></data>
+  <data name="Edit.Theme.Unsaved" xml:space="preserve"><value>This theme has unsaved changes. Save them first?</value></data>
+  <data name="Edit.Theme.BlockPage" xml:space="preserve"><value>Block</value></data>
+  <data name="Edit.Theme.ThemePage" xml:space="preserve"><value>Theme</value></data>
+  <data name="Edit.Theme.NoBlock" xml:space="preserve"><value>Click a block on the slide or in the list to change it.</value></data>
+  <data name="Edit.Theme.OwnText" xml:space="preserve"><value>Text of this block</value></data>
+  <data name="Edit.Theme.Picture" xml:space="preserve"><value>Picture file</value></data>
+  <data name="Edit.Theme.Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Edit.Theme.PictureNote" xml:space="preserve"><value>The picture stays on this computer; it is not sent to the central library.</value></data>
+  <data name="Edit.Theme.FitLabel" xml:space="preserve"><value>Fit</value></data>
+  <data name="Edit.Theme.PlaceSection" xml:space="preserve"><value>Place and size (slide of 1920 × 1080)</value></data>
+  <data name="Edit.Theme.X" xml:space="preserve"><value>X</value></data>
+  <data name="Edit.Theme.Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Edit.Theme.Width" xml:space="preserve"><value>Width</value></data>
+  <data name="Edit.Theme.Height" xml:space="preserve"><value>Height</value></data>
+  <data name="Edit.Theme.Place.Left" xml:space="preserve"><value>Align left</value></data>
+  <data name="Edit.Theme.Place.Center" xml:space="preserve"><value>Centre horizontally</value></data>
+  <data name="Edit.Theme.Place.Right" xml:space="preserve"><value>Align right</value></data>
+  <data name="Edit.Theme.Place.Top" xml:space="preserve"><value>Align to the top</value></data>
+  <data name="Edit.Theme.Place.Middle" xml:space="preserve"><value>Centre vertically</value></data>
+  <data name="Edit.Theme.Place.Bottom" xml:space="preserve"><value>Align to the bottom</value></data>
+  <data name="Edit.Theme.Place.Fill" xml:space="preserve"><value>Fill the slide</value></data>
+  <data name="Edit.Theme.Uppercase" xml:space="preserve"><value>Capitals</value></data>
+  <data name="Edit.Theme.Shrink" xml:space="preserve"><value>Make long text smaller so that it fits</value></data>
+  <data name="Edit.Theme.LineSpacing" xml:space="preserve"><value>Line spacing</value></data>
+  <data name="Edit.Theme.Padding" xml:space="preserve"><value>Inner margin</value></data>
+  <data name="Edit.Theme.ShadowDistance" xml:space="preserve"><value>Shadow distance</value></data>
+  <data name="Edit.Theme.ShadowBlur" xml:space="preserve"><value>Shadow blur</value></data>
+  <data name="Edit.Theme.ShadowColor" xml:space="preserve"><value>Shadow colour</value></data>
+  <data name="Edit.Theme.BoxSection" xml:space="preserve"><value>Box</value></data>
+  <data name="Edit.Theme.Fill" xml:space="preserve"><value>Fill the block with a colour</value></data>
+  <data name="Edit.Theme.FillColor" xml:space="preserve"><value>Fill colour</value></data>
+  <data name="Edit.Theme.BorderWidth" xml:space="preserve"><value>Border</value></data>
+  <data name="Edit.Theme.BorderColor" xml:space="preserve"><value>Border colour</value></data>
+  <data name="Edit.Theme.Corner" xml:space="preserve"><value>Corners</value></data>
+  <data name="Edit.Theme.Opacity" xml:space="preserve"><value>Opacity (%)</value></data>
+  <data name="Edit.Theme.AudienceOnly" xml:space="preserve"><value>Only on the audience screen, not on the stream</value></data>
+  <data name="Edit.Theme.KindLabel" xml:space="preserve"><value>Made for</value></data>
+  <data name="Edit.Theme.KindNote" xml:space="preserve"><value>This decides which blocks you can add and where the theme is offered.</value></data>
+  <data name="Edit.Theme.SlidesSection" xml:space="preserve"><value>Slides</value></data>
+  <data name="Edit.Theme.VerseNumbers" xml:space="preserve"><value>Show verse numbers</value></data>
+  <data name="Edit.Theme.VerseLines" xml:space="preserve"><value>Start each verse on a new line</value></data>
+  <data name="Edit.Theme.TitleLayout" xml:space="preserve"><value>Own layout for title slides</value></data>
+  <data name="Edit.Theme.TitleNote" xml:space="preserve"><value>A title slide is a slide with only a title. Start a line with # for the title and the next with ## for the subtitle.</value></data>
 </root>

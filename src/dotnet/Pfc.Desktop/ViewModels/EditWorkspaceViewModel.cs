@@ -195,7 +195,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
                     return;
                 }
 
-                SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.Default, () => main.Prefs.SectionColorOverrides));
+                SetSong(new SongEditorViewModel(main.Host.Library, song, ui, main.ReportError, () => main.Themes.DefaultFor(ThemeKind.Song), () => main.Prefs.SectionColorOverrides));
                 Present(themes: false);
                 SelectAskedSection();
             });
@@ -365,7 +365,7 @@ public sealed partial class EditWorkspaceViewModel : ObservableObject, IWorkspac
         ThemesViewModel? vm = Themes;
         if (vm is null)
         {
-            vm = new ThemesViewModel(main.Host.Library, ui, main.ReportError);
+            vm = new ThemesViewModel(main.Host.Library, ui, main.ReportError, main.FilePicker);
             vm.ThemesChanged += () => _ = OnThemesEditedAsync();
             vm.SavedAsCopy += main.ReportSavedAsCopy;
             vm.CloseRequested += CloseThemes;
@@ -433,6 +433,7 @@ public sealed partial class ThemeTileViewModel : ObservableObject
     {
         Theme = theme;
         IsDefault = isDefault;
+        Sample = ThemeSamples.For(theme);
     }
 
     /// <summary>The theme.</summary>
@@ -441,8 +442,11 @@ public sealed partial class ThemeTileViewModel : ObservableObject
     /// <summary>Its name.</summary>
     public string Name => Theme.Name;
 
-    /// <summary>True for the default theme.</summary>
+    /// <summary>True for the theme that the item gets when it has none of its own.</summary>
     public bool IsDefault { get; }
+
+    /// <summary>The slide in the picture.</summary>
+    public Slide Sample { get; }
 }
 
 /// <summary>
@@ -453,6 +457,8 @@ public sealed partial class ThemeGalleryViewModel : ObservableObject
 {
     private MainViewModel? _main;
     private IUiDispatcher? _ui;
+    private ThemeKind? _kind;
+    private long? _shownThemeId;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTarget), nameof(TargetText))]
@@ -460,9 +466,6 @@ public sealed partial class ThemeGalleryViewModel : ObservableObject
 
     /// <summary>The themes.</summary>
     public ObservableCollection<ThemeTileViewModel> Tiles { get; } = [];
-
-    /// <summary>Sample text on the pictures.</summary>
-    public string SampleText { get; private set; } = string.Empty;
 
     /// <summary>The line that says which item a click gives the theme to.</summary>
     public string TargetText => Loc.Format("Edit.Gallery.ApplyTo", TargetTitle ?? string.Empty);
@@ -477,6 +480,9 @@ public sealed partial class ThemeGalleryViewModel : ObservableObject
     }
 
     /// <summary>Reads the themes from memory (no storage access) and marks the one of the selected item.</summary>
+    /// <remarks>
+    /// The gallery offers the themes that are made for the kind of the selected item, the general ones, and the one the item has now.
+    /// </remarks>
     public void Refresh()
     {
         if (_main is not { } main)
@@ -484,10 +490,18 @@ public sealed partial class ThemeGalleryViewModel : ObservableObject
             return;
         }
 
-        SampleText = Loc.Get("Themes.Sample");
-        OnPropertyChanged(nameof(SampleText));
-        long defaultId = main.Themes.Default.Id;
-        Theme[] themes = [.. main.Themes.All.Values.OrderByDescending(t => t.Id == defaultId).ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
+        ServiceItem? item = SelectedItem();
+        _kind = item is null ? null : ThemeLayout.KindFor(item.Kind);
+        _shownThemeId = item?.ThemeId;
+        long defaultId = main.Themes.DefaultFor(_kind ?? ThemeKind.General).Id;
+        Theme[] themes =
+        [
+            .. main.Themes.All.Values
+                .Where(t => _kind is null || t.Kind == _kind || t.Kind == ThemeKind.General || t.Id == defaultId || t.Id == _shownThemeId)
+                .OrderByDescending(t => t.Id == defaultId)
+                .ThenByDescending(t => t.Kind == _kind)
+                .ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase),
+        ];
         if (themes.Length == 0)
         {
             themes = [main.Themes.Default];
@@ -499,13 +513,26 @@ public sealed partial class ThemeGalleryViewModel : ObservableObject
             Tiles.Add(new ThemeTileViewModel(theme, theme.Id == defaultId));
         }
 
-        UpdateTarget();
+        MarkTarget(item);
     }
 
-    /// <summary>Follows the selected service item.</summary>
+    /// <summary>Follows the selected service item; an item of another kind gets other themes.</summary>
     internal void UpdateTarget()
     {
         ServiceItem? item = SelectedItem();
+        ThemeKind? kind = item is null ? null : ThemeLayout.KindFor(item.Kind);
+        if (Tiles.Count > 0 && (kind != _kind || (item?.ThemeId is { } id && id != _shownThemeId && Tiles.All(t => t.Theme.Id != id))))
+        {
+            Refresh();
+        }
+        else
+        {
+            MarkTarget(item);
+        }
+    }
+
+    private void MarkTarget(ServiceItem? item)
+    {
         string? title = item is null ? null : _main?.Show.State.Service?.Items.FirstOrDefault(i => i.ItemId == item.Id)?.Title;
         TargetTitle = item is null ? null : title ?? string.Empty;
         foreach (ThemeTileViewModel tile in Tiles)

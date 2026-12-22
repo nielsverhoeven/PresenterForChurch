@@ -150,6 +150,8 @@ input[type="color"] { width: 3rem; height: 2.45rem; padding: .15rem; flex: none;
 }
 
 .preview-area { position: absolute; display: flex; flex-direction: column; overflow: hidden; }
+.preview-block { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; white-space: pre-line; }
+.preview-block.picture { outline: 1px dashed currentColor; outline-offset: -1px; }
 .preview-footer { position: absolute; overflow: hidden; white-space: nowrap; }
 
 .theme-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }

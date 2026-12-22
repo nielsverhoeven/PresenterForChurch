@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Desktop.ViewModels;
+
+namespace Pfc.Desktop.Tests;
+
+public class BlockGeometryTests
+{
+    private static readonly BlockRect Start = new(400, 300, 200, 100);
+
+    private static DragResult Drag(BlockEdges edges, double dx, double dy, double reach = 0, bool straight = false, params BlockRect[] others) =>
+        BlockGeometry.Drag(Start, edges, dx, dy, BlockGeometry.LinesX(others), BlockGeometry.LinesY(others), reach, straight);
+
+    [Fact]
+    public void A_move_keeps_the_size_and_is_pulled_to_the_middle_the_edges_and_other_blocks()
+    {
+        Assert.Equal(new BlockRect(437, 321, 200, 100), Drag(BlockEdges.All, 37, 21).Rect);
+
+        DragResult middle = Drag(BlockEdges.All, 455, 0, reach: 10);
+        Assert.Equal((860d, 960d), (middle.Rect.X, middle.GuideX));
+        DragResult edge = Drag(BlockEdges.All, -396, -299, reach: 10);
+        Assert.Equal((0d, 0d), (edge.Rect.X, edge.Rect.Y));
+        DragResult other = Drag(BlockEdges.All, 303, 0, reach: 10, others: new BlockRect(900, 700, 77, 33));
+        Assert.Equal((700d, 900d), (other.Rect.X, other.GuideX));
+    }
+
+    [Fact]
+    public void Shift_moves_in_one_direction()
+    {
+        Assert.Equal((450d, 300d), (Drag(BlockEdges.All, 50, 20, straight: true).Rect.X, Drag(BlockEdges.All, 50, 20, straight: true).Rect.Y));
+        Assert.Equal(new BlockRect(400, 360, 200, 100), Drag(BlockEdges.All, 50, 60, straight: true).Rect);
+    }
+
+    [Fact]
+    public void A_handle_moves_its_edges_only_and_never_turns_the_block_inside_out()
+    {
+        Assert.Equal(new BlockRect(400, 300, 260, 100), Drag(BlockEdges.Right, 60, 40).Rect);
+        Assert.Equal(new BlockRect(380, 290, 220, 110), Drag(BlockEdges.Left | BlockEdges.Top, -20, -10).Rect);
+        Assert.Equal(new BlockRect(580, 300, 20, 100), Drag(BlockEdges.Left, 5000, 0).Rect);
+        Assert.Equal(new BlockRect(400, 300, 200, 20), Drag(BlockEdges.Bottom, 0, -5000).Rect);
+    }
+
+    [Fact]
+    public void Shift_keeps_the_proportions_with_the_opposite_corner_in_place()
+    {
+        Assert.Equal(new BlockRect(400, 300, 400, 200), Drag(BlockEdges.Right | BlockEdges.Bottom, 200, 10, straight: true).Rect);
+        Assert.Equal(new BlockRect(300, 250, 300, 150), Drag(BlockEdges.Left | BlockEdges.Top, -100, 0, straight: true).Rect);
+        BlockRect small = Drag(BlockEdges.Right | BlockEdges.Bottom, -5000, -5000, straight: true).Rect;
+        Assert.Equal((40d, 20d), (small.Width, small.Height));
+    }
+
+    [Fact]
+    public void A_block_cannot_get_lost_outside_the_slide()
+    {
+        BlockRect right = Drag(BlockEdges.All, 9000, 9000).Rect;
+        Assert.Equal((1880d, 1040d), (right.X, right.Y));
+        BlockRect left = Drag(BlockEdges.All, -9000, -9000).Rect;
+        Assert.Equal((-160d, -60d), (left.X, left.Y));
+    }
+}

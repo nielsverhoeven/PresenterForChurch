@@ -51,8 +51,17 @@ public sealed class SettingsRepository
         return cmd.ExecuteScalar() as string;
     }
 
-    internal static void Put(SqliteConnection c, string key, string value, SqliteTransaction? tx = null) =>
+    /// <summary>Stores a value; null removes the setting.</summary>
+    internal static void Put(SqliteConnection c, string key, string? value, SqliteTransaction? tx = null)
+    {
+        if (value is null)
+        {
+            SongRepository.Exec(c, tx, "DELETE FROM setting WHERE key = $k", ("$k", key));
+            return;
+        }
+
         SongRepository.Exec(c, tx, "INSERT INTO setting(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value", ("$k", key), ("$v", value));
+    }
 }
 
 /// <summary>Themes.</summary>
@@ -95,6 +104,7 @@ public sealed class ThemeRepository
                 throw new StorageException("The last theme cannot be deleted.");
             }
 
+            ForgetDefault(c, id);
             return SongRepository.Exec(c, null, "DELETE FROM theme WHERE id = $id", ("$id", id)) > 0;
         }, cancellationToken);
 
@@ -105,6 +115,54 @@ public sealed class ThemeRepository
     /// <summary>Makes a theme the default.</summary>
     public Task SetDefaultAsync(long id, CancellationToken cancellationToken = default) =>
         _db.RunAsync(c => SettingsRepository.Put(c, SettingKeys.DefaultThemeId, id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    /// <summary>The default themes per kind; a kind without one (or whose theme is gone) is not in it and uses the general default.</summary>
+    public Task<IReadOnlyDictionary<ThemeKind, long>> GetKindDefaultsAsync(CancellationToken cancellationToken = default) =>
+        _db.RunAsync<IReadOnlyDictionary<ThemeKind, long>>(c =>
+        {
+            var result = new Dictionary<ThemeKind, long>();
+            foreach (ThemeKind kind in Kinds)
+            {
+                if (long.TryParse(SettingsRepository.Get(c, KindKey(kind)), NumberStyles.None, CultureInfo.InvariantCulture, out long id)
+                    && Read(c, "WHERE id = $id", id).Count > 0)
+                {
+                    result[kind] = id;
+                }
+            }
+
+            return result;
+        }, cancellationToken);
+
+    /// <summary>Makes a theme the default for one kind of item; null = that kind uses the general default again.</summary>
+    public Task SetKindDefaultAsync(ThemeKind kind, long? id, CancellationToken cancellationToken = default)
+    {
+        if (!Kinds.Contains(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+
+        return _db.RunAsync(c => SettingsRepository.Put(c, KindKey(kind), id?.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+    }
+
+    private static readonly ThemeKind[] Kinds = [ThemeKind.Song, ThemeKind.Bible, ThemeKind.Presentation];
+
+    private static string KindKey(ThemeKind kind) => SettingKeys.DefaultThemeId + "." + kind.ToString().ToLowerInvariant();
+
+    /// <summary>True when the theme is the default for some kind of item.</summary>
+    internal static bool IsKindDefault(SqliteConnection c, long id, SqliteTransaction? tx = null) =>
+        Kinds.Any(k => SettingsRepository.Get(c, KindKey(k), tx) == id.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>Clears the defaults per kind that point to a theme that goes away: SQLite can give its id to a later theme.</summary>
+    internal static void ForgetDefault(SqliteConnection c, long id, SqliteTransaction? tx = null)
+    {
+        foreach (ThemeKind kind in Kinds)
+        {
+            if (SettingsRepository.Get(c, KindKey(kind), tx) == id.ToString(CultureInfo.InvariantCulture))
+            {
+                SettingsRepository.Put(c, KindKey(kind), null, tx);
+            }
+        }
+    }
 
     internal static Theme ResolveDefault(SqliteConnection c, SqliteTransaction? tx = null)
     {

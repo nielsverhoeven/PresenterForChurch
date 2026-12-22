@@ -434,7 +434,10 @@ public static partial class ScheduleImport
             return id;
         }
 
-        Theme baseTheme = await db.Themes.GetDefaultAsync(cancellationToken).ConfigureAwait(false);
+        // These themes are for text slides, so they look like the default theme for presentations.
+        IReadOnlyDictionary<ThemeKind, long> defaults = await db.Themes.GetKindDefaultsAsync(cancellationToken).ConfigureAwait(false);
+        Theme baseTheme = (defaults.TryGetValue(ThemeKind.Presentation, out long presentation) ? await db.Themes.GetAsync(presentation, cancellationToken).ConfigureAwait(false) : null)
+            ?? await db.Themes.GetDefaultAsync(cancellationToken).ConfigureAwait(false);
         id = await db.Themes.SaveAsync(baseTheme with { Id = 0, Name = BackgroundThemePrefix + Truncate(title), BackgroundImagePath = background }, cancellationToken).ConfigureAwait(false);
         known[background] = id;
         return id;

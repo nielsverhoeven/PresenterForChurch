@@ -13,14 +13,17 @@ public sealed class PrefetchedServiceContent : IServiceContent
     private readonly Dictionary<long, Theme> _themes;
     private readonly Dictionary<(string, BibleReference), BiblePassage> _passages;
     private readonly Theme _default;
+    private readonly IReadOnlyDictionary<ThemeKind, long> _kindDefaults;
 
     private PrefetchedServiceContent(Dictionary<long, Song> songs, Dictionary<long, Theme> themes,
-        Dictionary<(string, BibleReference), BiblePassage> passages, Theme def, SlideOptions options)
+        Dictionary<(string, BibleReference), BiblePassage> passages, Theme def,
+        IReadOnlyDictionary<ThemeKind, long> kindDefaults, SlideOptions options)
     {
         _songs = songs;
         _themes = themes;
         _passages = passages;
         _default = def;
+        _kindDefaults = kindDefaults;
         Options = options;
     }
 
@@ -34,8 +37,9 @@ public sealed class PrefetchedServiceContent : IServiceContent
         ArgumentNullException.ThrowIfNull(service);
         IReadOnlyList<Song> songs = await db.Songs.GetManyAsync(service.Items.OfType<SongItem>().Select(i => i.SongId), cancellationToken).ConfigureAwait(false);
         Theme def = await db.Themes.GetDefaultAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<ThemeKind, long> kindDefaults = await db.Themes.GetKindDefaultsAsync(cancellationToken).ConfigureAwait(false);
         var themes = new Dictionary<long, Theme>();
-        foreach (long id in service.Items.Where(i => i.ThemeId is not null).Select(i => i.ThemeId!.Value).Distinct())
+        foreach (long id in service.Items.Where(i => i.ThemeId is not null).Select(i => i.ThemeId!.Value).Concat(kindDefaults.Values).Distinct())
         {
             if (await db.Themes.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } t)
             {
@@ -54,7 +58,7 @@ public sealed class PrefetchedServiceContent : IServiceContent
         }
 
         string? licence = await db.Settings.GetAsync(SettingKeys.CcliLicenceNumber, cancellationToken).ConfigureAwait(false);
-        return new PrefetchedServiceContent(songs.ToDictionary(s => s.Id), themes, passages, def, new SlideOptions(string.IsNullOrWhiteSpace(licence) ? null : licence));
+        return new PrefetchedServiceContent(songs.ToDictionary(s => s.Id), themes, passages, def, kindDefaults, new SlideOptions(string.IsNullOrWhiteSpace(licence) ? null : licence));
     }
 
     /// <inheritdoc />
@@ -65,4 +69,7 @@ public sealed class PrefetchedServiceContent : IServiceContent
 
     /// <inheritdoc />
     public Theme GetTheme(long? themeId) => themeId is { } id && _themes.TryGetValue(id, out Theme? t) ? t : _default;
+
+    /// <inheritdoc />
+    public long? DefaultThemeId(ServiceItemKind kind) => _kindDefaults.TryGetValue(ThemeLayout.KindFor(kind), out long id) ? id : null;
 }

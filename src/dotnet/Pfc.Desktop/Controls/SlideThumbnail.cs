@@ -36,6 +36,9 @@ public sealed class SlideThumbnail : Control
     /// <summary>The theme to draw with.</summary>
     public static readonly StyledProperty<Theme?> SlideThemeProperty = AvaloniaProperty.Register<SlideThumbnail, Theme?>(nameof(SlideTheme));
 
+    /// <summary>The slide, for the separate parts that the blocks of a theme show; without it they get the text, label and footer.</summary>
+    public static readonly StyledProperty<Slide?> SlideProperty = AvaloniaProperty.Register<SlideThumbnail, Slide?>(nameof(Slide));
+
     /// <summary>True for the slide that is live (red outline).</summary>
     public static readonly StyledProperty<bool> IsLiveProperty = AvaloniaProperty.Register<SlideThumbnail, bool>(nameof(IsLive));
 
@@ -74,7 +77,7 @@ public sealed class SlideThumbnail : Control
 
     static SlideThumbnail()
     {
-        AffectsRender<SlideThumbnail>(TextProperty, LabelProperty, FooterProperty, SlideThemeProperty, IsLiveProperty, IsNextProperty, IsPreviewProperty, HideLabelProperty,
+        AffectsRender<SlideThumbnail>(TextProperty, LabelProperty, FooterProperty, SlideThemeProperty, SlideProperty, IsLiveProperty, IsNextProperty, IsPreviewProperty, HideLabelProperty,
             ShowBarProperty, NumberProperty, SectionNameProperty, SectionProperty, ColorOverridesProperty, LiveTextProperty, NextTextProperty, PreviewTextProperty);
     }
 
@@ -114,6 +117,9 @@ public sealed class SlideThumbnail : Control
     /// <summary>Theme.</summary>
     public Theme? SlideTheme { get => GetValue(SlideThemeProperty); set => SetValue(SlideThemeProperty, value); }
 
+    /// <summary>The slide.</summary>
+    public Slide? Slide { get => GetValue(SlideProperty); set => SetValue(SlideProperty, value); }
+
     /// <summary>Live outline.</summary>
     public bool IsLive { get => GetValue(IsLiveProperty); set => SetValue(IsLiveProperty, value); }
 
@@ -142,10 +148,19 @@ public sealed class SlideThumbnail : Control
         var picture = new Rect(0, 0, bounds.Width, bounds.Height - bar);
         using (context.PushClip(round))
         {
-            context.DrawRectangle(new SolidColorBrush(ParseColor(theme.BackgroundColor, Tokens.Color("Ink"))), null, picture);
             using (context.PushClip(picture))
             {
-                DrawText(context, picture, theme, scale);
+                Slide slide = Slide ?? new Slide(Label ?? string.Empty, Text ?? string.Empty, Footer);
+                // An image slide covers the background of its theme.
+                SlidePainter.DrawBackground(context, picture, slide.ImagePath is null ? theme : theme with { BackgroundImagePath = null }, InvalidateVisual);
+                if (theme.Blocks is null || slide.ImagePath is not null)
+                {
+                    DrawText(context, picture, theme, scale);
+                }
+                else
+                {
+                    SlidePainter.DrawBlocks(context, FitCanvas(picture), ThemeLayout.Resolve(theme, slide), legible: true, InvalidateVisual);
+                }
             }
 
             if (ShowBar)
@@ -159,6 +174,13 @@ public sealed class SlideThumbnail : Control
         }
 
         DrawOutline(context, bounds, IsLive, IsNext, IsPreview, idleEdge: true);
+    }
+
+    /// <summary>The largest 16:9 rectangle in the middle of the picture.</summary>
+    private static Rect FitCanvas(Rect picture)
+    {
+        double width = Math.Min(picture.Width, picture.Height * ThemeLayout.CanvasWidth / ThemeLayout.CanvasHeight);
+        return picture.CenterRect(new Rect(0, 0, width, width * ThemeLayout.CanvasHeight / ThemeLayout.CanvasWidth));
     }
 
     /// <summary>The footer bar: number and section name on the left; on the right the state in a word, or else the short label.</summary>
@@ -359,7 +381,7 @@ public sealed class SlideThumbnail : Control
         }
     }
 
-    private static Color ParseColor(string value, Color fallback) => Color.TryParse(value, out Color c) ? c : fallback;
+    private static Color ParseColor(string value, Color fallback) => SlidePainter.ParseColor(value, fallback);
 }
 
 /// <summary>The state outline of <see cref="SlideThumbnail"/> on its own, for a row that is not a drawn slide (text view).</summary>

@@ -96,7 +96,7 @@ public static class SceneMapper
         EngineV1.TextStyle style = MapStyle(slide.Style, slide.VerticalAlignment, mx, my);
         style.AutoShrink = true;
         EngineV1.TextStyle footerStyle = MapStyle(slide.FooterStyle, VerticalAlignment.Bottom, mx, FooterMarginY);
-        return new EngineV1.TextSlide
+        var result = new EngineV1.TextSlide
         {
             Text = slide.Text,
             Style = style,
@@ -104,6 +104,59 @@ public static class SceneMapper
             FooterStyle = footerStyle,
             Label = slide.Label,
         };
+        if (slide.Blocks is { } blocks)
+        {
+            result.UseBlocks = true;
+            result.Blocks.AddRange(blocks.Select(MapBlock));
+        }
+
+        return result;
+    }
+
+    private static EngineV1.Block MapBlock(SlideBlock item)
+    {
+        ThemeBlock b = item.Block;
+        var result = new EngineV1.Block
+        {
+            X = (float)(b.X / ReferenceWidth),
+            Y = (float)(b.Y / ReferenceHeight),
+            Width = (float)(b.Width / ReferenceWidth),
+            Height = (float)(b.Height / ReferenceHeight),
+            CornerRadius = (float)(b.CornerRadius / ReferenceHeight),
+            Transparency = (float)(1 - Math.Clamp(b.Opacity, 0, 1)),
+            AudienceOnly = b.AudienceOnly,
+            Text = item.Text ?? string.Empty,
+        };
+        if (!string.IsNullOrEmpty(b.FillColor))
+        {
+            result.Fill = ParseColor(b.FillColor, 0, 0, 0);
+        }
+
+        if (b.BorderWidth > 0)
+        {
+            result.BorderWidth = (float)(b.BorderWidth / ReferenceHeight);
+            result.BorderColor = ParseColor(b.BorderColor, 255, 255, 255);
+        }
+
+        if (b.Content == ThemeBlockContent.Picture)
+        {
+            result.ImagePath = b.ImagePath ?? string.Empty;
+            result.ImageFit = b.PictureFit switch
+            {
+                PictureFit.Cover => EngineV1.ImageFit.Cover,
+                PictureFit.Stretch => EngineV1.ImageFit.Stretch,
+                _ => EngineV1.ImageFit.Contain,
+            };
+        }
+
+        if (b.IsText && b.Style is { } style)
+        {
+            result.Style = MapStyle(style, b.VerticalAlignment, (float)(b.Padding / ReferenceWidth), (float)(b.Padding / ReferenceHeight));
+            result.Style.LineSpacing = (float)b.LineSpacing;
+            result.Style.AutoShrink = b.ShrinkToFit;
+        }
+
+        return result;
     }
 
     private static EngineV1.Background MapBackground(BackgroundScene background, string? slideImage)

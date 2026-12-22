@@ -82,6 +82,8 @@
     border: 1px solid var(--line); border-radius: 8px; background-size: cover; background-position: center; font-size: 1.15rem;
 }
 
+.svc-preview-blocks { max-width: 26rem; margin-top: .8rem; }
+
 .svc-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .svc-thumb { width: 6rem; height: 3.4rem; object-fit: cover; border-radius: 4px; background: var(--bg); flex: 0 0 auto; }
 .svc-thumb-none { display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); font-size: .8rem; color: var(--muted); }

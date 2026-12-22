@@ -12,7 +12,10 @@ use pfc_ipc::v1::{ImageFit, Profile};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
-use tiny_skia::{Color, Paint, Pixmap, PixmapPaint, Rect, Transform};
+use tiny_skia::{
+    Color, FillRule, Mask, Paint, Path as Path2d, PathBuilder, Pixmap, PixmapPaint, Rect, Stroke,
+    Transform,
+};
 
 /// Fonts, glyph cache, text raster cache and image cache, shared by all compositors of a
 /// process so that the same slide is rasterised once for all outputs of the same size.
@@ -294,7 +297,7 @@ impl CpuCompositor {
                     }
                 }
                 if let Some(s) = &scene.slide {
-                    self.draw_slide(&mut pm, s);
+                    self.draw_slide(&mut pm, s, audience, warnings);
                 }
                 if let Some(l) = &scene.lower_third {
                     self.draw_lower_third(&mut pm, l);
@@ -354,7 +357,19 @@ impl CpuCompositor {
         }
     }
 
-    fn draw_slide(&self, pm: &mut Pixmap, slide: &pb::TextSlide) {
+    fn draw_slide(
+        &self,
+        pm: &mut Pixmap,
+        slide: &pb::TextSlide,
+        audience: bool,
+        warnings: &mut Vec<Warning>,
+    ) {
+        if slide.use_blocks {
+            for b in slide.blocks.iter().filter(|b| audience || !b.audience_only) {
+                self.draw_block(pm, b, warnings);
+            }
+            return;
+        }
         let mut area = self.full();
         if !slide.footer.trim().is_empty() {
             let fstyle = slide.footer_style.clone().unwrap_or_else(default_footer);
@@ -369,6 +384,96 @@ impl CpuCompositor {
         let style = slide.style.clone().unwrap_or_else(default_slide);
         if let Some(t) = self.text_block(&slide.text, &style, area) {
             t.draw(pm, 1.0);
+        }
+    }
+
+    fn draw_block(&self, pm: &mut Pixmap, b: &pb::Block, warnings: &mut Vec<Warning>) {
+        let opacity = 1.0 - b.transparency.clamp(0.0, 1.0);
+        // Bounds that no sensible layout reaches, so that a wrong value cannot ask for a huge image.
+        let limit = |v: f32| {
+            if v.is_finite() {
+                v.clamp(-4.0, 4.0)
+            } else {
+                0.0
+            }
+        };
+        let r = IRect::frac(
+            self.w,
+            self.h,
+            limit(b.x),
+            limit(b.y),
+            limit(b.width),
+            limit(b.height),
+        );
+        if r.is_empty() || opacity <= 0.0 {
+            return;
+        }
+        if opacity >= 1.0 {
+            self.draw_block_parts(pm, b, r, warnings);
+            return;
+        }
+        // The parts of a transparent block must not shine through each other.
+        let Some(mut layer) = Pixmap::new(self.w, self.h) else {
+            return;
+        };
+        self.draw_block_parts(&mut layer, b, r, warnings);
+        let paint = PixmapPaint {
+            opacity,
+            ..PixmapPaint::default()
+        };
+        pm.draw_pixmap(0, 0, layer.as_ref(), &paint, Transform::identity(), None);
+    }
+
+    fn draw_block_parts(
+        &self,
+        pm: &mut Pixmap,
+        b: &pb::Block,
+        r: IRect,
+        warnings: &mut Vec<Warning>,
+    ) {
+        let h = self.h as f32;
+        let radius = (b.corner_radius * h).max(0.0);
+        if b.fill.is_some() {
+            fill_rounded(pm, r, radius, color_of(&b.fill, [0, 0, 0, 0]));
+        }
+        if !b.image_path.is_empty() {
+            let fit = ImageFit::try_from(b.image_fit).unwrap_or(ImageFit::Cover);
+            let path = Path::new(&b.image_path);
+            match self.res.images().fitted(path, r.w as u32, r.h as u32, fit) {
+                Ok(p) => {
+                    let mask = (radius >= 1.0)
+                        .then(|| rounded_mask(pm.width(), pm.height(), r, radius))
+                        .flatten();
+                    pm.draw_pixmap(
+                        r.x + p.x,
+                        r.y + p.y,
+                        p.pixmap.as_ref(),
+                        &PixmapPaint::default(),
+                        Transform::identity(),
+                        mask.as_ref(),
+                    );
+                }
+                Err(message) => warnings.push(Warning {
+                    code: "image_load_failed",
+                    message,
+                }),
+            }
+        }
+        if !b.text.trim().is_empty() {
+            let style = b.style.clone().unwrap_or_default();
+            if let Some(t) = self.text_block(&b.text, &style, r) {
+                t.draw(pm, 1.0);
+            }
+        }
+        let width = (b.border_width * h).max(0.0);
+        if width > 0.0 {
+            stroke_rounded(
+                pm,
+                r,
+                radius,
+                width,
+                color_of(&b.border_color, [255, 255, 255, 255]),
+            );
         }
     }
 
@@ -589,6 +694,80 @@ impl Compositor for CpuCompositor {
             generation: self.generation,
         }
     }
+}
+
+/// The outline of a rectangle, `inset` pixels inside `r`, with corners of `radius` pixels.
+fn rounded_path(r: IRect, inset: f32, radius: f32) -> Option<Path2d> {
+    let (x0, y0) = (r.x as f32 + inset, r.y as f32 + inset);
+    let (x1, y1) = (r.right() as f32 - inset, r.bottom() as f32 - inset);
+    let rect = Rect::from_ltrb(x0, y0, x1, y1).filter(|r| r.width() > 0.0 && r.height() > 0.0)?;
+    let c = (radius - inset)
+        .min(rect.width() / 2.0)
+        .min(rect.height() / 2.0);
+    if c < 0.5 {
+        return Some(PathBuilder::from_rect(rect));
+    }
+    // Distance from a corner to the control point of a circular arc.
+    let k = c * (1.0 - 0.552_284_8);
+    let mut p = PathBuilder::new();
+    p.move_to(x0 + c, y0);
+    p.line_to(x1 - c, y0);
+    p.cubic_to(x1 - k, y0, x1, y0 + k, x1, y0 + c);
+    p.line_to(x1, y1 - c);
+    p.cubic_to(x1, y1 - k, x1 - k, y1, x1 - c, y1);
+    p.line_to(x0 + c, y1);
+    p.cubic_to(x0 + k, y1, x0, y1 - k, x0, y1 - c);
+    p.line_to(x0, y0 + c);
+    p.cubic_to(x0, y0 + k, x0 + k, y0, x0 + c, y0);
+    p.close();
+    p.finish()
+}
+
+fn solid(color: Color) -> Paint<'static> {
+    let mut paint = Paint {
+        anti_alias: true,
+        ..Paint::default()
+    };
+    paint.set_color(color);
+    paint
+}
+
+fn fill_rounded(pm: &mut Pixmap, r: IRect, radius: f32, color: Color) {
+    if radius < 1.0 {
+        fill_rect(pm, r, color);
+    } else if let Some(path) = rounded_path(r, 0.0, radius) {
+        pm.fill_path(
+            &path,
+            &solid(color),
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
+/// A border inside the edge of `r`; one that is wider than the block fills it.
+fn stroke_rounded(pm: &mut Pixmap, r: IRect, radius: f32, width: f32, color: Color) {
+    if width * 2.0 >= r.w.min(r.h) as f32 {
+        fill_rounded(pm, r, radius, color);
+    } else if let Some(path) = rounded_path(r, width / 2.0, radius) {
+        let stroke = Stroke {
+            width,
+            ..Stroke::default()
+        };
+        pm.stroke_path(&path, &solid(color), &stroke, Transform::identity(), None);
+    }
+}
+
+fn rounded_mask(w: u32, h: u32, r: IRect, radius: f32) -> Option<Mask> {
+    let mut mask = Mask::new(w, h)?;
+    mask.fill_path(
+        &rounded_path(r, 0.0, radius)?,
+        FillRule::Winding,
+        true,
+        Transform::identity(),
+    );
+    Some(mask)
 }
 
 pub(crate) fn fill_rect(pm: &mut Pixmap, r: IRect, color: Color) {

@@ -7,129 +7,265 @@
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Edit.ThemeEditorView"
              x:DataType="vm:ThemesViewModel">
-  <!-- The theme editor: left the themes as pictures, in the middle the preview, right the form. -->
-  <Grid x:Name="Root" ColumnDefinitions="178,Auto,*,Auto,300">
-    <Border Classes="editSide">
-      <Grid RowDefinitions="Auto,*,Auto">
-        <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" VerticalAlignment="Center" /></Border>
-        <ListBox x:Name="ThemeList" Grid.Row="1" Classes="sections" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" AutomationProperties.Name="{res:T Screen.Themes}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:ThemeRowViewModel">
-              <StackPanel Spacing="3">
-                <c:SlideThumbnail Height="86" Text="{Binding $parent[ListBox].((vm:ThemesViewModel)DataContext).SampleText}" SlideTheme="{Binding Theme}" HideLabel="True" />
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Text="{res:T Themes.Default}" Classes="muted" FontSize="{StaticResource FontHeader}" IsVisible="{Binding IsDefault}" Margin="6,0,0,0" VerticalAlignment="Center" />
-                </Grid>
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <Border Grid.Row="2" Classes="editFoot">
-          <Button Content="{res:T Themes.New}" Command="{Binding NewThemeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-        </Border>
+  <!-- The theme editor: left the themes and the blocks of this theme, in the middle the slide, right the properties. -->
+  <Grid RowDefinitions="Auto,*">
+    <!-- Unsaved changes and something else was asked for: a bar, never a modal dialog. -->
+    <Border x:Name="UnsavedBar" Classes="editPending" IsVisible="{Binding IsAsking}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Classes="strong" Text="{res:T Edit.Theme.Unsaved}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <Button Classes="primary" Content="{res:T Common.Save}" Command="{Binding SaveAndContinueCommand}" />
+          <Button Content="{res:T Edit.Pending.Discard}" Command="{Binding DiscardAndContinueCommand}" />
+          <Button Content="{res:T Edit.Pending.Keep}" Command="{Binding KeepEditingCommand}" />
+        </StackPanel>
       </Grid>
     </Border>
-    <Border Grid.Column="1" Classes="sep" Width="1" />
 
-    <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
-      <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Themes.Preview}" VerticalAlignment="Center" /></Border>
-      <Border Grid.Row="1" Classes="editWork" Padding="18">
-        <Grid RowDefinitions="*,Auto" RowSpacing="12">
-          <Viewbox Stretch="Uniform" VerticalAlignment="Top">
-            <c:SlideThumbnail x:Name="Preview" Width="960" Height="540" Text="{Binding SampleText}" Footer="{res:T Themes.SampleFooter}" SlideTheme="{Binding PreviewTheme}" HideLabel="True" />
-          </Viewbox>
-          <TextBlock Grid.Row="1" Text="{Binding Errors}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Errors, Converter={x:Static c:Converters.NotEmpty}}" />
+    <Grid x:Name="Root" Grid.Row="1" ColumnDefinitions="190,Auto,*,Auto,300">
+      <Border Classes="editSide">
+        <Grid RowDefinitions="Auto,3*,Auto,Auto,2*,Auto">
+          <Border Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Gallery.Title}" VerticalAlignment="Center" /></Border>
+          <ListBox x:Name="ThemeList" Grid.Row="1" Classes="sections" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" AutomationProperties.Name="{res:T Screen.Themes}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ThemeRowViewModel">
+                <StackPanel Spacing="3">
+                  <c:SlideThumbnail Height="92" Slide="{Binding Sample}" Text="{Binding Sample.Text}" SlideTheme="{Binding Theme}" HideLabel="True" />
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding KindName}" Classes="muted" FontSize="{StaticResource FontHeader}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{res:T Themes.Default}" Classes="muted" FontSize="{StaticResource FontHeader}" IsVisible="{Binding IsDefault}" Margin="6,0,0,0" />
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Border Grid.Row="2" Classes="editFoot">
+            <StackPanel Spacing="5">
+            <Button x:Name="NewThemeButton" Content="{res:T Themes.New}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <Button.Flyout>
+                <Flyout Placement="RightEdgeAlignedBottom">
+                  <ScrollViewer x:Name="TemplateList" MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Templates}" Width="462">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ThemeTemplateGroup">
+                          <StackPanel>
+                            <TextBlock Classes="header" Text="{Binding Name}" Margin="0,6,0,4" />
+                            <ItemsControl ItemsSource="{Binding Templates}">
+                              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ThemeTemplateViewModel">
+                                  <Button Classes="themeTile" AutomationProperties.Name="{Binding Name}" Click="OnTemplateChosen" Tag="{Binding}">
+                                    <StackPanel Width="128" Spacing="3">
+                                      <c:SlideThumbnail Height="72" Slide="{Binding Sample}" Text="{Binding Sample.Text}" SlideTheme="{Binding Theme}" HideLabel="True" />
+                                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" />
+                                    </StackPanel>
+                                  </Button>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+              <Grid ColumnDefinitions="*,6,*" IsVisible="{Binding !ConfirmingDelete}">
+                <Button Classes="tiny" Command="{Binding DuplicateCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="{res:T Edit.Theme.Duplicate}" AutomationProperties.Name="{res:T Edit.Theme.Duplicate}"><c:Icon Data="{StaticResource EditIconCopy}" /></Button>
+                <Button x:Name="DeleteThemeButton" Grid.Column="2" Classes="tiny" Command="{Binding DeleteCommand}" IsEnabled="{Binding !SelectedIsDefault}" HorizontalAlignment="Stretch" ToolTip.Tip="{res:T Themes.Delete}" AutomationProperties.Name="{res:T Themes.Delete}"><c:Icon Data="{StaticResource EditIconDelete}" /></Button>
+              </Grid>
+              <Button x:Name="ConfirmDeleteButton" Classes="danger" Content="{res:T Themes.ConfirmDelete}" Command="{Binding DeleteCommand}" IsVisible="{Binding ConfirmingDelete}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="3" Classes="editHead"><TextBlock Classes="header" Text="{res:T Edit.Theme.Blocks}" VerticalAlignment="Center" /></Border>
+          <ListBox x:Name="BlockList" Grid.Row="4" ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedRow}" AutomationProperties.Name="{res:T Edit.Theme.Blocks}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ThemeBlockRowViewModel">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
+                  <ToggleButton Grid.Column="1" Classes="tiny" IsChecked="{Binding IsShown}" ToolTip.Tip="{res:T Edit.Theme.Shown}" AutomationProperties.Name="{res:T Edit.Theme.Shown}"><c:Icon Data="{StaticResource EditIconEye}" Width="14" Height="14" /></ToggleButton>
+                  <ToggleButton Grid.Column="2" Classes="tiny" IsChecked="{Binding IsLocked}" ToolTip.Tip="{res:T Edit.Theme.Locked}" AutomationProperties.Name="{res:T Edit.Theme.Locked}"><c:Icon Data="{StaticResource EditIconLock}" Width="14" Height="14" /></ToggleButton>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Border Grid.Row="5" Classes="editFoot" Padding="6,4">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2" IsEnabled="{Binding HasBlock}">
+              <Button Classes="tiny" Command="{Binding BringForwardCommand}" ToolTip.Tip="{res:T Edit.Theme.Forward}" AutomationProperties.Name="{res:T Edit.Theme.Forward}"><c:Icon Data="{StaticResource IconUp}" /></Button>
+              <Button Classes="tiny" Command="{Binding SendBackwardCommand}" ToolTip.Tip="{res:T Edit.Theme.Backward}" AutomationProperties.Name="{res:T Edit.Theme.Backward}"><c:Icon Data="{StaticResource IconDown}" /></Button>
+              <Button Classes="tiny" Command="{Binding DuplicateBlockCommand}" ToolTip.Tip="{res:T Edit.Theme.DuplicateBlock}" AutomationProperties.Name="{res:T Edit.Theme.DuplicateBlock}"><c:Icon Data="{StaticResource EditIconCopy}" /></Button>
+              <Button Classes="tiny" Command="{Binding DeleteBlockCommand}" ToolTip.Tip="{res:T Edit.Theme.DeleteBlock}" AutomationProperties.Name="{res:T Edit.Theme.DeleteBlock}"><c:Icon Data="{StaticResource EditIconDelete}" /></Button>
+            </StackPanel>
+          </Border>
         </Grid>
       </Border>
-      <Border Grid.Row="2" Classes="editFoot">
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
-          <Button Content="{res:T Themes.SetDefault}" Command="{Binding SetDefaultCommand}" IsEnabled="{Binding !SelectedIsDefault}" />
-          <Button Grid.Column="1" Classes="danger" Command="{Binding DeleteCommand}" IsEnabled="{Binding !SelectedIsDefault}">
-            <Grid>
-              <TextBlock Text="{res:T Themes.Delete}" IsVisible="{Binding !ConfirmingDelete}" />
-              <TextBlock Text="{res:T Themes.ConfirmDelete}" IsVisible="{Binding ConfirmingDelete}" />
-            </Grid>
-          </Button>
-          <Button Grid.Column="3" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" />
-          <Button Grid.Column="4" Classes="primary" Content="{res:T Common.Save}" Command="{Binding SaveCommand}" />
-        </Grid>
+      <Border Grid.Column="1" Classes="sep" Width="1" />
+
+      <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,Auto">
+        <Border Classes="editHead" Padding="6,3">
+          <WrapPanel VerticalAlignment="Center">
+            <Button x:Name="AddBlockButton" Classes="mode" Margin="0,0,6,0">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" /><TextBlock Text="{res:T Edit.Theme.AddBlock}" /></StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <ItemsControl x:Name="AddList" ItemsSource="{Binding AddOptions}" MinWidth="200">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Classes="flat" Content="{ReflectionBinding Name}" Tag="{ReflectionBinding Value}" Click="OnAddBlock" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Button Classes="tiny" Command="{Binding UndoCommand}" ToolTip.Tip="{res:T Edit.Theme.Undo}" AutomationProperties.Name="{res:T Edit.Theme.Undo}"><c:Icon Data="{StaticResource EditIconUndo}" /></Button>
+            <Button Classes="tiny" Command="{Binding RedoCommand}" ToolTip.Tip="{res:T Edit.Theme.Redo}" AutomationProperties.Name="{res:T Edit.Theme.Redo}"><c:Icon Data="{StaticResource EditIconRedo}" /></Button>
+            <StackPanel x:Name="LayoutChoice" Orientation="Horizontal" Spacing="2" Margin="10,0,0,0" IsVisible="{Binding HasTitleLayout}">
+              <RadioButton MinHeight="24" Margin="0,0,8,0" GroupName="ThemeLayout" Content="{res:T Edit.Theme.Layout.Content}" IsChecked="{Binding !EditingTitle}" />
+              <RadioButton MinHeight="24" Margin="0,0,8,0" GroupName="ThemeLayout" Content="{res:T Edit.Theme.Layout.Title}" IsChecked="{Binding EditingTitle}" />
+            </StackPanel>
+            <CheckBox Content="{res:T Edit.Theme.LongSample}" IsChecked="{Binding LongSample}" Margin="12,0,0,0" MinHeight="24" />
+          </WrapPanel>
+        </Border>
+        <Border Grid.Row="1" Classes="editWork" Padding="8">
+          <c:ThemeCanvas x:Name="Canvas" Editor="{Binding}" AutomationProperties.Name="{res:T Edit.Theme.Canvas}" />
+        </Border>
+        <Border Grid.Row="2" Classes="editWork" Padding="12,0,12,6">
+          <Panel>
+            <TextBlock Text="{Binding Errors}" Classes="error" TextWrapping="Wrap" IsVisible="{Binding Errors, Converter={x:Static c:Converters.NotEmpty}}" />
+            <TextBlock Text="{res:T Edit.Theme.CanvasHint}" Classes="muted" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" IsVisible="{Binding !Errors.Length}" />
+          </Panel>
+        </Border>
+        <Border Grid.Row="3" Classes="editFoot">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="warn" Text="{res:T Edit.Unsaved}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsDirty}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+              <Button Content="{res:T Common.Close}" Command="{Binding CloseCommand}" />
+              <Button x:Name="SaveThemeButton" Classes="primary" Content="{res:T Common.Save}" Command="{Binding SaveCommand}" ToolTip.Tip="{res:T Edit.Theme.SaveHint}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Border Grid.Column="3" Classes="sep" Width="1" />
+
+      <Border Grid.Column="4" Classes="editSide">
+        <TabControl x:Name="Inspector" Classes="inspector" SelectedIndex="{Binding InspectorPage}" Padding="0">
+          <TabItem Header="{res:T Edit.Theme.BlockPage}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <Panel Margin="10,4,14,12">
+                <TextBlock Classes="muted" Text="{res:T Edit.Theme.NoBlock}" TextWrapping="Wrap" Margin="0,10" IsVisible="{Binding !HasBlock}" />
+                <StackPanel IsVisible="{Binding HasBlock}">
+                <TextBlock Classes="title" Text="{Binding SelectedBlockName}" Margin="0,6,0,0" />
+                <StackPanel IsVisible="{Binding IsFixedText}">
+                  <TextBlock Classes="label" Text="{res:T Edit.Theme.OwnText}" />
+                  <TextBox Text="{Binding FixedText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" AutomationProperties.Name="{res:T Edit.Theme.OwnText}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding IsPicture}">
+                  <TextBlock Classes="label" Text="{res:T Edit.Theme.Picture}" />
+                  <Grid ColumnDefinitions="*,6,Auto">
+                    <TextBox Text="{Binding PicturePath}" PlaceholderText="{res:T Themes.BackgroundImageHint}" AutomationProperties.Name="{res:T Edit.Theme.Picture}" />
+                    <Button Grid.Column="2" Content="{res:T Edit.Theme.Browse}" Command="{Binding PickPictureCommand}" />
+                  </Grid>
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.FitLabel}" /><ComboBox ItemsSource="{Binding FitOptions}" SelectedItem="{Binding Fit}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Edit.Theme.FitLabel}" /></StackPanel>
+                  <TextBlock Classes="muted" Text="{res:T Edit.Theme.PictureNote}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" Margin="0,6,0,0" />
+                </StackPanel>
+
+                <TextBlock Classes="header" Text="{res:T Edit.Theme.PlaceSection}" Margin="0,14,0,0" />
+                <Grid ColumnDefinitions="*,6,*,6,*,6,*">
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.X}" /><NumericUpDown Value="{Binding X}" Minimum="-1920" Maximum="1920" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.X}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.Y}" /><NumericUpDown Value="{Binding Y}" Minimum="-1080" Maximum="1080" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Y}" /></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="{res:T Edit.Theme.Width}" /><NumericUpDown Value="{Binding BlockWidth}" Minimum="4" Maximum="3840" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Width}" /></StackPanel>
+                  <StackPanel Grid.Column="6"><TextBlock Classes="label" Text="{res:T Edit.Theme.Height}" /><NumericUpDown Value="{Binding BlockHeight}" Minimum="4" Maximum="2160" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Height}" /></StackPanel>
+                </Grid>
+                <WrapPanel Margin="0,6,0,0">
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Left}" ToolTip.Tip="{res:T Edit.Theme.Place.Left}" AutomationProperties.Name="{res:T Edit.Theme.Place.Left}"><c:Icon Data="{StaticResource EditIconLeft}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Center}" ToolTip.Tip="{res:T Edit.Theme.Place.Center}" AutomationProperties.Name="{res:T Edit.Theme.Place.Center}"><c:Icon Data="{StaticResource EditIconCenter}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Right}" ToolTip.Tip="{res:T Edit.Theme.Place.Right}" AutomationProperties.Name="{res:T Edit.Theme.Place.Right}"><c:Icon Data="{StaticResource EditIconRight}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Top}" ToolTip.Tip="{res:T Edit.Theme.Place.Top}" AutomationProperties.Name="{res:T Edit.Theme.Place.Top}"><c:Icon Data="{StaticResource EditIconTop}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Middle}" ToolTip.Tip="{res:T Edit.Theme.Place.Middle}" AutomationProperties.Name="{res:T Edit.Theme.Place.Middle}"><c:Icon Data="{StaticResource EditIconMiddle}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Bottom}" ToolTip.Tip="{res:T Edit.Theme.Place.Bottom}" AutomationProperties.Name="{res:T Edit.Theme.Place.Bottom}"><c:Icon Data="{StaticResource EditIconBottom}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Fill}" ToolTip.Tip="{res:T Edit.Theme.Place.Fill}" AutomationProperties.Name="{res:T Edit.Theme.Place.Fill}"><c:Icon Data="{StaticResource EditIconFill}" /></Button>
+                </WrapPanel>
+
+                <StackPanel IsVisible="{Binding IsTextBlock}">
+                  <TextBlock Classes="header" Text="{res:T Themes.TextSection}" Margin="0,14,0,0" />
+                  <Grid ColumnDefinitions="*,8,84">
+                    <StackPanel><TextBlock Classes="label" Text="{res:T Themes.Font}" /><ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding FontFamily}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Font}" /></StackPanel>
+                    <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.Size}" /><NumericUpDown Value="{Binding FontSize}" Minimum="8" Maximum="400" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.Size}" /></StackPanel>
+                  </Grid>
+                  <c:ColorField Label="{res:T Themes.TextColor}" Value="{Binding TextColor}" />
+                  <Grid ColumnDefinitions="*,8,*">
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Themes.Alignment}" /><ComboBox ItemsSource="{Binding AlignmentOptions}" SelectedItem="{Binding Alignment}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Alignment}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.Vertical}" /><ComboBox ItemsSource="{Binding VerticalOptions}" SelectedItem="{Binding VerticalAlignment}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Vertical}" /></StackPanel>
+                </Grid>
+                  <WrapPanel Margin="0,6,0,0">
+                    <CheckBox Content="{res:T Themes.Bold}" IsChecked="{Binding Bold}" Margin="0,0,14,0" />
+                    <CheckBox Content="{res:T Themes.Italic}" IsChecked="{Binding Italic}" Margin="0,0,14,0" />
+                    <CheckBox Content="{res:T Edit.Theme.Uppercase}" IsChecked="{Binding Uppercase}" />
+                  </WrapPanel>
+                  <CheckBox IsChecked="{Binding ShrinkToFit}" Margin="0,2,0,0"><TextBlock Text="{res:T Edit.Theme.Shrink}" TextWrapping="Wrap" /></CheckBox>
+                  <Grid ColumnDefinitions="*,8,*">
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.LineSpacing}" /><NumericUpDown Value="{Binding LineSpacing}" Minimum="0.7" Maximum="3" Increment="0.05" FormatString="0.##" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.LineSpacing}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.Padding}" /><NumericUpDown Value="{Binding Padding}" Minimum="0" Maximum="400" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Padding}" /></StackPanel>
+                </Grid>
+                  <CheckBox IsChecked="{Binding ShadowEnabled}" Margin="0,6,0,0"><TextBlock Text="{res:T Themes.Shadow}" TextWrapping="Wrap" /></CheckBox>
+                  <StackPanel IsVisible="{Binding ShadowEnabled}">
+                    <Grid ColumnDefinitions="*,8,*">
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.ShadowDistance}" /><NumericUpDown Value="{Binding ShadowDistance}" Minimum="0" Maximum="50" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.ShadowDistance}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.ShadowBlur}" /><NumericUpDown Value="{Binding ShadowBlur}" Minimum="0" Maximum="60" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.ShadowBlur}" /></StackPanel>
+                </Grid>
+                    <c:ColorField Label="{res:T Edit.Theme.ShadowColor}" Value="{Binding ShadowColor}" />
+                  </StackPanel>
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Themes.OutlineWidth}" /><NumericUpDown Value="{Binding OutlineWidth}" Minimum="0" Maximum="20" Increment="0.5" FormatString="0.#" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.OutlineWidth}" /></StackPanel>
+                  <c:ColorField Label="{res:T Themes.OutlineColor}" Value="{Binding OutlineColor}" IsVisible="{Binding HasOutline}" />
+                </StackPanel>
+
+                <TextBlock Classes="header" Text="{res:T Edit.Theme.BoxSection}" Margin="0,14,0,0" />
+                <CheckBox IsChecked="{Binding FillEnabled}" Margin="0,6,0,0"><TextBlock Text="{res:T Edit.Theme.Fill}" TextWrapping="Wrap" /></CheckBox>
+                <c:ColorField Label="{res:T Edit.Theme.FillColor}" Value="{Binding FillColor}" IsVisible="{Binding FillEnabled}" />
+                <Grid ColumnDefinitions="*,6,*,6,*">
+                  <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.BorderWidth}" /><NumericUpDown Value="{Binding BorderWidth}" Minimum="0" Maximum="100" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.BorderWidth}" /></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Edit.Theme.Corner}" /><NumericUpDown Value="{Binding CornerRadius}" Minimum="0" Maximum="540" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Corner}" /></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="{res:T Edit.Theme.Opacity}" /><NumericUpDown Value="{Binding OpacityPercent}" Minimum="0" Maximum="100" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Opacity}" /></StackPanel>
+                </Grid>
+                <c:ColorField Label="{res:T Edit.Theme.BorderColor}" Value="{Binding BorderColor}" IsVisible="{Binding HasBorder}" />
+                <CheckBox IsChecked="{Binding AudienceOnly}" Margin="0,6,0,0"><TextBlock Text="{res:T Edit.Theme.AudienceOnly}" TextWrapping="Wrap" /></CheckBox>
+                </StackPanel>
+              </Panel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="{res:T Edit.Theme.ThemePage}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10,4,14,12">
+                <TextBlock Classes="label" Text="{res:T Themes.Name}" />
+                <TextBox Text="{Binding Name}" AutomationProperties.Name="{res:T Themes.Name}" />
+                <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.KindLabel}" /><ComboBox ItemsSource="{Binding KindOptions}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Edit.Theme.KindLabel}" /></StackPanel>
+                <TextBlock Classes="muted" Text="{res:T Edit.Theme.KindNote}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" Margin="0,4,0,0" />
+                <Button Content="{Binding SetDefaultText}" Command="{Binding SetDefaultCommand}" IsVisible="{Binding !SelectedIsDefault}" Margin="0,8,0,0" />
+                <Button Content="{res:T Edit.Theme.ClearDefault}" Command="{Binding ClearDefaultCommand}" IsVisible="{Binding SelectedIsKindDefault}" Margin="0,8,0,0" />
+
+                <TextBlock Classes="header" Text="{res:T Themes.BackgroundSection}" Margin="0,14,0,0" />
+                <c:ColorField Label="{res:T Themes.BackgroundColor}" Value="{Binding BackgroundColor}" />
+                <TextBlock Classes="label" Text="{res:T Themes.BackgroundImage}" />
+                <Grid ColumnDefinitions="*,6,Auto">
+                  <TextBox Text="{Binding BackgroundImagePath}" PlaceholderText="{res:T Themes.BackgroundImageHint}" AutomationProperties.Name="{res:T Themes.BackgroundImage}" />
+                  <Button Grid.Column="2" Content="{res:T Edit.Theme.Browse}" Command="{Binding PickBackgroundCommand}" />
+                </Grid>
+
+                <TextBlock Classes="header" Text="{res:T Edit.Theme.SlidesSection}" Margin="0,14,0,0" />
+                <StackPanel IsVisible="{Binding HasLineLimit}"><TextBlock Classes="label" Text="{res:T Themes.MaxLines}" /><NumericUpDown Value="{Binding MaxLines}" Minimum="0" Maximum="20" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MaxLines}" /></StackPanel>
+                <CheckBox IsChecked="{Binding ShowVerseNumbers}" Margin="0,6,0,0" IsVisible="{Binding HasVerseOptions}"><TextBlock Text="{res:T Edit.Theme.VerseNumbers}" TextWrapping="Wrap" /></CheckBox>
+                <CheckBox IsChecked="{Binding VersesOnNewLines}" Margin="0,2,0,0" IsVisible="{Binding HasVerseOptions}"><TextBlock Text="{res:T Edit.Theme.VerseLines}" TextWrapping="Wrap" /></CheckBox>
+                <CheckBox IsChecked="{Binding HasTitleLayout}" Margin="0,6,0,0" IsVisible="{Binding CanHaveTitleLayout}"><TextBlock Text="{res:T Edit.Theme.TitleLayout}" TextWrapping="Wrap" /></CheckBox>
+                <TextBlock Classes="muted" Text="{res:T Edit.Theme.TitleNote}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" Margin="0,4,0,0" IsVisible="{Binding CanHaveTitleLayout}" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+        </TabControl>
       </Border>
     </Grid>
-
-    <Border Grid.Column="3" Classes="sep" Width="1" />
-
-    <Border Grid.Column="4" Classes="editSide">
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="10,4,14,12">
-          <TextBlock Classes="label" Text="{res:T Themes.Name}" />
-          <TextBox Text="{Binding Name}" AutomationProperties.Name="{res:T Themes.Name}" />
-
-          <TextBlock Classes="header" Text="{res:T Themes.TextSection}" Margin="0,16,0,0" />
-          <Grid ColumnDefinitions="*,8,96">
-            <StackPanel>
-              <TextBlock Classes="label" Text="{res:T Themes.Font}" />
-              <ComboBox ItemsSource="{Binding Fonts}" SelectedItem="{Binding FontFamily}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Font}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2">
-              <TextBlock Classes="label" Text="{res:T Themes.Size}" />
-              <NumericUpDown Value="{Binding FontSize}" Minimum="12" Maximum="300" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.Size}" />
-            </StackPanel>
-          </Grid>
-          <TextBlock Classes="label" Text="{res:T Themes.TextColor}" />
-          <Grid ColumnDefinitions="Auto,8,*">
-            <Border Width="28" Height="28" CornerRadius="{StaticResource ControlRadius}" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1" Background="{Binding TextColor, Converter={x:Static c:Converters.ColorBrush}}" />
-            <TextBox Grid.Column="2" Text="{Binding TextColor}" AutomationProperties.Name="{res:T Themes.TextColor}" />
-          </Grid>
-          <TextBlock Classes="label" Text="{res:T Themes.Alignment}" />
-          <ComboBox ItemsSource="{Binding AlignmentOptions}" SelectedItem="{Binding Alignment}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Alignment}" />
-          <WrapPanel Margin="0,8,0,0">
-            <CheckBox Content="{res:T Themes.Bold}" IsChecked="{Binding Bold}" Margin="0,0,14,0" />
-            <CheckBox Content="{res:T Themes.Italic}" IsChecked="{Binding Italic}" Margin="0,0,14,0" />
-            <CheckBox Content="{res:T Themes.Shadow}" IsChecked="{Binding ShadowEnabled}" />
-          </WrapPanel>
-          <Grid ColumnDefinitions="*,8,*">
-            <StackPanel>
-              <TextBlock Classes="label" Text="{res:T Themes.OutlineWidth}" />
-              <NumericUpDown Value="{Binding OutlineWidth}" Minimum="0" Maximum="20" FormatString="0.#" Increment="0.5" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.OutlineWidth}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2">
-              <TextBlock Classes="label" Text="{res:T Themes.OutlineColor}" />
-              <TextBox Text="{Binding OutlineColor}" AutomationProperties.Name="{res:T Themes.OutlineColor}" />
-            </StackPanel>
-          </Grid>
-
-          <TextBlock Classes="header" Text="{res:T Themes.LayoutSection}" Margin="0,16,0,0" />
-          <Grid ColumnDefinitions="*,8,*">
-            <StackPanel>
-              <TextBlock Classes="label" Text="{res:T Themes.Vertical}" />
-              <ComboBox ItemsSource="{Binding VerticalOptions}" SelectedItem="{Binding VerticalAlignment}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Themes.Vertical}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2">
-              <TextBlock Classes="label" Text="{res:T Themes.MaxLines}" />
-              <NumericUpDown Value="{Binding MaxLines}" Minimum="0" Maximum="20" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MaxLines}" />
-            </StackPanel>
-          </Grid>
-          <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
-            <StackPanel><TextBlock Classes="label" Text="{res:T Themes.MarginLeft}" /><NumericUpDown Value="{Binding MarginLeft}" Minimum="0" Maximum="800" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MarginLeft}" /></StackPanel>
-            <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.MarginRight}" /><NumericUpDown Value="{Binding MarginRight}" Minimum="0" Maximum="800" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MarginRight}" /></StackPanel>
-            <StackPanel Grid.Row="1"><TextBlock Classes="label" Text="{res:T Themes.MarginTop}" /><NumericUpDown Value="{Binding MarginTop}" Minimum="0" Maximum="800" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MarginTop}" /></StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="2"><TextBlock Classes="label" Text="{res:T Themes.MarginBottom}" /><NumericUpDown Value="{Binding MarginBottom}" Minimum="0" Maximum="800" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Themes.MarginBottom}" /></StackPanel>
-          </Grid>
-          <CheckBox IsChecked="{Binding FooterEnabled}" Margin="0,10,0,0">
-            <TextBlock Text="{res:T Themes.Footer}" TextWrapping="Wrap" />
-          </CheckBox>
-
-          <TextBlock Classes="header" Text="{res:T Themes.BackgroundSection}" Margin="0,16,0,0" />
-          <TextBlock Classes="label" Text="{res:T Themes.BackgroundColor}" />
-          <Grid ColumnDefinitions="Auto,8,*">
-            <Border Width="28" Height="28" CornerRadius="{StaticResource ControlRadius}" BorderBrush="{StaticResource LineSoftBrush}" BorderThickness="1" Background="{Binding BackgroundColor, Converter={x:Static c:Converters.ColorBrush}}" />
-            <TextBox Grid.Column="2" Text="{Binding BackgroundColor}" AutomationProperties.Name="{res:T Themes.BackgroundColor}" />
-          </Grid>
-          <TextBlock Classes="label" Text="{res:T Themes.BackgroundImage}" />
-          <TextBox Text="{Binding BackgroundImagePath}" PlaceholderText="{res:T Themes.BackgroundImageHint}" AutomationProperties.Name="{res:T Themes.BackgroundImage}" />
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
   </Grid>
 </UserControl>

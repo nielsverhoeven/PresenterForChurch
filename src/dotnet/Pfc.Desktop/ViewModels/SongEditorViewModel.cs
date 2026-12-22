@@ -30,6 +30,9 @@ public sealed partial class EditorSlideViewModel : ObservableObject
     private string? _footer;
 
     [ObservableProperty]
+    private Slide? _slide;
+
+    [ObservableProperty]
     private SectionPaint _paint = new("SectionOther", null);
 
     [ObservableProperty]
@@ -761,6 +764,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             row.Name = owner?.FullName ?? slide.Label;
             row.Text = slide.Text;
             row.Footer = slide.Footer;
+            row.Slide = slide;
             row.Theme = theme;
             row.Paint = new SectionPaint(SectionColors.TokenOf(SectionColors.KindOf(kind)), SectionColors.OverrideOf(colours, SectionColors.KindOf(kind)));
             row.IsCurrent = SelectedSection is { } selected && SlideBelongsTo(slide.Label, selected.Label);

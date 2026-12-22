@@ -26,6 +26,7 @@ Third-party components that are used
   Avalonia, Avalonia.Desktop, Avalonia.Skia, Avalonia.Themes.Fluent ... MIT
   (includes SkiaSharp and HarfBuzzSharp, MIT)
   Avalonia.Fonts.Inter ............................................... MIT (font: OFL-1.1)
+  Avalonia.Controls.ColorPicker ........................................ MIT
   Avalonia.Controls.WebView (platform web view) ........................ MIT
   CommunityToolkit.Mvvm ............................................... MIT
   QRCoder ............................................................. MIT

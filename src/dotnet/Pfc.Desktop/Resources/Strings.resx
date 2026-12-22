@@ -48,7 +48,7 @@
   <data name="Library.NewSong" xml:space="preserve"><value>New song</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Choose an image</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Songs</value></data>
-  <data name="Library.TextBodyHint" xml:space="preserve"><value>Slide text. Separate slides with a blank line.</value></data>
+  <data name="Library.TextBodyHint" xml:space="preserve"><value>Slide text. Separate slides with a blank line. Start a line with # for a title and the next with ## for a subtitle.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Text</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Title (e.g. Welcome)</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Next: {0}</value></data>

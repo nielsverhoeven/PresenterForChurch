@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -69,18 +70,28 @@ public sealed partial class EditWorkspaceView : UserControl
         },
         DispatcherPriority.Background);
 
-    /// <summary>Ctrl+S saves the open song. It only acts while the focus is inside this workspace.</summary>
+    /// <summary>Ctrl+S saves the open song or theme. It only acts while the focus is inside this workspace.</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         bool ctrl = e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta;
-        if (!e.Handled && ctrl && e.Key == Key.S && DataContext is MainViewModel { EditWorkspace: { ShowSong: true } workspace })
+        if (e.Handled || !ctrl || e.Key != Key.S || DataContext is not MainViewModel { EditWorkspace: { } workspace })
         {
-            if (workspace.SaveSongCommand.CanExecute(null))
-            {
-                workspace.SaveSongCommand.Execute(null);
-            }
-
-            e.Handled = true;
+            return;
         }
+
+        ICommand? save = workspace.ShowSong ? workspace.SaveSongCommand
+            : workspace.IsThemesMode ? workspace.Themes?.SaveCommand
+            : null;
+        if (save is null)
+        {
+            return;
+        }
+
+        if (save.CanExecute(null))
+        {
+            save.Execute(null);
+        }
+
+        e.Handled = true;
     }
 }

@@ -6,7 +6,10 @@ namespace Pfc.Show;
 /// <summary>Background layer.</summary>
 public sealed record BackgroundScene(string Color, string? ImagePath);
 
-/// <summary>The slide layer. For image slides <see cref="ImagePath"/> is set and <see cref="Text"/> is empty.</summary>
+/// <summary>
+/// The slide layer. For image slides <see cref="ImagePath"/> is set and <see cref="Text"/> is empty. When <see cref="Blocks"/> is set
+/// (themes made with blocks) the slide consists of those blocks, from back to front, instead of the text and the footer.
+/// </summary>
 public sealed record SlideScene(
     string Label,
     string Text,
@@ -15,7 +18,8 @@ public sealed record SlideScene(
     Margins Margins,
     string? Footer,
     TextStyle FooterStyle,
-    string? ImagePath);
+    string? ImagePath,
+    IReadOnlyList<SlideBlock>? Blocks = null);
 
 /// <summary>Lower third layer.</summary>
 public sealed record LowerThirdScene(string Title, string? Subtitle, TextStyle TitleStyle, TextStyle SubtitleStyle);
@@ -79,7 +83,8 @@ public static class SceneBuilder
         if (state.Live is { } live)
         {
             slide = new SlideScene(live.Label, live.Text, baseTheme.Text, baseTheme.VerticalAlignment, baseTheme.Margins,
-                live.Slide.Footer, baseTheme.FooterStyle, live.Slide.ImagePath);
+                live.Slide.Footer, baseTheme.FooterStyle, live.Slide.ImagePath,
+                baseTheme.Blocks is null || live.Slide.ImagePath is not null ? null : ThemeLayout.Resolve(baseTheme, live.Slide));
         }
 
         LowerThirdScene? lowerThird = state.LowerThird is { } lt

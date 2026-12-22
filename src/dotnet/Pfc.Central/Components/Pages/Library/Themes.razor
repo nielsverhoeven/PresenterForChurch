@@ -81,49 +81,59 @@ else
                     <label class="wide">Name <input id="theme-name" @bind="_model.Name" maxlength="100" /></label>
                 </div>
 
-                <h2>Text</h2>
-                @StyleFields("Text", _model.Text)
-                <div class="form-grid">
-                    <label>Vertical placement
-                        <select @bind="_model.VerticalAlignment">
-                            <option value="@VerticalAlignment.Top">Top</option>
-                            <option value="@VerticalAlignment.Middle">Middle</option>
-                            <option value="@VerticalAlignment.Bottom">Bottom</option>
-                        </select>
-                    </label>
-                    <label>Lines per slide (0 = no limit) <input type="number" min="0" max="50" @bind="_model.MaxLinesPerSlide" /></label>
-                    <label>Characters per line (for readings) <input type="number" min="10" max="200" @bind="_model.ApproxCharsPerLine" /></label>
-                </div>
+                @if (_model.HasBlocks)
+                {
+                    <p>The layout of this theme is made with blocks. Change the blocks in the application on a computer; here you can change the name, the background and the lines per slide.</p>
+                    <div class="form-grid">
+                        <label>Lines per slide (0 = no limit) <input type="number" min="0" max="50" @bind="_model.MaxLinesPerSlide" /></label>
+                    </div>
+                }
+                else
+                {
+                    <h2>Text</h2>
+                    @StyleFields("Text", _model.Text)
+                    <div class="form-grid">
+                        <label>Vertical placement
+                            <select @bind="_model.VerticalAlignment">
+                                <option value="@VerticalAlignment.Top">Top</option>
+                                <option value="@VerticalAlignment.Middle">Middle</option>
+                                <option value="@VerticalAlignment.Bottom">Bottom</option>
+                            </select>
+                        </label>
+                        <label>Lines per slide (0 = no limit) <input type="number" min="0" max="50" @bind="_model.MaxLinesPerSlide" /></label>
+                        <label>Characters per line (for readings) <input type="number" min="10" max="200" @bind="_model.ApproxCharsPerLine" /></label>
+                    </div>
 
-                <details>
-                    <summary>Shadow and outline</summary>
-                    <label class="check"><input type="checkbox" @bind="_model.Text.HasShadow" /> Shadow</label>
-                    @if (_model.Text.HasShadow)
-                    {
-                        <div class="form-grid">
-                            <label>Shadow to the right <input type="number" step="any" @bind="_model.Text.ShadowX" /></label>
-                            <label>Shadow down <input type="number" step="any" @bind="_model.Text.ShadowY" /></label>
-                            <label>Shadow blur <input type="number" step="any" min="0" @bind="_model.Text.ShadowBlur" /></label>
-                            @ColorField("Shadow colour", _model.Text.ShadowColor, v => _model.Text.ShadowColor = v)
-                        </div>
-                    }
-                    <label class="check"><input type="checkbox" @bind="_model.Text.HasOutline" /> Outline</label>
-                    @if (_model.Text.HasOutline)
-                    {
-                        <div class="form-grid">
-                            <label>Outline width <input type="number" step="any" min="0" @bind="_model.Text.OutlineWidth" /></label>
-                            @ColorField("Outline colour", _model.Text.OutlineColor, v => _model.Text.OutlineColor = v)
-                        </div>
-                    }
-                </details>
+                    <details>
+                        <summary>Shadow and outline</summary>
+                        <label class="check"><input type="checkbox" @bind="_model.Text.HasShadow" /> Shadow</label>
+                        @if (_model.Text.HasShadow)
+                        {
+                            <div class="form-grid">
+                                <label>Shadow to the right <input type="number" step="any" @bind="_model.Text.ShadowX" /></label>
+                                <label>Shadow down <input type="number" step="any" @bind="_model.Text.ShadowY" /></label>
+                                <label>Shadow blur <input type="number" step="any" min="0" @bind="_model.Text.ShadowBlur" /></label>
+                                @ColorField("Shadow colour", _model.Text.ShadowColor, v => _model.Text.ShadowColor = v)
+                            </div>
+                        }
+                        <label class="check"><input type="checkbox" @bind="_model.Text.HasOutline" /> Outline</label>
+                        @if (_model.Text.HasOutline)
+                        {
+                            <div class="form-grid">
+                                <label>Outline width <input type="number" step="any" min="0" @bind="_model.Text.OutlineWidth" /></label>
+                                @ColorField("Outline colour", _model.Text.OutlineColor, v => _model.Text.OutlineColor = v)
+                            </div>
+                        }
+                    </details>
 
-                <h2>Margins <span class="muted">(pixels on 1920 × 1080)</span></h2>
-                <div class="form-grid four">
-                    <label>Left <input type="number" step="any" min="0" @bind="_model.MarginLeft" /></label>
-                    <label>Top <input type="number" step="any" min="0" @bind="_model.MarginTop" /></label>
-                    <label>Right <input type="number" step="any" min="0" @bind="_model.MarginRight" /></label>
-                    <label>Bottom <input type="number" step="any" min="0" @bind="_model.MarginBottom" /></label>
-                </div>
+                    <h2>Margins <span class="muted">(pixels on 1920 × 1080)</span></h2>
+                    <div class="form-grid four">
+                        <label>Left <input type="number" step="any" min="0" @bind="_model.MarginLeft" /></label>
+                        <label>Top <input type="number" step="any" min="0" @bind="_model.MarginTop" /></label>
+                        <label>Right <input type="number" step="any" min="0" @bind="_model.MarginRight" /></label>
+                        <label>Bottom <input type="number" step="any" min="0" @bind="_model.MarginBottom" /></label>
+                    </div>
+                }
 
                 <h2>Background</h2>
                 <div class="form-grid">
@@ -147,11 +157,14 @@ else
                     <Notice Kind="warning">The background picture of this theme was deleted. Choose another one or none.</Notice>
                 }
 
-                <h2>Footer</h2>
-                <label class="check"><input type="checkbox" @bind="_model.FooterEnabled" /> Show the footer (copyright, licence number or reference)</label>
-                @if (_model.FooterEnabled)
+                @if (!_model.HasBlocks)
                 {
-                    @StyleFields("Footer", _model.Footer)
+                    <h2>Footer</h2>
+                    <label class="check"><input type="checkbox" @bind="_model.FooterEnabled" /> Show the footer (copyright, licence number or reference)</label>
+                    @if (_model.FooterEnabled)
+                    {
+                        @StyleFields("Footer", _model.Footer)
+                    }
                 }
             </fieldset>
         </div>

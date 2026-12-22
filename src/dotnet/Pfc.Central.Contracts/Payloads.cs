@@ -79,11 +79,11 @@ public sealed record SongPayload
 /// </summary>
 public sealed record ThemePayload(Theme Theme, Guid? BackgroundMediaId = null)
 {
-    /// <summary>The payload of a theme (local id and path removed).</summary>
+    /// <summary>The payload of a theme (local id and paths removed).</summary>
     public static ThemePayload From(Theme theme, Guid? backgroundMediaId = null)
     {
         ArgumentNullException.ThrowIfNull(theme);
-        return new ThemePayload(theme with { Id = 0, BackgroundImagePath = null }, backgroundMediaId);
+        return new ThemePayload(ThemeLayout.MapPictures(theme, _ => null) with { Id = 0, BackgroundImagePath = null }, backgroundMediaId);
     }
 }
 

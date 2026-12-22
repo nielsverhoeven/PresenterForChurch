@@ -78,7 +78,7 @@
                 <DataTemplate x:DataType="vm:EditorSlideViewModel">
                   <Border Classes="editSlide" Classes.current="{Binding IsCurrent}">
                     <StackPanel Width="196">
-                      <c:SlideThumbnail Height="110" Text="{Binding Text}" Footer="{Binding Footer}" SlideTheme="{Binding Theme}" HideLabel="True" />
+                      <c:SlideThumbnail Height="110" Text="{Binding Text}" Footer="{Binding Footer}" SlideTheme="{Binding Theme}" Slide="{Binding Slide}" HideLabel="True" />
                       <Border Classes="sectionBar" Background="{Binding Paint, Converter={x:Static edit:EditConverters.Paint}}">
                         <Grid ColumnDefinitions="*,Auto">
                           <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />

@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Hosting;
 using Pfc.Storage;
+using Pfc.Desktop.Services;
 
 namespace Pfc.Desktop.ViewModels;
 
@@ -10,6 +11,9 @@ public sealed partial class MainViewModel
 {
     /// <summary>The Edit workspace.</summary>
     public EditWorkspaceViewModel EditWorkspace { get; } = new();
+
+    /// <summary>The file dialogs of the main window, for the editors.</summary>
+    internal IFilePicker FilePicker => _picker;
 
     partial void OnEditCreated()
     {

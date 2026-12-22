@@ -48,7 +48,7 @@
   <data name="Library.NewSong" xml:space="preserve"><value>Neues Lied</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Bild auswählen</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Lieder</value></data>
-  <data name="Library.TextBodyHint" xml:space="preserve"><value>Text der Folien. Trennen Sie Folien durch eine Leerzeile.</value></data>
+  <data name="Library.TextBodyHint" xml:space="preserve"><value>Text der Folien. Trennen Sie Folien durch eine Leerzeile. Beginnen Sie eine Zeile mit # für einen Titel und die nächste mit ## für einen Untertitel.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Text</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Titel (z. B. Willkommen)</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Nächste: {0}</value></data>
