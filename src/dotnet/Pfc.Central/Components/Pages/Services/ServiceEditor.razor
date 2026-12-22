@@ -1,0 +1,326 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/services/{Id:guid}"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@implements IAsyncDisposable
+@inject LibraryStore Store
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+@inject IAuthorizationService Authorization
+@inject AuthenticationStateProvider Users
+
+<PageTitle>@(_session is { Exists: true } ? _session.State.Name : "Service")</PageTitle>
+
+@if (_session is null)
+{
+    <p>Loading…</p>
+}
+else if (!_session.Exists)
+{
+    <div class="svc">
+        <h1>Service not found</h1>
+        @if (_session.Notice is not null)
+        {
+            <p role="alert">@_session.Notice</p>
+        }
+        <p>This service does not exist or has been deleted. <a href="services">Back to the services</a></p>
+    </div>
+}
+else
+{
+    ServiceEditState state = _session.State;
+    IReadOnlyList<ServiceIssue> issues = ServiceChecker.Check(state.ToPayload(), _session.References, Today);
+    int problems = issues.Count(i => i.Severity == IssueSeverity.Problem);
+    <div class="svc" data-interactive="@(RendererInfo.IsInteractive ? "true" : null)">
+        <p class="svc-back"><a href="services">← All services</a></p>
+        <header class="svc-header">
+            <h1>@(state.Name.Length > 0 ? state.Name : "Unnamed service") <span class="svc-muted">· @ServiceText.Date(state.Date) @ServiceText.Time(state.StartTime)</span></h1>
+            <p class="svc-save" role="status" aria-live="polite">
+                @switch (_session.Save)
+                {
+                    case SaveState.Saving:
+                        <span>Saving…</span>
+                        break;
+                    case SaveState.Saved:
+                        <span>Saved</span>
+                        break;
+                    case SaveState.Failed:
+                        <span class="error">Could not save: @_session.SaveError</span>
+                        <button type="button" @onclick="() => _session.FlushAsync()">Try again</button>
+                        break;
+                }
+            </p>
+        </header>
+
+        @if (_session.Notice is not null)
+        {
+            <div class="svc-notice" role="alert">
+                <span>@_session.Notice</span>
+                <button type="button" @onclick="_session.DismissNotice">Dismiss</button>
+            </div>
+        }
+
+        <div class="svc-head-fields">
+            <AuthorizeView Policy="@Policies.ServicesWrite">
+                <Authorized>
+                    <label class="svc-field svc-grow">
+                        <span>Name</span>
+                        <input @bind:get="state.Name" @bind:set="v => ChangeAsync(s => s.Name = v ?? string.Empty, false)" @bind:event="oninput" />
+                    </label>
+                    <label class="svc-field">
+                        <span>Date</span>
+                        <input type="date" value="@state.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="DateAsync" />
+                    </label>
+                    <label class="svc-field">
+                        <span>Start time</span>
+                        <input type="time" value="@ServiceText.Time(state.StartTime)" @onchange="TimeAsync" />
+                    </label>
+                    <label class="svc-field">
+                        <span>Status</span>
+                        <select value="@(_confirmReady ? nameof(ServiceStatus.Ready) : state.Status.ToString())" @onchange="e => StatusAsync(e, problems)">
+                            <option value="@nameof(ServiceStatus.Draft)">Draft</option>
+                            <option value="@nameof(ServiceStatus.Ready)">Ready</option>
+                        </select>
+                    </label>
+                    <div class="svc-head-buttons">
+                        <button type="button" @onclick="DuplicateAsync">Duplicate</button>
+                        <button type="button" class="svc-danger" @onclick="() => _confirmDelete = true">Delete</button>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    <span class="svc-badge svc-badge-@state.Status.ToString().ToLowerInvariant()">@state.Status</span>
+                    <span class="svc-muted">You can read this service but not change it.</span>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+
+        @if (_confirmReady)
+        {
+            <div class="svc-notice" role="alert">
+                <span>@ServiceText.Plural(problems, "problem"): make ready anyway?</span>
+                <button type="button" @onclick="MakeReadyAsync">Make ready</button>
+                <button type="button" @onclick="() => _confirmReady = false">Keep draft</button>
+                <button type="button" @onclick="ShowCheckAsync">Show the check</button>
+            </div>
+        }
+        else if (state.Status == ServiceStatus.Ready && problems > 0)
+        {
+            <p class="svc-warn">Ready, with @ServiceText.Plural(problems, "problem"): see the Check tab.</p>
+        }
+
+        @if (_confirmDelete)
+        {
+            <div class="svc-notice" role="alert">
+                <span>Delete "@state.Name" of @ServiceText.Date(state.Date) for everyone?</span>
+                <button type="button" class="svc-danger" @onclick="DeleteAsync">Delete the service</button>
+                <button type="button" @onclick="() => _confirmDelete = false">Cancel</button>
+            </div>
+        }
+
+        <div class="svc-tabs" role="tablist" aria-label="Parts of the service">
+            @for (int i = 0; i < Tabs.Length; i++)
+            {
+                (string key, string label) = Tabs[i];
+                int index = i;
+                bool active = _tab == key;
+                <button type="button" role="tab" id="svc-tab-@key" aria-selected="@(active ? "true" : "false")" aria-controls="svc-panel"
+                        tabindex="@(active ? 0 : -1)" @ref="_tabButtons[index]" @onclick="() => _tab = key" @onkeydown="e => TabKeyAsync(e, index)">
+                    @label@(key == "check" && issues.Count(x => x.Severity != IssueSeverity.Info) is > 0 and int n ? $" ({n})" : "")
+                </button>
+            }
+        </div>
+        <div id="svc-panel" role="tabpanel" aria-labelledby="svc-tab-@_tab" tabindex="0">
+            <CascadingValue Value="_context">
+                @switch (_tab)
+                {
+                    case "songs":
+                        <SongsTab />
+                        break;
+                    case "readings":
+                        <ReadingsTab />
+                        break;
+                    case "look":
+                        <LookTab />
+                        break;
+                    case "media":
+                        <MediaTab />
+                        break;
+                    case "people":
+                        <PeopleTab />
+                        break;
+                    case "check":
+                        <CheckTab Issues="issues" />
+                        break;
+                    default:
+                        <OrderTab />
+                        break;
+                }
+            </CascadingValue>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly (string Key, string Label)[] Tabs =
+    [
+        ("order", "Order"), ("songs", "Songs"), ("readings", "Readings"), ("look", "Look"),
+        ("media", "Media"), ("people", "People & notes"), ("check", "Check"),
+    ];
+
+    private readonly ElementReference[] _tabButtons = new ElementReference[Tabs.Length];
+    private ServiceEditSession? _session;
+    private EditorContext? _context;
+    private string _tab = "order";
+    private string _actor = string.Empty;
+    private bool _confirmReady;
+    private bool _confirmDelete;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+
+    protected override void OnInitialized() => Store.Changed += OnStoreChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_session?.Id == Id)
+        {
+            return;
+        }
+
+        await CloseSessionAsync();
+        _tab = Tabs.Any(t => t.Key == Tab) ? Tab! : "order";
+        _confirmReady = _confirmDelete = false;
+        var user = (await Users.GetAuthenticationStateAsync()).User;
+        _actor = user.Identity?.Name ?? string.Empty;
+        bool canWrite = (await Authorization.AuthorizeAsync(user, Policies.ServicesWrite)).Succeeded;
+        bool canUpload = canWrite && (await Authorization.AuthorizeAsync(user, Policies.LibraryWrite)).Succeeded;
+        var session = new ServiceEditSession(Store, Id, _actor);
+        await session.LoadAsync();
+        session.Updated += OnUpdated;
+        _context = new EditorContext(session, canWrite, canUpload, ChangeAsync);
+        _session = session;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Store.Changed -= OnStoreChanged;
+        await CloseSessionAsync();
+    }
+
+    private async Task CloseSessionAsync()
+    {
+        if (_session is { } session)
+        {
+            session.Updated -= OnUpdated;
+            await session.FlushAsync();
+            session.Dispose();
+        }
+    }
+
+    private void OnUpdated() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnStoreChanged(object? sender, LibraryChangedEventArgs e) =>
+        _ = InvokeAsync(() => _session?.OnLibraryChangedAsync(e) ?? Task.CompletedTask);
+
+    private async Task<bool> MayWriteAsync()
+    {
+        var user = (await Users.GetAuthenticationStateAsync()).User;
+        return user.Identity?.IsAuthenticated == true && (await Authorization.AuthorizeAsync(user, Policies.ServicesWrite)).Succeeded;
+    }
+
+    private async Task ChangeAsync(Action<ServiceEditState> change, bool immediate)
+    {
+        ServiceEditSession? session = _session;
+        if (session is not null && await MayWriteAsync())
+        {
+            await session.ChangeAsync(change, immediate);
+        }
+    }
+
+    private Task DateAsync(ChangeEventArgs e) =>
+        DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)
+            ? ChangeAsync(s => s.Date = date, true)
+            : Task.CompletedTask;
+
+    private Task TimeAsync(ChangeEventArgs e) => ChangeAsync(s => s.StartTime =
+        TimeOnly.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out TimeOnly time) ? time : null, true);
+
+    private Task StatusAsync(ChangeEventArgs e, int problems)
+    {
+        bool ready = e.Value?.ToString() == nameof(ServiceStatus.Ready);
+        _confirmReady = ready && problems > 0;
+        return _confirmReady ? Task.CompletedTask : ChangeAsync(s => s.Status = ready ? ServiceStatus.Ready : ServiceStatus.Draft, true);
+    }
+
+    private Task MakeReadyAsync()
+    {
+        _confirmReady = false;
+        return ChangeAsync(s => s.Status = ServiceStatus.Ready, true);
+    }
+
+    private Task ShowCheckAsync()
+    {
+        _confirmReady = false;
+        _tab = "check";
+        return Task.CompletedTask;
+    }
+
+    private async Task DuplicateAsync()
+    {
+        if (_session is not { } session || !await MayWriteAsync())
+        {
+            return;
+        }
+
+        await session.FlushAsync();
+        try
+        {
+            UpsertResult saved = await Store.UpsertAsync(
+                ItemKinds.Service, null, ServiceEditState.Duplicate(session.State.ToPayload(), Today), null, _actor);
+            Navigation.NavigateTo($"services/{saved.Item!.Id}");
+        }
+        catch (CentralException)
+        {
+            // The copy is refused for the same reason as the last save, which the page already shows.
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _confirmDelete = false;
+        if (_session is { } session && await MayWriteAsync())
+        {
+            session.Updated -= OnUpdated;
+            if (await session.DeleteAsync())
+            {
+                session.Dispose();
+                _session = null;
+                Navigation.NavigateTo("services");
+                return;
+            }
+
+            session.Updated += OnUpdated;
+        }
+    }
+
+    private async Task TabKeyAsync(KeyboardEventArgs e, int index)
+    {
+        int? next = e.Key switch
+        {
+            "ArrowRight" => (index + 1) % Tabs.Length,
+            "ArrowLeft" => (index + Tabs.Length - 1) % Tabs.Length,
+            "Home" => 0,
+            "End" => Tabs.Length - 1,
+            _ => null,
+        };
+        if (next is { } to)
+        {
+            _tab = Tabs[to].Key;
+            await _tabButtons[to].FocusAsync();
+        }
+    }
+}

@@ -1,0 +1,175 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/devices"
+@attribute [Authorize(Policy = Policies.ManageDevices)]
+@inherits LibraryPageBase
+@inject DeviceService DeviceStore
+@inject NavigationManager Navigation
+
+<PageTitle>Devices</PageTitle>
+<h1>Devices</h1>
+
+<p class="muted">A device is a computer running the application that synchronises with this server.</p>
+
+<form class="block" @onsubmit="EnrolAsync" @onsubmit:preventDefault>
+    <h2>Enrol a device</h2>
+    <fieldset class="plain">
+        <legend>What may the device do?</legend>
+        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> Read only: it receives the library and the services</label>
+        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> Read and write: it may also send its own songs and themes</label>
+    </fieldset>
+    <div class="actions">
+        <button type="submit" class="primary">Create enrolment code</button>
+    </div>
+    @if (_code is not null)
+    {
+        <Notice Kind="success">
+            <p>Enrolment code (@(_code.CanWrite ? "read and write" : "read only")), shown only now:</p>
+            <p class="code" id="enrolment-code">@_code.Code</p>
+            <p>It works once, until @Format.When(_code.ExpiresAt).</p>
+            <p>In the application: Settings → Central library → enter the server address <strong>@Navigation.BaseUri</strong> and this code.</p>
+            <button type="button" @onclick="() => _code = null">Hide the code</button>
+        </Notice>
+    }
+</form>
+
+@if (_problem is not null)
+{
+    <Notice Kind="error">@_problem</Notice>
+}
+
+<SearchBox Label="Search devices by name" Value="@_search" ValueChanged="v => _search = v" />
+<div class="actions">
+    <button type="button" @onclick="LoadAsync">Refresh list</button>
+</div>
+
+@if (_devices is null)
+{
+    <p>Loading…</p>
+}
+else if (!Shown.Any())
+{
+    <p>@(_devices.Count == 0 ? "No device is enrolled yet." : "No device matches the search.")</p>
+}
+else
+{
+    <table class="rows">
+        <thead><tr><th>Name</th><th>Access</th><th>Enrolled</th><th>Last seen</th><th>Version</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+            @foreach (DeviceInfo device in Shown)
+            {
+                <tr @key="device.Id">
+                    <td data-label="Name">
+                        @if (_renaming == device.Id)
+                        {
+                            <label>New name <input id="device-name" @bind="_name" maxlength="100" /></label>
+                        }
+                        else
+                        {
+                            @device.Name
+                        }
+                    </td>
+                    <td data-label="Access">@(device.CanWrite ? "Read and write" : "Read only")</td>
+                    <td data-label="Enrolled">@Format.When(device.CreatedAt)</td>
+                    <td data-label="Last seen">@(device.LastSeenAt is { } seen ? Format.When(seen) : "never")</td>
+                    <td data-label="Version">@device.AppVersion</td>
+                    <td data-label="Status">@(device.RevokedAt is { } revoked ? "Revoked " + Format.When(revoked) : "Active")</td>
+                    <td class="row-actions">
+                        @if (_renaming == device.Id)
+                        {
+                            <button type="button" class="primary" @onclick="() => RenameAsync(device)">Save name</button>
+                            <button type="button" @onclick="() => _renaming = null">Cancel</button>
+                        }
+                        else
+                        {
+                            <button type="button" aria-label="@("Rename " + device.Name)" @onclick="() => (_renaming, _name) = (device.Id, device.Name)">Rename</button>
+                            @if (device.RevokedAt is null)
+                            {
+                                <button type="button" class="danger" aria-label="@("Revoke " + device.Name)" @onclick="() => _revoking = device">Revoke</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_revoking is not null)
+{
+    <ConfirmDialog Title="Revoke this device?" ConfirmText="Revoke" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
+        <p>"@_revoking.Name" can no longer synchronise. This cannot be undone; enrol it again to give it access.</p>
+    </ConfirmDialog>
+}
+
+@code {
+    private IReadOnlyList<DeviceInfo>? _devices;
+    private string _search = string.Empty;
+    private bool _canWriteChoice;
+    private NewEnrolmentCode? _code;
+    private string? _renaming;
+    private string _name = string.Empty;
+    private DeviceInfo? _revoking;
+    private string? _problem;
+
+    private IEnumerable<DeviceInfo> Shown =>
+        (_devices ?? []).Where(d => d.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => _devices = await DeviceStore.ListAsync();
+
+    private async Task EnrolAsync()
+    {
+        if (await ActorForAsync(Policies.ManageDevices) is { } actor)
+        {
+            _code = await DeviceStore.CreateEnrolmentCodeAsync(_canWriteChoice, actor);
+        }
+    }
+
+    private async Task RenameAsync(DeviceInfo device)
+    {
+        if (await ActorForAsync(Policies.ManageDevices) is not { } actor)
+        {
+            return;
+        }
+
+        _problem = null;
+        try
+        {
+            await DeviceStore.RenameAsync(device.Id, _name, actor);
+            _renaming = null;
+        }
+        catch (CentralException ex)
+        {
+            _problem = ex.Message;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RevokeAsync()
+    {
+        DeviceInfo? device = _revoking;
+        _revoking = null;
+        if (device is null || await ActorForAsync(Policies.ManageDevices) is not { } actor)
+        {
+            return;
+        }
+
+        _problem = null;
+        try
+        {
+            await DeviceStore.RevokeAsync(device.Id, actor);
+        }
+        catch (CentralException ex)
+        {
+            _problem = ex.Message;
+        }
+
+        await LoadAsync();
+    }
+}

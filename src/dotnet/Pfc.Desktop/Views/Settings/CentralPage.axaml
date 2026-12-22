@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The Central library page: connect this PC to the central library server, and synchronise. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.CentralPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,0,20" DataContext="{Binding Central}" x:DataType="vm:CentralSyncViewModel" IsEnabled="{Binding IsAvailable}">
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.CentralServer}" Help="{res:T Central.Help}">
+        <Panel>
+          <Grid ColumnDefinitions="*,8,180,8,Auto" IsVisible="{Binding !IsConnected}">
+            <TextBox Text="{Binding ServerAddress}" PlaceholderText="{res:T Central.ServerAddress}" AutomationProperties.Name="{res:T Central.ServerAddress}" />
+            <TextBox Grid.Column="2" Text="{Binding EnrolmentCode}" PlaceholderText="{res:T Central.Code}" AutomationProperties.Name="{res:T Central.Code}" />
+            <Button Grid.Column="4" Classes="primary" Content="{res:T Central.Connect}" Command="{Binding ConnectCommand}" IsEnabled="{Binding !IsBusy}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,8,Auto" IsVisible="{Binding IsConnected}">
+            <SelectableTextBlock Text="{Binding ConnectedText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Content="{res:T Central.Disconnect}" Command="{Binding DisconnectCommand}" />
+          </Grid>
+        </Panel>
+      </s:SettingRow>
+      <SelectableTextBlock Classes="settingsStatus warn" Text="{Binding ErrorText}" IsVisible="{Binding ErrorText, Converter={x:Static c:Converters.NotEmpty}}" />
+
+      <StackPanel IsVisible="{Binding IsConnected}">
+        <s:SettingRow Title="{res:T Settings.Row.CentralSyncOnStart}" Help="{res:T Settings.Row.CentralSyncOnStartHelp}">
+          <ToggleSwitch IsChecked="{Binding SyncOnStart}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.CentralSyncOnStart}" />
+        </s:SettingRow>
+        <s:SettingRow Title="{res:T Settings.Row.CentralPushChanges}" Help="{res:T Settings.Row.CentralPushChangesHelp}">
+          <ToggleSwitch IsChecked="{Binding PushChanges}" IsEnabled="{Binding CanWrite}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.CentralPushChanges}" />
+        </s:SettingRow>
+        <s:SettingRow Title="{res:T Settings.Row.CentralSync}" Help="{Binding ResultText}">
+          <Button Classes="primary" Content="{res:T Central.SyncNow}" Command="{Binding SyncNowCommand}" IsEnabled="{Binding !IsBusy}" />
+        </s:SettingRow>
+        <SelectableTextBlock Classes="settingsStatus warn" Text="{Binding ConflictText}" IsVisible="{Binding ConflictText, Converter={x:Static c:Converters.NotEmpty}}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

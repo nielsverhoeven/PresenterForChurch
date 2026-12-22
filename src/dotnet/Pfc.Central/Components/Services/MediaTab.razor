@@ -1,0 +1,120 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@inject LibraryStore Store
+@inject BlobStore Blobs
+@inject IAuthorizationService Authorization
+
+@{
+    List<ServiceEntry> entries = [.. Context.State.Entries.Where(e => e.Kind == ServiceEntryKind.Media)];
+}
+@if (entries.Count == 0)
+{
+    <p>No media in this service.</p>
+}
+else
+{
+    <ul class="svc-list">
+        @foreach (ServiceEntry entry in entries)
+        {
+            MediaRef? media = entry.MediaId is { } id ? Context.References.Media.GetValueOrDefault(id) : null;
+            (string title, string summary) = ServiceText.Describe(entry, Context.References);
+            <li @key="entry.Id">
+                <Thumbnail Media="media" />
+                <span class="svc-grow"><strong>@title</strong> <span class="svc-muted">@summary</span></span>
+                @if (Context.CanWrite)
+                {
+                    <button type="button" aria-label="@($"Remove {title}")" @onclick="() => Context.ChangeAsync(s => s.Remove(entry.Id))">Remove</button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@if (Context.CanWrite)
+{
+    <div class="svc-add">
+        <button type="button" @onclick="() => _picking = true">+ Media from the library</button>
+    </div>
+    @if (Context.CanUpload)
+    {
+        <label class="svc-field">
+            <span>Upload a picture or other file (added to the media library and to the end of the order)</span>
+            <InputFile OnChange="UploadAsync" disabled="@_uploading" />
+        </label>
+    }
+    @if (_uploading)
+    {
+        <p role="status">Uploading…</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+    @if (_picking)
+    {
+        <MediaPicker OnClose="() => _picking = false" OnPick="PickAsync" />
+    }
+}
+
+@code {
+    private bool _picking;
+    private bool _uploading;
+    private string? _error;
+
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    private Task PickAsync(MediaRef media)
+    {
+        _picking = false;
+        return AddAsync(media.Id, media.Payload.FileName);
+    }
+
+    private Task AddAsync(Guid mediaId, string name) =>
+        Context.ChangeAsync(s => s.Add(new ServiceEntry { Kind = ServiceEntryKind.Media, MediaId = mediaId, Title = name }));
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        AuthenticationState state = await Auth;
+        if (!(await Authorization.AuthorizeAsync(state.User, Policies.LibraryWrite)).Succeeded
+            || !(await Authorization.AuthorizeAsync(state.User, Policies.ServicesWrite)).Succeeded)
+        {
+            _error = "You may not add files to the library.";
+            return;
+        }
+
+        IBrowserFile file = e.File;
+        if (file.Size > Blobs.MaxBytes)
+        {
+            _error = $"The file is larger than {Blobs.MaxBytes / (1024 * 1024)} MB.";
+            return;
+        }
+
+        _error = null;
+        _uploading = true;
+        try
+        {
+            string name = MediaUpload.SafeFileName(file.Name);
+            (string mediaType, string contentType) = MediaUpload.TypeOf(name);
+            await using Stream content = file.OpenReadStream(Blobs.MaxBytes);
+            BlobSaveResult blob = await Blobs.SaveAsync(content, null, contentType, Blobs.MaxBytes);
+            UpsertResult saved = await Store.UpsertAsync(
+                ItemKinds.Media, null, new MediaPayload { FileName = name, MediaType = mediaType }, blob.Blob.Hash, state.User.Identity!.Name!);
+            await AddAsync(saved.Item!.Id, name);
+        }
+        catch (CentralException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (IOException)
+        {
+            _error = "The upload did not finish.";
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+}

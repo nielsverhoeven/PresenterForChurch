@@ -26,16 +26,103 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shell.About.Licence" xml:space="preserve"><value>Freie Software unter der GNU General Public License, nur Version 3 (GPL-3.0-only). Ohne jede Gewährleistung.</value></data>
+  <data name="Shell.About.Name" xml:space="preserve"><value>Presenter for Church</value></data>
+  <data name="Shell.About.Source" xml:space="preserve"><value>Quellcode</value></data>
+  <data name="Shell.About.Title" xml:space="preserve"><value>Über</value></data>
+  <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Shell.About.What" xml:space="preserve"><value>Open-Source-Präsentationssoftware für Kirchen: Lieder, Bibelstellen und Texte auf dem Saalbildschirm, über NDI und mit einer Fernbedienungs-App für Telefone.</value></data>
+  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Bildschirm wählen…</value></data>
+  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Wählen Sie zuerst einen Bildschirm. Auf einem Bildschirm, den Sie nicht ausgewählt haben, wird nichts geöffnet.</value></data>
+  <data name="Shell.Audience.Off" xml:space="preserve"><value>Aus</value></data>
+  <data name="Shell.Audience.On" xml:space="preserve"><value>Ein</value></data>
+  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>Ein: {0}</value></data>
+  <data name="Shell.Audience.Problem" xml:space="preserve"><value>Es gibt ein Problem mit dem Saalbildschirm.</value></data>
+  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Wird gestartet… noch nicht bestätigt.</value></data>
+  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Ausschalten</value></data>
+  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Einschalten</value></data>
+  <data name="Shell.Menu.About" xml:space="preserve"><value>_Über Presenter for Church</value></data>
+  <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Liedablauf</value></data>
+  <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>Liedabl_aufleiste</value></data>
+  <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>_Saalbildschirm</value></data>
+  <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Leer</value></data>
+  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Bildschirm wählen…</value></data>
+  <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles ausblenden</value></data>
+  <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Text ausblenden</value></data>
+  <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Gottesdienst _löschen…</value></data>
+  <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Bearbeiten</value></data>
+  <data name="Shell.Menu.EditSong" xml:space="preserve"><value>Dieses Lied _bearbeiten</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Beenden</value></data>
+  <data name="Shell.Menu.ExportReport" xml:space="preserve"><value>Nutzungsbericht e_xportieren…</value></data>
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Datei</value></data>
+  <data name="Shell.Menu.Help" xml:space="preserve"><value>_Hilfe</value></data>
+  <data name="Shell.Menu.Import" xml:space="preserve"><value>I_mportieren</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bibel…</value></data>
+  <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Lieder aus _SongSelect…</value></data>
+  <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Lieder und Gottesdienste…</value></data>
+  <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>_Größere Folien</value></data>
+  <data name="Shell.Menu.Live" xml:space="preserve"><value>_Live</value></data>
+  <data name="Shell.Menu.LiveColumn" xml:space="preserve"><value>Live-_Spalte</value></data>
+  <data name="Shell.Menu.Logo" xml:space="preserve"><value>L_ogo</value></data>
+  <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>Eintrag nach _unten</value></data>
+  <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Eintrag nach _oben</value></data>
+  <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>Name und _Funktion…</value></data>
+  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>_NDI-Quellen…</value></data>
+  <data name="Shell.Menu.NewService" xml:space="preserve"><value>_Neuer Gottesdienst</value></data>
+  <data name="Shell.Menu.NewSong" xml:space="preserve"><value>Neues L_ied</value></data>
+  <data name="Shell.Menu.NewText" xml:space="preserve"><value>Neuer _Texteintrag</value></data>
+  <data name="Shell.Menu.Next" xml:space="preserve"><value>_Nächste Folie</value></data>
+  <data name="Shell.Menu.NextItem" xml:space="preserve"><value>Nächster _Eintrag</value></data>
+  <data name="Shell.Menu.OpenLogFolder" xml:space="preserve"><value>_Protokollordner öffnen</value></data>
+  <data name="Shell.Menu.OpenService" xml:space="preserve"><value>Gottesdienst _öffnen</value></data>
   <data name="Shell.Menu.Outputs" xml:space="preserve"><value>_Ausgaben</value></data>
-  <data name="Shell.Menu.OutputsScreen" xml:space="preserve"><value>_Bildschirme und NDI…</value></data>
   <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Telefone…</value></data>
+  <data name="Shell.Menu.PreviewMode" xml:space="preserve"><value>Vor_schaumodus</value></data>
+  <data name="Shell.Menu.Previous" xml:space="preserve"><value>_Vorherige Folie</value></data>
+  <data name="Shell.Menu.PreviousItem" xml:space="preserve"><value>Vor_heriger Eintrag</value></data>
+  <data name="Shell.Menu.RemoveItem" xml:space="preserve"><value>Eintrag _entfernen</value></data>
+  <data name="Shell.Menu.RenameService" xml:space="preserve"><value>Gottesdienst _umbenennen…</value></data>
+  <data name="Shell.Menu.RestartEngine" xml:space="preserve"><value>_Engine neu starten</value></data>
+  <data name="Shell.Menu.Search" xml:space="preserve"><value>_Suchen</value></data>
   <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Einstellungen…</value></data>
+  <data name="Shell.Menu.Shortcuts" xml:space="preserve"><value>_Tastenkürzel</value></data>
+  <data name="Shell.Menu.SlidesGrid" xml:space="preserve"><value>Folien als _Raster</value></data>
+  <data name="Shell.Menu.SlidesList" xml:space="preserve"><value>Folien als _Liste</value></data>
+  <data name="Shell.Menu.SlidesText" xml:space="preserve"><value>Folien als _Text</value></data>
+  <data name="Shell.Menu.SmallerSlides" xml:space="preserve"><value>_Kleinere Folien</value></data>
+  <data name="Shell.Menu.SourcePanel" xml:space="preserve"><value>_Quellenbereich</value></data>
+  <data name="Shell.Menu.StageMessage" xml:space="preserve"><value>_Bühnennachricht…</value></data>
+  <data name="Shell.Menu.StopAtEnd" xml:space="preserve"><value>Am En_de eines Eintrags anhalten</value></data>
+  <data name="Shell.Menu.Take" xml:space="preserve"><value>Live s_chalten</value></data>
   <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Designs…</value></data>
   <data name="Shell.Menu.View" xml:space="preserve"><value>A_nsicht</value></data>
+  <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>B_ibel</value></data>
+  <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>_Bearbeiten</value></data>
+  <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Präsentieren</value></data>
+  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Ausgaben…</value></data>
+  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>NDI-Quellen…</value></data>
+  <data name="Shell.Popover.Phones" xml:space="preserve"><value>Telefone koppeln oder verwalten…</value></data>
+  <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>Der Gottesdienst und sein Ablauf werden gelöscht. Lieder bleiben in der Bibliothek. Dies kann nicht rückgängig gemacht werden.</value></data>
+  <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>GOTTESDIENST LÖSCHEN</value></data>
+  <data name="Shell.Service.RenameTitle" xml:space="preserve"><value>GOTTESDIENST UMBENENNEN</value></data>
+  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Ein Nebenfenster oder eine Eingabe schließen</value></data>
+  <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Zur Bridge springen</value></data>
+  <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Zum Refrain springen</value></data>
+  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Zu Strophe 1 bis 9 springen</value></data>
+  <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Während Sie in ein Textfeld tippen oder ein Menü geöffnet ist, blättern Pfeiltasten, Leertaste, Buchstaben und Ziffern nicht. F1 bis F4 funktionieren immer.</value></data>
+  <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menüleiste öffnen</value></data>
+  <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Vorbereiten</value></data>
+  <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Tastenkürzel</value></data>
+  <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenster</value></data>
+  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefone</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Suchen</value></data>
+  <data name="Shell.Why.Largest" xml:space="preserve"><value>Die Folien sind bereits so groß wie möglich.</value></data>
+  <data name="Shell.Why.NoItem" xml:space="preserve"><value>Wählen Sie zuerst einen Eintrag des Gottesdienstes.</value></data>
+  <data name="Shell.Why.NoPreviewMode" xml:space="preserve"><value>Nur im Vorschaumodus. Schalten Sie ihn in diesem Menü ein.</value></data>
+  <data name="Shell.Why.NoService" xml:space="preserve"><value>Öffnen oder erstellen Sie zuerst einen Gottesdienst.</value></data>
+  <data name="Shell.Why.NoSong" xml:space="preserve"><value>Der ausgewählte Eintrag ist kein Lied.</value></data>
+  <data name="Shell.Why.Smallest" xml:space="preserve"><value>Die Folien sind bereits so klein wie möglich.</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bibel</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Präsentieren</value></data>

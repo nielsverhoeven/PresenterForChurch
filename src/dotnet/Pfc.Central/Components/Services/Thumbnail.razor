@@ -1,0 +1,14 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@if (Media is { Payload.MediaType: "image" } && BlobStore.IsHash(Media.BlobHash))
+{
+    <img class="svc-thumb" src="/files/@Media.BlobHash" alt="" loading="lazy" />
+}
+else
+{
+    <span class="svc-thumb svc-thumb-none">@(Media?.Payload.MediaType ?? "missing")</span>
+}
+
+@code {
+    [Parameter]
+    public MediaRef? Media { get; set; }
+}

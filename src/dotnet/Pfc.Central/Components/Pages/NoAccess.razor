@@ -1,0 +1,28 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/no-access"
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@inject IOptions<CentralOptions> Options
+
+<PageTitle>No access</PageTitle>
+@if (_hasRole)
+{
+    <h1>No access to this page</h1>
+    <p>Your roles do not include this. An administrator of @Options.Value.ServerName can change them. <a href="/">Back to the overview</a></p>
+}
+else
+{
+    <h1>No access yet</h1>
+    <p>You are signed in, but your account has no role yet.</p>
+    <p>Ask an administrator of @Options.Value.ServerName to give you one. Then sign out and sign in again.</p>
+}
+
+@code {
+    private bool _hasRole;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync() => _hasRole = (await State).User.HasClaim(c => c.Type == ClaimTypes.Role);
+}

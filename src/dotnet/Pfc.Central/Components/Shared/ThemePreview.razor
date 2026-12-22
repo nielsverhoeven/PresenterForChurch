@@ -1,0 +1,19 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@using Pfc.Central.Editing
+<div class="preview" style="@ThemePreviewStyle.Slide(Payload, BackgroundHash)" role="img" aria-label="@("Preview of the theme " + Payload.Theme.Name)">
+    <div class="preview-area" style="@ThemePreviewStyle.Area(Payload.Theme)">
+        <div style="@ThemePreviewStyle.Text(Payload.Theme.Text)">Sample text<br />A second line of sample text</div>
+    </div>
+    @if (Payload.Theme.FooterEnabled)
+    {
+        <div class="preview-footer" style="@ThemePreviewStyle.Footer(Payload.Theme)">Footer text · example.org</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ThemePayload Payload { get; set; } = default!;
+
+    [Parameter]
+    public string? BackgroundHash { get; set; }
+}

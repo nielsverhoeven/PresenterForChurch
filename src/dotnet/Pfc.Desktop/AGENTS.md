@@ -23,7 +23,7 @@ user's own browser. Known limit: keys pressed inside the web view do not reach t
 Why it is built this way: `analysis/ccli-integration.md`.
 
 ## Integration
-Implement `IAppHost` (Show, Library, Preview, Outputs, Remote) and set `App.HostFactory`
+Implement `IAppHost` (Show, Library, Preview, Outputs, Remote, Sync) and set `App.HostFactory`
 (`AppHostFactory(DesktopOptions, CancellationToken)`). Reuse `DesktopBootstrap.OpenLibraryAsync` and `LibraryUsageSink`.
 Stand-alone factory: `DesktopBootstrap.StandaloneFactory` (Null preview/output/remote).
 

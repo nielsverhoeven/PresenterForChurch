@@ -26,16 +26,103 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shell.About.Licence" xml:space="preserve"><value>Free software under the GNU General Public License, version 3 only (GPL-3.0-only). It comes without any warranty.</value></data>
+  <data name="Shell.About.Name" xml:space="preserve"><value>Presenter for Church</value></data>
+  <data name="Shell.About.Source" xml:space="preserve"><value>Source code</value></data>
+  <data name="Shell.About.Title" xml:space="preserve"><value>About</value></data>
+  <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Shell.About.What" xml:space="preserve"><value>Open-source presentation software for churches: songs, Bible passages and texts on the audience screen, over NDI and with a remote app for phones.</value></data>
+  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Choose a screen…</value></data>
+  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Choose a screen first. Nothing opens on a screen you did not choose.</value></data>
+  <data name="Shell.Audience.Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Shell.Audience.On" xml:space="preserve"><value>On</value></data>
+  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>On: {0}</value></data>
+  <data name="Shell.Audience.Problem" xml:space="preserve"><value>There is a problem with the audience screen.</value></data>
+  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Starting… not confirmed yet.</value></data>
+  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Switch off</value></data>
+  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Switch on</value></data>
+  <data name="Shell.Menu.About" xml:space="preserve"><value>_About Presenter for Church</value></data>
+  <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Arrangement</value></data>
+  <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>A_rrangement bar</value></data>
+  <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>_Audience screen</value></data>
+  <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Blank</value></data>
+  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Choose screen…</value></data>
+  <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>Clear _all</value></data>
+  <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Clear text</value></data>
+  <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>_Delete service…</value></data>
+  <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Edit</value></data>
+  <data name="Shell.Menu.EditSong" xml:space="preserve"><value>_Edit this song</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>E_xit</value></data>
+  <data name="Shell.Menu.ExportReport" xml:space="preserve"><value>_Export usage report…</value></data>
   <data name="Shell.Menu.File" xml:space="preserve"><value>_File</value></data>
+  <data name="Shell.Menu.Help" xml:space="preserve"><value>_Help</value></data>
+  <data name="Shell.Menu.Import" xml:space="preserve"><value>_Import</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible…</value></data>
+  <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Songs from S_ongSelect…</value></data>
+  <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>Songs and _services…</value></data>
+  <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>L_arger slides</value></data>
+  <data name="Shell.Menu.Live" xml:space="preserve"><value>_Live</value></data>
+  <data name="Shell.Menu.LiveColumn" xml:space="preserve"><value>Live _column</value></data>
+  <data name="Shell.Menu.Logo" xml:space="preserve"><value>_Logo</value></data>
+  <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>Move item _down</value></data>
+  <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Move item _up</value></data>
+  <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>Name and _role…</value></data>
+  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>_NDI sources…</value></data>
+  <data name="Shell.Menu.NewService" xml:space="preserve"><value>_New service</value></data>
+  <data name="Shell.Menu.NewSong" xml:space="preserve"><value>New _song</value></data>
+  <data name="Shell.Menu.NewText" xml:space="preserve"><value>New _text item</value></data>
+  <data name="Shell.Menu.Next" xml:space="preserve"><value>_Next slide</value></data>
+  <data name="Shell.Menu.NextItem" xml:space="preserve"><value>Next _item</value></data>
+  <data name="Shell.Menu.OpenLogFolder" xml:space="preserve"><value>Open _log folder</value></data>
+  <data name="Shell.Menu.OpenService" xml:space="preserve"><value>_Open service</value></data>
   <data name="Shell.Menu.Outputs" xml:space="preserve"><value>_Outputs</value></data>
-  <data name="Shell.Menu.OutputsScreen" xml:space="preserve"><value>_Screens and NDI…</value></data>
   <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Phones…</value></data>
-  <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Settings…</value></data>
+  <data name="Shell.Menu.PreviewMode" xml:space="preserve"><value>Pre_view mode</value></data>
+  <data name="Shell.Menu.Previous" xml:space="preserve"><value>_Previous slide</value></data>
+  <data name="Shell.Menu.PreviousItem" xml:space="preserve"><value>Previous i_tem</value></data>
+  <data name="Shell.Menu.RemoveItem" xml:space="preserve"><value>_Remove item</value></data>
+  <data name="Shell.Menu.RenameService" xml:space="preserve"><value>_Rename service…</value></data>
+  <data name="Shell.Menu.RestartEngine" xml:space="preserve"><value>_Restart engine</value></data>
+  <data name="Shell.Menu.Search" xml:space="preserve"><value>_Search</value></data>
+  <data name="Shell.Menu.Settings" xml:space="preserve"><value>Settin_gs…</value></data>
+  <data name="Shell.Menu.Shortcuts" xml:space="preserve"><value>_Shortcuts</value></data>
+  <data name="Shell.Menu.SlidesGrid" xml:space="preserve"><value>Slides as _grid</value></data>
+  <data name="Shell.Menu.SlidesList" xml:space="preserve"><value>Slides as _list</value></data>
+  <data name="Shell.Menu.SlidesText" xml:space="preserve"><value>Slides as _text</value></data>
+  <data name="Shell.Menu.SmallerSlides" xml:space="preserve"><value>S_maller slides</value></data>
+  <data name="Shell.Menu.SourcePanel" xml:space="preserve"><value>Source _panel</value></data>
+  <data name="Shell.Menu.StageMessage" xml:space="preserve"><value>Stage _message…</value></data>
+  <data name="Shell.Menu.StopAtEnd" xml:space="preserve"><value>_Stop at end of item</value></data>
+  <data name="Shell.Menu.Take" xml:space="preserve"><value>Ta_ke</value></data>
   <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Themes…</value></data>
   <data name="Shell.Menu.View" xml:space="preserve"><value>_View</value></data>
+  <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>_Bible</value></data>
+  <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>_Edit</value></data>
+  <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Show</value></data>
+  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Outputs…</value></data>
+  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>NDI sources…</value></data>
+  <data name="Shell.Popover.Phones" xml:space="preserve"><value>Pair or manage phones…</value></data>
+  <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>The service and its order are deleted. Songs stay in the library. This cannot be undone.</value></data>
+  <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>DELETE SERVICE</value></data>
+  <data name="Shell.Service.RenameTitle" xml:space="preserve"><value>RENAME SERVICE</value></data>
+  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Close a secondary window or an input</value></data>
+  <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Jump to the bridge</value></data>
+  <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Jump to the chorus</value></data>
+  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Jump to verse 1 to 9</value></data>
+  <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>While you type in a text field or a menu is open, the arrows, Space, letters and digits do not page. F1 to F4 always work.</value></data>
+  <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Open the menu bar</value></data>
+  <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Prepare</value></data>
+  <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Window</value></data>
+  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Phones</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Shell.Why.Largest" xml:space="preserve"><value>The slides are at their largest size.</value></data>
+  <data name="Shell.Why.NoItem" xml:space="preserve"><value>Select an item of the service first.</value></data>
+  <data name="Shell.Why.NoPreviewMode" xml:space="preserve"><value>Only in preview mode. Switch it on in this menu.</value></data>
+  <data name="Shell.Why.NoService" xml:space="preserve"><value>Open or create a service first.</value></data>
+  <data name="Shell.Why.NoSong" xml:space="preserve"><value>The selected item is not a song.</value></data>
+  <data name="Shell.Why.Smallest" xml:space="preserve"><value>The slides are at their smallest size.</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bible</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Show</value></data>

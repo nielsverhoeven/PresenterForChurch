@@ -7,6 +7,7 @@ using Pfc.Desktop.Services;
 using Pfc.Domain;
 using Pfc.Show;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.ViewModels;
 
@@ -343,7 +344,14 @@ public sealed partial class SlideGridViewModel : ObservableObject
         var list = song.Arrangements.Where(a => !string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
         list.Add(new Arrangement(name, labels));
         Song updated = song with { Arrangements = list };
-        await _db.Songs.SaveAsync(updated).ConfigureAwait(false);
+        // Through LocalEdits, so that a sync that replaced the song meanwhile is not overwritten: the edit is then kept as a copy.
+        LocalSave saved = await LocalEdits.SaveSongAsync(_db, song, updated).ConfigureAwait(false);
+        if (saved.SavedAsCopy)
+        {
+            // The item of the service still shows the song from the server, which does not have this arrangement.
+            return song;
+        }
+
         if (itemId is { } id)
         {
             await _workspace.SetArrangementAsync(id, name).ConfigureAwait(false);

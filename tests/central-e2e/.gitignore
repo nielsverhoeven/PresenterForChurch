@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+node_modules/
+test-results/
+playwright-report/
+evidence/
+# The signed-in session of the administrator, made by the setup step
+.auth/

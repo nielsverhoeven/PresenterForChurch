@@ -1,0 +1,60 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/activity"
+@attribute [Authorize(Policy = Policies.ViewAudit)]
+@inherits LibraryPageBase
+@inject AuditLog Audit
+
+<PageTitle>Activity</PageTitle>
+<h1>Activity</h1>
+
+<div class="actions">
+    <button type="button" @onclick="() => PageAsync(0)">Refresh</button>
+</div>
+
+@if (_rows is null)
+{
+    <p>Loading…</p>
+}
+else if (_rows.Total == 0)
+{
+    <p>Nothing yet.</p>
+}
+else
+{
+    <table class="rows">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
+        <tbody>
+            @foreach (AuditRecord row in _rows.Items)
+            {
+                <tr @key="row.Id">
+                    <td data-label="When">@Format.When(row.At)</td>
+                    <td data-label="Who">@row.Actor</td>
+                    <td data-label="What">@row.Action @row.Kind</td>
+                    <td data-label="Item">@row.ItemName</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <Pager Page="_page" PageSize="PageSize" Total="_rows.Total" Noun="entry" PageChanged="PageAsync" />
+}
+
+@code {
+    private const int PageSize = 50;
+
+    private PagedList<AuditRecord>? _rows;
+    private int _page;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await PageAsync(0);
+    }
+
+    protected override Task OnLibraryChangedAsync(LibraryChangedEventArgs change) => _page == 0 ? PageAsync(0) : Task.CompletedTask;
+
+    private async Task PageAsync(int page)
+    {
+        _page = page;
+        _rows = await Audit.ListAsync(page, PageSize);
+    }
+}

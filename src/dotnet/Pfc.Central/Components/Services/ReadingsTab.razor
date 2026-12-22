@@ -1,0 +1,132 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@inject BibleFileReader Reader
+
+@{
+    List<ServiceEntry> readings = [.. Context.State.Entries.Where(e => e.Kind == ServiceEntryKind.Bible)];
+}
+@if (readings.Count == 0)
+{
+    <p>No readings in this service.</p>
+}
+@foreach (ServiceEntry entry in readings)
+{
+    <section class="svc-card" @key="entry.Id">
+        <h2>@ServiceText.Describe(entry, Context.References).Title</h2>
+        @if (Context.CanWrite)
+        {
+            <div class="svc-row-fields">
+                <label class="svc-field">
+                    <span>Translation</span>
+                    <select value="@Translation(entry)"
+                            @onchange="e => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { TranslationId = e.Value?.ToString() }))">
+                        @foreach (BibleRef bible in Context.References.Bibles.Values.OrderBy(b => b.Payload.Name, StringComparer.OrdinalIgnoreCase))
+                        {
+                            <option value="@bible.Payload.TranslationId">@bible.Payload.Name (@bible.Payload.TranslationId)</option>
+                        }
+                        @if (string.IsNullOrEmpty(entry.TranslationId) || !Context.References.Bibles.ContainsKey(entry.TranslationId))
+                        {
+                            <option value="@Translation(entry)">@entry.TranslationId (not on the server)</option>
+                        }
+                    </select>
+                </label>
+                <label class="svc-field svc-grow">
+                    <span>Reference</span>
+                    <input value="@(_typed.GetValueOrDefault(entry.Id) ?? entry.Reference)" @onchange="e => ReferenceAsync(entry, e)" autocomplete="off" />
+                </label>
+            </div>
+            @if (_typed.ContainsKey(entry.Id))
+            {
+                <p class="error" role="alert">This reference cannot be read and is not saved. Write it like John 3:16-21 or Psalm 23.</p>
+            }
+        }
+        else
+        {
+            <p class="svc-muted">Translation @entry.TranslationId</p>
+        }
+
+        @if (_passages.TryGetValue(entry.Id, out Passage? passage))
+        {
+            @if (passage.Message is not null)
+            {
+                <p class="error">@passage.Message</p>
+            }
+            else
+            {
+                <div class="svc-verses">
+                    @foreach (BibleVerse verse in passage.Verses.Take(MaxVerses))
+                    {
+                        <p><sup>@(verse.Chapter):@verse.Verse</sup> @verse.Text</p>
+                    }
+                </div>
+                @if (passage.Verses.Count > MaxVerses)
+                {
+                    <p class="svc-muted">The first @MaxVerses of @passage.Verses.Count verses are shown.</p>
+                }
+            }
+        }
+    </section>
+}
+
+@code {
+    private const int MaxVerses = 100;
+
+    private readonly Dictionary<string, Passage> _passages = [];
+    private readonly Dictionary<string, string> _typed = [];
+
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    private static string Translation(ServiceEntry entry) => entry.TranslationId ?? string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        foreach (ServiceEntry entry in Context.State.Entries.Where(e => e.Kind == ServiceEntryKind.Bible).ToList())
+        {
+            BibleRef? bible = entry.TranslationId is { } t ? Context.References.Bibles.GetValueOrDefault(t) : null;
+            string key = $"{bible?.BlobHash}|{entry.TranslationId}|{entry.Reference}";
+            if (!_passages.TryGetValue(entry.Id, out Passage? known) || known.Key != key)
+            {
+                _passages[entry.Id] = await ReadAsync(key, bible, entry.Reference);
+            }
+        }
+    }
+
+    private async Task<Passage> ReadAsync(string key, BibleRef? bible, string? text)
+    {
+        if (!BibleReference.TryParse(text, out BibleReference? reference))
+        {
+            return new Passage(key, [], "The reference cannot be read.");
+        }
+
+        if (bible?.BlobHash is not { } hash)
+        {
+            return new Passage(key, [], "This translation is not on the server, so the verses cannot be shown.");
+        }
+
+        try
+        {
+            IReadOnlyList<BibleVerse> verses = await Reader.ReadPassageAsync(hash, reference);
+            return new Passage(key, verses, verses.Count == 0 ? "This translation has no verses for the reference." : null);
+        }
+        catch (CentralException ex)
+        {
+            return new Passage(key, [], ex.Message);
+        }
+    }
+
+    private async Task ReferenceAsync(ServiceEntry entry, ChangeEventArgs e)
+    {
+        string text = e.Value?.ToString() ?? string.Empty;
+        if (!BibleReference.TryParse(text, out BibleReference? reference))
+        {
+            _typed[entry.Id] = text;
+            return;
+        }
+
+        _typed.Remove(entry.Id);
+        await Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Reference = reference.ToString() }));
+        await OnParametersSetAsync();
+    }
+
+    private sealed record Passage(string Key, IReadOnlyList<BibleVerse> Verses, string? Message);
+}
