@@ -145,7 +145,7 @@ public sealed class ShowEngineBridge : IDisposable
             return cut;
         }
 
-        bool slideChanged = !Equals(previous.Slide, next.Slide) || !Equals(previous.Background, next.Background) || previous.Blank != next.Blank;
+        bool slideChanged = !Equals(previous.Slide, next.Slide) || !Equals(previous.StreamSlide, next.StreamSlide) || !Equals(previous.Background, next.Background) || previous.Blank != next.Blank;
         return slideChanged
             ? new EngineV1.Transition { Kind = EngineV1.Transition.Types.Kind.Fade, DurationMs = _options.FadeMilliseconds }
             : cut;
@@ -230,8 +230,10 @@ public sealed class ShowEngineBridge : IDisposable
         {
             SlideRef liveRef = Ref(flat[t]);
             SlideRef? nextRef = t + 1 < flat.Count ? Ref(flat[t + 1]) : null;
+            int afterStage = t + 1 + (liveRef.Slide.Views?.Stage.StepsLeft ?? 0);
+            SlideRef? stageNextRef = afterStage < flat.Count ? Ref(flat[afterStage]) : null;
             // LiveTheme = null: a slide that goes live next is snapshotted with the theme as it is then.
-            ShowState hypothetical = state with { Live = liveRef, LiveTheme = null, Next = nextRef, Blank = false };
+            ShowState hypothetical = state with { Live = liveRef, LiveTheme = null, Next = nextRef, StageNext = stageNextRef, Blank = false };
             scenes.Add(SceneMapper.Map(SceneBuilder.Build(hypothetical, _themes, _sceneOptions)));
         }
 

@@ -62,6 +62,18 @@
   <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATUS JE AUSGABE</value></data>
   <data name="Settings.Group.Audience" xml:space="preserve"><value>SAALBILDSCHIRM</value></data>
   <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Öffnet sich im Vollbild auf dem gewählten Monitor, sobald Sie Übernehmen drücken.</value></data>
+  <data name="Settings.Group.SongLines" xml:space="preserve"><value>LIEDZEILEN GLEICHZEITIG</value></data>
+  <data name="Settings.SongLines.Help" xml:space="preserve"><value>Ein Lied wird als Ganzes gespeichert, nach Strophe, Refrain oder Bridge. Jede Ausgabe zeigt davon so viele Zeilen gleichzeitig, wie Sie hier wählen. Die Ausgabe mit den wenigsten Zeilen bestimmt, wann Sie klicken; die anderen behalten ihren Text, bis er ganz gesungen ist. Am besten passen Zahlen, die ineinander aufgehen, etwa 2 und 4. Eine Änderung gilt ab dem nächsten Klick.</value></data>
+  <data name="Settings.Row.SongLinesAudience" xml:space="preserve"><value>Liedzeilen auf der Saalausgabe</value></data>
+  <data name="Settings.Row.SongLinesAudienceHelp" xml:space="preserve"><value>Der Saalbildschirm und seine NDI-Quelle.</value></data>
+  <data name="Settings.Row.SongLinesStream" xml:space="preserve"><value>Liedzeilen im Stream</value></data>
+  <data name="Settings.Row.SongLinesStreamHelp" xml:space="preserve"><value>Weniger Zeilen lassen mehr Platz für das Kamerabild.</value></data>
+  <data name="Settings.Row.SongLinesStage" xml:space="preserve"><value>Liedzeilen auf der Bühne</value></data>
+  <data name="Settings.Row.SongLinesStageHelp" xml:space="preserve"><value>Mit mehr Zeilen können die Musiker weiter vorausschauen.</value></data>
+  <data name="Settings.SongLines.Theme" xml:space="preserve"><value>Wie das Design</value></data>
+  <data name="Settings.SongLines.One" xml:space="preserve"><value>1 Zeile</value></data>
+  <data name="Settings.SongLines.Count" xml:space="preserve"><value>{0} Zeilen</value></data>
+  <data name="Settings.SongLines.Section" xml:space="preserve"><value>Ganzer Abschnitt</value></data>
   <data name="Settings.Group.Ndi" xml:space="preserve"><value>NAMEN DER NDI-QUELLEN</value></data>
   <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI-Name der Saalausgabe</value></data>
   <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>Der Name, unter dem Empfänger im Netzwerk dasselbe Bild wie auf dem Saalbildschirm finden.</value></data>

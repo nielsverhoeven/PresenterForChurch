@@ -156,4 +156,13 @@ public static class SettingKeys
 
     /// <summary>Id of the default theme.</summary>
     public const string DefaultThemeId = "default_theme_id";
+
+    /// <summary>Lyric lines at a time on the audience output (<see cref="SongLines.Parse"/>).</summary>
+    public const string SongLinesAudience = "outputs.lines_audience";
+
+    /// <summary>Lyric lines at a time on the stream output.</summary>
+    public const string SongLinesStream = "outputs.lines_stream";
+
+    /// <summary>Lyric lines at a time on the stage output.</summary>
+    public const string SongLinesStage = "outputs.lines_stage";
 }

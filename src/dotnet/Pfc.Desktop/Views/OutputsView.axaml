@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- The Outputs page of the settings window. The only page whose changes wait for Apply: an output must never change by accident. -->
+<!-- The Outputs page of the settings window. The only page whose changes wait for Apply (an output must never change by accident), except the song lines: those never touch what is live. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pfc.Desktop.ViewModels"
@@ -69,6 +69,18 @@
         <TextBlock x:Name="MonitorAwayText" Classes="settingsStatus warn" Text="{Binding MonitorAwayText}" IsVisible="{Binding ChosenMonitorIsAway}" />
         <s:SettingRow x:Name="ConfirmMonitorRow" Classes="stacked" Title="{res:T Outputs.ConfirmMonitor}" IsVisible="{Binding NeedsConfirmation}">
           <Button Content="{res:T Outputs.ConfirmMonitorButton}" Command="{Binding ConfirmMonitorCommand}" />
+        </s:SettingRow>
+
+        <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.SongLines}" />
+        <TextBlock Classes="settingsStatus muted" Text="{res:T Settings.SongLines.Help}" TextWrapping="Wrap" />
+        <s:SettingRow Title="{res:T Settings.Row.SongLinesAudience}" Help="{res:T Settings.Row.SongLinesAudienceHelp}">
+          <ComboBox Classes="field" ItemsSource="{Binding SongLineOptions}" SelectedItem="{Binding AudienceLines}" AutomationProperties.Name="{res:T Settings.Row.SongLinesAudience}" />
+        </s:SettingRow>
+        <s:SettingRow Title="{res:T Settings.Row.SongLinesStream}" Help="{res:T Settings.Row.SongLinesStreamHelp}">
+          <ComboBox Classes="field" ItemsSource="{Binding SongLineOptions}" SelectedItem="{Binding StreamLines}" AutomationProperties.Name="{res:T Settings.Row.SongLinesStream}" />
+        </s:SettingRow>
+        <s:SettingRow Title="{res:T Settings.Row.SongLinesStage}" Help="{res:T Settings.Row.SongLinesStageHelp}">
+          <ComboBox Classes="field" ItemsSource="{Binding SongLineOptions}" SelectedItem="{Binding StageLines}" AutomationProperties.Name="{res:T Settings.Row.SongLinesStage}" />
         </s:SettingRow>
 
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Ndi}" />

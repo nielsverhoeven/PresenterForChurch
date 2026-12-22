@@ -14,6 +14,9 @@ Boundaries
 - Coming back to a service that was left carries on where it was (as long as nothing went live from another service); when the item
   that was reached is gone by then, "next" is the first item that came after it and still exists (the end when it was the last one).
   An item that was removed and put back (Undo) carries on inside it.
+- Outputs can show different lines of a song (`Slide.Views`). `Next` is always the next click; `StageNext` is what follows the block that
+  the stage shows. When the live song is divided differently, the place is worked out from the slide that really went live
+  (`PlaceCursor`): "next" shows every line after it, and repeats lines rather than skipping one.
 - Idempotency of request ids belongs to the server, not here. `expectedSeq` conflicts are decided here.
 - Behaviour decisions (navigation clears Blank and Logo, Clear All, stop-at-end) are documented on `ShowController` and covered by tests.
 

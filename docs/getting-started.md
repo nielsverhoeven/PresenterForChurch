@@ -43,8 +43,9 @@ The data folder may also be any folder above it: the newest data folder outside 
 Add `--schedules <folder or file>` to import the legacy schedules as services as well: songs link to the imported songs,
 readings become Bible passages when you have loaded that translation (otherwise text slides), and pictures are copied
 into a `media` folder next to the library (`--media-dir` to choose another). Videos and slide-show documents are not
-imported; the report lists them. Running the import again replaces what an earlier import made and leaves services
-you made yourself alone.
+imported; the report lists them. Running the import again replaces what an earlier import made, including changes you made
+to those songs since, and leaves services you made yourself alone. Songs that were imported with a version from before
+22 December 2026 can have verses in pieces; importing them again makes them whole.
 
 Close the app first, or import into a copy. The report lists titles and reasons, never lyrics. The same import is
 available in the app under *File → Import → Songs and services* (the Import page of Settings), with *Also import services*.
@@ -110,6 +111,11 @@ gives the keys back to the slides.
 
 **Preview mode** (*Live* menu, or *Settings → General*): a click puts a slide in preview, and *Take* (Ctrl+Enter) puts it
 live.
+
+**Song lines per output.** *Settings → Outputs* has the number of song lines that the audience, the stream and the stage show
+at a time, for example 4 on the stage and 2 on the stream. The output with the fewest lines decides when you click; the
+others keep their text until all of it has been sung. Numbers that fit in each other (2 and 4) work best. *As the theme*
+uses the number of lines of the theme.
 
 ### Editing songs and themes (Edit workspace)
 

@@ -105,3 +105,13 @@ Choices made while building, for Niels to review: a default theme per kind; `# `
 slides; a theme from before keeps its look until its layout is changed; pictures in blocks stay on their computer; the
 web pages show blocks but do not edit them.
 | — | SongSelect import with fewer steps | The import on the server must work **without going to another tab, downloading and uploading by hand**, inside the web pages where possible | An iframe is impossible (SongSelect forbids framing by other sites). Built instead: SongSelect in a window beside the page, a downloads folder that the page watches (Chromium browsers), paste from the clipboard and drop |
+
+## 2026-12-22 (song lines per output)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D18 | How songs are stored and shown | A song is stored **as its lyrics are: one section per verse, chorus or bridge**. **Per output** it is set how many lines are shown at a time (for example 4 on the stage, 2 on the stream so that the camera picture has room). **The output with the fewest lines decides when to click** | `design/03-outputs-and-ndi.md`, "Song lines at a time"; settings on the Outputs page |
+
+Choices made while building, for Niels to review: an output shows whole clicks only (3 next to 2 shows 2); the default is
+"as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
+readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.

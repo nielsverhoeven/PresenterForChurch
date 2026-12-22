@@ -6,7 +6,8 @@ Depends on `Pfc.Domain` only; no storage, no user interface, no network. Namespa
 
 - `SongSelectFile`: reads what a signed-in SongSelect user downloads (lyrics text, `.usr`, ChordPro) or copies, into a `Song`
   with authors, copyright, CCLI song number and source key `ccli:<number>`.
-- `LyricsParser`: section labels and plain lyrics text.
+- `LyricsParser`: section labels and plain lyrics text. When the text labels its verses, a block without a label belongs to the section before it (a blank line there was the end
+  of a slide); otherwise such a block is a verse of its own.
 - `SongSelectMerge.Into(existing, imported)`: the song that results when a download meets a song with the same CCLI song
   number (keeps id, origin, songbook, language and the arrangements that still fit).
 

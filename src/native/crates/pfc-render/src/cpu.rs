@@ -296,7 +296,9 @@ impl CpuCompositor {
                         self.draw_background(&mut pm, bg, warnings);
                     }
                 }
-                if let Some(s) = &scene.slide {
+                // The stream can show fewer lines of a song at a time than the audience.
+                let own = scene.stream_slide.as_ref().filter(|_| !audience);
+                if let Some(s) = own.or(scene.slide.as_ref()) {
                     self.draw_slide(&mut pm, s, audience, warnings);
                 }
                 if let Some(l) = &scene.lower_third {

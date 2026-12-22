@@ -219,4 +219,14 @@ public class SceneMapperTests
         // A theme with blocks and nothing to show is still a theme with blocks.
         Assert.True(SceneMapper.Map(Model(slide: Slide() with { Blocks = [] })).Slide.UseBlocks);
     }
+
+    [Fact]
+    public void The_stream_gets_its_own_slide_only_when_it_shows_other_lines()
+    {
+        Assert.Null(SceneMapper.Map(Model(slide: Slide())).StreamSlide);
+        EngineV1.Scene s = SceneMapper.Map(Model(slide: Slide()) with { StreamSlide = Slide(text: "Line one") });
+        Assert.Equal(("Line one\nLine two", "Line one"), (s.Slide.Text, s.StreamSlide.Text));
+        Assert.Equal(s.Slide.Style, s.StreamSlide.Style);
+        Assert.Equal(s.Slide.Footer, s.StreamSlide.Footer);
+    }
 }

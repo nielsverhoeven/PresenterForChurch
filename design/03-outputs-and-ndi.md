@@ -46,6 +46,7 @@ as NDI itself does it. Frame rates are rational (60/1, 30/1, 60000/1001 …); 50
 | Setting | Per | Remark |
 |---|---|---|
 | Name | NDI source | Unique on the machine |
+| Song lines at a time | Output profile | As the theme (default), 1 to 12, or the whole section; see below |
 | Output profile | Output | Audience, Stream, Stage, or own output profile from a template |
 | Resolution, frame rate | Output | Up to 3840×2160 (R7; 4K production after the MVP) |
 | Format | NDI source | Normal (UYVY), with alpha (UYVA), fill+key (two sources) |
@@ -56,6 +57,25 @@ as NDI itself does it. Frame rates are rational (60/1, 30/1, 60000/1001 …); 50
 
 Settings are stored per machine in SQLite. Addresses and names of the church are **not** in the repo; an example
 configuration uses `discovery.example`.
+
+### Song lines at a time
+
+A song is stored as its lyrics are: one section per verse, chorus or bridge, however long. Each output profile shows a
+number of lines of it at a time (D18).
+
+- **The output with the fewest lines decides the clicks.** A section is divided over the least number of clicks that this
+  number allows, evenly filled. One click is one slide in the grid and on the phones.
+- **The other outputs show whole clicks.** They show as many whole clicks as fit in their number and keep that text until
+  a click leaves it. With 4 lines on the stage and 2 on the stream, every second click changes the stage. The stage's "next"
+  is what comes after its whole block.
+- **Uneven sections.** 7 lines with 2 and 4: the stream shows 2, 2, 2, 1 and the stage 4, 3. A block never runs into the next
+  section. When the numbers do not fit in each other, the larger output shows fewer lines rather than half a click: with 2 and
+  3 the output set to 3 shows 2.
+- A change applies from the next click; what is live stays. The next slide then repeats lines where needed, and never skips one. Bible readings and text items are not divided this way.
+- The setting is per computer, because the outputs are.
+
+`Pfc.Domain.SongDivision` holds the rule. The scene has one slide for the audience and, only when it differs, one for the
+stream (`Scene.stream_slide`); the stage text is in the stage part.
 
 ## Technology in brief
 

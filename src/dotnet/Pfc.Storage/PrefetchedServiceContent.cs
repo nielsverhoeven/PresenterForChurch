@@ -57,8 +57,16 @@ public sealed class PrefetchedServiceContent : IServiceContent
             }
         }
 
-        string? licence = await db.Settings.GetAsync(SettingKeys.CcliLicenceNumber, cancellationToken).ConfigureAwait(false);
-        return new PrefetchedServiceContent(songs.ToDictionary(s => s.Id), themes, passages, def, kindDefaults, new SlideOptions(string.IsNullOrWhiteSpace(licence) ? null : licence));
+        IReadOnlyDictionary<string, string> settings = await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        string? licence = settings.GetValueOrDefault(SettingKeys.CcliLicenceNumber);
+        var options = new SlideOptions(string.IsNullOrWhiteSpace(licence) ? null : licence)
+        {
+            Lines = new SongLines(
+                SongLines.Parse(settings.GetValueOrDefault(SettingKeys.SongLinesAudience)),
+                SongLines.Parse(settings.GetValueOrDefault(SettingKeys.SongLinesStream)),
+                SongLines.Parse(settings.GetValueOrDefault(SettingKeys.SongLinesStage))),
+        };
+        return new PrefetchedServiceContent(songs.ToDictionary(s => s.Id), themes, passages, def, kindDefaults, options);
     }
 
     /// <inheritdoc />

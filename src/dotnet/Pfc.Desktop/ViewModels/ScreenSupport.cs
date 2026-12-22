@@ -56,6 +56,15 @@ public static class Options
         new("fade", Loc.Get("Transition.Fade")),
     ];
 
+    /// <summary>How many lyric lines an output shows at a time (<see cref="SongLines"/>).</summary>
+    public static IReadOnlyList<Choice<int?>> SongLineCounts() =>
+    [
+        new(null, Loc.Get("Settings.SongLines.Theme")),
+        new(1, Loc.Get("Settings.SongLines.One")),
+        .. Enumerable.Range(2, SongLines.Largest - 1).Select(n => new Choice<int?>(n, Loc.Format("Settings.SongLines.Count", n))),
+        new(0, Loc.Get("Settings.SongLines.Section")),
+    ];
+
     /// <summary>Languages (names are always written in their own language).</summary>
     public static IReadOnlyList<Choice<string>> Languages() => [.. UiLanguages.All.Select(l => new Choice<string>(l.Code, l.NativeName))];
 

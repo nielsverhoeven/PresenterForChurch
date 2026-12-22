@@ -44,6 +44,10 @@ public static class SceneMapper
         if (scene.Slide is { } slide && string.IsNullOrEmpty(slide.ImagePath))
         {
             result.Slide = MapSlide(slide);
+            if (scene.StreamSlide is { } stream)
+            {
+                result.StreamSlide = MapSlide(stream);
+            }
         }
 
         if (scene.LowerThird is { } lt)

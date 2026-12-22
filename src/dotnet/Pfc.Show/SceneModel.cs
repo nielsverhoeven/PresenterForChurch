@@ -56,7 +56,11 @@ public sealed record SceneModel(
     AnnouncementScene? Announcement,
     OverlayScene? Overlay,
     MessageScene? Message,
-    StageScene Stage);
+    StageScene Stage)
+{
+    /// <summary>The slide layer of the stream output when it shows other lines than the audience; null = <see cref="Slide"/>.</summary>
+    public SlideScene? StreamSlide { get; init; }
+}
 
 /// <summary>Settings of the scene builder.</summary>
 /// <param name="LogoPath">Path of the logo image shown by the Logo overlay.</param>
@@ -81,12 +85,19 @@ public static class SceneBuilder
 
         SlideScene? slide = null;
         BackgroundScene background = new(baseTheme.BackgroundColor, baseTheme.BackgroundImagePath);
+        SlideScene? streamSlide = null;
         if (state.Live is { } live)
         {
-            slide = new SlideScene(live.Label, live.Text, baseTheme.Text, baseTheme.VerticalAlignment, baseTheme.Margins,
-                live.Slide.Footer, baseTheme.FooterStyle, live.Slide.ImagePath,
-                baseTheme.Blocks is null || live.Slide.ImagePath is not null ? null : ThemeLayout.Resolve(baseTheme, live.Slide));
+            SlideOutputs? views = live.Slide.Views;
+            slide = SlideLayer(live, views?.Audience, baseTheme);
+            if (views is not null && (views.Stream.Text != views.Audience.Text || (baseTheme.Blocks is not null && views.Stream.Number != views.Audience.Number)))
+            {
+                streamSlide = SlideLayer(live, views.Stream, baseTheme);
+            }
         }
+
+        // While the stage keeps its text during the next click, "next" on the stage is what comes after that text.
+        SlideRef? stageNext = state.StageNext ?? (state.Live?.Slide.Views?.Stage.StepsLeft > 0 ? null : state.Next);
 
         TextStyle overlay = OverlayText(baseTheme);
         LowerThirdScene? lowerThird = state.LowerThird is { } lt
@@ -100,13 +111,13 @@ public static class SceneBuilder
         var stage = new StageScene(
             state.Live?.ItemTitle,
             state.Live?.Label,
-            state.Live?.Text ?? string.Empty,
-            state.Next?.Label,
-            state.Next?.Text ?? string.Empty,
+            StageText(state.Live),
+            stageNext?.Label,
+            StageText(stageNext),
             state.StageMessage,
             options.StageShowsClock);
 
-        return new SceneModel(state.Seq, state.Blank, background, slide, lowerThird, announcement, logo, message, stage);
+        return new SceneModel(state.Seq, state.Blank, background, slide, lowerThird, announcement, logo, message, stage) { StreamSlide = streamSlide };
     }
 
     /// <summary>
@@ -126,6 +137,18 @@ public static class SceneBuilder
 
         return (0.299 * (rgb >> 16)) + (0.587 * ((rgb >> 8) & 255)) + (0.114 * (rgb & 255)) < 140;
     }
+
+    /// <summary>The slide layer of one output: the live slide with the lines (and the slide number) of that output.</summary>
+    private static SlideScene SlideLayer(SlideRef live, OutputView? view, Theme theme)
+    {
+        Slide slide = view is null
+            ? live.Slide
+            : live.Slide with { Text = view.Text, Fields = (live.Slide.Fields ?? new SlideFields()) with { Number = view.Number, Count = view.Count } };
+        return new SlideScene(live.Label, view?.Text ?? live.Text, theme.Text, theme.VerticalAlignment, theme.Margins, slide.Footer, theme.FooterStyle, slide.ImagePath,
+            theme.Blocks is null || slide.ImagePath is not null ? null : ThemeLayout.Resolve(theme, slide));
+    }
+
+    private static string StageText(SlideRef? slide) => slide?.Slide.Views?.Stage.Text ?? slide?.Text ?? string.Empty;
 
     private static TextStyle Scaled(TextStyle style, double factor, bool bold) =>
         style with { FontSize = Math.Round(style.FontSize * factor), Bold = bold || style.Bold };

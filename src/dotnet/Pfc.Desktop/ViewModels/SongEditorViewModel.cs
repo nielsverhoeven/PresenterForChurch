@@ -145,6 +145,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     private readonly Action<Exception> _onError;
     private readonly Func<Theme> _theme;
     private readonly Func<string?> _sectionColours;
+    private readonly Func<SongLines> _songLines;
     private Song? _original;
     private bool _syncing;
     private bool _loading;
@@ -205,13 +206,15 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
     /// <param name="onError">Receives storage errors.</param>
     /// <param name="theme">The theme the slides are split and drawn with (default: the built-in theme).</param>
     /// <param name="sectionColours">The operator's own section colours (see <see cref="SectionColors"/>).</param>
-    public SongEditorViewModel(LibraryDatabase db, Song? song, IUiDispatcher ui, Action<Exception> onError, Func<Theme>? theme = null, Func<string?>? sectionColours = null)
+    /// <param name="songLines">The number of lines per output, so that the slides are the clicks of the show (default: as the theme).</param>
+    public SongEditorViewModel(LibraryDatabase db, Song? song, IUiDispatcher ui, Action<Exception> onError, Func<Theme>? theme = null, Func<string?>? sectionColours = null, Func<SongLines>? songLines = null)
     {
         _db = db;
         _ui = ui;
         _onError = onError;
         _theme = theme ?? (() => Theme.Default);
         _sectionColours = sectionColours ?? (() => null);
+        _songLines = songLines ?? (() => SongLines.FollowTheme);
         _original = song;
         Sections.CollectionChanged += OnSectionsChanged;
         Arrangements.CollectionChanged += OnArrangementsChanged;
@@ -748,7 +751,7 @@ public sealed partial class SongEditorViewModel : ObservableObject, IScreenViewM
             CcliNumber = string.IsNullOrWhiteSpace(CcliNumber) ? null : CcliNumber.Trim(),
             Sections = Sections.Select(s => s.ToSection()).ToArray(),
         };
-        IReadOnlyList<Slide> slides = SlideGenerator.ForSong(draft, null, theme);
+        IReadOnlyList<Slide> slides = SlideGenerator.ForSong(draft, null, theme, new SlideOptions { Lines = _songLines() });
         for (int i = 0; i < slides.Count; i++)
         {
             if (i == Slides.Count)

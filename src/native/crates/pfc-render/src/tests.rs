@@ -88,6 +88,36 @@ fn audience_shows_background_and_text_stream_is_transparent_around_text() {
 }
 
 #[test]
+fn stream_slide_replaces_the_slide_on_the_stream_only() {
+    let now = Instant::now();
+    let render = |profile, scene: &pb::Scene| {
+        let mut c = comp(profile);
+        c.set_scene(scene, None, &ctx(now));
+        c.frame().data.to_vec()
+    };
+    let plain = text_scene();
+    let mut own = text_scene();
+    let mut fewer = own.slide.clone().unwrap();
+    fewer.text = "Only this".into();
+    own.stream_slide = Some(fewer.clone());
+    let mut only = text_scene();
+    only.slide = Some(fewer);
+
+    assert_eq!(
+        render(Profile::Audience, &own),
+        render(Profile::Audience, &plain)
+    );
+    assert_ne!(
+        render(Profile::Stream, &own),
+        render(Profile::Stream, &plain)
+    );
+    assert_eq!(
+        render(Profile::Stream, &own),
+        render(Profile::Stream, &only)
+    );
+}
+
+#[test]
 fn blank_is_black_on_audience_transparent_on_stream_and_ignored_on_stage() {
     let now = Instant::now();
     let mut scene = text_scene();
