@@ -44,7 +44,7 @@ server. A delete leaves a tombstone (the item without payload, `deleted = true`)
 | Kind | Payload | Blob |
 |---|---|---|
 | `song` | The fields of `Pfc.Domain.Song` without the local id and source key | — |
-| `theme` | `Pfc.Domain.Theme` without the local id and image path, plus `backgroundMediaId` (a `media` item) | — |
+| `theme` | `Pfc.Domain.Theme` without the local id and image paths (of the background and of picture blocks), plus `backgroundMediaId` (a `media` item) | — |
 | `bible` | Translation id, name, language, licence note, number of verses, format (`zefania-xml`) | The Bible file |
 | `media` | File name, media type (`image`, `video`, `audio`, `other`), width and height for images, tags | The file |
 | `service` | Name, date, start time, status (`draft`, `ready`), default theme, notes, people (role and name), and the ordered items: song (+ arrangement), Bible passage, text slides, media; each with an optional theme and an operator note. Items point to other items by central id | — |
@@ -118,7 +118,8 @@ One sync run, off the UI thread and never while it would block a cue:
    settings page.
 
 An edit never overwrites what a sync changed underneath: the service, song and theme editors save it as
-"*name* (local copy)" and say so. An item the disk or library fails on in three runs in a row is set aside (reported at
+"*name* (local copy)" and say so.
+The picture of a picture block stays on its computer: a theme that comes in keeps the pictures chosen there, by block. An item the disk or library fails on in three runs in a row is set aside (reported at
 every run) so that it does not block the others. File transfers are given up after 60 seconds without a byte.
 
 The device token is stored in the library settings next to the other application settings; the library file is

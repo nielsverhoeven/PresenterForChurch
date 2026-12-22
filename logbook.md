@@ -507,3 +507,16 @@ iframe as an idea.
   picker and a real SongSelect download (neither can be driven from a test), and the position of the window on a
   second monitor.
 
+
+## 2026-12-22 (session 23: theme editor with movable blocks)
+
+- Ask from Niels: the theme editor lacks many functions; make it work with movable blocks and predictable components, and
+  make kinds of themes for Bible texts, songs and regular presentations.
+- Built: blocks in the theme model with templates per kind; drawing in the engine (fill, border, corners, picture, own
+  text style, shrink to fit) and in the thumbnails; the editor with canvas, list of blocks, inspector, guides, undo and a
+  colour picker (`Avalonia.Controls.ColorPicker`); a default theme per kind; a gallery that offers what suits the item;
+  title and subtitle lines in text slides; the web pages show blocks and keep them.
+- Existing themes keep their picture (golden frames unchanged) and their content hash, so the sync sees no changes.
+- Found while testing: taking back a default theme failed on a NOT NULL column.
+- Open: the deployed central server must be updated before themes with blocks are sent to it; the canvas and the
+  thumbnails approximate the line breaks of the engine; not tried on Windows, a second monitor or with NDI.

@@ -192,6 +192,11 @@ everybody is done in the web pages. With "Send my changes to the server" on (and
 and themes are sent up; it is off again after every *Connect*. Computers that have the same imported library do not
 double it on the server, as long as each has synchronised the server's copy before its songs are edited.
 
+Themes with movable blocks need a server of the same version or later: an older server drops the blocks of a theme that
+is sent to it. **Update the server before the computers.** The web pages show such a theme and edit its name, background
+and lines per slide; the blocks are edited in the application. A picture in a block is not sent; every computer
+chooses its own.
+
 Media files arrive in the folder `central-media` next to the library file.
 
 ## Azure Web App

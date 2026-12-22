@@ -127,8 +127,25 @@ You can paste a whole song:
 Save with the button or Ctrl+S. Editing a song that is live does not change the screen until you go to a slide again. While
 you are in this workspace the keys do not page the slides; F1 to F4 still work.
 
-**Themes** (font, colours, margins, background image): the *Themes* button shows a picture of each theme; click one to use
-it for the selected item. *Edit themes* opens the theme editor in the Edit workspace.
+**Themes.** The *Themes* button shows a picture of each theme that suits the selected item; click one to use it.
+*Edit themes* opens the theme editor in the Edit workspace.
+
+- *New theme* offers ready-made layouts for songs, Bible texts and presentations. *Made for* on the *Theme* page says
+  which of these a theme belongs to, and the button below it makes it the default for that kind.
+- A theme consists of blocks. Drag a block to move it, drag a handle to resize it, or type its place and size on the
+  *Block* page. Blocks are pulled to the middle, the edges and to each other; hold Alt to switch that off. Shift moves
+  straight or keeps the proportions, the arrow keys move one pixel (with Shift ten), Escape cancels a drag.
+- *Add block* offers what the kind can show: for a song the title, authors and copyright, for a Bible text the
+  reference and the translation, for a presentation the title and subtitle, and always a text of your own, a coloured
+  box, a picture and the slide number.
+- The list of blocks has the front one on top. The eye hides a block, the lock keeps it in place on the canvas.
+- Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D copies a block, Delete removes it, Ctrl+S saves.
+- *Long text* fills the sample with more text, to see whether it still fits.
+- A picture in a block stays on this computer; it does not go to the central library.
+
+In a **text item** a first line that starts with `# ` is the title of the slide, and a second line that starts with `## `
+its subtitle. A theme for presentations puts them in their own blocks, and can have a separate layout for slides with only
+a title.
 
 ### Bible passages (Bible workspace)
 

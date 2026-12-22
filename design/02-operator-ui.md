@@ -84,10 +84,32 @@ A Bluetooth presenter (clicker) sends `PageUp`/`PageDown` and therefore works wi
 | Screen | MVP contents |
 |---|---|
 | Edit workspace: song | Sections, the whole lyrics as one text with the resulting slides, title, authors, copyright, CCLI number, songbook and number, arrangements |
-| Edit workspace: themes | Gallery in the tool bar; form editor (no free-form editor): font, size, colour, shadow, position, background |
+| Edit workspace: themes | Gallery in the tool bar with the themes that fit the selected item; editor with movable blocks on a canvas, templates per kind (songs, Bible texts, presentations) and a default theme per kind (section "Theme editor") |
 | Bible workspace | Reference field, books, chapters, verses, passage as slides; add to service or show now; download free Bibles |
 | Settings window | One window with a search field and pages General, Slides, Outputs (see `03-outputs-and-ndi.md`), Phones (code/QR, paired devices, revoke), Import, Central library, CCLI, Logs. Settings apply at once, outputs on Apply |
 | Import from SongSelect | Own window, opened from File ▸ Import |
+
+## Theme editor
+
+A theme is made for songs, Bible texts, presentations, or everything (*General*). Its slide is a list of **blocks**, from back to front, on a
+canvas of 1920 × 1080. What a block shows is fixed, so that every slide fills it in a predictable way:
+
+| Kind | Blocks |
+|---|---|
+| Songs | text, title, authors, copyright, footer |
+| Bible texts | text, reference, translation, footer |
+| Presentations | text, title, subtitle; optionally a layout of its own for title slides |
+| Every kind | slide number, own text, colour box, picture |
+
+- Left the themes and the blocks of this theme (show, lock, order, copy, delete); in the middle the slide; right the properties of the block and of
+  the theme. *New theme* starts from a template with a picture.
+- On the canvas: click selects, dragging moves, eight handles resize. Blocks are pulled to the edges, the middle and the 5 % margins of the slide and
+  to other blocks, with a guide line; Alt switches that off. Shift moves straight or keeps the proportions. Arrow keys move 1 pixel, with Shift 10.
+  Escape puts a dragged block back. Undo, redo, copy and delete have the usual keys.
+- A text block without content on a slide is left out, with its fill. A title without a title block stays in the main text, so nothing gets lost.
+- An item without a theme of its own uses the default of its kind, else the general default.
+- A theme from before the blocks keeps its look; it gets blocks when its layout is changed.
+- Not in it: selecting several blocks at once, rotation, animation, several slides in one theme.
 
 ## Quality requirements for the UI
 

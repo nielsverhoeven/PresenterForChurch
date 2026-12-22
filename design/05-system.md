@@ -60,7 +60,7 @@ Library ─┬─ Song (title, authors, copyright, CCLI no., songbook+number, se
          ├─ Presentation (slides: text blocks, image/PDF page, notes)
          └─ MediaItem (file, type, loop, hw-decode, audio)
 Playlist (service) ── PlaylistItem → Song+arrangement | Bible passage | Presentation | MediaItem | LowerThird | Message
-Theme ── Output profile (layer set) ── Output (screen or NDI: resolution, fps, format, NIC group)
+Theme (kind: general, song, Bible, presentation; blocks) ── Output profile (layer set) ── Output (screen or NDI: resolution, fps, format, NIC group)
 StageLayout · RemoteDevice (name, role, token hash, last seen) · UsageLog (CCLI)
 ```
 

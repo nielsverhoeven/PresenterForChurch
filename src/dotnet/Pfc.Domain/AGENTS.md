@@ -5,6 +5,11 @@ Purpose: the domain model and the pure slide generation. Song, Bible (books, `Bi
 Theme, Service and service items, `SlideGenerator` (song/passage/text/image + theme → slides), `ServiceCompiler`
 (service + `IServiceContent` → `CompiledService`, the snapshot `Pfc.Show` works on).
 
+Themes: `ThemeBlocks.cs` (`Theme.Blocks`, null for themes from before the blocks; `ThemeLayout.Resolve` gives the blocks of one slide with
+their text, used by the engine client, the thumbnails and the web pages) and `ThemeTemplates.cs`. `ThemeLayout.WithBlocks` keeps the older
+properties in step. The content hash of the sync is made of the JSON: a new property of `Theme` or `ThemeBlock` must be left out at its
+default value (`JsonIgnore`), otherwise every existing theme looks changed (`PullTests` guards the names).
+
 Boundaries
 - No dependencies beyond the BCL; no I/O, no clocks, no static mutable state. Everything is a pure function or an immutable record.
 - Does not know storage, UI, the engine or the wire format.
