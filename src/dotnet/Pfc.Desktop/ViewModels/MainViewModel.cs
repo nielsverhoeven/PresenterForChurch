@@ -302,8 +302,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// A sync changed the library in the background: lists and thumbnails are read again. The open service is only read again when
-    /// its stored form changed; what is live does not change (G-6).
+    /// A sync changed the library in the background: lists and thumbnails are read again and the open service is
+    /// compiled again, because the text of its songs may have changed. The service itself is only read again when its stored form
+    /// changed (<see cref="OnLoadedServiceSynced"/>). What is live does not change (G-6).
     /// </summary>
     private async Task RefreshAfterSyncAsync()
     {
@@ -311,6 +312,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             await Themes.ReloadAsync(Host.Library).ConfigureAwait(false);
             _ui.Post(Grid.Invalidate);
+            await Workspace.RecompileAsync().ConfigureAwait(false);
             await ServicePanel.RefreshServicesAsync().ConfigureAwait(false);
             await Library.SearchNowAsync(Library.SearchText).ConfigureAwait(false);
             await Library.RefreshBiblesAsync().ConfigureAwait(false);

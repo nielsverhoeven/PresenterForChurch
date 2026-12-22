@@ -256,14 +256,13 @@ public sealed class FakeLibrarySync : ISyncHost
     }
 
     /// <inheritdoc />
-    public event Action? LibraryChanged
-    {
-        add { }
-        remove { }
-    }
+    public event Action? LibraryChanged;
 
     /// <inheritdoc />
     public event Action<long>? LoadedServiceChanged;
+
+    /// <summary>As after a sync that changed songs, themes, Bibles, media or services.</summary>
+    public void RaiseLibraryChanged() => LibraryChanged?.Invoke();
 
     /// <summary>As after a sync that rewrote this service.</summary>
     public void RaiseLoadedServiceChanged(long id) => LoadedServiceChanged?.Invoke(id);

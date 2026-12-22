@@ -571,6 +571,48 @@ public class EditWorkspaceTests
 
     // ------------------------------------------------------------------ keys
 
+    /// <summary>Opening the editor takes the focus along: Space and the arrows do not page the live slide, and Ctrl+S saves at once.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Opening_the_workspace_moves_the_focus_into_it(bool withSong)
+    {
+        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync("en");
+        await using (env)
+        {
+            await Shots.BuildDemoServiceAsync(env);
+            ListBox items = window.GetVisualDescendants().OfType<ListBox>().First(l => l.IsEffectivelyVisible && l.ItemCount > 0);
+            Assert.True(items.ContainerFromIndex(0)!.Focus());
+            if (withSong)
+            {
+                await env.Main.OpenSongEditorAsync(env.Song1);
+            }
+            else
+            {
+                await env.Main.EditWorkspace.OpenThemesAsync();
+            }
+
+            await env.WaitForUiAsync(() =>
+            {
+                Shots.Settle();
+                return window.EditWorkspace.IsKeyboardFocusWithin;
+            });
+
+            var live = env.Show.State.Live;
+            string? selected = env.Show.State.SelectedItemId;
+            foreach (Key key in new[] { Key.Space, Key.Right, Key.PageDown, Key.D2, Key.R })
+            {
+                window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, Source = window });
+                Shots.Settle();
+                Assert.Equal(live, env.Show.State.Live);
+                Assert.Equal(selected, env.Show.State.SelectedItemId);
+            }
+
+            Assert.IsNotType<TextBox>(TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement());
+            window.Close();
+        }
+    }
+
     /// <summary>Accept: while typing, letters and arrows never page; F1 to F4 do work.</summary>
     [AvaloniaFact]
     public async Task While_typing_in_the_editor_letters_and_arrows_never_page_and_F1_to_F4_work()
