@@ -525,7 +525,7 @@ public class ScreenViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         // The projector is the first monitor of the engine, the operator's own screen the second.
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Projector", 1280, 720, false, -1280, 0), new MonitorInfo("1", "Main", 1920, 1080, true, 0, 0)];
-        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
         vm.SelectedMonitor = vm.Monitors[0];
         vm.AudienceEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
@@ -561,7 +561,6 @@ public class ScreenViewModelTests
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, -1280, 0)];
         env.Host.OutputHost.Raise();
         Assert.Equal("Projector", vm.SelectedMonitor!.Name);
-        vm.Dispose();
     }
 
     [Fact]
@@ -572,7 +571,7 @@ public class ScreenViewModelTests
         MonitorInfo projector = new("0", "#0 PROJECTOR (primary)", 1920, 1080, true, 0, 0, "PROJECTOR");
         MonitorInfo laptop = new("1", "#1 LAPTOP", 1920, 1080, false, 1920, 0, "LAPTOP");
         env.Host.OutputHost.Monitors = [projector, laptop];
-        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
         vm.SelectedMonitor = vm.Monitors[0];
         vm.AudienceEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
@@ -596,7 +595,6 @@ public class ScreenViewModelTests
         env.Host.OutputHost.Raise();
         Assert.Equal("PROJECTOR", vm.SelectedMonitor!.SystemName);
         Assert.False(vm.ChosenMonitorIsAway);
-        vm.Dispose();
     }
 
     [Fact]
@@ -607,7 +605,7 @@ public class ScreenViewModelTests
         MonitorInfo projector = new("0", "#0 DISPLAY1 (primary)", 1920, 1080, true, 0, 0, "DISPLAY1");
         MonitorInfo laptop = new("1", "#1 DISPLAY2", 1920, 1080, false, 1920, 0, "DISPLAY2");
         env.Host.OutputHost.Monitors = [projector, laptop];
-        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
         vm.SelectedMonitor = vm.Monitors[0];
         vm.AudienceEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
@@ -636,7 +634,6 @@ public class ScreenViewModelTests
         env.Host.OutputHost.Monitors = [projector, laptop with { Width = 1280, Height = 720 }];
         env.Host.OutputHost.Raise();
         Assert.Null(vm.SelectedMonitor);
-        vm.Dispose();
     }
 
     [Fact]
@@ -648,7 +645,7 @@ public class ScreenViewModelTests
         env.Host.OutputHost.Monitors = [main, projector];
         env.Prefs.AudienceMonitorId = "1";
         env.Prefs.AudienceMonitorRect = projector.Rect;
-        var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
+        using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
         Assert.Same(projector, vm.SelectedMonitor);
         Assert.True(vm.NeedsConfirmation);
         Assert.Equal(string.Empty, env.Prefs.AudienceMonitorName);
@@ -658,7 +655,6 @@ public class ScreenViewModelTests
         Assert.False(vm.NeedsConfirmation);
         Assert.Equal("B", env.Prefs.AudienceMonitorName);
         Assert.Equal(MonitorInfo.LayoutOf([main, projector]), env.Prefs.AudienceMonitorLayout);
-        vm.Dispose();
     }
 
     [Fact]

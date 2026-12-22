@@ -23,9 +23,9 @@ public class ImportLanguageTests
     private static string Source(TempDir t)
     {
         string root = t.Sub("legacy");
-        LegacyFixture.Create(Path.Combine(root, "Data"), Songs());
-        ScheduleFixture.Create(Path.Combine(root, "2026-02-01.ewsx"), Items());
-        File.WriteAllText(Path.Combine(root, "broken.ewsx"), "not a zip");
+        LegacyFixture.Create(Path.Join(root, "Data"), Songs());
+        ScheduleFixture.Create(Path.Join(root, "2026-02-01.ewsx"), Items());
+        File.WriteAllText(Path.Join(root, "broken.ewsx"), "not a zip");
         return root;
     }
 
@@ -94,9 +94,11 @@ public class ImportLanguageTests
     {
         using var t = new TempDir();
         string root = Source(t);
-        Assert.Equal(0, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--report", t.Sub("r.md"), "--language", "de"], new StringWriter(), new StringWriter()));
+        using var output = new StringWriter();
+        using var errors = new StringWriter();
+        Assert.Equal(0, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--report", t.Sub("r.md"), "--language", "de"], output, errors));
         Assert.Contains("## Zusammenfassung", await File.ReadAllTextAsync(t.Sub("r.md")), StringComparison.Ordinal);
-        Assert.Equal(2, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--language", "xx"], new StringWriter(), new StringWriter()));
-        Assert.Equal(2, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--language"], new StringWriter(), new StringWriter()));
+        Assert.Equal(2, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--language", "xx"], output, errors));
+        Assert.Equal(2, await ImportCli.RunAsync(["--legacy-data", root, "--dry-run", "--language"], output, errors));
     }
 }
