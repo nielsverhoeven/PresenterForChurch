@@ -489,3 +489,20 @@ After the first sign-in Niels asked for two things, built the same day:
 - Verified: unit tests for the merge rule and the server import, three new end-to-end tests (upload, preview, replace
   by pasted text, logo and icon served); the whole solution's tests and the end-to-end suite pass. Not verified: a
   real SongSelect download in the web page (the tests use invented text).
+
+Later that day Niels asked for an import with fewer steps: no other tab, no download and upload by hand, with an
+iframe as an idea.
+
+- **An iframe cannot work.** SongSelect answers with `X-Frame-Options: SAMEORIGIN` and a `frame-ancestors` list of its
+  own sites (one request to its start page, read from the pilot site's PC). Passing the site through our server or
+  reading its pages is ruled out by its terms (`analysis/ccli-integration.md`).
+- **Built instead** on `/songs/import`: a button that opens SongSelect in a window beside the page; "Choose my downloads
+  folder" (File System Access, so Chrome and Edge only), after which the page picks up every new lyrics download by
+  itself, the way the desktop application watches the downloads folder; new songs go into the library at once, a song
+  that exists already waits for a check; a button that reads the copied lyrics from the clipboard; a larger drop area.
+  The script is `wwwroot/js/songselect.js`, the first script of our own in the server.
+- Verified: an end-to-end test with a stand-in folder (a new file is added by itself, an older file and a file that is
+  no song are passed over, the same song again waits and replaces after a click). Not verified: the real folder
+  picker and a real SongSelect download (neither can be driven from a test), and the position of the window on a
+  second monitor.
+

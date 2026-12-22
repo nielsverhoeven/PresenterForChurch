@@ -4,6 +4,7 @@
 @inherits LibraryPageBase
 @using Pfc.Import
 @inject SongSelectImportService Importer
+@inject IJSRuntime JS
 
 <PageTitle>Import from SongSelect</PageTitle>
 
@@ -11,24 +12,62 @@
 <h1>Import from SongSelect</h1>
 
 <div class="block">
-    <h2>1. Download the song</h2>
+    <h2>1. Open SongSelect</h2>
     <p>
-        Sign in to SongSelect with your own account, open the song and download its lyrics (text file, <code>.usr</code> or
-        ChordPro). This server never contacts SongSelect itself: it only reads the files and text that you hand over here.
+        SongSelect does not allow itself to be shown inside another site, so it opens in a window of its own, next to this
+        page. Sign in there with your own account. This server never contacts SongSelect itself: it only reads the files and
+        text that you hand over here.
     </p>
-    <p><a class="button" href="@SongSelectUrl" target="_blank" rel="noopener noreferrer">Open SongSelect in a new tab</a></p>
+    <div class="actions">
+        <button type="button" class="primary" id="songselect-open" disabled="@(_module is null)" @onclick="OpenBesideAsync">Open SongSelect beside this page</button>
+        <a href="@SongSelectUrl" target="_blank" rel="noopener noreferrer">or in a new tab</a>
+    </div>
 </div>
 
 <div class="block">
-    <h2>2. Add the download</h2>
-    <label>Downloaded files (at most @MaxFiles at a time)
-        <InputFile @key="_inputKey" id="songselect-files" multiple accept="@Accept" OnChange="ReadFilesAsync" disabled="@_busy" />
-    </label>
-    <label for="songselect-text" class="paste-label">Or paste the copied lyrics</label>
-    <textarea id="songselect-text" rows="8" maxlength="@MaxPastedLength" @bind="_pasted" disabled="@_busy"></textarea>
-    <div class="actions">
-        <button type="button" id="songselect-read-text" disabled="@_busy" @onclick="ReadPastedAsync">Read this text</button>
-    </div>
+    <h2>2. Get the song here</h2>
+    @if (_watching is not null)
+    {
+        <p role="status" id="songselect-watching">
+            <strong>Watching the folder “@_watching”.</strong> Download the lyrics of a song in SongSelect (text file,
+            <code>.usr</code> or ChordPro) and it appears below by itself. Keep this page open.
+        </p>
+        <label class="check">
+            <input type="checkbox" @bind="_addAtOnce" /> Put new songs in the library at once (a song that is there already waits for your check)
+        </label>
+        <div class="actions">
+            <button type="button" id="songselect-stop" @onclick="StopWatchingAsync">Stop watching</button>
+        </div>
+    }
+    else if (_canWatch)
+    {
+        <p>
+            Point out once the folder where your browser saves downloads. After that every lyrics download from SongSelect
+            (text file, <code>.usr</code> or ChordPro) is picked up here by itself: no uploading.
+        </p>
+        <div class="actions">
+            <button type="button" class="primary" id="songselect-watch" disabled="@_busy" @onclick="WatchAsync">Choose my downloads folder</button>
+        </div>
+    }
+    else if (_module is not null)
+    {
+        <p class="muted">This browser cannot pick up downloads by itself (Chrome and Edge can). Add the download or the copied text below.</p>
+    }
+
+    <details open="@(!_canWatch)">
+        <summary>Add a download or copied text yourself</summary>
+        <label>Downloaded files: choose them or drop them here (at most @MaxFiles at a time)
+            <InputFile @key="_inputKey" id="songselect-files" class="drop" multiple accept="@Accept" OnChange="ReadFilesAsync" disabled="@_busy" />
+        </label>
+        <div class="actions">
+            <button type="button" id="songselect-clipboard" disabled="@(_busy || _module is null)" @onclick="ReadClipboardAsync">Paste the copied lyrics from the clipboard</button>
+        </div>
+        <label for="songselect-text" class="paste-label">Or paste the copied lyrics here</label>
+        <textarea id="songselect-text" rows="6" maxlength="@MaxPastedLength" @bind="_pasted" disabled="@_busy"></textarea>
+        <div class="actions">
+            <button type="button" id="songselect-read-text" disabled="@_busy" @onclick="ReadPastedAsync">Read this text</button>
+        </div>
+    </details>
     @if (_problems.Count > 0)
     {
         <Notice Kind="warning">
@@ -118,6 +157,9 @@
     // pasted text must also fit in one message of the page's connection.
     private const int MaxServerFileBytes = 64 * 1024;
     private const int MaxPastedLength = 12000;
+
+    // A file from the watched folder comes in one message of the page's connection (32 KB).
+    private const int MaxWatchedFileBytes = 24 * 1024;
     private const string SongSelectUrl = "https://songselect.ccli.com/";
     private static readonly string Accept = string.Join(',', SongSelectFile.Extensions);
 
@@ -128,6 +170,12 @@
     private int _inputKey;
     private bool _busy;
     private bool _failed;
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<SongSelectImport>? _self;
+    private bool _canWatch;
+    private string? _watching;
+    private bool _addAtOnce = true;
 
     private static long MaxFileBytes => Math.Min(MaxServerFileBytes, SongSelectFile.MaxFileBytes);
 
@@ -143,6 +191,145 @@
         SongSelectImportStatus.Updated => "Text replaced",
         _ => "Already up to date",
     };
+
+    /// <summary>A new lyrics file in the folder that the page watches (called by <c>js/songselect.js</c>).</summary>
+    [JSInvokable]
+    public async Task ReceiveDownloadAsync(string name, byte[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (_watching is null || content.Length == 0 || content.Length > MaxWatchedFileBytes || !SongSelectFile.HasKnownExtension(name ?? string.Empty)
+            || await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+        {
+            return;
+        }
+
+        // Other text files land in a downloads folder as well: what is not a song is passed over without a word.
+        var problems = new List<string>();
+        if (await AddAsync(SongSelectFile.Decode(content), name, name!, problems) is { } row)
+        {
+            _summary = null;
+            if (_addAtOnce && row.Existing is null)
+            {
+                await ImportRowAsync(row, actor);
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>The watched folder can no longer be read (called by <c>js/songselect.js</c>).</summary>
+    [JSInvokable]
+    public Task WatchEndedAsync()
+    {
+        _watching = null;
+        _problems = ["The downloads folder can no longer be read. Choose it again."];
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/songselect.js");
+                _canWatch = await _module.InvokeAsync<bool>("canWatch");
+            }
+            catch (JSException)
+            {
+                // Without the script the page still takes files and pasted text.
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _ = ReleaseScriptAsync();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private async Task ReleaseScriptAsync()
+    {
+        try
+        {
+            if (_module is { } module)
+            {
+                _module = null;
+                await module.InvokeVoidAsync("stop");
+                await module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone; so is its timer.
+        }
+        finally
+        {
+            _self?.Dispose();
+            _self = null;
+        }
+    }
+
+    private async Task OpenBesideAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("openBeside", SongSelectUrl);
+        }
+    }
+
+    private async Task WatchAsync()
+    {
+        if (_module is null || await ActorForAsync(Policies.LibraryWrite) is null)
+        {
+            return;
+        }
+
+        _problems = [];
+        try
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            _watching = await _module.InvokeAsync<string?>("watch", _self, SongSelectFile.Extensions, MaxWatchedFileBytes);
+        }
+        catch (JSException)
+        {
+            _problems = ["The folder could not be opened. Choose another folder, or add the download yourself."];
+        }
+    }
+
+    private async Task StopWatchingAsync()
+    {
+        _watching = null;
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("stop");
+        }
+    }
+
+    private async Task ReadClipboardAsync()
+    {
+        if (_module is null)
+        {
+            return;
+        }
+
+        string? text = await _module.InvokeAsync<string?>("clipboardText", MaxPastedLength);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _problems = ["The clipboard could not be read or holds no text. Paste the lyrics in the box below."];
+            return;
+        }
+
+        _pasted = text;
+        await ReadPastedAsync();
+    }
 
     private async Task ReadFilesAsync(InputFileChangeEventArgs e)
     {
@@ -210,7 +397,7 @@
             {
                 problems.Add("This is too much text for one song.");
             }
-            else if (await AddAsync(_pasted, null, "Pasted text", problems))
+            else if (await AddAsync(_pasted, null, "Pasted text", problems) is not null)
             {
                 _pasted = string.Empty;
             }
@@ -222,18 +409,34 @@
         }
     }
 
-    private async Task<bool> AddAsync(string text, string? fileName, string source, List<string> problems)
+    private async Task<Row?> AddAsync(string text, string? fileName, string source, List<string> problems)
     {
         if (!SongSelectFile.TryParse(text, fileName, out SongSelectSong? song) || song is null)
         {
             problems.Add($"{source}: no song could be read from this. Download the lyrics as a text file, .usr or ChordPro file.");
-            return false;
+            return null;
         }
 
         // The same song twice in one go: the last one read counts.
         _songs.RemoveAll(r => r.Result is null && song.HasCcliNumber && r.Song.Song.CcliNumber == song.Song.CcliNumber);
-        _songs.Add(new Row(song, source) { Existing = await Importer.FindByCcliNumberAsync(song.Song.CcliNumber) });
-        return true;
+        var row = new Row(song, source) { Existing = await Importer.FindByCcliNumberAsync(song.Song.CcliNumber) };
+        _songs.Add(row);
+        return row;
+    }
+
+    private async Task<SongSelectImportStatus?> ImportRowAsync(Row row, string actor)
+    {
+        try
+        {
+            row.Error = null;
+            row.Result = await Importer.ImportAsync(row.Song.Song, actor);
+            return row.Result.Status;
+        }
+        catch (CentralException ex)
+        {
+            row.Error = ex.Message;
+            return null;
+        }
     }
 
     private async Task ImportAsync()
@@ -250,22 +453,13 @@
         {
             foreach (Row row in _songs.Where(r => r.Result is null).ToList())
             {
-                try
+                _ = await ImportRowAsync(row, actor) switch
                 {
-                    row.Error = null;
-                    row.Result = await Importer.ImportAsync(row.Song.Song, actor);
-                    _ = row.Result.Status switch
-                    {
-                        SongSelectImportStatus.Added => added++,
-                        SongSelectImportStatus.Updated => updated++,
-                        _ => same++,
-                    };
-                }
-                catch (CentralException ex)
-                {
-                    row.Error = ex.Message;
-                    failed++;
-                }
+                    SongSelectImportStatus.Added => added++,
+                    SongSelectImportStatus.Updated => updated++,
+                    null => failed++,
+                    _ => same++,
+                };
             }
 
             _failed = failed > 0;
