@@ -176,3 +176,6 @@ summary { cursor: pointer; padding: .3rem 0; }
     .editor-foot { bottom: 3.2rem; max-height: 45vh; }
     .block-head .tools { margin-left: 0; }
 }
+
+.badge-bad { color: var(--danger); font-weight: 600; }
+.block .paste-label { margin-top: .7rem; }

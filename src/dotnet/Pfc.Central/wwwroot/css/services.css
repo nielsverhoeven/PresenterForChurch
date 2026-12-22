@@ -52,7 +52,7 @@
 .svc-tabs { display: flex; gap: .2rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
 .svc .svc-tabs button {
     flex: 0 0 auto; white-space: nowrap;
-    background: none; border: 0; border-bottom: 3px solid transparent; border-radius: var(--radius) 6px 0 0; color: var(--muted);
+    background: none; border: 0; border-bottom: 3px solid transparent; border-radius: var(--radius) var(--radius) 0 0; color: var(--muted);
 }
 .svc .svc-tabs button[aria-selected="true"] { border-bottom-color: var(--accent-fill); color: var(--text); font-weight: 600; }
 .svc .svc-tabs button:focus-visible { outline-offset: -2px; }

@@ -25,9 +25,9 @@
         <InputFile @key="_inputKey" id="songselect-files" multiple accept="@Accept" OnChange="ReadFilesAsync" disabled="@_busy" />
     </label>
     <label for="songselect-text" class="paste-label">Or paste the copied lyrics</label>
-    <textarea id="songselect-text" rows="8" @bind="_pasted" @bind:event="oninput" disabled="@_busy"></textarea>
+    <textarea id="songselect-text" rows="8" maxlength="@MaxPastedLength" @bind="_pasted" disabled="@_busy"></textarea>
     <div class="actions">
-        <button type="button" id="songselect-read-text" disabled="@(_busy || string.IsNullOrWhiteSpace(_pasted))" @onclick="ReadPastedAsync">Read this text</button>
+        <button type="button" id="songselect-read-text" disabled="@_busy" @onclick="ReadPastedAsync">Read this text</button>
     </div>
     @if (_problems.Count > 0)
     {
@@ -73,7 +73,7 @@
                             }
                             else if (row.Error is not null)
                             {
-                                <span class="badge bad">@row.Error</span>
+                                <span class="badge-bad">@row.Error</span>
                             }
                             else if (row.Existing is { } existing)
                             {
@@ -87,7 +87,7 @@
                         <td>
                             @if (row.Result is null)
                             {
-                                <button type="button" class="link" disabled="@_busy" @onclick="() => _songs.Remove(row)">Leave out</button>
+                                <button type="button" disabled="@_busy" @onclick="() => _songs.Remove(row)">Leave out</button>
                             }
                         </td>
                     </tr>
@@ -106,13 +106,18 @@
         </div>
         @if (_summary is not null)
         {
-            <Notice Kind="success">@_summary</Notice>
+            <Notice Kind="@(_failed ? "warning" : "success")">@_summary</Notice>
         }
     </div>
 }
 
 @code {
     private const int MaxFiles = 25;
+
+    // A download of one song is a few kilobytes. Larger input is not a song, and reading it would keep the server busy;
+    // pasted text must also fit in one message of the page's connection.
+    private const int MaxServerFileBytes = 64 * 1024;
+    private const int MaxPastedLength = 12000;
     private const string SongSelectUrl = "https://songselect.ccli.com/";
     private static readonly string Accept = string.Join(',', SongSelectFile.Extensions);
 
@@ -122,6 +127,9 @@
     private string? _summary;
     private int _inputKey;
     private bool _busy;
+    private bool _failed;
+
+    private static long MaxFileBytes => Math.Min(MaxServerFileBytes, SongSelectFile.MaxFileBytes);
 
     private int Waiting => _songs.Count(r => r.Result is null);
 
@@ -155,14 +163,14 @@
 
             foreach (IBrowserFile file in e.GetMultipleFiles(Math.Max(1, e.FileCount)).Take(MaxFiles))
             {
-                if (file.Size == 0 || file.Size > SongSelectFile.MaxFileBytes)
+                if (file.Size == 0 || file.Size > MaxFileBytes)
                 {
-                    problems.Add($"{file.Name}: not a lyrics file (empty or larger than {Format.Size(SongSelectFile.MaxFileBytes)}).");
+                    problems.Add($"{file.Name}: not a lyrics file (empty or larger than {Format.Size(MaxFileBytes)}).");
                     continue;
                 }
 
                 using var buffer = new MemoryStream();
-                await using (Stream content = file.OpenReadStream(SongSelectFile.MaxFileBytes))
+                await using (Stream content = file.OpenReadStream(MaxFileBytes))
                 {
                     await content.CopyToAsync(buffer);
                 }
@@ -189,14 +197,29 @@
             return;
         }
 
+        _busy = true;
         (_summary, _problems) = (null, []);
         var problems = new List<string>();
-        if (await AddAsync(_pasted, null, "Pasted text", problems))
+        try
         {
-            _pasted = string.Empty;
+            if (string.IsNullOrWhiteSpace(_pasted))
+            {
+                problems.Add("Paste the lyrics first.");
+            }
+            else if (_pasted.Length > MaxPastedLength)
+            {
+                problems.Add("This is too much text for one song.");
+            }
+            else if (await AddAsync(_pasted, null, "Pasted text", problems))
+            {
+                _pasted = string.Empty;
+            }
         }
-
-        _problems = problems;
+        finally
+        {
+            _problems = problems;
+            _busy = false;
+        }
     }
 
     private async Task<bool> AddAsync(string text, string? fileName, string source, List<string> problems)
@@ -222,7 +245,7 @@
 
         _busy = true;
         _summary = null;
-        int added = 0, updated = 0, same = 0;
+        int added = 0, updated = 0, same = 0, failed = 0;
         try
         {
             foreach (Row row in _songs.Where(r => r.Result is null).ToList())
@@ -241,10 +264,12 @@
                 catch (CentralException ex)
                 {
                     row.Error = ex.Message;
+                    failed++;
                 }
             }
 
-            _summary = $"{added} added, {updated} replaced, {same} already up to date.";
+            _failed = failed > 0;
+            _summary = $"{added} added, {updated} replaced, {same} already up to date." + (_failed ? $" {failed} could not be imported; see the list." : string.Empty);
         }
         finally
         {

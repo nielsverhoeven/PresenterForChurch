@@ -26,9 +26,14 @@ public sealed record SongSelectImportOutcome(SongSelectImportStatus Status, Libr
 /// file and the rule for a song that exists already (<see cref="SongSelectMerge"/>) are shared with the desktop application.
 /// This server never contacts SongSelect: a signed-in user downloads the file in their own browser and uploads it here.
 /// </summary>
-public sealed class SongSelectImportService(LibraryStore store)
+public sealed class SongSelectImportService(LibraryStore store) : IDisposable
 {
     private const int PageSize = 100;
+
+    // One import at a time, so that two people who import the same new song do not both add it.
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+
+    public void Dispose() => _oneAtATime.Dispose();
 
     /// <summary>The song in the library with this CCLI song number, or null. Deleted songs do not count.</summary>
     public async Task<LibraryEntry?> FindByCcliNumberAsync(string? ccliNumber, CancellationToken cancellationToken = default)
@@ -58,6 +63,19 @@ public sealed class SongSelectImportService(LibraryStore store)
     public async Task<SongSelectImportOutcome> ImportAsync(Song song, string actor, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(song);
+        await _oneAtATime.WaitAsync(cancellationToken);
+        try
+        {
+            return await ImportCoreAsync(song, actor, cancellationToken);
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+    }
+
+    private async Task<SongSelectImportOutcome> ImportCoreAsync(Song song, string actor, CancellationToken cancellationToken)
+    {
         for (int attempt = 0; ; attempt++)
         {
             LibraryEntry? existing = await FindByCcliNumberAsync(song.CcliNumber, cancellationToken);

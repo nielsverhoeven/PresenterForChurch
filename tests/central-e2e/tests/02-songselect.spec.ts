@@ -19,7 +19,7 @@ function download(firstLine: string): string {
 
 test.beforeAll(({}, info) => {
   title = `${prefix} imported song ${info.retry}`;
-  number = `99${Date.now() % 100000}${info.retry}`;
+  number = `99${String(Date.now() % 100000).padStart(5, '0')}${info.retry}`;
 });
 
 test('the songs page leads to the import, which shows the suite logo', async ({ page }) => {
