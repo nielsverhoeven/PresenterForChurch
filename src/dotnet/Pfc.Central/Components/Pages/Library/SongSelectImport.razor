@@ -30,7 +30,8 @@
     {
         <p role="status" id="songselect-watching">
             <strong>Watching the folder “@_watching”.</strong> Download the lyrics of a song in SongSelect (text file,
-            <code>.usr</code> or ChordPro) and it appears below by itself. Keep this page open.
+            <code>.usr</code> or ChordPro) and save it in that folder: it appears below by itself. Keep this page open.
+            Only files with a CCLI song number are taken.
         </p>
         <label class="check">
             <input type="checkbox" @bind="_addAtOnce" /> Put new songs in the library at once (a song that is there already waits for your check)
@@ -42,11 +43,16 @@
     else if (_canWatch)
     {
         <p>
-            Point out once the folder where your browser saves downloads. After that every lyrics download from SongSelect
-            (text file, <code>.usr</code> or ChordPro) is picked up here by itself: no uploading.
+            Point out once a folder for your SongSelect downloads. After that every lyrics download (text file,
+            <code>.usr</code> or ChordPro) that lands in it is picked up here by itself: no uploading.
+        </p>
+        <p class="muted">
+            Browsers do not let a page read the Downloads folder itself. Make a folder inside it (for example
+            “SongSelect”), choose that one here, and save the downloads there: set it as the download location of your
+            browser, or let the browser ask where to save, which remembers the folder.
         </p>
         <div class="actions">
-            <button type="button" class="primary" id="songselect-watch" disabled="@_busy" @onclick="WatchAsync">Choose my downloads folder</button>
+            <button type="button" class="primary" id="songselect-watch" disabled="@_busy" @onclick="WatchAsync">Choose the folder for SongSelect downloads</button>
         </div>
     }
     else if (_module is not null)
@@ -152,6 +158,7 @@
 
 @code {
     private const int MaxFiles = 25;
+    private const int MaxRows = 200;
 
     // A download of one song is a few kilobytes. Larger input is not a song, and reading it would keep the server busy;
     // pasted text must also fit in one message of the page's connection.
@@ -175,6 +182,10 @@
     private DotNetObjectReference<SongSelectImport>? _self;
     private bool _canWatch;
     private string? _watching;
+    private bool _disposed;
+
+    // The watched folder hands over files while buttons are pressed: one change of the list at a time.
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private bool _addAtOnce = true;
 
     private static long MaxFileBytes => Math.Min(MaxServerFileBytes, SongSelectFile.MaxFileBytes);
@@ -203,18 +214,34 @@
             return;
         }
 
-        // Other text files land in a downloads folder as well: what is not a song is passed over without a word.
-        var problems = new List<string>();
-        if (await AddAsync(SongSelectFile.Decode(content), name, name!, problems) is { } row)
+        // Other text files can land in the folder as well, and nearly any text reads as a song: only a file that
+        // carries a CCLI song number is taken, the rest is passed over without a word.
+        if (!SongSelectFile.TryParse(SongSelectFile.Decode(content), name, out SongSelectSong? song) || song is not { HasCcliNumber: true })
         {
+            return;
+        }
+
+        await _oneAtATime.WaitAsync();
+        try
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Row row = await AddAsync(song, name!);
             _summary = null;
             if (_addAtOnce && row.Existing is null)
             {
                 await ImportRowAsync(row, actor);
             }
-
-            StateHasChanged();
         }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+
+        StateHasChanged();
     }
 
     /// <summary>The watched folder can no longer be read (called by <c>js/songselect.js</c>).</summary>
@@ -249,6 +276,7 @@
     {
         if (disposing)
         {
+            _disposed = true;
             _ = ReleaseScriptAsync();
         }
 
@@ -296,9 +324,14 @@
         try
         {
             _self ??= DotNetObjectReference.Create(this);
-            _watching = await _module.InvokeAsync<string?>("watch", _self, SongSelectFile.Extensions, MaxWatchedFileBytes);
+            // No time limit: the person may take a while to find the folder.
+            _watching = await _module.InvokeAsync<string?>("watch", Timeout.InfiniteTimeSpan, [_self, SongSelectFile.Extensions, MaxWatchedFileBytes]);
+            if (_watching is null)
+            {
+                _problems = ["No folder was chosen. The Downloads folder itself is refused by browsers: choose a folder inside it."];
+            }
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
         {
             _problems = ["The folder could not be opened. Choose another folder, or add the download yourself."];
         }
@@ -320,7 +353,16 @@
             return;
         }
 
-        string? text = await _module.InvokeAsync<string?>("clipboardText", MaxPastedLength);
+        string? text;
+        try
+        {
+            text = await _module.InvokeAsync<string?>("clipboardText", Timeout.InfiniteTimeSpan, [MaxPastedLength]);
+        }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            text = null;
+        }
+
         if (string.IsNullOrWhiteSpace(text))
         {
             _problems = ["The clipboard could not be read or holds no text. Paste the lyrics in the box below."];
@@ -417,9 +459,29 @@
             return null;
         }
 
-        // The same song twice in one go: the last one read counts.
+        await _oneAtATime.WaitAsync();
+        try
+        {
+            return await AddAsync(song, source);
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+    }
+
+    private async Task<Row> AddAsync(SongSelectSong song, string source)
+    {
+        LibraryEntry? existing = await Importer.FindByCcliNumberAsync(song.Song.CcliNumber);
+
+        // The same song twice in one go: the last one read counts. The list does not grow without end.
         _songs.RemoveAll(r => r.Result is null && song.HasCcliNumber && r.Song.Song.CcliNumber == song.Song.CcliNumber);
-        var row = new Row(song, source) { Existing = await Importer.FindByCcliNumberAsync(song.Song.CcliNumber) };
+        if (_songs.Count >= MaxRows)
+        {
+            _songs.RemoveAt(_songs.FindIndex(r => r.Result is not null) is >= 0 and int done ? done : 0);
+        }
+
+        var row = new Row(song, source) { Existing = existing };
         _songs.Add(row);
         return row;
     }
@@ -449,6 +511,7 @@
         _busy = true;
         _summary = null;
         int added = 0, updated = 0, same = 0, failed = 0;
+        await _oneAtATime.WaitAsync();
         try
         {
             foreach (Row row in _songs.Where(r => r.Result is null).ToList())
@@ -467,6 +530,7 @@
         }
         finally
         {
+            _oneAtATime.Release();
             _busy = false;
         }
     }

@@ -163,9 +163,12 @@ text file, a `.usr` file or a ChordPro file.
 
 1. **Open SongSelect beside this page.** SongSelect forbids being shown inside another site (its own framing rules), so
    it opens in a window of its own next to the import page. Sign in there with your own account.
-2. **Choose my downloads folder** (Chrome and Edge). You point out once the folder where your browser saves downloads;
-   while the page stays open, every lyrics download from SongSelect is picked up by itself. A new song goes into the
-   library at once (you can switch that off); a song that is there already waits in the list for your check.
+2. **Choose the folder for SongSelect downloads** (Chrome and Edge). Browsers do not let a page read the Downloads
+   folder itself, so make a folder inside it (for example `SongSelect`), choose it once on the page and save the
+   downloads there (as the browser's download location, or by letting the browser ask where to save). While the page
+   stays open, every lyrics download with a CCLI song number that lands in the folder is picked up by itself. A new
+   song goes into the library at once (you can switch that off); a song that is there already waits in the list for
+   your check.
 3. In other browsers, or if you prefer: drop the downloaded file on the page, or copy the lyrics in SongSelect and use
    **Paste the copied lyrics from the clipboard**.
 

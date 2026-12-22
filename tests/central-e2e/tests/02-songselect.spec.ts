@@ -61,6 +61,7 @@ test('an uploaded download is shown first and then added', async ({ page }) => {
 
 test('pasted text with the same song number replaces the text of that song', async ({ page }) => {
   await open(page, '/songs/import');
+  await expect(page.getByRole('button', { name: 'Open SongSelect beside this page' })).toBeEnabled(); // the page's script is loaded
   await page.getByText('Add a download or copied text yourself').click();
   await page.getByRole('textbox', { name: 'Or paste the copied lyrics here' }).fill(download('E2E import line changed'));
   await page.getByRole('button', { name: 'Read this text' }).click();
@@ -80,7 +81,7 @@ test('a download in the watched folder is picked up by itself', async ({ page })
     const w = window as unknown as Record<string, unknown>;
     w.pfcTestDownload = (name: string, text: string) => files.set(name, { text, lastModified: Date.now() });
     w.showDirectoryPicker = async () => ({
-      name: 'Downloads',
+      name: 'SongSelect',
       async *values() {
         for (const [name, file] of files) {
           yield { kind: 'file', name, getFile: async () => new File([file.text], name, { lastModified: file.lastModified }) };
@@ -96,10 +97,10 @@ test('a download in the watched folder is picked up by itself', async ({ page })
 
   await open(page, '/songs/import');
   await drop('older-download.txt', text('E2E line that was there before'));
-  await page.getByRole('button', { name: 'Choose my downloads folder' }).click();
-  await expect(page.locator('#songselect-watching')).toContainText('Downloads');
+  await page.getByRole('button', { name: 'Choose the folder for SongSelect downloads' }).click();
+  await expect(page.locator('#songselect-watching')).toContainText('SongSelect');
 
-  await drop('notes.txt', 'not a song');
+  await drop('notes.txt', 'Shopping list\n\nbread\nmilk\n'); // reads as a song, but has no CCLI song number
   await drop('watched-lyrics.txt', text('E2E watched line one'));
   const row = page.locator('#songselect-preview tbody tr').filter({ hasText: watchedTitle });
   await expect(row).toContainText('Added', { timeout: 15_000 });
@@ -114,5 +115,5 @@ test('a download in the watched folder is picked up by itself', async ({ page })
   await expect(page.getByText('0 added, 1 replaced, 0 already up to date.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Stop watching' }).click();
-  await expect(page.getByRole('button', { name: 'Choose my downloads folder' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose the folder for SongSelect downloads' })).toBeVisible();
 });

@@ -3,8 +3,7 @@
 // its own, and reads only files in a folder that the user picked and text that the user copied.
 
 let timer = 0;
-let busy = false;
-let seen = new Map();
+let generation = 0;
 
 /** True when this browser lets a page read a folder the user picks (Chromium browsers). */
 export function canWatch() {
@@ -38,6 +37,7 @@ async function* lyricsFiles(folder, extensions) {
  */
 export async function watch(page, extensions, maxBytes) {
     stop();
+    const mine = ++generation;
     let folder;
     try {
         folder = await window.showDirectoryPicker({ id: 'pfc-songselect', mode: 'read', startIn: 'downloads' });
@@ -50,36 +50,62 @@ export async function watch(page, extensions, maxBytes) {
     }
 
     // What is there already was not downloaded for this import.
-    seen = new Map();
+    const seen = new Map();
     for await (const file of lyricsFiles(folder, extensions)) {
         seen.set(file.name, file.lastModified);
     }
 
+    if (mine !== generation) {
+        return null; // stopped, or the page was left, while the folder was being chosen
+    }
+
+    let busy = false;
     timer = window.setInterval(async () => {
-        if (busy) {
+        if (busy || mine !== generation) {
             return;
         }
 
         busy = true;
         try {
-            for await (const file of lyricsFiles(folder, extensions)) {
-                if (seen.get(file.name) === file.lastModified || file.size === 0) {
+            const found = [];
+            try {
+                for await (const entry of folder.values()) {
+                    found.push(entry);
+                }
+            } catch {
+                // The folder is gone or the permission was taken back.
+                if (mine === generation) {
+                    stop();
+                    await page.invokeMethodAsync('WatchEndedAsync');
+                }
+
+                return;
+            }
+
+            for (const entry of found) {
+                const name = entry.name.toLowerCase();
+                if (entry.kind !== 'file' || !extensions.some((extension) => name.endsWith(extension))) {
                     continue;
                 }
 
-                seen.set(file.name, file.lastModified);
-                if (file.size <= maxBytes) {
-                    await page.invokeMethodAsync('ReceiveDownloadAsync', file.name, new Uint8Array(await file.arrayBuffer()));
+                try {
+                    const file = await entry.getFile();
+                    if (seen.get(file.name) === file.lastModified || file.size === 0) {
+                        continue;
+                    }
+
+                    if (file.size <= maxBytes) {
+                        await page.invokeMethodAsync('ReceiveDownloadAsync', file.name, new Uint8Array(await file.arrayBuffer()));
+                    }
+
+                    // Only now: a file that could not be handed over (the connection was away) is tried again.
+                    seen.set(file.name, file.lastModified);
+                } catch {
+                    // This file vanished or the page could not be reached: the next round looks again.
                 }
             }
-        } catch (error) {
-            // The folder is gone or the permission was taken back.
-            stop();
-            try {
-                await page.invokeMethodAsync('WatchEndedAsync');
-            } catch {
-                // The page is gone as well.
-            }
+        } catch {
+            // The page is gone.
         } finally {
             busy = false;
         }
@@ -88,6 +114,7 @@ export async function watch(page, extensions, maxBytes) {
 }
 
 export function stop() {
+    generation++;
     if (timer) {
         window.clearInterval(timer);
         timer = 0;
