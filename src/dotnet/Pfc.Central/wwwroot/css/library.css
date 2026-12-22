@@ -11,14 +11,15 @@ a.button {
     display: inline-block;
     padding: .45rem .7rem;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--panel);
     color: var(--text);
     text-decoration: none;
     text-align: center;
 }
 
-a.button.primary { background: var(--accent); border-color: var(--accent); color: #08111a; font-weight: 600; }
+a.button.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+a.button.primary:hover { background: var(--accent-fill-hover); border-color: var(--accent-fill-hover); }
 button.danger { color: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: .5; cursor: default; }
 input[type="checkbox"], input[type="radio"] { width: 1.1rem; height: 1.1rem; padding: 0; margin: 0; flex: none; }
@@ -43,12 +44,12 @@ td.row-actions button + button { margin-left: .4rem; }
     background: var(--panel);
     border: 1px solid var(--line);
     border-left: 4px solid var(--accent);
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
-.notice-warning { border-left: 4px double #e6c35a; }
+.notice-warning { border-left: 4px double var(--warn); }
 .notice-error { border-left-color: var(--danger); }
-.notice-success { border-left-color: #7fd18b; }
+.notice-success { border-left-color: var(--ok); }
 .notice-body { flex: 1; min-width: 12rem; }
 .notice-body > :first-child { margin-top: 0; }
 .notice-body > :last-child { margin-bottom: 0; }
@@ -72,7 +73,7 @@ td.row-actions button + button { margin-left: .4rem; }
     padding: 1.2rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius);
 }
 
 .dialog h2 { margin-top: 0; }
@@ -86,7 +87,7 @@ fieldset.plain legend { padding: 0; margin-bottom: .4rem; }
     padding: .8rem 1rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius);
 }
 
 .block h2 { margin-top: 0; }
@@ -101,7 +102,7 @@ fieldset.plain legend { padding: 0; margin-bottom: .4rem; }
     min-width: 2.4rem;
     padding: .1rem .5rem;
     border: 1px solid var(--accent);
-    border-radius: 6px;
+    border-radius: var(--radius);
     text-align: center;
     font-weight: 700;
 }
@@ -124,12 +125,12 @@ input[type="color"] { width: 3rem; height: 2.45rem; padding: .15rem; flex: none;
 .chips button { padding: .15rem .55rem; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .9rem; padding: 0; list-style: none; }
-.tile { display: flex; flex-direction: column; gap: .35rem; min-width: 0; padding: .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.tile { display: flex; flex-direction: column; gap: .35rem; min-width: 0; padding: .7rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .tile-name { font-weight: 600; overflow-wrap: anywhere; }
 .tile > .button { align-self: flex-start; }
 .tile .row-actions { margin-top: auto; }
 
-.thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: 6px; color: var(--muted); }
+.thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border-radius: var(--radius); color: var(--muted); }
 .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .progress { margin: .5rem 0 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
 .code { font: 700 1.6rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .08em; overflow-wrap: anywhere; user-select: all; }
@@ -142,7 +143,7 @@ input[type="color"] { width: 3rem; height: 2.45rem; padding: .15rem; flex: none;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background-size: cover;
     background-position: center;
     line-height: 1.25;
@@ -167,7 +168,7 @@ summary { cursor: pointer; padding: .3rem 0; }
     /* A table becomes a list of cards: each cell names its column. */
     table.rows, table.rows tbody, table.rows tr, table.rows td { display: block; width: 100%; }
     table.rows thead { display: none; }
-    table.rows tr { margin-bottom: .7rem; padding: .4rem .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+    table.rows tr { margin-bottom: .7rem; padding: .4rem .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
     table.rows td { border: 0; padding: .2rem 0; }
     table.rows td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8rem; }
     table.rows td.row-actions { display: flex; white-space: normal; padding-top: .4rem; }

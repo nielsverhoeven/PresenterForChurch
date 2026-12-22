@@ -6,7 +6,16 @@
 
 <div class="shell">
     <nav class="nav" aria-label="Main">
-        <a class="brand" href="/">@Options.Value.ServerName</a>
+        <a class="brand" href="/">
+            <img src="@Assets["brand/icon.svg"]" alt="" width="32" height="32" />
+            <span class="brand-text">
+                <span class="brand-name">@Options.Value.ServerName</span>
+                @if (!string.Equals(Options.Value.ServerName, ProductName, StringComparison.OrdinalIgnoreCase))
+                {
+                    <span class="brand-product">@ProductName</span>
+                }
+            </span>
+        </a>
         <AuthorizeView Policy="@Policies.LibraryRead">
             <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
             <NavLink href="/services">Services</NavLink>
@@ -43,3 +52,7 @@
 <div id="blazor-error-ui">
     Something went wrong. <a href="" class="reload">Reload</a>
 </div>
+
+@code {
+    private const string ProductName = "Presenter for Church Central";
+}

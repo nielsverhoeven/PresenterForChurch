@@ -1,6 +1,20 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
+@using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
+@inject IOptions<CentralOptions> Options
 
 <main class="account">
+    <div class="account-brand">
+        <img src="@Assets["brand/icon.svg"]" alt="" width="72" height="72" />
+        <span class="brand-name">@Options.Value.ServerName</span>
+        @if (!string.Equals(Options.Value.ServerName, ProductName, StringComparison.OrdinalIgnoreCase))
+        {
+            <span class="brand-product">@ProductName</span>
+        }
+    </div>
     @Body
 </main>
+
+@code {
+    private const string ProductName = "Presenter for Church Central";
+}
