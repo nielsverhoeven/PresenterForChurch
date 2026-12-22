@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Pfc.Domain;
 
@@ -134,8 +135,10 @@ public static partial class LyricsParser
                 return;
             }
 
+            // The label of a section with a name of its own is that name, so a second, different one gets its number in the name.
+            string? Name(int n) => custom is not null && n > 1 ? custom + n.ToString(CultureInfo.InvariantCulture) : custom;
             int number = requested ?? (kind == SectionKind.Verse ? maxVerse + 1 : 1);
-            while (sections.Any(s => s.Kind == kind && s.Number == number && s.CustomName == custom))
+            while (sections.Any(s => s.Label == SongSection.LabelFor(kind, number, Name(number))))
             {
                 number++;
             }
@@ -145,7 +148,7 @@ public static partial class LyricsParser
                 maxVerse = Math.Max(maxVerse, number);
             }
 
-            var section = new SongSection(kind, number, lines, custom);
+            var section = new SongSection(kind, number, lines, Name(number));
             sections.Add(section);
             order.Add(section.Label);
         }
