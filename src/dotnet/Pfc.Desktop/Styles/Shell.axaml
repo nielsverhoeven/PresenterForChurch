@@ -2,7 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Styles of the Shell area (menu bar, tool bar, status bar). Use the tokens of Tokens.axaml; no literal colours. -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:Pfc.Desktop.Controls">
+  <!-- Icons of the shell, drawn for this project on the 24 x 24 grid of Icons.axaml. -->
+  <Styles.Resources>
+    <StreamGeometry x:Key="IconCheck">M5.5 12.5l4.5 4.5 8.5-9.5</StreamGeometry>
+    <StreamGeometry x:Key="IconBroadcast">M13.5 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0z M8.5 15.5a5 5 0 0 1 0-7 M15.5 8.5a5 5 0 0 1 0 7 M5.5 18.5a9.2 9.2 0 0 1 0-13 M18.5 5.5a9.2 9.2 0 0 1 0 13</StreamGeometry>
+  </Styles.Resources>
+
   <Style Selector="Menu.bar">
     <Setter Property="Background" Value="{DynamicResource Bg3Brush}" />
     <Setter Property="Height" Value="28" />
@@ -11,6 +18,17 @@
   <Style Selector="Menu.bar > MenuItem">
     <Setter Property="Padding" Value="9,4" />
     <Setter Property="FontSize" Value="{DynamicResource FontBody}" />
+  </Style>
+
+  <!-- A menu item that cannot be used now says why in its tooltip. -->
+  <Style Selector="Menu.bar MenuItem">
+    <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+  </Style>
+
+  <!-- The check mark of a menu item that is on. -->
+  <Style Selector="c|Icon.check">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
   </Style>
 
   <!-- Tool bar button: an icon above a word. -->
@@ -35,17 +53,44 @@
     <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
   </Style>
-  <Style Selector="Button.tool TextBlock">
+  <Style Selector="Button.tool > StackPanel > TextBlock">
     <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
 
+  <!-- The state dot on an output button of the tool bar, and the popover it opens. -->
+  <Style Selector="Ellipse.tooldot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="0,-2,-8,0" />
+    <Setter Property="Stroke" Value="{DynamicResource Bg3Brush}" />
+    <Setter Property="StrokeThickness" Value="1" />
+  </Style>
+  <Style Selector="StackPanel.popover">
+    <Setter Property="Spacing" Value="8" />
+    <Setter Property="MinWidth" Value="230" />
+  </Style>
+
+  <!-- A row of the shortcuts list. -->
+  <Style Selector="Grid.shortcut">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+  </Style>
+  <Style Selector="Grid.shortcut > TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Status bar: one flat line; an item is a dot and a short text. -->
+  <Style Selector="Border.status">
+    <Setter Property="Padding" Value="2,0" />
+  </Style>
   <!-- Status bar item: a dot and a short text. -->
   <Style Selector="Button.status">
     <Setter Property="Background" Value="{DynamicResource ClearBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="8,0" />
-    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="MinHeight" Value="22" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="FontSize" Value="{DynamicResource FontSecondary}" />
     <Setter Property="Foreground" Value="{DynamicResource TextNormalBrush}" />

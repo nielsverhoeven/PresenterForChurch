@@ -1,0 +1,60 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<section class="svc-card">
+    <h2>Check</h2>
+    @if (Issues.Count == 0)
+    {
+        <p>Nothing is missing.</p>
+    }
+    else
+    {
+        <ul class="svc-issues">
+            @foreach (ServiceIssue issue in Issues.OrderBy(i => i.Severity))
+            {
+                <li class="@($"svc-issue-{issue.Severity.ToString().ToLowerInvariant()}")">
+                    <span class="svc-severity">@issue.Severity</span>
+                    <span>@issue.Message</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="svc-card">
+    <h2>Songs for licence reporting</h2>
+    @{
+        List<SongPayload> songs = [.. Context.State.Entries
+            .Where(e => e.Kind == ServiceEntryKind.Song && e.SongId is { } id && Context.References.Songs.ContainsKey(id))
+            .Select(e => e.SongId!.Value).Distinct().Select(id => Context.References.Songs[id])];
+    }
+    @if (songs.Count == 0)
+    {
+        <p>No songs.</p>
+    }
+    else
+    {
+        <div class="svc-scroll">
+            <table>
+                <thead><tr><th>Title</th><th>CCLI number</th><th>Authors</th><th>Copyright</th></tr></thead>
+                <tbody>
+                    @foreach (SongPayload song in songs)
+                    {
+                        <tr>
+                            <td>@song.Title</td>
+                            <td>@song.CcliNumber</td>
+                            <td>@string.Join(", ", song.Authors)</td>
+                            <td>@song.Copyright</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ServiceIssue> Issues { get; set; } = [];
+}

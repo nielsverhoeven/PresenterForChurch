@@ -6,6 +6,7 @@ using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.ViewModels;
 
@@ -136,6 +137,9 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 
     /// <summary>Raised after a theme was saved, deleted or made the default (the open service must be compiled again).</summary>
     public event Action? ThemesChanged;
+
+    /// <summary>Raised with the new name when the theme had changed underneath and the edit became a local copy.</summary>
+    public event Action<string>? SavedAsCopy;
 
     /// <summary>The themes.</summary>
     public ObservableCollection<ThemeRowViewModel> Themes { get; } = [];
@@ -325,8 +329,15 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 
         try
         {
-            long id = await _db.Themes.SaveAsync(theme).ConfigureAwait(false);
-            await LoadAsync(id).ConfigureAwait(false);
+            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, _model, theme).ConfigureAwait(false);
+            // The form now holds what is stored, also before the list has been read again.
+            _model = await _db.Themes.GetAsync(saved.Id).ConfigureAwait(false) ?? _model;
+            if (saved.SavedAsCopy)
+            {
+                SavedAsCopy?.Invoke(saved.Name);
+            }
+
+            await LoadAsync(saved.Id).ConfigureAwait(false);
             ThemesChanged?.Invoke();
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)

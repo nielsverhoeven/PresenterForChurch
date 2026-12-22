@@ -76,6 +76,13 @@ after the operator pressed *Allow*. A device can be revoked at any time.
 |---|---|
 | ![The song editor: title, author, songbook and number on the left, the sections in the middle, the lines of the chosen section on the right, the arrangements below](docs/images/song-editor.png) | ![The theme editor: text, layout and background settings with a preview of a slide](docs/images/themes.png) |
 
+## A central library for the whole church
+
+**PfC Central** is a separate small web server (Docker or an Azure Web App) where the shared songs, Bibles, themes
+and media are kept and services are prepared in a browser, with accounts, roles and optional sign-in through an
+identity provider. The application pulls the library in and keeps working without the network. It is new and has
+not been used in a service yet: see [`docs/central-server.md`](docs/central-server.md).
+
 ## Get it
 
 Every change on `main` is published as a nightly pre-release on the
@@ -149,6 +156,7 @@ them does not take the show down.
 | `schema/` | The contracts between the parts: engine protocol, shared-memory rings, remote protocol |
 | `tests/`, `tools/` | Golden frames for the engine, and the build, run and CI scripts |
 | `docs/getting-started.md` | User guide for version 0.1 |
+| `docs/central-server.md`, `deploy/central/` | The central library server: running it, settings, sign-in, sync |
 | `docs/bible-downloads.md` | Free Bible translations that PfC can download, with the licence of each |
 | `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |

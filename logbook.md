@@ -320,3 +320,39 @@
   release no longer waits for the iOS compile check.
 - Two tests that restart the engine could read the state between the old and the new process; they now wait for the new
   process id.
+
+## 2026-12-21 (session 20: central server and library sync)
+
+- Ask from Niels: a web server on .NET 10 with a Blazor front end, hosted in Docker or as an Azure Web App, where
+  songs, Bibles, themes, media and so on are managed for the whole church, with a sync to the application. Added
+  during the session: a front-end design for managing the aspects of a service, accounts with roles and rights, and
+  sign-in through an identity provider (OpenID Connect).
+- Design first: `design/08-central-server.md` (purpose, decisions CS1–CS7, what is stored, sync protocol v1, the
+  application side, front-end design, security, configuration, hosting, acceptance).
+- Built: `Pfc.Central.Contracts` (wire types), `Pfc.Central` (storage on SQLite or PostgreSQL through one model, a
+  library store with one revision counter, files by hash, accounts with four roles, device enrolment, the sync API,
+  the Blazor pages: services with the tabbed editor, songs, Bibles, themes, media, devices, users, activity, my
+  account), `Pfc.Sync` (client and engine), library migration 4 (sync links), a sync service in `Pfc.App` and a
+  page "Central library" in the settings window of the desktop application.
+- Hosting: `src/dotnet/Pfc.Central/Dockerfile` (non-root, health check), `deploy/central/` (compose files for SQLite
+  and PostgreSQL, a Bicep template for Azure), `docs/central-server.md`.
+- Verified here: the server tests on SQLite and on PostgreSQL 17 in a container; the sync engine against the real
+  server through the real HTTP API (first sync, changes, deletes, drafts, push, conflict copy, revoked device); the
+  pages in a real browser at desktop and phone width; sign-in through an identity provider against an in-test
+  provider (in CI) and a separate standards test provider over HTTP and HTTPS; the container image built, started
+  and healthy; the Bicep template compiled.
+- Not verified: a real deployment on Azure (nothing was deployed there), the sign-in against the identity
+  providers named in the guide, a TLS reverse proxy in front of the container, the desktop settings group in the
+  running application on Windows, large files near the size limit.
+- Known limits, also in the guide: the web pages are English only; services go from the server to the application
+  and not back; with "send my changes" on at several computers that hold the same imported library, the server
+  gets each song once per computer (switch it on at one); a service that is open in the application's editor is
+  not refreshed when a sync rewrites it; a Bible with the same translation id as a central one is replaced by it.
+- Seen and not changed (outside this work): the song search of the application folds accents with
+  `String.Normalize`, which does nothing under the repository's invariant-globalisation setting, so the search
+  probably does not ignore accents. To be checked in the application itself.
+- Found by the end-to-end tests: the container image lacked the Blazor script (the restore ran on the project files
+  alone), so no page reacted while the health check still answered. Fixed in the project file; CI now runs the
+  Playwright suite (`tests/central-e2e`, 52 tests) against the built image and checks that the script is served.
+- After merging `main`: saving an arrangement from the slide grid goes through `Pfc.Sync.LocalEdits` like the other
+  edits, and `Pfc.Central` uses the same native SQLite package as `Pfc.Storage`.

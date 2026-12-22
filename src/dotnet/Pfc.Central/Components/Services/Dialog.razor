@@ -1,0 +1,33 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<div class="svc-backdrop" @onkeydown="KeyAsync">
+    <div class="svc-dialog" role="dialog" aria-modal="true" aria-label="@Title">
+        <header>
+            <h2 tabindex="-1" @ref="_heading">@Title</h2>
+            <button type="button" @onclick="OnClose">Close</button>
+        </header>
+        <div class="svc-dialog-body">@ChildContent</div>
+    </div>
+</div>
+
+@code {
+    private ElementReference _heading;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _heading.FocusAsync();
+        }
+    }
+
+    private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+}

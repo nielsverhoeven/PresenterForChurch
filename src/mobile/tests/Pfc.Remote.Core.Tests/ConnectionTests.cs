@@ -313,14 +313,13 @@ public sealed class ConnectionTests(ITestOutputHelper output)
 
         Assert.True(await rig.Server.RevokeDeviceAsync(server.DeviceId));
         await Wait.StateAsync(session, s => s.Status == ConnectionStatus.Revoked, "revoked");
-        await Wait.UntilAsync(h => session.PairingChanged += h, _ => { }, () => session.Server, s => s is null, null, "pairing forgotten");
+        await Wait.UntilAsync(h => session.PairingChanged += h, _ => { }, () => Volatile.Read(ref pairingChanged), count => count >= 1, null, "pairing change reported");
 
         Assert.Null(await store.GetAsync(RemoteSession.StoreKey));
         Assert.Null(session.Server);
         Assert.Equal(BannerKind.Revoked, control.Banner);
         Assert.False(control.CanControl);
         Assert.True(control.BannerHasAction);
-        Assert.True(pairingChanged >= 1);
     }
 
     [Fact]

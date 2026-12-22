@@ -53,6 +53,7 @@
         <v:OutputsView DataContext="{Binding Outputs}" IsVisible="{Binding $parent[v:SettingsView].((vm:SettingsViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Outputs}}" />
         <v:RemoteView DataContext="{Binding Phones}" IsVisible="{Binding $parent[v:SettingsView].((vm:SettingsViewModel)DataContext).CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Phones}}" />
         <s:ImportPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Import}}" />
+        <s:CentralPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Central}}" />
         <s:CcliPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Ccli}}" />
         <s:LogsPage IsVisible="{Binding CurrentPage, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:SettingsPage.Logs}}" />
       </Panel>

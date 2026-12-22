@@ -267,9 +267,10 @@ public sealed partial class SongRepository
         return tokens.Length == 0 ? null : string.Join(' ', tokens.Select(t => "\"" + t + "\"*"));
     }
 
-    private static List<Song> ReadSongs(SqliteConnection c, string tail, Action<SqliteParameterCollection>? bind)
+    internal static List<Song> ReadSongs(SqliteConnection c, string tail, Action<SqliteParameterCollection>? bind, SqliteTransaction? tx = null)
     {
         using SqliteCommand cmd = c.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "SELECT id, title, authors_json, copyright, ccli_number, songbook, songbook_number, language, sections_json, arrangements_json, default_arrangement, source_key FROM song " + tail;
         bind?.Invoke(cmd.Parameters);
         var list = new List<Song>();
@@ -296,7 +297,7 @@ public sealed partial class SongRepository
         return list;
     }
 
-    private static SongSaveResult Upsert(SqliteConnection c, SqliteTransaction tx, Song song, long now)
+    internal static SongSaveResult Upsert(SqliteConnection c, SqliteTransaction tx, Song song, long now)
     {
         long id = song.Id;
         if (id == 0 && song.SourceKey is not null)

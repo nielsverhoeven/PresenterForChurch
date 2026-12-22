@@ -31,6 +31,9 @@ public sealed class NullAppHost : IAppHost
     public IRemoteHost Remote { get; } = new NullRemoteHost();
 
     /// <inheritdoc />
+    public ISyncHost Sync => NullSyncHost.Instance;
+
+    /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
         Show.Dispose();

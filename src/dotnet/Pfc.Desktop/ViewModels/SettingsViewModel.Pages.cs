@@ -49,6 +49,9 @@ public static class SettingsIndex
         new(SettingsPage.Import, "Settings.Page.Import", "IconImport", "Views/Settings/ImportPage.axaml",
             ["Settings.LegacyFolder", "Settings.Row.ImportServices", "Settings.Row.ImportLegacy", "Settings.Row.SongSelect", "Settings.BibleFile", "Settings.Row.BibleDetails", "Settings.Row.ImportBible"],
             ["Settings.Group.ImportLegacy", "Settings.ImportSongsHelp", "Settings.Row.ImportServicesHelp", "Settings.Row.SongSelectHelp", "Settings.Group.ImportBible", "Settings.ImportBibleHelp", "Settings.Keywords.Import"]),
+        new(SettingsPage.Central, "Settings.Page.Central", "IconCentral", "Views/Settings/CentralPage.axaml",
+            ["Settings.Row.CentralServer", "Settings.Row.CentralSyncOnStart", "Settings.Row.CentralPushChanges", "Settings.Row.CentralSync"],
+            ["Central.Help", "Settings.Row.CentralSyncOnStartHelp", "Settings.Row.CentralPushChangesHelp", "Central.SyncNow", "Central.Disconnect", "Settings.Keywords.Central"]),
         new(SettingsPage.Ccli, "Settings.Page.Ccli", "IconLicence", "Views/Settings/CcliPage.axaml",
             ["Settings.CcliLicence", "Settings.Row.ReportPeriod", "Settings.Row.ReportExport"],
             ["Settings.CcliHelp", "Settings.Group.UsageReport", "Settings.Row.ReportExportHelp", "Settings.Keywords.Ccli"]),
@@ -334,6 +337,9 @@ public sealed partial class SettingsViewModel
 
     /// <summary>The section colours of the Slides page.</summary>
     public IReadOnlyList<SectionColorRowViewModel> SectionColorRows { get; private set; } = [];
+
+    /// <summary>The Outputs page when it was already made, so that reading its state does not make it before the host is ready.</summary>
+    public OutputsViewModel? OutputsIfMade => _outputs;
 
     /// <summary>The Outputs page.</summary>
     public OutputsViewModel Outputs => _outputs ??= new OutputsViewModel(_main.Host.Outputs, Prefs, _picker, _main.Ui, _main.ReportError);

@@ -85,6 +85,9 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     private string? _wantedTranslationId;
     private int _anchorVerse;
     private int _generation;
+    private int _refreshRequests;
+    private Task _remembering = Task.CompletedTask; // the last write of the chosen translation (UI thread)
+    private int _refreshShown; // the newest refresh whose list is on screen (UI thread)
     private int _refreshPending;
     private int _reloadPending;
     private bool _applying;
@@ -231,8 +234,6 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         }
     }
 
-    private readonly SemaphoreSlim _refreshGate = new(1, 1);
-
     /// <summary>Reads the installed translations; keeps the chosen one, or chooses the one used last.</summary>
     /// <param name="contentChanged">
     /// True when a translation may have been imported or replaced (also under the same id and name): the books of the chosen
@@ -240,10 +241,7 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
     /// </param>
     public async Task RefreshTranslationsAsync(bool contentChanged = false)
     {
-        // Refreshes can overlap (the library's change event and a direct call both ask for one). They take turns, each reading
-        // the list when its turn comes, so an older answer that arrives late cannot put back a list without a translation that
-        // was just installed.
-        await _refreshGate.WaitAsync().ConfigureAwait(false);
+        int request = Interlocked.Increment(ref _refreshRequests);
         try
         {
             IReadOnlyList<Bible> list = await _db.Bibles.ListAsync().ConfigureAwait(false);
@@ -261,9 +259,15 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
                     _wantedTranslationId ??= remembered;
                 }
 
-
                 string? keep = SelectedTranslation?.TranslationId ?? _wantedTranslationId;
-                if (!Translations.SequenceEqual(list))
+                // Two refreshes can overlap. A list read before the one on screen may miss a new translation; it must not replace it.
+                bool newest = request > _refreshShown;
+                if (newest)
+                {
+                    _refreshShown = request;
+                }
+
+                if (newest && !Translations.SequenceEqual(list))
                 {
                     _applying = true;
                     try
@@ -305,10 +309,6 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         {
             _onError(ex);
         }
-        finally
-        {
-            _refreshGate.Release();
-        }
     }
 
     partial void OnSelectedTranslationChanged(Bible? value)
@@ -332,14 +332,16 @@ public sealed partial class BibleViewModel : ObservableObject, IDisposable
         if (_wantedTranslationId != value.TranslationId)
         {
             _wantedTranslationId = value.TranslationId;
-            _ = RememberAsync(value.TranslationId);
+            _remembering = RememberAsync(value.TranslationId, _remembering);
         }
 
         _ = LoadTranslationAsync(value);
     }
 
-    private async Task RememberAsync(string translationId)
+    /// <summary>Stores the choice after the previous one: writes that run side by side may finish in another order.</summary>
+    private async Task RememberAsync(string translationId, Task previous)
     {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         try
         {
             await _db.Settings.SetAsync(TranslationSetting, translationId).ConfigureAwait(false);

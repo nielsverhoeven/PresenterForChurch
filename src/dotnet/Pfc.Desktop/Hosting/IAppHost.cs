@@ -24,6 +24,9 @@ public interface IAppHost : IAsyncDisposable
 
     /// <summary>Remote control.</summary>
     IRemoteHost Remote { get; }
+
+    /// <summary>Library sync with a central server.</summary>
+    ISyncHost Sync => NullSyncHost.Instance;
 }
 
 /// <summary>Command-line and environment options of the desktop app.</summary>

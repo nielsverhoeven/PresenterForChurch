@@ -26,16 +26,103 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Shell.About.Licence" xml:space="preserve"><value>Logiciel libre sous la GNU General Public License, version 3 uniquement (GPL-3.0-only). Fourni sans aucune garantie.</value></data>
+  <data name="Shell.About.Name" xml:space="preserve"><value>Presenter for Church</value></data>
+  <data name="Shell.About.Source" xml:space="preserve"><value>Code source</value></data>
+  <data name="Shell.About.Title" xml:space="preserve"><value>À propos</value></data>
+  <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Shell.About.What" xml:space="preserve"><value>Logiciel de présentation open source pour les églises : chants, passages bibliques et textes sur l’écran de la salle, via NDI et avec une application télécommande pour téléphones.</value></data>
+  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Choisir un écran…</value></data>
+  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Choisissez d’abord un écran. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
+  <data name="Shell.Audience.Off" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="Shell.Audience.On" xml:space="preserve"><value>Activé</value></data>
+  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>Activé : {0}</value></data>
+  <data name="Shell.Audience.Problem" xml:space="preserve"><value>Il y a un problème avec l’écran de la salle.</value></data>
+  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Démarrage… pas encore confirmé.</value></data>
+  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Activer</value></data>
+  <data name="Shell.Menu.About" xml:space="preserve"><value>À _propos de Presenter for Church</value></data>
+  <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Ordre du chant</value></data>
+  <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>Barre d’ordre du c_hant</value></data>
+  <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>Écran de la _salle</value></data>
+  <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Vide</value></data>
+  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Choisir l’écran…</value></data>
+  <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>T_out effacer</value></data>
+  <data name="Shell.Menu.ClearText" xml:space="preserve"><value>Effacer le _texte</value></data>
+  <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>_Supprimer le culte…</value></data>
+  <data name="Shell.Menu.Edit" xml:space="preserve"><value>_Édition</value></data>
+  <data name="Shell.Menu.EditSong" xml:space="preserve"><value>_Modifier ce chant</value></data>
   <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Quitter</value></data>
+  <data name="Shell.Menu.ExportReport" xml:space="preserve"><value>_Exporter le rapport d’utilisation…</value></data>
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Fichier</value></data>
+  <data name="Shell.Menu.Help" xml:space="preserve"><value>A_ide</value></data>
+  <data name="Shell.Menu.Import" xml:space="preserve"><value>_Importer</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bible…</value></data>
+  <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Chants depuis _SongSelect…</value></data>
+  <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Chants et cultes…</value></data>
+  <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>Diapos plus g_randes</value></data>
+  <data name="Shell.Menu.Live" xml:space="preserve"><value>_Direct</value></data>
+  <data name="Shell.Menu.LiveColumn" xml:space="preserve"><value>Colonne en _direct</value></data>
+  <data name="Shell.Menu.Logo" xml:space="preserve"><value>_Logo</value></data>
+  <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>_Descendre l’élément</value></data>
+  <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Monter l’_élément</value></data>
+  <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>_Nom et fonction…</value></data>
+  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>Sources _NDI…</value></data>
+  <data name="Shell.Menu.NewService" xml:space="preserve"><value>_Nouveau culte</value></data>
+  <data name="Shell.Menu.NewSong" xml:space="preserve"><value>Nouveau _chant</value></data>
+  <data name="Shell.Menu.NewText" xml:space="preserve"><value>Nouvel élément de _texte</value></data>
+  <data name="Shell.Menu.Next" xml:space="preserve"><value>Diapo _suivante</value></data>
+  <data name="Shell.Menu.NextItem" xml:space="preserve"><value>Élément s_uivant</value></data>
+  <data name="Shell.Menu.OpenLogFolder" xml:space="preserve"><value>Ouvrir le dossier des _journaux</value></data>
+  <data name="Shell.Menu.OpenService" xml:space="preserve"><value>_Ouvrir un culte</value></data>
   <data name="Shell.Menu.Outputs" xml:space="preserve"><value>_Sorties</value></data>
-  <data name="Shell.Menu.OutputsScreen" xml:space="preserve"><value>É_crans et NDI…</value></data>
   <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Téléphones…</value></data>
+  <data name="Shell.Menu.PreviewMode" xml:space="preserve"><value>Mode _aperçu</value></data>
+  <data name="Shell.Menu.Previous" xml:space="preserve"><value>Diapo _précédente</value></data>
+  <data name="Shell.Menu.PreviousItem" xml:space="preserve"><value>Élément p_récédent</value></data>
+  <data name="Shell.Menu.RemoveItem" xml:space="preserve"><value>Re_tirer l’élément</value></data>
+  <data name="Shell.Menu.RenameService" xml:space="preserve"><value>_Renommer le culte…</value></data>
+  <data name="Shell.Menu.RestartEngine" xml:space="preserve"><value>_Redémarrer le moteur</value></data>
+  <data name="Shell.Menu.Search" xml:space="preserve"><value>_Rechercher</value></data>
   <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Paramètres…</value></data>
-  <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Thèmes…</value></data>
+  <data name="Shell.Menu.Shortcuts" xml:space="preserve"><value>_Raccourcis clavier</value></data>
+  <data name="Shell.Menu.SlidesGrid" xml:space="preserve"><value>Diapos en _grille</value></data>
+  <data name="Shell.Menu.SlidesList" xml:space="preserve"><value>Diapos en _liste</value></data>
+  <data name="Shell.Menu.SlidesText" xml:space="preserve"><value>Diapos en _texte</value></data>
+  <data name="Shell.Menu.SmallerSlides" xml:space="preserve"><value>Diapos plus pet_ites</value></data>
+  <data name="Shell.Menu.SourcePanel" xml:space="preserve"><value>Panneau des s_ources</value></data>
+  <data name="Shell.Menu.StageMessage" xml:space="preserve"><value>_Message de scène…</value></data>
+  <data name="Shell.Menu.StopAtEnd" xml:space="preserve"><value>S’arrêter à la _fin d’un élément</value></data>
+  <data name="Shell.Menu.Take" xml:space="preserve"><value>Passer en d_irect</value></data>
+  <data name="Shell.Menu.Themes" xml:space="preserve"><value>T_hèmes…</value></data>
   <data name="Shell.Menu.View" xml:space="preserve"><value>_Affichage</value></data>
+  <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>_Bible</value></data>
+  <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>_Modifier</value></data>
+  <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Présenter</value></data>
+  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Sorties…</value></data>
+  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>Sources NDI…</value></data>
+  <data name="Shell.Popover.Phones" xml:space="preserve"><value>Associer ou gérer les téléphones…</value></data>
+  <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>Le culte et son ordre sont supprimés. Les chants restent dans la bibliothèque. Cette action est irréversible.</value></data>
+  <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>SUPPRIMER LE CULTE</value></data>
+  <data name="Shell.Service.RenameTitle" xml:space="preserve"><value>RENOMMER LE CULTE</value></data>
+  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Fermer une fenêtre secondaire ou une saisie</value></data>
+  <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Aller au pont</value></data>
+  <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Aller au refrain</value></data>
+  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Aller aux couplets 1 à 9</value></data>
+  <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Pendant la saisie dans un champ de texte ou lorsqu’un menu est ouvert, les flèches, Espace, les lettres et les chiffres ne changent pas de diapo. F1 à F4 fonctionnent toujours.</value></data>
+  <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Ouvrir la barre de menus</value></data>
+  <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Préparer</value></data>
+  <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Raccourcis clavier</value></data>
+  <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenêtre</value></data>
+  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Téléphones</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="Shell.Why.Largest" xml:space="preserve"><value>Les diapos sont à leur taille maximale.</value></data>
+  <data name="Shell.Why.NoItem" xml:space="preserve"><value>Sélectionnez d’abord un élément du culte.</value></data>
+  <data name="Shell.Why.NoPreviewMode" xml:space="preserve"><value>Uniquement en mode aperçu. Activez-le dans ce menu.</value></data>
+  <data name="Shell.Why.NoService" xml:space="preserve"><value>Ouvrez ou créez d’abord un culte.</value></data>
+  <data name="Shell.Why.NoSong" xml:space="preserve"><value>L’élément sélectionné n’est pas un chant.</value></data>
+  <data name="Shell.Why.Smallest" xml:space="preserve"><value>Les diapos sont à leur taille minimale.</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bible</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Modifier</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Présenter</value></data>

@@ -1,0 +1,45 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@inherits LayoutComponentBase
+@inject IOptions<CentralOptions> Options
+
+<div class="shell">
+    <nav class="nav" aria-label="Main">
+        <a class="brand" href="/">@Options.Value.ServerName</a>
+        <AuthorizeView Policy="@Policies.LibraryRead">
+            <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="/services">Services</NavLink>
+            <NavLink href="/songs">Songs</NavLink>
+            <NavLink href="/bibles">Bibles</NavLink>
+            <NavLink href="/themes">Themes</NavLink>
+            <NavLink href="/media">Media</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.ManageDevices">
+            <NavLink href="/devices">Devices</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.ManageUsers">
+            <NavLink href="/users">Users</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.ViewAudit">
+            <NavLink href="/activity">Activity</NavLink>
+        </AuthorizeView>
+        <AuthorizeView>
+            <div class="signout">
+                <span class="who">@(context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</span>
+                <NavLink href="/account">My account</NavLink>
+                <form method="post" action="/logout">
+                    <AntiforgeryToken />
+                    <button type="submit">Sign out</button>
+                </form>
+            </div>
+        </AuthorizeView>
+    </nav>
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    Something went wrong. <a href="" class="reload">Reload</a>
+</div>

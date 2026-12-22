@@ -1,0 +1,41 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<div class="dialog-backdrop">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text"
+         @onkeydown="KeyAsync">
+        <h2 id="confirm-title">@Title</h2>
+        <div id="confirm-text">@ChildContent</div>
+        <div class="actions">
+            <button type="button" @ref="_cancel" @onclick="OnCancel">Cancel</button>
+            <button type="button" class="danger confirm" @onclick="OnConfirm">@ConfirmText</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ElementReference _cancel;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ConfirmText { get; set; } = "Delete";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _cancel.FocusAsync();
+        }
+    }
+
+    private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Escape" ? OnCancel.InvokeAsync() : Task.CompletedTask;
+}

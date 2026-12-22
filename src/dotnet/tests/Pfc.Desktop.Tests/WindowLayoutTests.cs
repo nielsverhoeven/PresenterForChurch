@@ -132,24 +132,24 @@ public class WindowLayoutTests
             Assert.Contains(liveButtons, b => ReferenceEquals(b.Command, vm.ClearTextCommand));
             Assert.Contains(liveButtons, b => ReferenceEquals(b.Command, vm.ClearAllCommand));
 
-            // Shell: the four screens are in the tool bar and in the menu, the status bar opens the details.
+            // Shell: search, themes and the outputs are in the tool bar, every screen is in the menu, the status bar opens the details.
             Button[] tools = [.. window.Toolbar.GetVisualDescendants().OfType<Button>()];
             Assert.Contains(tools, b => ReferenceEquals(b.Command, vm.SearchCommand));
-            Assert.Contains(tools, b => ReferenceEquals(b.Command, vm.OpenOutputsCommand));
-            Assert.Contains(tools, b => ReferenceEquals(b.Command, vm.OpenRemoteCommand));
-            Assert.Contains(tools, b => ReferenceEquals(b.Command, vm.OpenSettingsCommand));
             Assert.NotNull(Named<Button>(window.Toolbar, "ThemesButton"));
+            Assert.NotNull(Named<Button>(window.Toolbar, "AudienceButton").Flyout);
+            Assert.NotNull(Named<Button>(window.Toolbar, "NdiButton").Flyout);
+            Assert.NotNull(Named<Button>(window.Toolbar, "PhonesButton").Flyout);
             MenuItem[] menus = [.. window.MenuBar.GetVisualDescendants().OfType<Menu>().Single().Items.OfType<MenuItem>()];
             MenuItem[] items = [.. menus.SelectMany(m => m.Items.OfType<MenuItem>())];
-            Assert.Equal(3, menus.Length);
+            Assert.Equal(6, menus.Length);
             Assert.Contains(items, i => ReferenceEquals(i.Command, vm.OpenSettingsCommand));
             Assert.Contains(items, i => ReferenceEquals(i.Command, vm.OpenOutputsCommand));
             Assert.Contains(items, i => ReferenceEquals(i.Command, vm.OpenRemoteCommand));
             Assert.Contains(items, i => ReferenceEquals(i.Command, vm.OpenThemesCommand));
             Assert.Contains(items, i => ReferenceEquals(i.Command, vm.ExitCommand));
-            // Nothing dead: every menu item and every tool bar button has a command or opens something.
-            Assert.All(items, i => Assert.NotNull(i.Command));
-            Assert.All(tools.Where(b => b.Name != "ThemesButton"), b => Assert.NotNull(b.Command));
+            // Nothing dead: every menu item has a command or opens a submenu, every tool bar button has a command or opens something.
+            Assert.All(items, i => Assert.True(i.Command is not null || i.ItemsSource is not null || i.Items.Count > 0));
+            Assert.All(tools, b => Assert.True(b.Command is not null || b.Flyout is not null || b.Name == "ThemesButton"));
             Button[] status = [.. window.StatusBar.GetVisualDescendants().OfType<Button>()];
             Assert.Equal(7, status.Length);
             Assert.All(status, b => Assert.NotNull(b.Command));

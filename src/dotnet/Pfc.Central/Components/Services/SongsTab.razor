@@ -1,0 +1,54 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@{
+    List<ServiceEntry> songs = [.. Context.State.Entries.Where(e => e.Kind == ServiceEntryKind.Song)];
+}
+@if (songs.Count == 0)
+{
+    <p>No songs in this service.</p>
+}
+@foreach (ServiceEntry entry in songs)
+{
+    <section class="svc-card" @key="entry.Id">
+        @if (entry.SongId is { } id && Context.References.Songs.TryGetValue(id, out SongPayload? song))
+        {
+            Theme theme = EffectiveTheme(entry);
+            <h2>@ServiceText.SongTitle(song)</h2>
+            <div class="svc-row-fields">
+                <label class="svc-field">
+                    <span>Arrangement</span>
+                    <select value="@(entry.Arrangement ?? string.Empty)" disabled="@(!Context.CanWrite)"
+                            @onchange="e => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Arrangement = e.Value?.ToString() is { Length: > 0 } a ? a : null }))">
+                        <option value="">Default@(song.DefaultArrangement is null ? "" : $" ({song.DefaultArrangement})")</option>
+                        @foreach (Arrangement arrangement in song.Arrangements)
+                        {
+                            <option value="@arrangement.Name">@arrangement.Name</option>
+                        }
+                    </select>
+                </label>
+                <span class="svc-muted">Theme "@theme.Name", at most @(theme.MaxLinesPerSlide > 0 ? theme.MaxLinesPerSlide.ToString(CultureInfo.InvariantCulture) : "any number of") lines per slide</span>
+                <a href="songs/@id">Open song</a>
+            </div>
+            <ol class="svc-slides" aria-label="Slides">
+                @foreach (Slide slide in SlideGenerator.ForSong(song.ToSong(), entry.Arrangement, theme))
+                {
+                    <li><span class="svc-slide-label">@slide.Label</span><span class="svc-slide-text">@slide.Text</span></li>
+                }
+            </ol>
+        }
+        else
+        {
+            <h2>Missing song</h2>
+            <p class="error">This song is not in the library any more. Remove it on the Order tab.</p>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    private Theme EffectiveTheme(ServiceEntry entry) =>
+        (entry.ThemeId ?? Context.State.DefaultThemeId) is { } id && Context.References.Themes.TryGetValue(id, out ThemePayload? theme)
+            ? theme.Theme
+            : Theme.Default;
+}

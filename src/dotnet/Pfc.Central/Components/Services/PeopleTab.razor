@@ -1,0 +1,67 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<section class="svc-card">
+    <h2>Time</h2>
+    <label class="svc-field svc-narrow">
+        <span>Start time</span>
+        <input type="time" value="@ServiceText.Time(Context.State.StartTime)" disabled="@(!Context.CanWrite)" @onchange="TimeAsync" />
+    </label>
+</section>
+
+<section class="svc-card">
+    <h2>Who does what</h2>
+    @if (Context.State.People.Count == 0)
+    {
+        <p>Nobody yet.</p>
+    }
+    <ul class="svc-people">
+        @for (int i = 0; i < Context.State.People.Count; i++)
+        {
+            int index = i;
+            ServicePerson person = Context.State.People[index];
+            <li>
+                <label class="svc-field">
+                    <span>Role</span>
+                    <input readonly="@(!Context.CanWrite)" @bind:get="person.Role" @bind:event="oninput"
+                           @bind:set="v => Context.ChangeAsync(s => s.UpdatePerson(index, role: v ?? string.Empty), false)" />
+                </label>
+                <label class="svc-field">
+                    <span>Name</span>
+                    <input readonly="@(!Context.CanWrite)" @bind:get="person.Name" @bind:event="oninput"
+                           @bind:set="v => Context.ChangeAsync(s => s.UpdatePerson(index, name: v ?? string.Empty), false)" />
+                </label>
+                @if (Context.CanWrite)
+                {
+                    <span class="svc-actions">
+                        <button type="button" disabled="@(index == 0)" aria-label="@($"Move person {index + 1} up")"
+                                @onclick="() => Context.ChangeAsync(s => s.MovePerson(index, -1))">↑</button>
+                        <button type="button" disabled="@(index == Context.State.People.Count - 1)" aria-label="@($"Move person {index + 1} down")"
+                                @onclick="() => Context.ChangeAsync(s => s.MovePerson(index, 1))">↓</button>
+                        <button type="button" aria-label="@($"Remove person {index + 1}")"
+                                @onclick="() => Context.ChangeAsync(s => s.RemovePerson(index))">✕</button>
+                    </span>
+                }
+            </li>
+        }
+    </ul>
+    @if (Context.CanWrite)
+    {
+        <button type="button" @onclick="() => Context.ChangeAsync(s => s.AddPerson())">+ Person</button>
+    }
+</section>
+
+<section class="svc-card">
+    <h2>Notes for the team</h2>
+    <label class="svc-field">
+        <span>Notes</span>
+        <textarea rows="6" readonly="@(!Context.CanWrite)" @bind:get="Context.State.Notes" @bind:event="oninput"
+                  @bind:set="v => Context.ChangeAsync(s => s.Notes = v, false)"></textarea>
+    </label>
+</section>
+
+@code {
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    private Task TimeAsync(ChangeEventArgs e) => Context.ChangeAsync(s => s.StartTime =
+        TimeOnly.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out TimeOnly time) ? time : null);
+}

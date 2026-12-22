@@ -8,7 +8,10 @@
              xmlns:edit="using:Pfc.Desktop.Views.Edit"
              x:Class="Pfc.Desktop.Views.Shell.ToolbarView"
              x:DataType="vm:MainViewModel">
-  <!-- The tool bar: an icon above a word, three groups. Left what you look for, in the middle the workspaces, right the outputs. -->
+  <!--
+    The tool bar: an icon above a word, three groups. Left what you look for, in the middle the workspaces, right the outputs.
+    An output button shows a dot for what the output really does and opens a small popover; nothing switches by one stray click.
+  -->
   <Border Classes="bar" Padding="6,3">
     <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
       <StackPanel Orientation="Horizontal" Spacing="2">
@@ -37,15 +40,87 @@
           <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconBible}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Workspace.Bible}" /></StackPanel>
         </Button>
       </StackPanel>
+
       <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2">
-        <Button Classes="tool" Command="{Binding OpenOutputsCommand}" AutomationProperties.Name="{res:T Screen.Outputs}">
-          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconOutputs}" Width="20" Height="20" /><TextBlock Text="{res:T Screen.Outputs}" /></StackPanel>
+        <Button x:Name="AudienceButton" Classes="tool" AutomationProperties.Name="{res:T Outputs.AudienceScreen}" ToolTip.Tip="{Binding AudienceStateText}">
+          <StackPanel Spacing="3">
+            <Panel HorizontalAlignment="Center">
+              <c:Icon Data="{StaticResource IconOutputs}" Width="20" Height="20" />
+              <Ellipse Classes="tooldot" Fill="{Binding AudienceLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            </Panel>
+            <TextBlock Text="{res:T Output.Audience}" />
+          </StackPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Classes="popover" x:DataType="vm:MainViewModel" Button.Click="OnPopoverButtonClick">
+                <TextBlock Classes="header" Text="{res:T Outputs.AudienceScreen}" />
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding AudienceLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+                  <TextBlock x:Name="AudienceStateLabel" Text="{Binding AudienceStateText}" TextWrapping="Wrap" MaxWidth="250" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="AudienceAction" Classes="primary" Content="{Binding AudienceActionText}" Command="{Binding ToggleAudienceScreenCommand}" />
+                  <Button Content="{res:T Shell.Popover.ChooseScreen}" Command="{Binding OpenOutputsCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
         </Button>
-        <Button Classes="tool" Command="{Binding OpenRemoteCommand}" AutomationProperties.Name="{res:T Screen.Remote}">
-          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconPhone}" Width="20" Height="20" /><TextBlock Text="{res:T Shell.Tool.Phones}" /></StackPanel>
+        <Button x:Name="NdiButton" Classes="tool" AutomationProperties.Name="{res:T Shell.Tool.Ndi}" ToolTip.Tip="{Binding Status.NdiText}">
+          <StackPanel Spacing="3">
+            <Panel HorizontalAlignment="Center">
+              <c:Icon Data="{StaticResource IconBroadcast}" Width="20" Height="20" />
+              <Ellipse Classes="tooldot" Fill="{Binding Status.NdiLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            </Panel>
+            <TextBlock Text="{res:T Shell.Tool.Ndi}" />
+          </StackPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Classes="popover" x:DataType="vm:MainViewModel" Button.Click="OnPopoverButtonClick">
+                <TextBlock Classes="header" Text="{res:T Shell.Tool.Ndi}" />
+                <TextBlock Text="{Binding Status.NdiText}" TextWrapping="Wrap" MaxWidth="270" />
+                <ItemsControl ItemsSource="{Binding NdiLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatusLine">
+                      <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,2">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" />
+                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="{res:T Shell.Popover.NdiSources}" Command="{Binding OpenOutputsCommand}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
         </Button>
-        <Button Classes="tool" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="{res:T Screen.Settings}">
-          <StackPanel Spacing="3"><c:Icon Data="{StaticResource IconSettings}" Width="20" Height="20" /><TextBlock Text="{res:T Screen.Settings}" /></StackPanel>
+        <Button x:Name="PhonesButton" Classes="tool" AutomationProperties.Name="{res:T Shell.Tool.Phones}" ToolTip.Tip="{Binding Status.RemoteText}">
+          <StackPanel Spacing="3">
+            <Panel HorizontalAlignment="Center">
+              <c:Icon Data="{StaticResource IconPhone}" Width="20" Height="20" />
+              <Ellipse Classes="tooldot" Fill="{Binding Status.RemoteLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            </Panel>
+            <TextBlock Text="{res:T Shell.Tool.Phones}" />
+          </StackPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Classes="popover" x:DataType="vm:MainViewModel" Button.Click="OnPopoverButtonClick">
+                <TextBlock Classes="header" Text="{res:T Shell.Tool.Phones}" />
+                <TextBlock Text="{Binding Status.RemoteText}" TextWrapping="Wrap" MaxWidth="270" />
+                <ItemsControl ItemsSource="{Binding PhoneLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatusLine">
+                      <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,2">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" />
+                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="{res:T Shell.Popover.Phones}" Command="{Binding OpenRemoteCommand}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
         </Button>
       </StackPanel>
     </Grid>

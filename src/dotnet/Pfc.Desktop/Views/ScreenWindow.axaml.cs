@@ -31,6 +31,14 @@ public sealed partial class ScreenWindow : Window
             Height = 860;
         }
 
+        if (viewModel is IScreenSize size)
+        {
+            MinWidth = Math.Min(MinWidth, size.ScreenWidth);
+            MinHeight = Math.Min(MinHeight, size.ScreenHeight);
+            Width = size.ScreenWidth;
+            Height = size.ScreenHeight;
+        }
+
         ScreenViewModel = viewModel;
         Host.Content = viewModel;
         DataContext = viewModel;

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Shell.AboutView"
+             x:DataType="vm:AboutViewModel">
+  <!-- About (Help menu): name, version, licence and where the source code is. -->
+  <Grid Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="14">
+      <Image Source="avares://pfc-desktop/Assets/pfc.ico" Width="56" Height="56" />
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="title" Text="{res:T Shell.About.Name}" />
+        <TextBlock x:Name="VersionLabel" Classes="muted" Text="{Binding Version}" />
+      </StackPanel>
+    </StackPanel>
+    <StackPanel Grid.Row="1" Spacing="10">
+      <TextBlock Text="{res:T Shell.About.What}" TextWrapping="Wrap" />
+      <TextBlock Text="{res:T Shell.About.Licence}" TextWrapping="Wrap" />
+      <StackPanel Spacing="2">
+        <TextBlock Classes="label" Text="{res:T Shell.About.Source}" />
+        <SelectableTextBlock Text="{Binding Source}" />
+      </StackPanel>
+    </StackPanel>
+    <Button Grid.Row="2" Content="{res:T Common.Close}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />
+  </Grid>
+</UserControl>

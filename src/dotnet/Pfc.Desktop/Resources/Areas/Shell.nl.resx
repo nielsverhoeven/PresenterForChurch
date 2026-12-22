@@ -26,16 +26,103 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Shell.Menu.Exit" xml:space="preserve"><value>A_fsluiten</value></data>
+  <data name="Shell.About.Licence" xml:space="preserve"><value>Vrije software onder de GNU General Public License, alleen versie 3 (GPL-3.0-only). Zonder enige garantie.</value></data>
+  <data name="Shell.About.Name" xml:space="preserve"><value>Presenter for Church</value></data>
+  <data name="Shell.About.Source" xml:space="preserve"><value>Broncode</value></data>
+  <data name="Shell.About.Title" xml:space="preserve"><value>Over</value></data>
+  <data name="Shell.About.Version" xml:space="preserve"><value>Versie {0}</value></data>
+  <data name="Shell.About.What" xml:space="preserve"><value>Opensource-presentatiesoftware voor kerken: liederen, Bijbelgedeelten en teksten op het zaalscherm, via NDI en met een afstandsbedieningsapp voor telefoons.</value></data>
+  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Scherm kiezen…</value></data>
+  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Kies eerst een scherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
+  <data name="Shell.Audience.Off" xml:space="preserve"><value>Uit</value></data>
+  <data name="Shell.Audience.On" xml:space="preserve"><value>Aan</value></data>
+  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>Aan: {0}</value></data>
+  <data name="Shell.Audience.Problem" xml:space="preserve"><value>Er is een probleem met het zaalscherm.</value></data>
+  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Bezig met starten… nog niet bevestigd.</value></data>
+  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Uitzetten</value></data>
+  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Aanzetten</value></data>
+  <data name="Shell.Menu.About" xml:space="preserve"><value>_Over Presenter for Church</value></data>
+  <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Liedvolgorde</value></data>
+  <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>_Volgordebalk</value></data>
+  <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>_Zaalscherm</value></data>
+  <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Leeg</value></data>
+  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Scherm kiezen…</value></data>
+  <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles wissen</value></data>
+  <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Tekst wissen</value></data>
+  <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Dienst _verwijderen…</value></data>
+  <data name="Shell.Menu.Edit" xml:space="preserve"><value>Be_werken</value></data>
+  <data name="Shell.Menu.EditSong" xml:space="preserve"><value>Dit lied be_werken</value></data>
+  <data name="Shell.Menu.Exit" xml:space="preserve"><value>_Afsluiten</value></data>
+  <data name="Shell.Menu.ExportReport" xml:space="preserve"><value>_Gebruiksrapport exporteren…</value></data>
   <data name="Shell.Menu.File" xml:space="preserve"><value>_Bestand</value></data>
+  <data name="Shell.Menu.Help" xml:space="preserve"><value>_Help</value></data>
+  <data name="Shell.Menu.Import" xml:space="preserve"><value>_Importeren</value></data>
+  <data name="Shell.Menu.ImportBible" xml:space="preserve"><value>_Bijbel…</value></data>
+  <data name="Shell.Menu.ImportSongSelect" xml:space="preserve"><value>Liederen uit _SongSelect…</value></data>
+  <data name="Shell.Menu.ImportSongs" xml:space="preserve"><value>_Liederen en diensten…</value></data>
+  <data name="Shell.Menu.LargerSlides" xml:space="preserve"><value>_Grotere dia's</value></data>
+  <data name="Shell.Menu.Live" xml:space="preserve"><value>Li_ve</value></data>
+  <data name="Shell.Menu.LiveColumn" xml:space="preserve"><value>Live-k_olom</value></data>
+  <data name="Shell.Menu.Logo" xml:space="preserve"><value>Lo_go</value></data>
+  <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>Onderdeel _omlaag</value></data>
+  <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Onderdeel om_hoog</value></data>
+  <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>_Naam en functie…</value></data>
+  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>_NDI-bronnen…</value></data>
+  <data name="Shell.Menu.NewService" xml:space="preserve"><value>_Nieuwe dienst</value></data>
+  <data name="Shell.Menu.NewSong" xml:space="preserve"><value>Nieuw _lied</value></data>
+  <data name="Shell.Menu.NewText" xml:space="preserve"><value>Nieuw _tekstonderdeel</value></data>
+  <data name="Shell.Menu.Next" xml:space="preserve"><value>_Volgende dia</value></data>
+  <data name="Shell.Menu.NextItem" xml:space="preserve"><value>Volgend on_derdeel</value></data>
+  <data name="Shell.Menu.OpenLogFolder" xml:space="preserve"><value>_Logmap openen</value></data>
+  <data name="Shell.Menu.OpenService" xml:space="preserve"><value>Dienst _openen</value></data>
   <data name="Shell.Menu.Outputs" xml:space="preserve"><value>_Uitvoer</value></data>
-  <data name="Shell.Menu.OutputsScreen" xml:space="preserve"><value>_Schermen en NDI…</value></data>
   <data name="Shell.Menu.Phones" xml:space="preserve"><value>_Telefoons…</value></data>
-  <data name="Shell.Menu.Settings" xml:space="preserve"><value>_Instellingen…</value></data>
+  <data name="Shell.Menu.PreviewMode" xml:space="preserve"><value>Voor_beeldmodus</value></data>
+  <data name="Shell.Menu.Previous" xml:space="preserve"><value>V_orige dia</value></data>
+  <data name="Shell.Menu.PreviousItem" xml:space="preserve"><value>Vor_ig onderdeel</value></data>
+  <data name="Shell.Menu.RemoveItem" xml:space="preserve"><value>Onderdeel _verwijderen</value></data>
+  <data name="Shell.Menu.RenameService" xml:space="preserve"><value>Dienst he_rnoemen…</value></data>
+  <data name="Shell.Menu.RestartEngine" xml:space="preserve"><value>_Engine herstarten</value></data>
+  <data name="Shell.Menu.Search" xml:space="preserve"><value>_Zoeken</value></data>
+  <data name="Shell.Menu.Settings" xml:space="preserve"><value>In_stellingen…</value></data>
+  <data name="Shell.Menu.Shortcuts" xml:space="preserve"><value>_Sneltoetsen</value></data>
+  <data name="Shell.Menu.SlidesGrid" xml:space="preserve"><value>Dia's als _raster</value></data>
+  <data name="Shell.Menu.SlidesList" xml:space="preserve"><value>Dia's als _lijst</value></data>
+  <data name="Shell.Menu.SlidesText" xml:space="preserve"><value>Dia's als _tekst</value></data>
+  <data name="Shell.Menu.SmallerSlides" xml:space="preserve"><value>_Kleinere dia's</value></data>
+  <data name="Shell.Menu.SourcePanel" xml:space="preserve"><value>Bro_nnenpaneel</value></data>
+  <data name="Shell.Menu.StageMessage" xml:space="preserve"><value>_Podiumbericht…</value></data>
+  <data name="Shell.Menu.StopAtEnd" xml:space="preserve"><value>_Stoppen aan einde van onderdeel</value></data>
+  <data name="Shell.Menu.Take" xml:space="preserve"><value>Live _zetten</value></data>
   <data name="Shell.Menu.Themes" xml:space="preserve"><value>_Thema's…</value></data>
   <data name="Shell.Menu.View" xml:space="preserve"><value>Bee_ld</value></data>
+  <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>_Bijbel</value></data>
+  <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>Be_werken</value></data>
+  <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Presenteren</value></data>
+  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Uitvoer…</value></data>
+  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>NDI-bronnen…</value></data>
+  <data name="Shell.Popover.Phones" xml:space="preserve"><value>Telefoons koppelen of beheren…</value></data>
+  <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>De dienst en zijn volgorde worden verwijderd. Liederen blijven in de bibliotheek. Dit kan niet ongedaan worden gemaakt.</value></data>
+  <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>DIENST VERWIJDEREN</value></data>
+  <data name="Shell.Service.RenameTitle" xml:space="preserve"><value>DIENST HERNOEMEN</value></data>
+  <data name="Shell.Shortcuts.CloseWindow" xml:space="preserve"><value>Een extra venster of een invoerveld sluiten</value></data>
+  <data name="Shell.Shortcuts.JumpBridge" xml:space="preserve"><value>Naar de brug</value></data>
+  <data name="Shell.Shortcuts.JumpChorus" xml:space="preserve"><value>Naar het refrein</value></data>
+  <data name="Shell.Shortcuts.JumpVerse" xml:space="preserve"><value>Naar couplet 1 tot 9</value></data>
+  <data name="Shell.Shortcuts.Note" xml:space="preserve"><value>Terwijl je in een tekstveld typt of een menu open is, bladeren de pijlen, spatie, letters en cijfers niet. F1 tot en met F4 werken altijd.</value></data>
+  <data name="Shell.Shortcuts.OpenMenu" xml:space="preserve"><value>Menubalk openen</value></data>
+  <data name="Shell.Shortcuts.Prepare" xml:space="preserve"><value>Voorbereiden</value></data>
+  <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Sneltoetsen</value></data>
+  <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Venster</value></data>
+  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefoons</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Zoeken</value></data>
+  <data name="Shell.Why.Largest" xml:space="preserve"><value>De dia's zijn op hun grootst.</value></data>
+  <data name="Shell.Why.NoItem" xml:space="preserve"><value>Kies eerst een onderdeel van de dienst.</value></data>
+  <data name="Shell.Why.NoPreviewMode" xml:space="preserve"><value>Alleen in de voorbeeldmodus. Zet die aan in dit menu.</value></data>
+  <data name="Shell.Why.NoService" xml:space="preserve"><value>Open of maak eerst een dienst.</value></data>
+  <data name="Shell.Why.NoSong" xml:space="preserve"><value>Het gekozen onderdeel is geen lied.</value></data>
+  <data name="Shell.Why.Smallest" xml:space="preserve"><value>De dia's zijn op hun kleinst.</value></data>
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bijbel</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bewerken</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Presenteren</value></data>

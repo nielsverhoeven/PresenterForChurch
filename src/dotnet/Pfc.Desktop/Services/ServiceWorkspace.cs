@@ -2,6 +2,7 @@
 using Pfc.Domain;
 using Pfc.Show;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.Services;
 
@@ -42,8 +43,43 @@ public sealed class ServiceWorkspace : IDisposable
     /// <summary>Raised (from a background thread) when the list of services or the name of the open service changed.</summary>
     public event Action? ServicesChanged;
 
+<<<<<<< HEAD
     /// <summary>Raised (from a background thread) after a service was opened, with its id.</summary>
     public event Action<long>? Opened;
+=======
+    /// <summary>
+    /// Raised (from a background thread) with the new name when an edit could not overwrite the stored service, because something
+    /// else (a sync) changed or removed it, and was saved as a local copy that is now the open service.
+    /// </summary>
+    public event Action<string>? SavedAsCopy;
+
+    /// <summary>
+    /// The stored form of the open service changed outside this workspace (a sync): the editing copy is read again. What is live
+    /// stays on screen (G-6). A service that was removed stays open; the next edit saves it as a copy.
+    /// </summary>
+    public async Task ReloadAsync(long id, CancellationToken ct = default)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (_current is not { } current || current.Id != id
+                || await _db.Services.GetAsync(id, ct).ConfigureAwait(false) is not { } stored || LocalEdits.SameService(stored, current))
+            {
+                return;
+            }
+
+            _current = stored;
+            CompiledService compiled = await _db.CompileServiceAsync(stored, ct).ConfigureAwait(false);
+            _show.Execute(new ServiceUpdate(compiled), CommandOrigin.Operator);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        ServicesChanged?.Invoke();
+    }
+>>>>>>> origin/main
 
     /// <summary>All services, newest first.</summary>
     public Task<IReadOnlyList<ServiceSummary>> ListAsync(CancellationToken ct = default) => _db.Services.ListAsync(ct);
@@ -414,6 +450,7 @@ public sealed class ServiceWorkspace : IDisposable
 
     private async Task EditAsync(Func<Service, Service> edit, string? selectItemId, CancellationToken ct, bool listChanged = false, bool save = true)
     {
+        string? copyName = null;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -422,7 +459,29 @@ public sealed class ServiceWorkspace : IDisposable
                 return;
             }
 
+<<<<<<< HEAD
             await EditOpenCoreAsync(edit, selectItemId, save, ct).ConfigureAwait(false);
+=======
+            Service edited = edit(current);
+            if (save && !ReferenceEquals(edited, current))
+            {
+                (edited, bool copied) = await LocalEdits.SaveServiceAsync(_db, current, edited, ct).ConfigureAwait(false);
+                if (copied)
+                {
+                    copyName = edited.Name;
+                    listChanged = true;
+                    await _db.Settings.SetAsync(Hosting.SettingNames.LastServiceId, edited.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), ct).ConfigureAwait(false);
+                }
+            }
+
+            _current = edited;
+            CompiledService compiled = await _db.CompileServiceAsync(edited, ct).ConfigureAwait(false);
+            _show.Execute(new ServiceUpdate(compiled), CommandOrigin.Operator);
+            if (selectItemId is not null)
+            {
+                _show.Execute(new ItemSelect(selectItemId), CommandOrigin.Operator);
+            }
+>>>>>>> origin/main
         }
         finally
         {
@@ -432,6 +491,11 @@ public sealed class ServiceWorkspace : IDisposable
         if (listChanged)
         {
             ServicesChanged?.Invoke();
+        }
+
+        if (copyName is not null)
+        {
+            SavedAsCopy?.Invoke(copyName);
         }
     }
 

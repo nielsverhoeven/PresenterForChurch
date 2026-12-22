@@ -96,4 +96,12 @@
   <data name="Settings.Row.ColorResetOf" xml:space="preserve"><value>{0} : couleur par défaut</value></data>
   <data name="Settings.Row.QrCode" xml:space="preserve"><value>Code QR pour l’association</value></data>
   <data name="Settings.Notice.Show" xml:space="preserve"><value>Afficher</value></data>
+  <data name="Settings.Page.Central" xml:space="preserve"><value>Bibliothèque centrale</value></data>
+  <data name="Settings.Keywords.Central" xml:space="preserve"><value>serveur, synchronisation, synchroniser, cloud, bibliothèque partagée, code d’inscription, connecter</value></data>
+  <data name="Settings.Row.CentralServer" xml:space="preserve"><value>Serveur central</value></data>
+  <data name="Settings.Row.CentralSyncOnStart" xml:space="preserve"><value>Synchroniser au démarrage de l’application</value></data>
+  <data name="Settings.Row.CentralSyncOnStartHelp" xml:space="preserve"><value>Récupère les modifications de la bibliothèque centrale à chaque démarrage.</value></data>
+  <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Envoyer mes modifications au serveur</value></data>
+  <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Les chants et les thèmes modifiés sur ce PC sont aussi envoyés à la bibliothèque centrale. Nécessite une liaison avec droit d’écriture.</value></data>
+  <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchroniser</value></data>
 </root>

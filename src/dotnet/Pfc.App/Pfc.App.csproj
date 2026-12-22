@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Pfc.Storage\Pfc.Storage.csproj" />
     <ProjectReference Include="..\Pfc.Engine.Client\Pfc.Engine.Client.csproj" />
     <ProjectReference Include="..\Pfc.Server\Pfc.Server.csproj" />
+    <ProjectReference Include="..\Pfc.Sync\Pfc.Sync.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Every language is embedded in the assembly itself (Messages, Messages.nl, ...): no satellite assemblies. -->

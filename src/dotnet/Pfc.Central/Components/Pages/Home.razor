@@ -1,0 +1,86 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@implements IDisposable
+@inject LibraryStore Store
+@inject DeviceService Devices
+@inject AuditLog Audit
+
+<PageTitle>Overview</PageTitle>
+<h1>Overview</h1>
+
+@if (_counts is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <ul class="stats">
+        @foreach ((string kind, string label) in Labels)
+        {
+            <li><strong>@_counts[kind]</strong> <span>@label</span></li>
+        }
+        <li><strong>@_devices</strong> <span>Devices</span></li>
+        <li><strong>@_revision</strong> <span>Latest revision</span></li>
+    </ul>
+
+    <AuthorizeView Policy="@Policies.ViewAudit">
+    <h2>Recent activity</h2>
+    @if (_recent.Count == 0)
+    {
+        <p>Nothing yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
+            <tbody>
+                @foreach (AuditRecord row in _recent)
+                {
+                    <tr @key="row.Id">
+                        <td>@row.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                        <td>@row.Actor</td>
+                        <td>@row.Action @row.Kind</td>
+                        <td>@row.ItemName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    </AuthorizeView>
+}
+
+@code {
+    private static readonly (string, string)[] Labels =
+    [
+        (ItemKinds.Service, "Services"), (ItemKinds.Song, "Songs"), (ItemKinds.Bible, "Bibles"),
+        (ItemKinds.Theme, "Themes"), (ItemKinds.Media, "Media"),
+    ];
+
+    private IReadOnlyDictionary<string, int>? _counts;
+    private IReadOnlyList<AuditRecord> _recent = [];
+    private int _devices;
+    private long _revision;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnChanged;
+        await LoadAsync();
+    }
+
+    public void Dispose() => Store.Changed -= OnChanged;
+
+    private void OnChanged(object? sender, LibraryChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private async Task LoadAsync()
+    {
+        _recent = (await Audit.ListAsync(0, 10)).Items;
+        _devices = (await Devices.ListAsync()).Count(d => d.RevokedAt is null);
+        _revision = await Store.LatestRevisionAsync();
+        _counts = await Store.CountByKindAsync();
+    }
+}

@@ -42,16 +42,17 @@ public sealed class SettingsRepository
             return d;
         }, cancellationToken);
 
-    internal static string? Get(SqliteConnection c, string key)
+    internal static string? Get(SqliteConnection c, string key, SqliteTransaction? tx = null)
     {
         using SqliteCommand cmd = c.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "SELECT value FROM setting WHERE key = $k";
         cmd.Parameters.AddWithValue("$k", key);
         return cmd.ExecuteScalar() as string;
     }
 
-    internal static void Put(SqliteConnection c, string key, string value) =>
-        SongRepository.Exec(c, null, "INSERT INTO setting(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value", ("$k", key), ("$v", value));
+    internal static void Put(SqliteConnection c, string key, string value, SqliteTransaction? tx = null) =>
+        SongRepository.Exec(c, tx, "INSERT INTO setting(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value", ("$k", key), ("$v", value));
 }
 
 /// <summary>Themes.</summary>
@@ -105,29 +106,31 @@ public sealed class ThemeRepository
     public Task SetDefaultAsync(long id, CancellationToken cancellationToken = default) =>
         _db.RunAsync(c => SettingsRepository.Put(c, SettingKeys.DefaultThemeId, id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
 
-    internal static Theme ResolveDefault(SqliteConnection c)
+    internal static Theme ResolveDefault(SqliteConnection c, SqliteTransaction? tx = null)
     {
-        if (long.TryParse(SettingsRepository.Get(c, SettingKeys.DefaultThemeId), NumberStyles.None, CultureInfo.InvariantCulture, out long id)
-            && Read(c, "WHERE id = $id", id).FirstOrDefault() is { } t)
+        if (long.TryParse(SettingsRepository.Get(c, SettingKeys.DefaultThemeId, tx), NumberStyles.None, CultureInfo.InvariantCulture, out long id)
+            && Read(c, "WHERE id = $id", id, tx).FirstOrDefault() is { } t)
         {
             return t;
         }
 
-        return Read(c, "ORDER BY id LIMIT 1", null).FirstOrDefault() ?? Theme.Default;
+        return Read(c, "ORDER BY id LIMIT 1", null, tx).FirstOrDefault() ?? Theme.Default;
     }
 
-    internal static long Insert(SqliteConnection c, Theme theme)
+    internal static long Insert(SqliteConnection c, Theme theme, SqliteTransaction? tx = null)
     {
         using SqliteCommand cmd = c.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "INSERT INTO theme(name, json) VALUES($n, $j); SELECT last_insert_rowid();";
         cmd.Parameters.AddWithValue("$n", theme.Name);
         cmd.Parameters.AddWithValue("$j", StorageJson.Serialize(theme));
         return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    internal static List<Theme> Read(SqliteConnection c, string tail, long? id)
+    internal static List<Theme> Read(SqliteConnection c, string tail, long? id, SqliteTransaction? tx = null)
     {
         using SqliteCommand cmd = c.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = "SELECT id, json FROM theme " + tail;
         if (id is { } v)
         {
@@ -160,48 +163,12 @@ public sealed class ServiceRepository
     {
         ArgumentNullException.ThrowIfNull(service);
         long now = _db.Now.ToUnixTimeMilliseconds();
-        return _db.RunAsync(c =>
-        {
-            string items = StorageJson.Serialize<IReadOnlyList<ServiceItem>>(service.Items);
-            string date = service.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (service.Id == 0)
-            {
-                using SqliteCommand cmd = c.CreateCommand();
-                cmd.CommandText = "INSERT INTO service(name, service_date, items_json, updated_at) VALUES($n, $d, $i, $u); SELECT last_insert_rowid();";
-                cmd.Parameters.AddWithValue("$n", service.Name);
-                cmd.Parameters.AddWithValue("$d", date);
-                cmd.Parameters.AddWithValue("$i", items);
-                cmd.Parameters.AddWithValue("$u", now);
-                return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-            }
-
-            int n = SongRepository.Exec(c, null, "UPDATE service SET name=$n, service_date=$d, items_json=$i, updated_at=$u WHERE id=$id",
-                ("$n", service.Name), ("$d", date), ("$i", items), ("$u", now), ("$id", service.Id));
-            return n > 0 ? service.Id : throw new StorageException($"Service {service.Id} does not exist.");
-        }, cancellationToken);
+        return _db.RunAsync(c => Write(c, null, service, now), cancellationToken);
     }
 
     /// <summary>Loads a service, or null.</summary>
     public Task<Service?> GetAsync(long id, CancellationToken cancellationToken = default) =>
-        _db.RunAsync(c =>
-        {
-            using SqliteCommand cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT id, name, service_date, items_json FROM service WHERE id = $id";
-            cmd.Parameters.AddWithValue("$id", id);
-            using SqliteDataReader r = cmd.ExecuteReader();
-            if (!r.Read())
-            {
-                return null;
-            }
-
-            return new Service
-            {
-                Id = r.GetInt64(0),
-                Name = r.GetString(1),
-                Date = DateOnly.ParseExact(r.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Items = StorageJson.Deserialize<List<ServiceItem>>(r.GetString(3)),
-            };
-        }, cancellationToken);
+        _db.RunAsync(c => Read(c, null, "WHERE id = $id", id).FirstOrDefault(), cancellationToken);
 
     /// <summary>Lists services, newest date first.</summary>
     public Task<IReadOnlyList<ServiceSummary>> ListAsync(CancellationToken cancellationToken = default) =>
@@ -222,6 +189,53 @@ public sealed class ServiceRepository
     /// <summary>Deletes a service.</summary>
     public Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default) =>
         _db.RunAsync(c => SongRepository.Exec(c, null, "DELETE FROM service WHERE id = $id", ("$id", id)) > 0, cancellationToken);
+
+    internal static long Write(SqliteConnection c, SqliteTransaction? tx, Service service, long now)
+    {
+        string items = StorageJson.Serialize<IReadOnlyList<ServiceItem>>(service.Items);
+        string date = service.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (service.Id == 0)
+        {
+            using SqliteCommand cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "INSERT INTO service(name, service_date, items_json, updated_at) VALUES($n, $d, $i, $u); SELECT last_insert_rowid();";
+            cmd.Parameters.AddWithValue("$n", service.Name);
+            cmd.Parameters.AddWithValue("$d", date);
+            cmd.Parameters.AddWithValue("$i", items);
+            cmd.Parameters.AddWithValue("$u", now);
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        int n = SongRepository.Exec(c, tx, "UPDATE service SET name=$n, service_date=$d, items_json=$i, updated_at=$u WHERE id=$id",
+            ("$n", service.Name), ("$d", date), ("$i", items), ("$u", now), ("$id", service.Id));
+        return n > 0 ? service.Id : throw new StorageException($"Service {service.Id} does not exist.");
+    }
+
+    internal static List<Service> Read(SqliteConnection c, SqliteTransaction? tx, string tail, long? id)
+    {
+        using SqliteCommand cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT id, name, service_date, items_json FROM service " + tail;
+        if (id is { } v)
+        {
+            cmd.Parameters.AddWithValue("$id", v);
+        }
+
+        var list = new List<Service>();
+        using SqliteDataReader r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add(new Service
+            {
+                Id = r.GetInt64(0),
+                Name = r.GetString(1),
+                Date = DateOnly.ParseExact(r.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Items = StorageJson.Deserialize<List<ServiceItem>>(r.GetString(3)),
+            });
+        }
+
+        return list;
+    }
 }
 
 /// <summary>Paired remote devices. Tokens are never stored, only their SHA-256.</summary>
