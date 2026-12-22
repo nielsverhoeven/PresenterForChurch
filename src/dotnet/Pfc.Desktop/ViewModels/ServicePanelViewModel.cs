@@ -123,6 +123,18 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     /// <summary>How long a removal can be undone.</summary>
     public TimeSpan UndoDuration { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// True while a form outside this panel (the menu's "Rename service") is asking for a name in <see cref="NameEdit"/>: a
+    /// typed name is then left alone when the service is rendered again.
+    /// </summary>
+    public bool IsPickerOpen { get; set; }
+
+    /// <summary>
+    /// Kept for callers that confirm a deletion themselves before <see cref="DeleteServiceCommand"/>. The command no longer asks:
+    /// it deletes at once and offers Undo.
+    /// </summary>
+    public bool ConfirmingDelete { get; set; }
+
     /// <summary>True while the last removal can be undone.</summary>
     public bool HasUndo => UndoMessage is not null;
 
@@ -213,7 +225,10 @@ public sealed partial class ServicePanelViewModel : ObservableObject
     private void Rebuild(ServiceOutline? outline)
     {
         ServiceName = outline?.Name ?? string.Empty;
-        NameEdit = ServiceName;
+        if (NameEdit.Length == 0 || !IsPickerOpen)
+        {
+            NameEdit = ServiceName;
+        }
         var existing = Items.ToDictionary(r => r.ItemId);
         var rows = new List<ServiceRowViewModel>();
         int n = 1;
