@@ -455,3 +455,14 @@ Choices for Niels to review:
 - Seen and not changed: the result line of the legacy import stands
   against the edge of the page; the translation name shows twice behind "Next" for a Bible passage; in preview mode, Take
   uses the text as it is after a sync or an edit, not as it was previewed.
+
+## 2026-12-22 (central server in use at the pilot site)
+
+- The central server runs on the pilot site's own server behind a reverse proxy, internal only, with the legacy song
+  library (1394 songs) in its database. The sync was tested with those songs through `pfc-sync`: send, receive, a change
+  on the server, a service that becomes ready and is deleted again, a read-only computer and a conflict.
+- Niels signed in through the self-hosted identity provider. The first attempts ended in 502: nginx refused the answer of
+  `/signin-oidc` because the sign-in cookies did not fit in its default buffer. With `proxy_buffer_size 32k` it works;
+  `docs/central-server.md` now says so.
+- Seen in the web pages, not changed: times are shown in UTC, "Last changed" shows the technical prefix `device:`, and the
+  sign-in page is English only.

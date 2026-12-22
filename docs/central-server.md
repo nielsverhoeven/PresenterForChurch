@@ -13,7 +13,9 @@ Version 0.1 of the server: English web pages, one church per server, one instanc
 - A name for the server and **HTTPS**. The application refuses to sync over plain HTTP (except with `localhost`),
   so put a reverse proxy with a certificate in front (for example Caddy, Traefik or nginx; on Azure the platform
   does it). The proxy must pass WebSockets and the headers `X-Forwarded-Proto`, `X-Forwarded-Host` and
-  `X-Forwarded-For`.
+  `X-Forwarded-For`. Give it room for large response headers too: after a sign-in through an identity provider the
+  server sets cookies that do not fit in the default buffer of nginx, which then answers 502 ("upstream sent too big
+  header") on `/signin-oidc`. For nginx: `proxy_buffer_size 32k;` in the location of this site.
 - Do **not** publish port 8080 to the internet next to the proxy: the server trusts the forwarded headers of
   whoever reaches it.
 
@@ -151,8 +153,8 @@ Central__Oidc__RoleMap__PfcPlanner=ServicePlanner
 Entra ID sends no `email_verified` claim. With the default settings an account that already exists with the same
 address (the bootstrap admin, for example) is therefore not linked and that sign-in is refused; set
 `RequireVerifiedEmail=false` for a single tenant whose addresses you control, or remove the old account first.
-This sign-in was tested against a standards test provider, not yet against a real authentik
-or Entra ID.
+This sign-in was tested against a standards test provider and works with a real authentik (behind nginx, with
+the larger buffer named above); it was not yet tried against Entra ID.
 
 ## Connect the application
 
