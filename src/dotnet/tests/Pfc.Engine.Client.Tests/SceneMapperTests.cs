@@ -192,4 +192,31 @@ public class SceneMapperTests
         Assert.Equal(SceneMapper.Map(a), SceneMapper.Map(b));
         Assert.NotEqual(SceneMapper.Map(a), SceneMapper.Map(a with { Blank = true }));
     }
+
+    [Fact]
+    public void Blocks_replace_the_text_and_use_fractions_of_the_output()
+    {
+        Assert.False(SceneMapper.Map(Model(slide: Slide())).Slide.UseBlocks);
+
+        var text = new ThemeBlock
+        {
+            Content = ThemeBlockContent.Text, X = 192, Y = 108, Width = 960, Height = 540, Style = Main, VerticalAlignment = VerticalAlignment.Bottom,
+            LineSpacing = 1.5, ShrinkToFit = false, Padding = 54, FillColor = "#80112233", BorderWidth = 10.8, BorderColor = "#445566", CornerRadius = 21.6, Opacity = 0.75,
+        };
+        var picture = new ThemeBlock { Content = ThemeBlockContent.Picture, Width = 192, Height = 108, ImagePath = "/img/a.png", PictureFit = PictureFit.Cover, AudienceOnly = true };
+        EngineV1.TextSlide slide = SceneMapper.Map(Model(slide: Slide() with { Blocks = [new SlideBlock(picture, null), new SlideBlock(text, "words")] })).Slide;
+        Assert.True(slide.UseBlocks);
+        Assert.Equal(2, slide.Blocks.Count);
+        Assert.Equal(("/img/a.png", EngineV1.ImageFit.Cover, true), (slide.Blocks[0].ImagePath, slide.Blocks[0].ImageFit, slide.Blocks[0].AudienceOnly));
+        Assert.Null(slide.Blocks[0].Style);
+
+        EngineV1.Block b = slide.Blocks[1];
+        Assert.Equal((0.1f, 0.1f, 0.5f, 0.5f), (b.X, b.Y, b.Width, b.Height));
+        Assert.Equal(("words", 0.25f, 0.01f, 0.02f), (b.Text, b.Transparency, b.BorderWidth, b.CornerRadius));
+        Assert.Equal((0x11u, 0x80u), (b.Fill.R, b.Fill.A));
+        Assert.Equal((1.5f, false, 0.05f), (b.Style.LineSpacing, b.Style.AutoShrink, b.Style.MarginY));
+
+        // A theme with blocks and nothing to show is still a theme with blocks.
+        Assert.True(SceneMapper.Map(Model(slide: Slide() with { Blocks = [] })).Slide.UseBlocks);
+    }
 }

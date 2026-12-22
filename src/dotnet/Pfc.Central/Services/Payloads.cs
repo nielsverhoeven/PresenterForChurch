@@ -72,7 +72,8 @@ internal static class Payloads
     {
         Theme? t = p.Theme;
         Require(t is not null && IsStyle(t.Text) && IsStyle(t.FooterStyle) && t.Margins is not null && t.BackgroundColor is not null && Enum.IsDefined(t.VerticalAlignment), "theme");
-        string name = RequireName(t!.Name, "A theme needs a name.");
+        Require(Enum.IsDefined(t!.Kind) && ThemeLayout.AreValid(t.Blocks) && ThemeLayout.AreValid(t.TitleBlocks), "theme");
+        string name = RequireName(t.Name, "A theme needs a name.");
 
         // A theme travels without the local id and image path.
         return Done(ItemKinds.Theme, ThemePayload.From(t, p.BackgroundMediaId), name, Search([name]), blobHash, needsBlob: false);

@@ -48,7 +48,7 @@
   <data name="Library.NewSong" xml:space="preserve"><value>Nieuw lied</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Kies een afbeelding</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Liederen</value></data>
-  <data name="Library.TextBodyHint" xml:space="preserve"><value>Tekst van de dia's. Scheid dia's met een lege regel.</value></data>
+  <data name="Library.TextBodyHint" xml:space="preserve"><value>Tekst van de dia's. Scheid dia's met een lege regel. Begin een regel met # voor een titel en de volgende met ## voor een ondertitel.</value></data>
   <data name="Library.TextDefaultTitle" xml:space="preserve"><value>Tekst</value></data>
   <data name="Library.TextTitleHint" xml:space="preserve"><value>Titel (bijv. Welkom)</value></data>
   <data name="Live.Next" xml:space="preserve"><value>Volgende: {0}</value></data>

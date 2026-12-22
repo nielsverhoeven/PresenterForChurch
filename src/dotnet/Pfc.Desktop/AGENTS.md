@@ -69,6 +69,10 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 - **Edit:** `EditWorkspaceViewModel` owns the one `SongEditorViewModel` and the `ThemesViewModel`. The editor stays when the workspace changes.
   Ctrl+S saves and keeps it open. Opening another song or closing with changes asks in a bar. No key pages inside this workspace; F1–F4 work.
   The lyrics text rules are in `SongLyrics`. "Edit this section" passes the label in `SlideGridViewModel.SectionToEdit`.
+- **Theme editor:** `ThemesViewModel` edits one immutable `Theme` (`PreviewTheme`); every change replaces it, undo is a list of earlier ones, and
+  after a change all bindings are read again (`PropertyChanged("")`). `ThemeCanvas` handles mouse and keys, `BlockGeometry` does the arithmetic,
+  `SlidePainter` draws blocks on the canvas and in every `SlideThumbnail`. It approximates the engine; the live picture is the engine's.
+  `ThemeCache.DefaultFor(kind)` is the theme of an item without one. `SlideImages` reads pictures in the background, never on the UI thread.
 - **Bible:** `BibleViewModel` is the one place to look up and add a passage (at most `MaxVerses` = 200). Downloads are a page inside it
   (`BibleDownloadsViewModel`, `OpenBibleDownloadsCommand`); errors, language names and notes are translated (`Bible.Error.*`, `.Language.*`, `.Note.*`).
 

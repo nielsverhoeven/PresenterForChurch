@@ -239,7 +239,7 @@ public sealed partial class SyncEngine
         Guid? mediaId = payload.BackgroundMediaId;
         string? path = mediaId is { } m ? MediaPath(s, m) : null;
         string? reference = mediaId is null ? null : (path is null ? LocalContent.PendingPrefix : string.Empty) + mediaId.Value.ToString("D");
-        Theme incoming = payload.Theme with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
+        Theme incoming = WithLocalPictures(payload.Theme, existing) with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
         string hash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(payload.Theme, mediaId));
 
         SyncLink Link(long id, string? blob) => new(ItemKinds.Theme, LocalContent.Id(id), item.Id, item.Revision, hash, blob);
@@ -256,7 +256,7 @@ public sealed partial class SyncEngine
                 // The same theme is here already; it now shows the downloaded background.
                 if (path is not null)
                 {
-                    s.SaveTheme(incoming with { Id = same });
+                    s.SaveTheme(WithLocalPictures(incoming, s.GetTheme(same)) with { Id = same });
                 }
 
                 s.UpsertLink(Link(same, reference));
@@ -267,7 +267,7 @@ public sealed partial class SyncEngine
             return new Outcome(ItemKinds.Theme, Change.Added);
         }
 
-        if (!forceConflict && link!.Revision > 0 && link.Revision == item.Revision)
+        if (!forceConflict && link!.Revision > 0 && link.Revision == item.Revision && !WasStoredWithoutBlocks(payload, hash, link))
         {
             return new Outcome(ItemKinds.Theme);
         }
@@ -303,6 +303,36 @@ public sealed partial class SyncEngine
         s.SaveTheme(incoming);
         s.UpsertLink(Link(existing.Id, reference));
         return new Outcome(ItemKinds.Theme, Change.Updated) { Copy = copy };
+    }
+
+    /// <summary>
+    /// A version of the application from before the blocks read this revision and left out what it did not know. The new version reads
+    /// everything again, and takes the whole theme then.
+    /// </summary>
+    private static bool WasStoredWithoutBlocks(ThemePayload payload, string hash, SyncLink link)
+    {
+        if (link.ContentHash == hash)
+        {
+            return false;
+        }
+
+        Theme known = payload.Theme with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false, RunOnVerses = false };
+        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId));
+    }
+
+    /// <summary>The pictures in the blocks of a theme are files of this computer: they stay when the theme is replaced, by the id of their block.</summary>
+    private static Theme WithLocalPictures(Theme theme, Theme? local)
+    {
+        var paths = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (ThemeBlock block in local is null ? [] : ThemeLayout.AllBlocks(local))
+        {
+            if (block.ImagePath is { } path)
+            {
+                paths.TryAdd(block.Id, path);
+            }
+        }
+
+        return ThemeLayout.MapPictures(theme, b => b.Content == ThemeBlockContent.Picture ? paths.GetValueOrDefault(b.Id) : null);
     }
 
     // ------------------------------------------------------------------ matching identical items

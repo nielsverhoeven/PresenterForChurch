@@ -650,3 +650,153 @@ fn logo_screen_is_transparent_on_stream_and_does_not_touch_stage() {
     plain.set_scene(&no_logo, None, &ctx(Instant::now()));
     assert_eq!(st.frame().data, plain.frame().data);
 }
+
+fn block_scene(blocks: Vec<pb::Block>) -> pb::Scene {
+    let mut s = text_scene();
+    let slide = s.slide.as_mut().unwrap();
+    slide.use_blocks = true;
+    slide.blocks = blocks;
+    s
+}
+
+fn red_block() -> pb::Block {
+    pb::Block {
+        x: 0.25,
+        y: 0.25,
+        width: 0.5,
+        height: 0.5,
+        fill: Some(pb::Color {
+            r: 200,
+            g: 0,
+            b: 0,
+            a: None,
+        }),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn blocks_replace_the_text_of_the_slide() {
+    let now = Instant::now();
+    let mut s = comp(Profile::Stream);
+    s.set_scene(&block_scene(vec![]), None, &ctx(now));
+    assert!(s.frame().data.iter().all(|v| *v == 0), "nothing is drawn");
+    s.set_scene(&block_scene(vec![red_block()]), None, &ctx(now));
+    assert_eq!(px(&s.frame(), 160, 90), [200, 0, 0, 255]);
+    assert_eq!(px(&s.frame(), 70, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn an_audience_only_block_is_not_on_the_stream() {
+    let now = Instant::now();
+    let scene = block_scene(vec![pb::Block {
+        audience_only: true,
+        ..red_block()
+    }]);
+    let mut a = comp(Profile::Audience);
+    a.set_scene(&scene, None, &ctx(now));
+    assert_eq!(px(&a.frame(), 160, 90), [200, 0, 0, 255]);
+    let mut s = comp(Profile::Stream);
+    s.set_scene(&scene, None, &ctx(now));
+    assert_eq!(px(&s.frame(), 160, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_block_with_impossible_numbers_does_no_harm() {
+    let now = Instant::now();
+    let mut a = comp(Profile::Audience);
+    let blocks = vec![
+        pb::Block {
+            x: f32::NAN,
+            width: f32::INFINITY,
+            ..red_block()
+        },
+        pb::Block {
+            width: 1e9,
+            height: 1e9,
+            corner_radius: 1e9,
+            border_width: 1e9,
+            ..red_block()
+        },
+        pb::Block {
+            width: -1.0,
+            ..red_block()
+        },
+    ];
+    a.set_scene(&block_scene(blocks), None, &ctx(now));
+    assert_eq!(a.frame().width, 320);
+}
+
+#[test]
+fn a_missing_picture_in_a_block_is_reported() {
+    let mut a = comp(Profile::Audience);
+    let scene = block_scene(vec![pb::Block {
+        image_path: "/does/not/exist.png".into(),
+        ..red_block()
+    }]);
+    let out = a.set_scene(&scene, None, &ctx(Instant::now()));
+    assert_eq!(out.warnings[0].code, "image_load_failed");
+}
+
+/// An 8 x 8 lossless WebP picture in one green.
+const GREEN_WEBP: [u8; 36] = [
+    82, 73, 70, 70, 28, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 76, 15, 0, 0, 0, 47, 7, 192, 1, 0, 7,
+    80, 208, 136, 254, 7, 34, 162, 255, 1, 0,
+];
+
+#[test]
+fn a_webp_picture_with_round_corners_covers_its_block_only() {
+    let path = std::env::temp_dir().join(format!("pfc-green-{}.webp", std::process::id()));
+    std::fs::write(&path, GREEN_WEBP).unwrap();
+    let mut a = comp(Profile::Stream);
+    let scene = block_scene(vec![pb::Block {
+        image_path: path.to_string_lossy().into_owned(),
+        image_fit: pb::ImageFit::Stretch as i32,
+        fill: None,
+        corner_radius: 0.2,
+        ..red_block()
+    }]);
+    let out = a.set_scene(&scene, None, &ctx(Instant::now()));
+    std::fs::remove_file(&path).ok();
+    assert!(out.warnings.is_empty());
+    // The block is 80..240 x 45..135 on the 320 x 180 output.
+    assert_eq!(px(&a.frame(), 160, 90), [0, 160, 0, 255]);
+    assert_eq!(px(&a.frame(), 160, 46), [0, 160, 0, 255]);
+    assert_eq!(px(&a.frame(), 81, 46), [0, 0, 0, 0], "the corner is round");
+    assert_eq!(px(&a.frame(), 78, 90), [0, 0, 0, 0]);
+}
+
+#[test]
+fn a_transparent_block_keeps_its_place_and_fades_as_a_whole() {
+    let mut a = comp(Profile::Audience);
+    let block = pb::Block {
+        transparency: 0.5,
+        border_width: 0.1,
+        border_color: Some(pb::Color {
+            r: 200,
+            g: 0,
+            b: 0,
+            a: None,
+        }),
+        ..red_block()
+    };
+    // The second one is partly outside the output.
+    let outside = pb::Block {
+        x: 0.9,
+        y: -0.1,
+        width: 0.3,
+        height: 0.3,
+        ..block.clone()
+    };
+    a.set_scene(
+        &block_scene(vec![block, outside]),
+        None,
+        &ctx(Instant::now()),
+    );
+    let middle = px(&a.frame(), 160, 90);
+    assert!((99..=101).contains(&middle[0]), "{middle:?}");
+    // The border lies on the fill; it does not make the edge darker.
+    assert_eq!(px(&a.frame(), 82, 90), middle);
+    assert_eq!(px(&a.frame(), 318, 2), middle);
+    assert_eq!(px(&a.frame(), 78, 90)[0], 0);
+}

@@ -182,4 +182,29 @@ public sealed class LibraryModelTests
         form.TranslationId = "in valid";
         Assert.Single(form.Validate([]));
     }
+
+    [Fact]
+    public void The_form_keeps_the_blocks_of_a_theme()
+    {
+        ThemePayload stored = ThemePayload.From(ThemeTemplates.For(ThemeKind.Bible)[0].Theme with { HideVerseNumbers = true });
+        ThemeEditModel model = ThemeEditModel.From(stored);
+        Assert.True(model.HasBlocks);
+        Assert.Empty(model.Validate());
+        Assert.Equal(CentralJson.ContentHash(ItemKinds.Theme, stored), CentralJson.ContentHash(ItemKinds.Theme, model.ToPayload()));
+
+        model.Name = "Renamed";
+        model.BackgroundColor = "#101010";
+        Theme changed = model.ToPayload().Theme;
+        Assert.Equal(("Renamed", "#101010", ThemeKind.Bible, true), (changed.Name, changed.BackgroundColor, changed.Kind, changed.HideVerseNumbers));
+        Assert.Equal(stored.Theme.Blocks!, changed.Blocks!);
+    }
+
+    [Fact]
+    public void A_preview_of_blocks_holds_nothing_that_was_typed_freely()
+    {
+        const string Attack = "red;background:url(//example.org/)";
+        ThemeBlock block = ThemeTemplates.NewBlock(ThemeBlockContent.Text) with { FillColor = Attack, BorderColor = Attack, BorderWidth = 3 };
+        string css = ThemePreviewStyle.Block(block with { Style = block.Style! with { Color = Attack, FontFamily = Attack } });
+        Assert.DoesNotContain("example.org", css, StringComparison.Ordinal);
+    }
 }

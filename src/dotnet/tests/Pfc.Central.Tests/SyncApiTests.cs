@@ -435,4 +435,22 @@ public sealed class SyncApiTests
     {
         public override bool CanSeek => false;
     }
+
+    [Theory]
+    [MemberData(nameof(AllProviders))]
+    public async Task A_theme_with_blocks_cannot_be_flattened_by_an_older_application(string provider)
+    {
+        await using var server = new CentralFactory(provider);
+        (HttpClient client, _) = await server.DeviceAsync();
+        var id = Guid.NewGuid();
+        Pfc.Domain.Theme theme = Pfc.Domain.ThemeTemplates.For(Pfc.Domain.ThemeKind.Song)[0].Theme;
+        PushItem Item(long revision, Pfc.Domain.Theme t) => new(id, ItemKinds.Theme, revision, false, CentralJson.ToElement(ThemePayload.From(t)));
+        Assert.Equal(PushStatus.Accepted, (await PushAsync(client, Item(0, theme))).Results[0].Status);
+
+        PushResult old = (await PushAsync(client, Item(1, theme with { Blocks = null, TitleBlocks = null, BackgroundColor = "#101010" }))).Results[0];
+        Assert.Equal(PushStatus.Rejected, old.Status);
+        Assert.NotNull((await server.Get<LibraryStore>().GetAsync(id))!.Payload<ThemePayload>()!.Theme.Blocks);
+
+        Assert.Equal(PushStatus.Accepted, (await PushAsync(client, Item(1, theme with { BackgroundColor = "#101010" }))).Results[0].Status);
+    }
 }

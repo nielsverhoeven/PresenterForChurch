@@ -398,7 +398,7 @@ public sealed partial class SyncEngine
         string hash = LocalContent.ThemeHash(s, _media, theme, link);
         s.DeleteLink(link.Kind, link.LocalKey);
         Service? user = s.ListServices().FirstOrDefault(x => x.Items.Any(i => i.ThemeId == id));
-        string? reason = s.DefaultThemeId() == id || s.ListThemes().Count <= 1 ? "it is the default theme"
+        string? reason = s.DefaultThemeId() == id || s.IsKindDefaultTheme(id) || s.ListThemes().Count <= 1 ? "it is the default theme"
             : user is not null ? $"it is used in service \"{user.Name}\""
             : hash != link.ContentHash ? "it was changed on this computer"
             : null;

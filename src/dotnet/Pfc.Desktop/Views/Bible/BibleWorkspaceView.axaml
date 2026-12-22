@@ -109,7 +109,7 @@
                 <DataTemplate x:DataType="vm:BibleSlideViewModel">
                   <!-- The reference of the slide stands below it, so that it never covers the first line of the text. -->
                   <StackPanel Margin="0,0,12,10" Spacing="3" Width="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Bible.TileWidth}">
-                    <c:SlideThumbnail Text="{Binding Slide.Text}" Footer="{Binding Slide.Footer}" SlideTheme="{Binding Theme}" HideLabel="True"
+                    <c:SlideThumbnail Text="{Binding Slide.Text}" Footer="{Binding Slide.Footer}" SlideTheme="{Binding Theme}" Slide="{Binding Slide}" HideLabel="True"
                                       Height="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).Bible.TileHeight}"
                                       AutomationProperties.Name="{Binding Description}" />
                     <TextBlock Text="{Binding Slide.Label}" Classes="muted" FontSize="{StaticResource FontSecondary}" TextTrimming="CharacterEllipsis" />

@@ -19,7 +19,7 @@
     <DataTemplate x:Key="GridTile" x:DataType="vm:SlideTileViewModel">
       <Button Classes="flat" Margin="0,0,12,12" Command="{Binding ActivateCommand}" AutomationProperties.Name="{Binding Description}" Focusable="False">
         <c:SlideThumbnail Width="{Binding Width}" Height="{Binding Height}" Text="{Binding Text}" Label="{Binding ShortLabel}" Footer="{Binding Slide.Footer}"
-                          SlideTheme="{Binding Theme}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}"
+                          SlideTheme="{Binding Theme}" Slide="{Binding Slide}" IsLive="{Binding IsLive}" IsNext="{Binding IsNext}" IsPreview="{Binding IsPreview}"
                           ShowBar="True" Number="{Binding Number}" SectionName="{Binding SectionName}" Section="{Binding ColorKind}"
                           ColorOverrides="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides}"
                           LiveText="{res:T Slides.Live}" NextText="{res:T Slides.Next}" PreviewText="{res:T Slides.Preview}" />
@@ -68,7 +68,7 @@
               HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
         <Panel>
           <Grid ColumnDefinitions="Auto,*,Auto" Background="{StaticResource Bg1Brush}">
-            <c:SlideThumbnail Width="160" Height="112" Text="{Binding Text}" Label="{Binding ShortLabel}" SlideTheme="{Binding Theme}"
+            <c:SlideThumbnail Width="160" Height="112" Text="{Binding Text}" Label="{Binding ShortLabel}" SlideTheme="{Binding Theme}" Slide="{Binding Slide}"
                               ShowBar="True" Number="{Binding Number}" SectionName="{Binding SectionName}" Section="{Binding ColorKind}"
                               ColorOverrides="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Prefs.SectionColorOverrides}" />
             <TextBlock Grid.Column="1" Classes="slidetext" Text="{Binding Text}" Margin="14,8" VerticalAlignment="Center" />

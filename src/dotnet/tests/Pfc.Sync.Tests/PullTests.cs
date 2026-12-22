@@ -369,4 +369,72 @@ public class PullTests
         Assert.Equal(5, report.Skipped.Count);
         Assert.Equal("Fine", Assert.Single(await d.SongsAsync()).Title);
     }
+
+    [Fact]
+    public async Task Themes_with_blocks_travel_without_their_pictures_and_keep_the_pictures_of_this_computer()
+    {
+        var server = new FakeCentralServer();
+        ThemeBlock picture = ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { Id = "logo" };
+        Theme theme = ThemeTemplates.For(ThemeKind.Song)[0].Theme;
+        theme = theme with { Name = "Blocks", Blocks = [.. theme.Blocks!, picture] };
+        Guid id = Guid.NewGuid();
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme), id: id);
+        await using TestDevice d = await CreateAsync(server);
+        await d.SyncAsync();
+        Theme local = await d.ThemeAsync("Blocks");
+        Assert.Equal(ThemeKind.Song, local.Kind);
+        Assert.Equal(theme.Blocks!, local.Blocks!);
+
+        // A picture chosen here is not a change for the others, and a change by the others leaves it.
+        await d.Db.Themes.SaveAsync(ThemeLayout.MapPictures(local, b => b.Id == "logo" ? "/pictures/logo.png" : null));
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme with { BackgroundColor = "#202020" }), id: id);
+        SyncReport report = await d.SyncAsync();
+        Assert.Empty(report.Conflicts);
+        local = await d.ThemeAsync("Blocks");
+        Assert.Equal("#202020", local.BackgroundColor);
+        Assert.Equal("/pictures/logo.png", local.Blocks!.Single(b => b.Id == "logo").ImagePath);
+    }
+
+    [Fact]
+    public void Themes_without_blocks_keep_the_json_they_had_and_blocks_keep_theirs()
+    {
+        // The content hash is made of this JSON. A property that appears here makes every existing theme look changed.
+        System.Text.Json.JsonElement theme = System.Text.Json.JsonSerializer.SerializeToElement(Pfc.Domain.Theme.Default, CentralJson.Options);
+        Assert.Equal(
+            ["approxCharsPerLine", "backgroundColor", "footerEnabled", "footerStyle", "id", "margins", "maxLinesPerSlide", "name", "text", "verticalAlignment"],
+            theme.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+
+        // Add a property to ThemeBlock only with [JsonIgnore] at its default value.
+        System.Text.Json.JsonElement block = System.Text.Json.JsonSerializer.SerializeToElement(new ThemeBlock(), CentralJson.Options);
+        Assert.Equal(
+            ["audienceOnly", "borderWidth", "content", "cornerRadius", "height", "hidden", "id", "lineSpacing", "locked",
+                "opacity", "padding", "pictureFit", "shrinkToFit", "uppercase", "verticalAlignment", "width", "x", "y"],
+            block.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task After_an_update_the_blocks_that_the_older_version_dropped_come_back()
+    {
+        var server = new FakeCentralServer();
+        Theme theme = ThemeTemplates.For(ThemeKind.Bible)[0].Theme with { Name = "Blocks", HideVerseNumbers = true };
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme), id: Guid.NewGuid());
+        await using TestDevice d = await CreateAsync(server);
+        await d.SyncAsync();
+
+        // What an older version leaves behind: the theme and its hash without what it did not know.
+        Theme stripped = await d.ThemeAsync("Blocks") with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false };
+        await d.Db.Themes.SaveAsync(stripped);
+        await d.Db.Sync.TransactionAsync(s =>
+        {
+            var link = s.GetLink(ItemKinds.Theme, stripped.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))!;
+            s.UpsertLink(link with { ContentHash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(stripped)) });
+            s.SetSetting(SyncSettingKeys.AppVersion, "older");
+            return true;
+        });
+
+        Assert.Empty((await d.SyncAsync()).Conflicts);
+        Theme back = await d.ThemeAsync("Blocks");
+        Assert.Equal((ThemeKind.Bible, true), (back.Kind, back.HideVerseNumbers));
+        Assert.Equal(theme.Blocks!, back.Blocks!);
+    }
 }

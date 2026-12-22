@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Text.Json.Serialization;
+
 namespace Pfc.Domain;
 
 /// <summary>Horizontal text alignment.</summary>
@@ -63,6 +65,30 @@ public sealed record Theme
 
     /// <summary>Style of the footer.</summary>
     public TextStyle FooterStyle { get; init; } = new("Inter", 28, "#B3FFFFFF", false, false, TextAlignment.Center, null, null);
+
+    /// <summary>What the theme is made for. Not written when it is <see cref="ThemeKind.General"/>, so that older themes keep their content hash.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ThemeKind Kind { get; init; }
+
+    /// <summary>
+    /// The blocks of a slide, from back to front. Null = a theme from before the block editor: <see cref="Text"/>,
+    /// <see cref="Margins"/>, <see cref="VerticalAlignment"/> and the footer describe the slide. Change blocks through
+    /// <see cref="ThemeLayout.WithBlocks"/>, which keeps those properties in step.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ThemeBlock>? Blocks { get; init; }
+
+    /// <summary>The blocks of a title slide (a presentation slide with a title and no text); null = title slides use <see cref="Blocks"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ThemeBlock>? TitleBlocks { get; init; }
+
+    /// <summary>Bible text without verse numbers.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HideVerseNumbers { get; init; }
+
+    /// <summary>Bible verses run on in one paragraph instead of each starting on a new line.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RunOnVerses { get; init; }
 
     /// <summary>The built-in dark default theme.</summary>
     public static Theme Default { get; } = new();

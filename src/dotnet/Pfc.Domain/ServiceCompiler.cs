@@ -17,6 +17,9 @@ public interface IServiceContent
 
     /// <summary>A theme by id; null or unknown ids give the default theme.</summary>
     Theme GetTheme(long? themeId);
+
+    /// <summary>The theme for items of this kind that have none of their own; null = the general default theme.</summary>
+    long? DefaultThemeId(ServiceItemKind kind) => null;
 }
 
 /// <summary>Simple dictionary based <see cref="IServiceContent"/> (tests, hosts that prefetch).</summary>
@@ -28,6 +31,9 @@ public sealed class InMemoryServiceContent : IServiceContent
 
     /// <summary>Theme used for unknown ids.</summary>
     public Theme DefaultTheme { get; set; } = Theme.Default;
+
+    /// <summary>Default themes per kind of item; kinds that are not in it use <see cref="DefaultTheme"/>.</summary>
+    public Dictionary<ServiceItemKind, long> DefaultThemeIds { get; } = [];
 
     /// <inheritdoc />
     public SlideOptions Options { get; set; } = new();
@@ -53,13 +59,16 @@ public sealed class InMemoryServiceContent : IServiceContent
 
     /// <inheritdoc />
     public Theme GetTheme(long? themeId) => themeId is { } id && _themes.TryGetValue(id, out Theme? t) ? t : DefaultTheme;
+
+    /// <inheritdoc />
+    public long? DefaultThemeId(ServiceItemKind kind) => DefaultThemeIds.TryGetValue(kind, out long id) ? id : null;
 }
 
 /// <summary>A service item with its slides generated, ready to be shown.</summary>
 /// <param name="ItemId">The service item id.</param>
 /// <param name="Kind">The kind of item.</param>
 /// <param name="Title">Title for the outline.</param>
-/// <param name="ThemeId">The theme override, or null for the default theme.</param>
+/// <param name="ThemeId">The theme of the item, else the default theme for its kind; null for the general default theme.</param>
 /// <param name="Slides">Pre-generated slides.</param>
 /// <param name="SongId">Song id for song items (CCLI usage logging).</param>
 /// <param name="CcliNumber">CCLI song number for song items.</param>
@@ -93,7 +102,8 @@ public static class ServiceCompiler
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(content);
-        Theme theme = content.GetTheme(item.ThemeId);
+        long? themeId = item.ThemeId ?? content.DefaultThemeId(item.Kind);
+        Theme theme = content.GetTheme(themeId);
         switch (item)
         {
             case SongItem s:
@@ -101,10 +111,10 @@ public static class ServiceCompiler
                 Song? song = content.GetSong(s.SongId);
                 if (song is null)
                 {
-                    return new CompiledServiceItem(item.Id, item.Kind, $"Song #{s.SongId} (missing)", item.ThemeId, [], s.SongId, null, ServiceProblems.SongNotFound);
+                    return new CompiledServiceItem(item.Id, item.Kind, $"Song #{s.SongId} (missing)", themeId, [], s.SongId, null, ServiceProblems.SongNotFound);
                 }
 
-                return new CompiledServiceItem(item.Id, item.Kind, song.Title, item.ThemeId,
+                return new CompiledServiceItem(item.Id, item.Kind, song.Title, themeId,
                     SlideGenerator.ForSong(song, s.Arrangement, theme, content.Options), song.Id, song.CcliNumber);
             }
 
@@ -115,16 +125,16 @@ public static class ServiceCompiler
                 string title = $"{b.Reference.Format(lang)} ({passage?.Bible.Name ?? b.TranslationId})";
                 if (passage is null || passage.Verses.Count == 0)
                 {
-                    return new CompiledServiceItem(item.Id, item.Kind, title, item.ThemeId, [], null, null, ServiceProblems.PassageNotAvailable);
+                    return new CompiledServiceItem(item.Id, item.Kind, title, themeId, [], null, null, ServiceProblems.PassageNotAvailable);
                 }
 
-                return new CompiledServiceItem(item.Id, item.Kind, title, item.ThemeId, SlideGenerator.ForPassage(passage, theme));
+                return new CompiledServiceItem(item.Id, item.Kind, title, themeId, SlideGenerator.ForPassage(passage, theme));
             }
 
             case TextSlidesItem t:
-                return new CompiledServiceItem(item.Id, item.Kind, t.Title, item.ThemeId, SlideGenerator.ForTextSlides(t));
+                return new CompiledServiceItem(item.Id, item.Kind, t.Title, themeId, SlideGenerator.ForTextSlides(t));
             case ImageItem img:
-                return new CompiledServiceItem(item.Id, item.Kind, img.Title ?? Path.GetFileName(img.Path), item.ThemeId, SlideGenerator.ForImage(img));
+                return new CompiledServiceItem(item.Id, item.Kind, img.Title ?? Path.GetFileName(img.Path), themeId, SlideGenerator.ForImage(img));
             default:
                 throw new NotSupportedException(item.GetType().Name);
         }

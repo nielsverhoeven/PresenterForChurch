@@ -24,8 +24,7 @@
                       Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.ApplyCommand}" CommandParameter="{Binding}"
                       IsEnabled="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.HasTarget}">
                 <StackPanel Width="128" Spacing="3">
-                  <c:SlideThumbnail Height="72" SlideTheme="{Binding Theme}" HideLabel="True"
-                                    Text="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).EditWorkspace.Gallery.SampleText}" />
+                  <c:SlideThumbnail Height="72" SlideTheme="{Binding Theme}" HideLabel="True" Slide="{Binding Sample}" Text="{Binding Sample.Text}" />
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                     <c:Icon Classes="check" Data="{StaticResource EditIconCheck}" Width="14" Height="14" IsVisible="{Binding IsApplied}" />
                     <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSecondary}" />

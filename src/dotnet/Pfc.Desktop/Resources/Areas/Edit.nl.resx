@@ -59,4 +59,106 @@
   <data name="Edit.Gallery.NoTarget" xml:space="preserve"><value>Selecteer een onderdeel van de dienst om het een thema te geven.</value></data>
   <data name="Edit.Gallery.Note" xml:space="preserve"><value>De dia die live staat houdt zijn uiterlijk tot de volgende dia.</value></data>
   <data name="Edit.Gallery.EditThemes" xml:space="preserve"><value>Thema's bewerken…</value></data>
+  <data name="Edit.Theme.Kind.General" xml:space="preserve"><value>Algemeen</value></data>
+  <data name="Edit.Theme.Kind.Song" xml:space="preserve"><value>Liederen</value></data>
+  <data name="Edit.Theme.Kind.Bible" xml:space="preserve"><value>Bijbelteksten</value></data>
+  <data name="Edit.Theme.Kind.Presentation" xml:space="preserve"><value>Presentaties</value></data>
+  <data name="Edit.Theme.Block.Text" xml:space="preserve"><value>Tekst</value></data>
+  <data name="Edit.Theme.Block.Title" xml:space="preserve"><value>Titel</value></data>
+  <data name="Edit.Theme.Block.Subtitle" xml:space="preserve"><value>Ondertitel</value></data>
+  <data name="Edit.Theme.Block.Authors" xml:space="preserve"><value>Auteurs</value></data>
+  <data name="Edit.Theme.Block.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="Edit.Theme.Block.Footer" xml:space="preserve"><value>Voettekst (auteurs en copyright)</value></data>
+  <data name="Edit.Theme.Block.Reference" xml:space="preserve"><value>Bijbelverwijzing</value></data>
+  <data name="Edit.Theme.Block.Translation" xml:space="preserve"><value>Bijbelvertaling</value></data>
+  <data name="Edit.Theme.Block.SlideNumber" xml:space="preserve"><value>Dianummer</value></data>
+  <data name="Edit.Theme.Block.FixedText" xml:space="preserve"><value>Eigen tekst</value></data>
+  <data name="Edit.Theme.Block.Shape" xml:space="preserve"><value>Kleurvlak</value></data>
+  <data name="Edit.Theme.Block.Picture" xml:space="preserve"><value>Afbeelding</value></data>
+  <data name="Edit.Theme.Fit.Contain" xml:space="preserve"><value>Passend in het blok</value></data>
+  <data name="Edit.Theme.Fit.Cover" xml:space="preserve"><value>Blok vullen</value></data>
+  <data name="Edit.Theme.Fit.Stretch" xml:space="preserve"><value>Uitrekken</value></data>
+  <data name="Edit.Theme.Template.SongCentred" xml:space="preserve"><value>Liedtekst in het midden</value></data>
+  <data name="Edit.Theme.Template.SongTitled" xml:space="preserve"><value>Titel boven de liedtekst</value></data>
+  <data name="Edit.Theme.Template.SongLowerBand" xml:space="preserve"><value>Liedtekst in een balk onderaan</value></data>
+  <data name="Edit.Theme.Template.BibleReferenceBelow" xml:space="preserve"><value>Bijbeltekst, verwijzing onder</value></data>
+  <data name="Edit.Theme.Template.BibleReferenceAbove" xml:space="preserve"><value>Bijbeltekst, verwijzing boven</value></data>
+  <data name="Edit.Theme.Template.BibleCard" xml:space="preserve"><value>Bijbeltekst op een vlak</value></data>
+  <data name="Edit.Theme.Template.PresentationTitleText" xml:space="preserve"><value>Titel en tekst</value></data>
+  <data name="Edit.Theme.Template.PresentationPanel" xml:space="preserve"><value>Titel op een gekleurd vlak</value></data>
+  <data name="Edit.Theme.Template.General" xml:space="preserve"><value>Eén tekstblok</value></data>
+  <data name="Edit.Theme.Sample.Title" xml:space="preserve"><value>Titel van de dia</value></data>
+  <data name="Edit.Theme.Sample.Subtitle" xml:space="preserve"><value>Een regel onder de titel</value></data>
+  <data name="Edit.Theme.Sample.Reference" xml:space="preserve"><value>Boek 1:2-3</value></data>
+  <data name="Edit.Theme.Sample.Translation" xml:space="preserve"><value>Vertaling</value></data>
+  <data name="Edit.Theme.Sample.VerseA" xml:space="preserve"><value>Dit is de tekst van het eerste vers, zodat je ziet hoe die afbreekt.</value></data>
+  <data name="Edit.Theme.Sample.VerseB" xml:space="preserve"><value>En dit is het tweede vers.</value></data>
+  <data name="Edit.Theme.Sample.Author" xml:space="preserve"><value>Naam van de auteur</value></data>
+  <data name="Edit.Theme.Sample.Copyright" xml:space="preserve"><value>© Naam van de uitgever</value></data>
+  <data name="Edit.Theme.DefaultForSongs" xml:space="preserve"><value>Standaard voor liederen</value></data>
+  <data name="Edit.Theme.DefaultForBible" xml:space="preserve"><value>Standaard voor bijbelteksten</value></data>
+  <data name="Edit.Theme.DefaultForPresentations" xml:space="preserve"><value>Standaard voor presentaties</value></data>
+  <data name="Edit.Theme.ClearDefault" xml:space="preserve"><value>Niet meer als standaard</value></data>
+  <data name="Edit.Theme.CopyName" xml:space="preserve"><value>{0} (kopie)</value></data>
+  <data name="Edit.Theme.NewText" xml:space="preserve"><value>Jouw tekst</value></data>
+  <data name="Edit.Theme.AddBlock" xml:space="preserve"><value>Blok toevoegen</value></data>
+  <data name="Edit.Theme.Undo" xml:space="preserve"><value>Ongedaan maken (Ctrl+Z)</value></data>
+  <data name="Edit.Theme.Redo" xml:space="preserve"><value>Opnieuw (Ctrl+Y)</value></data>
+  <data name="Edit.Theme.Layout.Content" xml:space="preserve"><value>Inhoud</value></data>
+  <data name="Edit.Theme.Layout.Title" xml:space="preserve"><value>Titeldia</value></data>
+  <data name="Edit.Theme.LongSample" xml:space="preserve"><value>Lange tekst</value></data>
+  <data name="Edit.Theme.Canvas" xml:space="preserve"><value>Dia met de blokken van dit thema</value></data>
+  <data name="Edit.Theme.CanvasHint" xml:space="preserve"><value>Sleep een blok of een van de handgrepen. Shift: recht of in verhouding. Alt: geen hulplijnen. Pijltjes: één pixel.</value></data>
+  <data name="Edit.Theme.Blocks" xml:space="preserve"><value>Blokken</value></data>
+  <data name="Edit.Theme.Shown" xml:space="preserve"><value>Zichtbaar</value></data>
+  <data name="Edit.Theme.Locked" xml:space="preserve"><value>Vergrendeld</value></data>
+  <data name="Edit.Theme.Forward" xml:space="preserve"><value>Naar voren</value></data>
+  <data name="Edit.Theme.Backward" xml:space="preserve"><value>Naar achteren</value></data>
+  <data name="Edit.Theme.DuplicateBlock" xml:space="preserve"><value>Blok dupliceren (Ctrl+D)</value></data>
+  <data name="Edit.Theme.DeleteBlock" xml:space="preserve"><value>Blok verwijderen (Delete)</value></data>
+  <data name="Edit.Theme.Duplicate" xml:space="preserve"><value>Thema dupliceren</value></data>
+  <data name="Edit.Theme.SaveHint" xml:space="preserve"><value>Thema opslaan (Ctrl+S)</value></data>
+  <data name="Edit.Theme.Unsaved" xml:space="preserve"><value>Dit thema heeft niet-opgeslagen wijzigingen. Eerst opslaan?</value></data>
+  <data name="Edit.Theme.BlockPage" xml:space="preserve"><value>Blok</value></data>
+  <data name="Edit.Theme.ThemePage" xml:space="preserve"><value>Thema</value></data>
+  <data name="Edit.Theme.NoBlock" xml:space="preserve"><value>Klik op een blok op de dia of in de lijst om het te wijzigen.</value></data>
+  <data name="Edit.Theme.OwnText" xml:space="preserve"><value>Tekst van dit blok</value></data>
+  <data name="Edit.Theme.Picture" xml:space="preserve"><value>Afbeeldingsbestand</value></data>
+  <data name="Edit.Theme.Browse" xml:space="preserve"><value>Bladeren…</value></data>
+  <data name="Edit.Theme.PictureNote" xml:space="preserve"><value>De afbeelding blijft op deze computer; die gaat niet naar de centrale bibliotheek.</value></data>
+  <data name="Edit.Theme.FitLabel" xml:space="preserve"><value>Passend maken</value></data>
+  <data name="Edit.Theme.PlaceSection" xml:space="preserve"><value>Plaats en grootte (dia van 1920 × 1080)</value></data>
+  <data name="Edit.Theme.X" xml:space="preserve"><value>X</value></data>
+  <data name="Edit.Theme.Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Edit.Theme.Width" xml:space="preserve"><value>Breedte</value></data>
+  <data name="Edit.Theme.Height" xml:space="preserve"><value>Hoogte</value></data>
+  <data name="Edit.Theme.Place.Left" xml:space="preserve"><value>Links uitlijnen</value></data>
+  <data name="Edit.Theme.Place.Center" xml:space="preserve"><value>Horizontaal centreren</value></data>
+  <data name="Edit.Theme.Place.Right" xml:space="preserve"><value>Rechts uitlijnen</value></data>
+  <data name="Edit.Theme.Place.Top" xml:space="preserve"><value>Boven uitlijnen</value></data>
+  <data name="Edit.Theme.Place.Middle" xml:space="preserve"><value>Verticaal centreren</value></data>
+  <data name="Edit.Theme.Place.Bottom" xml:space="preserve"><value>Onder uitlijnen</value></data>
+  <data name="Edit.Theme.Place.Fill" xml:space="preserve"><value>Hele dia vullen</value></data>
+  <data name="Edit.Theme.Uppercase" xml:space="preserve"><value>Hoofdletters</value></data>
+  <data name="Edit.Theme.Shrink" xml:space="preserve"><value>Lange tekst kleiner maken zodat die past</value></data>
+  <data name="Edit.Theme.LineSpacing" xml:space="preserve"><value>Regelafstand</value></data>
+  <data name="Edit.Theme.Padding" xml:space="preserve"><value>Binnenmarge</value></data>
+  <data name="Edit.Theme.ShadowDistance" xml:space="preserve"><value>Afstand schaduw</value></data>
+  <data name="Edit.Theme.ShadowBlur" xml:space="preserve"><value>Vervaging schaduw</value></data>
+  <data name="Edit.Theme.ShadowColor" xml:space="preserve"><value>Kleur van de schaduw</value></data>
+  <data name="Edit.Theme.BoxSection" xml:space="preserve"><value>Vlak</value></data>
+  <data name="Edit.Theme.Fill" xml:space="preserve"><value>Blok vullen met een kleur</value></data>
+  <data name="Edit.Theme.FillColor" xml:space="preserve"><value>Vulkleur</value></data>
+  <data name="Edit.Theme.BorderWidth" xml:space="preserve"><value>Rand</value></data>
+  <data name="Edit.Theme.BorderColor" xml:space="preserve"><value>Randkleur</value></data>
+  <data name="Edit.Theme.Corner" xml:space="preserve"><value>Hoeken</value></data>
+  <data name="Edit.Theme.Opacity" xml:space="preserve"><value>Dekking (%)</value></data>
+  <data name="Edit.Theme.AudienceOnly" xml:space="preserve"><value>Alleen op het zaalscherm, niet op de stream</value></data>
+  <data name="Edit.Theme.KindLabel" xml:space="preserve"><value>Bedoeld voor</value></data>
+  <data name="Edit.Theme.KindNote" xml:space="preserve"><value>Dit bepaalt welke blokken je kunt toevoegen en waar het thema wordt aangeboden.</value></data>
+  <data name="Edit.Theme.SlidesSection" xml:space="preserve"><value>Dia's</value></data>
+  <data name="Edit.Theme.VerseNumbers" xml:space="preserve"><value>Versnummers tonen</value></data>
+  <data name="Edit.Theme.VerseLines" xml:space="preserve"><value>Elk vers op een nieuwe regel beginnen</value></data>
+  <data name="Edit.Theme.TitleLayout" xml:space="preserve"><value>Eigen indeling voor titeldia's</value></data>
+  <data name="Edit.Theme.TitleNote" xml:space="preserve"><value>Een titeldia is een dia met alleen een titel. Begin een regel met # voor de titel en de volgende met ## voor de ondertitel.</value></data>
 </root>

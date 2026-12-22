@@ -94,4 +94,14 @@ as a copy; CS7 services are prepared on the server and pulled by the application
 |---|---|---|---|
 | — | Look of the web pages | The central server carries **the logo and the styling of the suite** | Logo and icon from `design/brand/`, colours of the operator application's tokens |
 | — | SongSelect import on the server | The **import of SongSelect downloads is also available in the web pages**, built as **shared code** with the desktop application wherever possible, to avoid duplicate code | `Pfc.Import.Songs` (reading the files, the rule for a song that exists already) is used by both; only storing and the screen differ |
+
+## 2026-12-22 (theme editor)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D17 | Theme editor | **Movable blocks on a canvas with predictable components**, comparable to established commercial presentation software, and **separate kinds of themes** for Bible texts, songs and regular presentations | Replaces "form editor (no free-form editor)" in `design/02-operator-ui.md`; section "Theme editor" there |
+
+Choices made while building, for Niels to review: a default theme per kind; `# ` and `## ` mark title and subtitle in text
+slides; a theme from before keeps its look until its layout is changed; pictures in blocks stay on their computer; the
+web pages show blocks but do not edit them.
 | — | SongSelect import with fewer steps | The import on the server must work **without going to another tab, downloading and uploading by hand**, inside the web pages where possible | An iframe is impossible (SongSelect forbids framing by other sites). Built instead: SongSelect in a window beside the page, a downloads folder that the page watches (Chromium browsers), paste from the clipboard and drop |

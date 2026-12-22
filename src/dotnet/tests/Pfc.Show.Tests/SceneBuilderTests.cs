@@ -83,4 +83,26 @@ public class SceneBuilderTests
         c.Do(new SlideNext());
         Assert.Equal(SceneBuilder.Build(c.State, Resolve), SceneBuilder.Build(c.State, Resolve));
     }
+
+    [Theory]
+    [InlineData("#1E2329", "#FFFFFF")]
+    [InlineData("#FF1E2329", "#FFFFFF")]
+    [InlineData("#FFEEAA", "#FFEEAA")]
+    public void TextsOverTheSlideStayReadableWithADarkTextOnALightPanel(string text, string expected)
+    {
+        Theme card = ThemeTemplates.For(ThemeKind.Presentation)[0].Theme;
+        card = card with { Text = card.Text with { Color = text } };
+        using var c = Loaded();
+        c.Do(new SlideNext());
+        c.Do(new LowerThirdShow("Jane", "Reader"));
+        c.Do(new MessageShow("Hi"));
+        c.Do(new AnnouncementShow(null, "Coffee"));
+        SceneModel s = SceneBuilder.Build(c.State, _ => card);
+        Assert.Equal([expected, expected, expected, expected],
+            new[] { s.LowerThird!.TitleStyle, s.LowerThird.SubtitleStyle, s.Message!.Style, s.Announcement!.Style }.Select(t => t.Color));
+        Assert.Equal(text, s.Slide!.Style.Color);
+
+        // Themes without blocks look as they did.
+        Assert.Equal(text, SceneBuilder.Build(c.State, _ => card with { Blocks = null }).Message!.Style.Color);
+    }
 }

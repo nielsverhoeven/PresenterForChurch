@@ -6,6 +6,7 @@
              RequestedThemeVariant="Dark">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://pfc-desktop/Styles/Styles.axaml" />
     <!-- The app icon on every window (title bar, taskbar); masters in design/brand. -->
     <Style Selector=":is(Window)">

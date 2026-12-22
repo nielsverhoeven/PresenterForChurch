@@ -312,6 +312,34 @@ message TextSlide {
   TextStyle footer_style = 4;
   // Informational (e.g. "Verse 1"); not drawn on any output in v1.
   string label = 5;
+  // Free layout: the slide consists of these blocks, drawn in this order (the last one on top).
+  repeated Block blocks = 6;
+  // When true `blocks` is drawn, also when it is empty, and `text` and `footer` are not. An engine
+  // that does not know this field draws `text` and `footer`, so senders fill those as well.
+  bool use_blocks = 7;
+}
+
+// A rectangle on a slide with an optional fill, picture, text and border, drawn in that order.
+message Block {
+  // Position and size as fractions of the output width (x, width) and height (y, height).
+  float x = 1;
+  float y = 2;
+  float width = 3;
+  float height = 4;
+  Color fill = 5;             // absent = none
+  Color border_color = 6;     // absent = white
+  float border_width = 7;     // fraction of the output height, inside the edge; 0 = none
+  float corner_radius = 8;    // fraction of the output height
+  // Local path of a picture. A file that cannot be read gives an Error (code "image_load_failed").
+  string image_path = 9;
+  ImageFit image_fit = 10;
+  // Margins of the style are inside the block, as fractions of the output.
+  string text = 11;
+  TextStyle style = 12;
+  // Transparency of the whole block: 0 = opaque, 1 = invisible.
+  float transparency = 13;
+  // Not drawn on Stream outputs.
+  bool audience_only = 14;
 }
 
 // Layer 4.

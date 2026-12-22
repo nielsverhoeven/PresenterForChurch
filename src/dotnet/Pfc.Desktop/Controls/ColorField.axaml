@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             x:Class="Pfc.Desktop.Controls.ColorField"
+             x:Name="Self"
+             x:DataType="c:ColorField">
+  <!-- A colour: a swatch that opens the colour picker, and the colour as text. -->
+  <StackPanel DataContext="{Binding #Self}">
+    <TextBlock Classes="label" Text="{Binding Label}" />
+    <Grid ColumnDefinitions="Auto,6,*">
+      <Button x:Name="Swatch" Classes="swatch" AutomationProperties.Name="{Binding Label}">
+        <Border CornerRadius="2" Background="{Binding Value, Converter={x:Static c:Converters.ColorBrush}}" />
+        <Button.Flyout>
+          <Flyout Placement="LeftEdgeAlignedTop">
+            <ColorView x:Name="Picker" Width="330" IsAlphaEnabled="True" IsAlphaVisible="True" />
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <TextBox x:Name="Code" Grid.Column="2" Text="{Binding Value}" AutomationProperties.Name="{Binding Label}" />
+    </Grid>
+  </StackPanel>
+</UserControl>
