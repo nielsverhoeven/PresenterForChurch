@@ -2,7 +2,7 @@
 # PfC Central: the central library server (design/08-central-server.md).
 # Build from the folder src/dotnet:
 #   docker build -f Pfc.Central/Dockerfile -t pfc-central .
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG VERSION=0.0.0-dev
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Build.targets ./
