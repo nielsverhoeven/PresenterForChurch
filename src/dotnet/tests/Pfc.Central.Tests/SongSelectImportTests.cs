@@ -87,7 +87,9 @@ public sealed class SongSelectImportTests
         await using var server = new CentralFactory();
         LibraryStore store = server.Get<LibraryStore>();
         SongSelectImportService importer = server.Get<SongSelectImportService>();
-        string unnumbered = LyricsText.Replace("CCLI Song # 9999001\n", string.Empty, StringComparison.Ordinal);
+        // The line ending of this file differs per platform: take out the words, not the line.
+        string unnumbered = LyricsText.Replace("CCLI Song # 9999001", string.Empty, StringComparison.Ordinal);
+        Assert.Null(Parse(unnumbered).CcliNumber);
 
         SongSelectImportOutcome first = await importer.ImportAsync(Parse(unnumbered), "editor");
         SongSelectImportOutcome second = await importer.ImportAsync(Parse(unnumbered), "editor");
