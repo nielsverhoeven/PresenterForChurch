@@ -122,7 +122,7 @@ public class ScreenViewModelTests
         SongEditorViewModel ed = env.Main.EditWorkspace.Song!;
         ed.Title = "Renamed Song";
         await ed.SaveCommand.ExecuteAsync(null);
-        await TestEnv.WaitForAsync(() => env.Show.State.Service!.Items.First(i => i.ItemId == song).Title == "Renamed Song");
+        await env.WaitForUiAsync(() => env.Show.State.Service!.Items.First(i => i.ItemId == song).Title == "Renamed Song");
     }
 
     [AvaloniaFact]
@@ -133,15 +133,15 @@ public class ScreenViewModelTests
         var vm = new ThemesViewModel(env.Db, new ImmediateUiDispatcher(), _ => { });
         vm.ThemesChanged += () => changed++;
         await vm.LoadAsync();
-        await TestEnv.WaitForAsync(() => vm.SelectedTheme is not null && vm.Name == "Default");
+        await env.WaitForUiAsync(() => vm.SelectedTheme is not null && vm.Name == "Default");
         Assert.True(vm.SelectedIsDefault);
         Assert.NotEmpty(vm.Fonts);
 
         await vm.NewThemeCommand.ExecuteAsync(null);
-        await TestEnv.WaitForAsync(() => vm.Themes.Count == 2 && vm.SelectedTheme?.Name == Loc.Get("Themes.NewName"));
+        await env.WaitForUiAsync(() => vm.Themes.Count == 2 && vm.SelectedTheme?.Name == Loc.Get("Themes.NewName"));
         // Selecting loads the form on a background continuation; the preview is the last thing it sets. Without this wait the
         // load could overwrite the values set below (an old race of this test, seen as "Expected 90, Actual 72").
-        await TestEnv.WaitForAsync(() => vm.PreviewTheme.Name == Loc.Get("Themes.NewName"));
+        await env.WaitForUiAsync(() => vm.PreviewTheme.Name == Loc.Get("Themes.NewName"));
         Assert.False(vm.SelectedIsDefault);
 
         vm.Name = "Warm";
@@ -165,7 +165,7 @@ public class ScreenViewModelTests
         Assert.Equal(Pfc.Domain.TextAlignment.Left, stored.Text.Alignment);
         Assert.Equal("#202830", stored.BackgroundColor);
 
-        await TestEnv.WaitForAsync(() => vm.SelectedTheme?.Name == "Warm");
+        await env.WaitForUiAsync(() => vm.SelectedTheme?.Name == "Warm");
         await vm.SetDefaultCommand.ExecuteAsync(null);
         Assert.Equal(stored.Id, (await env.Db.Themes.GetDefaultAsync()).Id);
         Assert.True(changed >= 3);
@@ -174,7 +174,7 @@ public class ScreenViewModelTests
         await vm.DeleteCommand.ExecuteAsync(null);
         Assert.Equal(2, (await env.Db.Themes.ListAsync()).Count);
         vm.SelectedTheme = vm.Themes.First(t => t.Name == "Default");
-        await TestEnv.WaitForAsync(() => vm.Name == "Default" && vm.PreviewTheme.Name == "Default" && vm.PreviewTheme.Id != 0);
+        await env.WaitForUiAsync(() => vm.Name == "Default" && vm.PreviewTheme.Name == "Default" && vm.PreviewTheme.Id != 0);
         await vm.DeleteCommand.ExecuteAsync(null);
         Assert.True(vm.ConfirmingDelete);
         await vm.DeleteCommand.ExecuteAsync(null);
@@ -187,7 +187,7 @@ public class ScreenViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         var vm = new ThemesViewModel(env.Db, new ImmediateUiDispatcher(), _ => { });
         await vm.LoadAsync();
-        await TestEnv.WaitForAsync(() => vm.Name == "Default" && vm.PreviewTheme.Name == "Default" && vm.PreviewTheme.Id != 0);
+        await env.WaitForUiAsync(() => vm.Name == "Default" && vm.PreviewTheme.Name == "Default" && vm.PreviewTheme.Id != 0);
 
         vm.TextColor = "not a colour";
         Assert.Contains("#RRGGBB", vm.Errors, StringComparison.Ordinal);
@@ -208,11 +208,11 @@ public class ScreenViewModelTests
         await env.Db.Themes.SaveAsync(def with { MaxLinesPerSlide = 1 });
         await env.Main.OpenThemesCommand.ExecuteAsync(null);
         ThemesViewModel vm = env.Main.EditWorkspace.Themes!;
-        await TestEnv.WaitForAsync(() => vm.SelectedTheme is not null && vm.Name == "Default");
+        await env.WaitForUiAsync(() => vm.SelectedTheme is not null && vm.Name == "Default");
         vm.MaxLines = 1;
         await vm.SaveCommand.ExecuteAsync(null);
 
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Tiles.Count > 6);
+        await env.WaitForUiAsync(() => env.Main.Grid.Tiles.Count > 6);
     }
 
     [Fact]
@@ -387,7 +387,7 @@ public class ScreenViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         (string song, _, _) = await env.BuildServiceAsync();
         env.Show.Execute(new Pfc.Show.SlideGoto(song, 0), Pfc.Show.CommandOrigin.Operator);
-        await TestEnv.WaitForAsync(() => env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)).GetAwaiter().GetResult().Count == 1);
+        await env.WaitForUiAsync(() => env.Db.Usage.GetAsync(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)).GetAwaiter().GetResult().Count == 1);
 
         env.Picker.Save = Path.Combine(env.Dir, "report.csv");
         var vm = new SettingsViewModel(env.Main, env.Picker) { ReportFrom = DateTime.Today.AddDays(-7), ReportTo = DateTime.Today };

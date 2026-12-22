@@ -98,7 +98,7 @@ public class ShellTests
 
             // A text item is selected: no song to edit, no arrangement to choose.
             env.Show.Execute(new ItemSelect(env.Show.State.Service!.Items[0].ItemId), CommandOrigin.Operator);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Arrangement is null;
@@ -410,7 +410,7 @@ public class ShellTests
         await vm.Workspace.AddItemAsync(new Pfc.Domain.SongItem(env.Song1, "Standard"));
         string song = env.Show.State.Service!.Items[0].ItemId;
         env.Show.Execute(new SlideGoto(song, 1), CommandOrigin.Operator);
-        await TestEnv.WaitForAsync(() => vm.Grid.Arrangement is not null);
+        await env.WaitForUiAsync(() => vm.Grid.Arrangement is not null);
         await vm.ServicePanel.RefreshServicesAsync();
 
         // Open service: every service, the open one checked; an underscore in a name is no access key.
@@ -418,10 +418,10 @@ public class ShellTests
         Assert.True(open.IsChecked);
         Assert.Equal("Sunday__morning", open.Header);
         vm.Menu.NewService.Execute(null);
-        await TestEnv.WaitForAsync(() => vm.ServiceMenu.Count == 2 && vm.State.Service?.Name == Loc.Get("Service.NewName") && vm.ServiceMenu.Count(e => e.IsChecked) == 1);
+        await env.WaitForUiAsync(() => vm.ServiceMenu.Count == 2 && vm.State.Service?.Name == Loc.Get("Service.NewName") && vm.ServiceMenu.Count(e => e.IsChecked) == 1);
         Assert.False(vm.ServiceMenu.Single(e => e.Title == "Sunday_morning").IsChecked);
         vm.ServiceMenu.Single(e => e.Title == "Sunday_morning").Command.Execute(null);
-        await TestEnv.WaitForAsync(() => vm.State.Service?.Name == "Sunday_morning" && vm.ServiceMenu.Single(e => e.IsChecked).Title == "Sunday_morning");
+        await env.WaitForUiAsync(() => vm.State.Service?.Name == "Sunday_morning" && vm.ServiceMenu.Single(e => e.IsChecked).Title == "Sunday_morning");
 
         // Rename: the menu asks for the form with the present name filled in; the form uses the service panel's own command.
         var asked = new List<ServicePromptKind>();
@@ -437,7 +437,7 @@ public class ShellTests
         Assert.Same(vm.ServicePanel.RenameServiceCommand, vm.Menu.RenameServiceNow);
         vm.ServicePanel.NameEdit = "Sunday evening";
         vm.Menu.RenameServiceNow.Execute(null);
-        await TestEnv.WaitForAsync(() => vm.State.Service?.Name == "Sunday evening");
+        await env.WaitForUiAsync(() => vm.State.Service?.Name == "Sunday evening");
 
         // Arrangement: the named arrangements of the song; choosing one leaves the live slide alone.
         // Every edit of the service compiles it again and then loads the arrangements anew in the background.
@@ -462,7 +462,7 @@ public class ShellTests
         Assert.Equal([ServicePromptKind.Rename, ServicePromptKind.Rename, ServicePromptKind.Delete], asked);
         Assert.Equal("Sunday evening", vm.State.Service!.Name);
         vm.ConfirmDeleteServiceCommand.Execute(null);
-        await TestEnv.WaitForAsync(() => vm.State.Service?.Name != "Sunday evening" && vm.ServiceMenu.All(e => e.Title != "Sunday evening"));
+        await env.WaitForUiAsync(() => vm.State.Service?.Name != "Sunday evening" && vm.ServiceMenu.All(e => e.Title != "Sunday evening"));
     }
 
     /// <summary>The form for rename and delete is shown below the menu bar, not as a modal dialog.</summary>
@@ -477,7 +477,7 @@ public class ShellTests
             // service after a rename (work package UX3 replaces that box).
             string text = env.Show.State.Service!.Items[0].ItemId;
             env.Show.Execute(new SlideGoto(text, 0), CommandOrigin.Operator);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.Grid.Arrangement is null;
@@ -494,7 +494,7 @@ public class ShellTests
             Key(window, Avalonia.Input.Key.Space, PhysicalKey.Space, " ");
             Assert.Equal(index, env.Show.State.Live!.Index);
             Key(window, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Show.State.Service?.Name.StartsWith("Easter", StringComparison.Ordinal) == true;
@@ -505,7 +505,7 @@ public class ShellTests
             Shots.Settle();
             Assert.IsType<TextBox>(window.FocusManager?.GetFocusedElement()).Text = "Pentecost";
             Click(window, Named(window.MenuBar, "RenameButton"));
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Show.State.Service?.Name == "Pentecost";
@@ -521,7 +521,7 @@ public class ShellTests
             env.Main.DeleteServiceCommand.Execute(null);
             Shots.Settle();
             Click(window, Named(window.MenuBar, "DeleteButton"));
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Show.State.Service?.Name != "Pentecost";
@@ -549,7 +549,7 @@ public class ShellTests
             Button action = Named(window, "AudienceAction");
             Assert.Equal(Loc.Get("Shell.Audience.TurnOn"), action.Content);
             Click(window, action);
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return outputs.Applied?.AudienceScreenEnabled == true;
@@ -561,7 +561,7 @@ public class ShellTests
             phones.Flyout!.ShowAt(phones);
             Shots.Settle();
             Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Content, Loc.Get("Shell.Popover.Phones")) || (b.Content as string) == Loc.Get("Shell.Popover.Phones")));
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return screens.Last?.ScreenViewModel is SettingsViewModel;

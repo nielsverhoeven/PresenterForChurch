@@ -106,12 +106,12 @@ public class SongSelectViewModelTests
         await File.WriteAllTextAsync(Path.Combine(folder, "invented.txt"), Download);
         try
         {
-            await TestEnv.WaitForAsync(() => vm.Candidates.Count == 1, 4000);
+            await env.WaitForUiAsync(() => vm.Candidates.Count == 1, 4000);
         }
         catch (TimeoutException)
         {
             await vm.RescanCommand.ExecuteAsync(null);
-            await TestEnv.WaitForAsync(() => vm.Candidates.Count == 1, 10000);
+            await env.WaitForUiAsync(() => vm.Candidates.Count == 1, 10000);
         }
 
         Assert.Equal("invented.txt", vm.Candidates[0].Origin);

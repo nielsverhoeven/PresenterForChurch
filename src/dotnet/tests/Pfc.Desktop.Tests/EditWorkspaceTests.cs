@@ -397,7 +397,7 @@ public class EditWorkspaceTests
         // Save: the changes are stored and the other song opens.
         await env.Main.OpenSongEditorAsync(env.Song2);
         await edit.SavePendingCommand.ExecuteAsync(null);
-        await TestEnv.WaitForAsync(() => edit.Song?.SongId == env.Song2);
+        await env.WaitForUiAsync(() => edit.Song?.SongId == env.Song2);
         Assert.Equal("Renamed One", (await env.Db.Songs.GetAsync(env.Song1))!.Title);
         Assert.False(edit.HasPending);
 
@@ -406,7 +406,7 @@ public class EditWorkspaceTests
         await env.Main.OpenSongEditorAsync(null);
         Assert.Equal(PendingEdit.OpenSong, edit.Pending);
         edit.DiscardPendingCommand.Execute(null);
-        await TestEnv.WaitForAsync(() => edit.Song is { IsNew: true });
+        await env.WaitForUiAsync(() => edit.Song is { IsNew: true });
         Assert.Equal("Placeholder Song Two", (await env.Db.Songs.GetAsync(env.Song2))!.Title);
 
         // A song that cannot be saved stays open with its problem shown.
@@ -436,7 +436,7 @@ public class EditWorkspaceTests
         (string song, _, _) = await env.BuildServiceAsync();
         env.Show.Execute(new ItemSelect(song), CommandOrigin.Operator);
         env.Main.Handle(new KeyAction(KeyCommand.WorkspaceEdit));
-        await TestEnv.WaitForAsync(() => env.Main.EditWorkspace.Song?.SongId == env.Song1);
+        await env.WaitForUiAsync(() => env.Main.EditWorkspace.Song?.SongId == env.Song1);
 
         // Deleting closes the editor and returns to the slides.
         SongEditorViewModel ed = env.Main.EditWorkspace.Song!;
@@ -465,7 +465,7 @@ public class EditWorkspaceTests
         Assert.Equal("First line of the slide\nsecond invented line", env.Main.Grid.Tiles[0].Text);
 
         await ed.SaveCommand.ExecuteAsync(null);
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Tiles[0].Text.StartsWith("A corrected", StringComparison.Ordinal));
+        await env.WaitForUiAsync(() => env.Main.Grid.Tiles[0].Text.StartsWith("A corrected", StringComparison.Ordinal));
         // Saved and compiled into the service: the grid has the new text, the screen still shows what it showed.
         Assert.Equal(live, env.Show.State.Live);
         Assert.Equal("First line of the slide\nsecond invented line", env.Show.State.Live!.Text);
@@ -496,13 +496,13 @@ public class EditWorkspaceTests
         env.Show.Execute(new SlideGoto(song, 0), CommandOrigin.Operator);
         env.Show.Execute(new ItemSelect(passage), CommandOrigin.Operator);
         SlideRef live = env.Show.State.Live!;
-        await TestEnv.WaitForAsync(() => gallery.HasTarget);
+        await env.WaitForUiAsync(() => gallery.HasTarget);
         Assert.Contains("John 3:16", gallery.TargetText, StringComparison.Ordinal);
         Assert.Equal([true, false], gallery.Tiles.Select(t => t.IsApplied));
 
         await gallery.ApplyCommand.ExecuteAsync(gallery.Tiles[1]);
         Assert.Equal(warmId, env.Main.Workspace.Current!.Items.Single(i => i.Id == passage).ThemeId);
-        await TestEnv.WaitForAsync(() => env.Main.Grid.Tiles.Count > 0 && env.Main.Grid.Tiles[0].Theme.Id == warmId);
+        await env.WaitForUiAsync(() => env.Main.Grid.Tiles.Count > 0 && env.Main.Grid.Tiles[0].Theme.Id == warmId);
         Assert.Null(env.Main.Workspace.Current.Items.Single(i => i.Id == song).ThemeId);
         Assert.Equal([false, true], gallery.Tiles.Select(t => t.IsApplied));
         Assert.Equal(live, env.Show.State.Live);
@@ -523,11 +523,11 @@ public class EditWorkspaceTests
         EditWorkspaceViewModel edit = env.Main.EditWorkspace;
         Assert.True(env.Main.IsEditWorkspace && edit.IsThemesMode);
         ThemesViewModel themes = edit.Themes!;
-        await TestEnv.WaitForAsync(() => themes.SelectedTheme is not null && themes.PreviewTheme.Id != 0);
+        await env.WaitForUiAsync(() => themes.SelectedTheme is not null && themes.PreviewTheme.Id != 0);
         Assert.NotEqual(0, themes.Themes[0].Theme.Id);
 
         await themes.NewThemeCommand.ExecuteAsync(null);
-        await TestEnv.WaitForAsync(() => env.Main.EditWorkspace.Gallery.Tiles.Count == 2);
+        await env.WaitForUiAsync(() => env.Main.EditWorkspace.Gallery.Tiles.Count == 2);
 
         // Opening the themes again keeps the same editor; closing with no song open returns to the slides.
         await env.Main.OpenThemesCommand.ExecuteAsync(null);
@@ -552,7 +552,7 @@ public class EditWorkspaceTests
             Assert.NotNull(edit.Command);
             // A real click: the button raises Click and then runs its command.
             ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(edit)).Invoke();
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return env.Main.EditWorkspace.IsThemesMode && env.Main.IsEditWorkspace;
@@ -649,7 +649,7 @@ public class EditWorkspaceTests
             SongEditorViewModel ed = env.Main.EditWorkspace.Song!;
             ed.Title = "Saved With The Keyboard";
             places[0].RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.S, KeyModifiers = KeyModifiers.Control, Source = places[0] });
-            await TestEnv.WaitForAsync(() =>
+            await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
                 return !ed.IsDirty;
