@@ -18,6 +18,37 @@ public partial class ResourceTests
         return Path.Join(dir ?? throw new InvalidOperationException("src/dotnet not found"), "Pfc.Desktop");
     }
 
+    /// <summary>
+    /// An item that was loaded into an editor is saved through <c>Pfc.Sync.LocalEdits</c>, so that a sync that changed it
+    /// meanwhile is never overwritten. Only a new item may be written straight to the library; this lists those places.
+    /// </summary>
+    [Fact]
+    public void Only_new_items_are_saved_without_the_guard_of_the_sync()
+    {
+        string[] allowed =
+        [
+            "ThemesViewModel.cs: await _db.Themes.SaveAsync(copy)", // "New theme": a copy with id 0
+            "ServiceWorkspace.cs: await _db.Services.SaveAsync(new Service { Name = name.Trim() }, ct)",
+            "ServiceWorkspace.cs: await _db.Services.SaveAsync(new Service { Name = newServiceName.Trim() }, ct)",
+        ];
+        var found = new List<string>();
+        foreach (string file in Directory.EnumerateFiles(DesktopDir(), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                File.ReadAllText(file), @"await \w+(\.\w+)*\.(Songs|Themes|Services)\.SaveAsync\((?:[^()]|\([^()]*\))*\)"))
+            {
+                found.Add(Path.GetFileName(file) + ": " + m.Value);
+            }
+        }
+
+        Assert.Equal(allowed.Order(StringComparer.Ordinal), found.Order(StringComparer.Ordinal));
+    }
+
     /// <summary>Every UI language except English.</summary>
     public static TheoryData<string> Translations => new(UiLanguages.All.Select(l => l.Code).Where(c => c != UiLanguages.Default));
 
@@ -121,7 +152,7 @@ public partial class ResourceTests
 
     [Theory]
     [InlineData("Shell.Workspace.Show", "Show", "Presenteren", "Präsentieren", "Présenter")]
-    [InlineData("Live.Key.Take", "Ctrl+Enter", "Ctrl+Enter", "Strg+Enter", "Ctrl+Entrée")]
+    [InlineData("Live.Key.Take", "Ctrl+Enter", "Ctrl+Enter", "Ctrl+Enter", "Ctrl+Entrée")]
     public void Strings_of_an_area_table_are_found_in_every_language(string key, string en, string nl, string de, string fr)
     {
         Assert.Equal(en, Loc.Get(key, "en"));

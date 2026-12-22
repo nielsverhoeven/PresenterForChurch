@@ -162,7 +162,7 @@
   <data name="Settings.PickLegacyFolder" xml:space="preserve"><value>Ordner mit den Altdaten auswählen</value></data>
   <data name="Settings.PickLogo" xml:space="preserve"><value>Logobild auswählen</value></data>
   <data name="Settings.PreviewMode" xml:space="preserve"><value>Vorschaumodus</value></data>
-  <data name="Settings.PreviewModeHelp" xml:space="preserve"><value>Ein Klick legt eine Folie in die Spalte „Vorschau“; „Live schalten“ (Strg+Enter) bringt sie live.</value></data>
+  <data name="Settings.PreviewModeHelp" xml:space="preserve"><value>Ein Klick legt eine Folie in die Spalte „Vorschau“; „Live schalten“ (Ctrl+Enter) bringt sie live.</value></data>
   <data name="Settings.ReportSaved" xml:space="preserve"><value>Gespeichert unter {0}</value></data>
   <data name="Settings.RestartNeeded" xml:space="preserve"><value>Starten Sie die App neu, um die neue Sprache zu verwenden.</value></data>
   <data name="Settings.SaveReport" xml:space="preserve"><value>CCLI-Bericht speichern</value></data>
@@ -238,7 +238,7 @@ Zweite Zeile der Beispielfolie</value></data>
   <data name="Top.ClearAll" xml:space="preserve"><value>Alles ausblenden</value></data>
   <data name="Top.ClearText" xml:space="preserve"><value>Text ausblenden</value></data>
   <data name="Top.Logo" xml:space="preserve"><value>Logo</value></data>
-  <data name="Top.SearchHint" xml:space="preserve"><value>Lieder suchen…  (Strg+F)</value></data>
+  <data name="Top.SearchHint" xml:space="preserve"><value>Lieder suchen…  (Ctrl+F)</value></data>
   <data name="Transition.Cut" xml:space="preserve"><value>Schnitt</value></data>
   <data name="Transition.Fade" xml:space="preserve"><value>Überblendung</value></data>
   <data name="Pairing.Prompt" xml:space="preserve"><value>Darf „{0}“ ({1}) Presenter for Church als {2} bedienen?</value></data>

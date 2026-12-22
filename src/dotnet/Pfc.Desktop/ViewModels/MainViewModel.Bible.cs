@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Opens the Bible workspace on its "Download free Bibles" page. A meeting point for the menu (File, Import, Bible) and the
+    /// Opens the Bible workspace on its "Download free Bibles" page. A meeting point for the menu (File, Import, Download free Bibles) and the
     /// import page of the settings.
     /// </summary>
     [RelayCommand]

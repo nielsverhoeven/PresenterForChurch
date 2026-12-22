@@ -39,8 +39,8 @@
   <data name="Sources.Empty.Songs" xml:space="preserve"><value>Keine Lieder gefunden.</value></data>
   <data name="Sources.Filter" xml:space="preserve"><value>Filter</value></data>
   <data name="Sources.Filter.Service" xml:space="preserve"><value>Diesen Gottesdienst filtern</value></data>
-  <data name="Sources.Filter.Songs" xml:space="preserve"><value>Lieder suchen…  (Strg+F)</value></data>
-  <data name="Sources.NewService.Tip" xml:space="preserve"><value>Neuer Gottesdienst (Strg+N)</value></data>
+  <data name="Sources.Filter.Songs" xml:space="preserve"><value>Lieder suchen…  (Ctrl+F)</value></data>
+  <data name="Sources.NewService.Tip" xml:space="preserve"><value>Neuer Gottesdienst (Ctrl+N)</value></data>
   <data name="Sources.Open.Mark" xml:space="preserve"><value>Geöffneter Gottesdienst</value></data>
   <data name="Sources.Pictures" xml:space="preserve"><value>Bilder</value></data>
   <data name="Sources.Rename.Box" xml:space="preserve"><value>Neuer Name; Enter bestätigt, Escape bricht ab</value></data>
