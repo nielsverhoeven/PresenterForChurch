@@ -169,9 +169,6 @@ public class BibleScreenshotTests
             busy.IsBusy = false;
 
             // The installed translation, lower in the list, with its attribution and a mark that it is installed.
-            // The search brings it into view: rows out of sight are not built.
-            downloads.SearchText = cc.Id;
-            Shots.Settle();
             ItemsControl groups = window.BibleWorkspace.FindControl<ItemsControl>("DownloadGroups")!;
             Border installed = groups.GetVisualDescendants().OfType<Border>()
                 .First(b => b.Classes.Contains("bibleDownload") && b.DataContext is BibleDownloadRowViewModel { IsInstalled: true });
@@ -180,45 +177,6 @@ public class BibleScreenshotTests
             Assert.Contains(installed.GetVisualDescendants().OfType<Pfc.Desktop.Controls.Icon>(), i => i.IsEffectivelyVisible);
             Assert.Contains(installed.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Any(r => r.Text == cc.LicenceNote) == true);
             Shots.Shot(window, "bible-downloads-installed-" + language);
-            window.Close();
-        }
-    }
-
-    /// <summary>The live list, as long as the real one: only the languages in view are built.</summary>
-    [AvaloniaTheory]
-    [InlineData("en", 1600, 900)]
-    [InlineData("nl", 1000, 700)]
-    public async Task Download_page_with_the_live_list(string language, int width, int height)
-    {
-        (TestEnv env, MainWindow window, _) = await Shots.OpenAsync(language, width, height);
-        await using (env)
-        {
-            using var web = new Pfc.Bibles.Fixtures.EbibleFixture();
-            string[] rows = [.. Enumerable.Range(0, 450).Select(i => Pfc.Bibles.Fixtures.EbibleFixture.Row(
-                i < 40 ? "eng" : "" + (char)('a' + (i / 26)) + (char)('a' + (i % 26)) + "z", "demo" + i, "Language " + i, "Invented translation " + i,
-                "Invented " + i, "public domain", "Public Domain", 39, 27))];
-            web.List(rows);
-            BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
-            downloads.HttpFactory = web.Client;
-            env.Main.OpenBibleDownloadsCommand.Execute(null);
-            window.BibleWorkspace.FindControl<ComboBox>("DownloadSourceBox")!.SelectedIndex = 1;
-            await env.WaitForUiAsync(() =>
-            {
-                Shots.Settle();
-                return downloads.Groups.Sum(g => g.Rows.Count) == rows.Length;
-            });
-            Shots.Settle();
-            Shots.Shot(window, "bible-downloads-live-" + language);
-
-            ScrollViewer scroll = window.BibleWorkspace.FindControl<ScrollViewer>("DownloadScroll")!;
-            int Built() => scroll.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("bibleDownload") && b.IsEffectivelyVisible);
-            Assert.InRange(Built(), 2, 100);
-            scroll.ScrollToEnd();
-            Shots.Settle();
-            scroll.ScrollToEnd();
-            Shots.Settle();
-            Assert.InRange(Built(), 2, 100);
-            Shots.Shot(window, "bible-downloads-live-end-" + language);
             window.Close();
         }
     }

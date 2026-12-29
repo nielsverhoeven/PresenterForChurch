@@ -18,7 +18,4 @@
     <ProjectReference Include="..\..\Pfc.Bibles\Pfc.Bibles.csproj" />
     <ProjectReference Include="..\..\Pfc.Storage\Pfc.Storage.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="..\Shared\EbibleFixture.cs" Link="EbibleFixture.cs" />
-  </ItemGroup>
 </Project>

@@ -19,11 +19,9 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
 {
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly Lock _httpLock = new();
-    private readonly SemaphoreSlim _listLock = new(1, 1);
     private HttpClient? _http;
-    private (BibleCatalog Catalog, DateTimeOffset Fetched)? _ebible;
 
-    /// <summary>The built-in catalogue; tests put a synthetic one here.</summary>
+    /// <summary>The catalogue; tests put a synthetic one here.</summary>
     public BibleCatalog Catalog { get; set; } = BibleCatalog.Default;
 
     /// <summary>Makes the HTTP client for the downloads; tests put a fake server here.</summary>
@@ -33,38 +31,13 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
     {
         _http?.Dispose();
         _oneAtATime.Dispose();
-        _listLock.Dispose();
     }
 
-    /// <summary>The live list of eBible.org, fetched at most twice a day.</summary>
-    /// <exception cref="CentralException">The list could not be fetched.</exception>
-    public async Task<BibleCatalog> EbibleAsync(CancellationToken cancellationToken = default)
-    {
-        await _listLock.WaitAsync(cancellationToken);
-        try
-        {
-            if (_ebible is not { } known || DateTimeOffset.UtcNow - known.Fetched > TimeSpan.FromHours(12))
-            {
-                _ebible = known = (await EbibleCatalog.FetchAsync(Http(), cancellationToken), DateTimeOffset.UtcNow);
-            }
-
-            return known.Catalog;
-        }
-        catch (BibleDownloadException ex)
-        {
-            throw Failed(EbibleCatalog.SourceName, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex), ex);
-        }
-        finally
-        {
-            _listLock.Release();
-        }
-    }
-
-    /// <summary>A catalogue (the built-in one by default) with what is in the library. Touches no network.</summary>
-    public async Task<IReadOnlyList<BibleDownloadStatus>> GetStatusAsync(BibleCatalog? catalog = null, CancellationToken cancellationToken = default)
+    /// <summary>The catalogue with what is in the library. Touches no network.</summary>
+    public async Task<IReadOnlyList<BibleDownloadStatus>> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         Dictionary<string, LibraryEntry> byId = await InstalledAsync(cancellationToken);
-        return [.. (catalog ?? Catalog).Translations.Select(e => new BibleDownloadStatus(e, byId.GetValueOrDefault(e.Id)))];
+        return [.. Catalog.Translations.Select(e => new BibleDownloadStatus(e, byId.GetValueOrDefault(e.Id)))];
     }
 
     /// <summary>
@@ -88,31 +61,31 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
         catch (BibleDownloadException ex)
         {
-            throw Failed(entry.Id, Explain(entry.Name, entry.Url, ex), ex);
+            throw Failed(entry, Explain(entry, ex), ex);
         }
         catch (Exception ex) when (ex is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
-            throw Failed(entry.Id, NotStored(entry.Name), ex);
+            throw Failed(entry, NotStored(entry), ex);
         }
     }
 
-    private CentralException Failed(string id, string message, Exception ex)
+    private CentralException Failed(BibleCatalogEntry entry, string message, Exception ex)
     {
 #pragma warning disable CA1848 // rare
-        logger.LogWarning(ex, "Downloading the Bible {Id} failed", id);
+        logger.LogWarning(ex, "Downloading the Bible {Id} failed", entry.Id);
 #pragma warning restore CA1848
         return new CentralException(message, ex);
     }
 
-    private static string NotStored(string name) =>
-        $"{name} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.";
+    private static string NotStored(BibleCatalogEntry entry) =>
+        $"{entry.Name} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.";
 
     // The person at the page often is not the one who runs the server: say on which side the fault is.
-    private static string Explain(string name, Uri url, BibleDownloadException ex) => ex.InnerException switch
+    private static string Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.InnerException switch
     {
         HttpRequestException or HttpIOException or OperationCanceledException =>
-            $"The server could not reach {url.Host}. Check that the server itself has access to the internet. ({ex.Detail})",
-        IOException or UnauthorizedAccessException => NotStored(name),
+            $"The server could not reach {entry.Url.Host}. Check that the server itself has access to the internet. ({ex.Detail})",
+        IOException or UnauthorizedAccessException => NotStored(entry),
         _ => ex.Message,
     };
 

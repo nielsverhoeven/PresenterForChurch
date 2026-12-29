@@ -20,8 +20,8 @@ public enum BibleFileFormat
 /// <summary>Where the catalogue's files and licence statements come from.</summary>
 /// <param name="Name">Name of the collection.</param>
 /// <param name="Url">Home page of the collection.</param>
-/// <param name="Revision">The pinned revision every download URL points at; empty for a live list.</param>
-/// <param name="LicencesCheckedOn">Date (ISO) on which the licence per translation was last checked; empty for a live list.</param>
+/// <param name="Revision">The pinned revision every download URL points at.</param>
+/// <param name="LicencesCheckedOn">Date (ISO) on which the licence per translation was last checked.</param>
 public sealed record BibleCatalogSource(string Name, string Url, string Revision, string LicencesCheckedOn);
 
 /// <summary>One translation that may be downloaded and used freely.</summary>
@@ -51,23 +51,20 @@ public sealed record BibleCatalogEntry
     /// <summary>Copyright or attribution line; required by the Creative Commons licences.</summary>
     public string? Attribution { get; init; }
 
-    /// <summary>Something the operator should know (numbering, completeness), or the name in English.</summary>
+    /// <summary>Something the operator should know (numbering, completeness).</summary>
     public string? Note { get; init; }
 
     /// <summary>File format.</summary>
     public required BibleFileFormat Format { get; init; }
 
-    /// <summary>HTTPS download URL; pinned to a revision in the built-in catalogue.</summary>
+    /// <summary>HTTPS download URL, pinned to a revision.</summary>
     public required Uri Url { get; init; }
 
-    /// <summary>Exact size of the file in bytes, or 0 when the source does not tell it beforehand.</summary>
+    /// <summary>Exact size of the file in bytes.</summary>
     public required long Bytes { get; init; }
 
-    /// <summary>
-    /// SHA-256 of the file, lower-case hex. Null for a file of <see cref="EbibleCatalog"/>: an archive that carries its own checksum
-    /// and licence statement.
-    /// </summary>
-    public required string? Sha256 { get; init; }
+    /// <summary>SHA-256 of the file, lower-case hex.</summary>
+    public required string Sha256 { get; init; }
 
     /// <summary>True when the text is in the public domain (no attribution duty).</summary>
     [JsonIgnore]
@@ -92,9 +89,8 @@ public sealed record BibleCatalogEntry
 
 /// <summary>
 /// The catalogue of Bible translations that PfC can download: only texts in the public domain or under a Creative Commons licence
-/// that allows free use (no licence key, no purchase, no non-commercial or no-derivatives terms). The built-in catalogue
-/// ships with the application (<c>catalog.json</c>): every entry is pinned to a revision of its source and carries a SHA-256.
-/// <see cref="EbibleCatalog"/> makes a larger one from a live list.
+/// that allows free use (no licence key, no purchase, no non-commercial or no-derivatives terms). The catalogue ships with the
+/// application (<c>catalog.json</c>); every entry is pinned to a revision of its source and carries a SHA-256.
 /// </summary>
 public sealed class BibleCatalog
 {
@@ -120,9 +116,6 @@ public sealed class BibleCatalog
 
     /// <summary>All translations, in catalogue order (Dutch and English first).</summary>
     public IReadOnlyList<BibleCatalogEntry> Translations { get; }
-
-    /// <summary>A catalogue that was made from a live list; the maker has checked every entry.</summary>
-    internal static BibleCatalog Live(BibleCatalogSource source, IReadOnlyList<BibleCatalogEntry> translations) => new(source, translations);
 
     /// <summary>True when a licence is one the catalogue accepts.</summary>
     public static bool IsAcceptedLicence(string? licence) =>

@@ -3,7 +3,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Pfc.Bibles;
-using Pfc.Bibles.Fixtures;
 using Pfc.Central.Contracts;
 using Pfc.Central.Persistence;
 using Pfc.Central.Services;
@@ -177,33 +176,6 @@ public sealed class BibleDownloadTests
         Assert.DoesNotContain("href=\"/bibles/download\"", await viewer.GetStringAsync("/bibles"), StringComparison.Ordinal);
         using HttpResponseMessage refused = await viewer.GetAsync("/bibles/download");
         Assert.NotEqual(HttpStatusCode.OK, refused.StatusCode);
-    }
-
-    [Fact]
-    public async Task The_live_list_is_fetched_once_and_its_translations_are_stored()
-    {
-        await using var server = new CentralFactory();
-        using var web = new EbibleFixture();
-        BibleDownloadService downloads = server.Get<BibleDownloadService>();
-        downloads.HttpFactory = web.Client;
-        web.Fail(EbibleCatalog.ListUrl.AbsoluteUri, null);
-        CentralException ex = await Assert.ThrowsAsync<CentralException>(() => downloads.EbibleAsync());
-        Assert.Contains("could not reach ebible.org", ex.Message, StringComparison.Ordinal);
-
-        web.List(EbibleFixture.Row("nld", "nldtst", "Nederlands", "Verzonnen tekst", "Dutch", "Copyright © Nobody", "Creative Commons Attribution Share Alike", 0, 27),
-            EbibleFixture.Row("nld", "nldwrong", "Nederlands", "T", "T", "Copyright © Nobody", "Creative Commons Attribution", 0, 27));
-        web.Archive("nldwrong", EbibleFixture.ShareAlike);
-        BibleCatalog list = await downloads.EbibleAsync();
-        Assert.Same(list, await downloads.EbibleAsync());
-        Assert.Equal(2, web.Requests.Count);
-
-        BiblePayload bible = (await downloads.InstallAsync(list.Find("NLDTST")!, Actor)).Payload<BiblePayload>()!;
-        Assert.Equal(("NLDTST", "Verzonnen tekst", "nl", 2), (bible.TranslationId, bible.Name, bible.Language, bible.VerseCount));
-        Assert.Contains("© Nobody", bible.LicenceNote, StringComparison.Ordinal);
-        ex = await Assert.ThrowsAsync<CentralException>(() => downloads.InstallAsync(list.Find("NLDWRONG")!, Actor));
-        Assert.Contains("does not state the licence", ex.Message, StringComparison.Ordinal);
-        Assert.Equal([true, false], (await downloads.GetStatusAsync(list)).OrderBy(s => s.Entry.Id).Select(s => s.Installed is not null));
-        Assert.Single(LeftOver(server));
     }
 
     private sealed class FakeWeb(Dictionary<string, string> files) : HttpMessageHandler

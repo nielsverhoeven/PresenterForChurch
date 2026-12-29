@@ -20,7 +20,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Pfc.Desktop\Pfc.Desktop.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="..\Shared\EbibleFixture.cs" Link="EbibleFixture.cs" />
-  </ItemGroup>
 </Project>

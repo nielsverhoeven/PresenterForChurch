@@ -28,7 +28,7 @@ public enum BibleInstallStage
 /// <param name="TranslationId">Catalogue id.</param>
 /// <param name="Stage">Current stage.</param>
 /// <param name="BytesDone">Bytes downloaded so far.</param>
-/// <param name="BytesTotal">Size of the file; 0 while it is not known.</param>
+/// <param name="BytesTotal">Size of the file.</param>
 public readonly record struct BibleInstallProgress(string TranslationId, BibleInstallStage Stage, long BytesDone, long BytesTotal);
 
 /// <summary>Why a download or conversion failed, so that a user interface can say it in its own language.</summary>
@@ -54,9 +54,6 @@ public enum BibleDownloadError
 
     /// <summary>The size or SHA-256 does not match the catalogue.</summary>
     Mismatch,
-
-    /// <summary>The file states another licence than the catalogue.</summary>
-    Licence,
 
     /// <summary>The network or the temporary file failed; the detail is the technical message.</summary>
     Network,
@@ -112,9 +109,8 @@ public sealed class BibleDownloadException : Exception
 
 /// <summary>
 /// Downloads the file of a <see cref="BibleCatalogEntry"/>: over HTTPS to a temporary file that must have exactly the size and
-/// SHA-256 the catalogue records before anyone gets to read it. A file without a recorded checksum is an archive of eBible.org:
-/// it is unpacked, and must agree with its own checksum and with the licence of the entry. What happens with the file is up to the
-/// caller: the desktop application stores the verses in its library, the central server stores a file for all computers.
+/// SHA-256 the catalogue records before anyone gets to read it. What happens with the file is up to the caller: the desktop
+/// application stores the verses in its library, the central server stores a file for all computers.
 /// </summary>
 public sealed class BibleFileFetcher
 {
@@ -160,19 +156,11 @@ public sealed class BibleFileFetcher
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(use);
         string temp = Path.Combine(TempDirectory, "pfc-bible-" + Guid.NewGuid().ToString("N") + ".tmp");
-        string unpacked = temp + ".xml";
         try
         {
             await FetchAsync(entry, temp, progress, cancellationToken).ConfigureAwait(false);
-            string text = temp;
-            if (entry.Sha256 is null)
-            {
-                text = unpacked;
-                await Task.Run(() => EbibleArchive.Extract(entry, temp, unpacked, cancellationToken), cancellationToken).ConfigureAwait(false);
-            }
-
             progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Importing, entry.Bytes, entry.Bytes));
-            T result = await use(text, cancellationToken).ConfigureAwait(false);
+            T result = await use(temp, cancellationToken).ConfigureAwait(false);
             progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Done, entry.Bytes, entry.Bytes));
             return result;
         }
@@ -202,7 +190,6 @@ public sealed class BibleFileFetcher
         finally
         {
             TryDelete(temp);
-            TryDelete(unpacked);
         }
     }
 
@@ -214,9 +201,21 @@ public sealed class BibleFileFetcher
         }
 
         progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, 0, entry.Bytes));
-        using HttpResponseMessage response = await GetAsync(_http, entry.Url, entry.Name, ct).ConfigureAwait(false);
-        long size = entry.Sha256 is null ? response.Content.Headers.ContentLength ?? 0 : entry.Bytes;
-        long most = entry.Sha256 is null ? MaxFileBytes : Math.Min(entry.Bytes, MaxFileBytes);
+        using var request = new HttpRequestMessage(HttpMethod.Get, entry.Url);
+        using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new BibleDownloadException(BibleDownloadError.ServerStatus, entry.Name,
+                $"Downloading {entry.Name} failed: the server answered {(int)response.StatusCode}.",
+                ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (response.RequestMessage?.RequestUri is { } final
+            && (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, entry.Url.Host, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new BibleDownloadException(BibleDownloadError.Redirected, entry.Name, $"Downloading {entry.Name} failed: redirected to another server.");
+        }
+
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long total = 0;
         using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -247,7 +246,7 @@ public sealed class BibleFileFetcher
                     }
 
                     total += read;
-                    if (total > most)
+                    if (total > entry.Bytes || total > MaxFileBytes)
                     {
                         throw new BibleDownloadException(BibleDownloadError.TooLarge, entry.Name, $"Downloading {entry.Name} failed: the file is larger than the catalogue says.");
                     }
@@ -257,51 +256,18 @@ public sealed class BibleFileFetcher
                     if (total - lastReport >= 256 * 1024)
                     {
                         lastReport = total;
-                        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, total, size));
+                        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, total, entry.Bytes));
                     }
                 }
             }
         }
 
-        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Verifying, total, total));
+        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Verifying, total, entry.Bytes));
         string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
-        if (entry.Sha256 is null)
-        {
-            if (size > 0 && total != size)
-            {
-                throw new BibleDownloadException(BibleDownloadError.Mismatch, entry.Name, $"Downloading {entry.Name} failed: the file is not complete.");
-            }
-        }
-        else if (total != entry.Bytes || !string.Equals(actual, entry.Sha256, StringComparison.Ordinal))
+        if (total != entry.Bytes || !string.Equals(actual, entry.Sha256, StringComparison.Ordinal))
         {
             throw new BibleDownloadException(BibleDownloadError.Mismatch, entry.Name, $"Downloading {entry.Name} failed: the file does not match the catalogue (size or checksum).");
         }
-    }
-
-    /// <summary>Asks for a file and refuses an error and a redirect to another server.</summary>
-    internal static async Task<HttpResponseMessage> GetAsync(HttpClient http, Uri url, string name, CancellationToken ct)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        BibleDownloadException? refused = null;
-        if (response.RequestMessage?.RequestUri is { } final
-            && (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, url.Host, StringComparison.OrdinalIgnoreCase)))
-        {
-            refused = new BibleDownloadException(BibleDownloadError.Redirected, name, $"Downloading {name} failed: redirected to another server.");
-        }
-        else if (!response.IsSuccessStatusCode)
-        {
-            refused = new BibleDownloadException(BibleDownloadError.ServerStatus, name,
-                $"Downloading {name} failed: the server answered {(int)response.StatusCode}.", ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture));
-        }
-
-        if (refused is null)
-        {
-            return response;
-        }
-
-        response.Dispose();
-        throw refused;
     }
 
     private static void TryDelete(string path)
