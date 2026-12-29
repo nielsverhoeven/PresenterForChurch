@@ -61,7 +61,7 @@ internal sealed class McpHost : IAsyncDisposable
         {
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Configuration.AddInMemoryCollection([
-                KeyValuePair.Create(McpSettings.UrlVariable, (string?)CentralUrl), .. settings.Select(s => KeyValuePair.Create(s.Name, s.Value)),
+                new KeyValuePair<string, string?>(McpSettings.UrlVariable, CentralUrl), .. settings.Select(s => KeyValuePair.Create(s.Name, s.Value)),
             ]);
         });
         await app.StartAsync();

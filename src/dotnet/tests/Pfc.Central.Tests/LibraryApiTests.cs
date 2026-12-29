@@ -342,6 +342,26 @@ public sealed class LibraryApiTests
     }
 
     [Fact]
+    public async Task A_picture_in_a_block_of_a_theme_must_exist_and_stays_while_it_is_used()
+    {
+        await using var server = new CentralFactory();
+        (HttpClient client, _, _) = await ClientAsync(server);
+        using var file = new ByteArrayContent(PhotoTests.Jpeg());
+        ApiFileItem<MediaPayload> media = await ReadAsync<ApiFileItem<MediaPayload>>(
+            await client.PostAsync(new Uri("/api/v1/media?fileName=logo.jpg", UriKind.Relative), file), HttpStatusCode.Created);
+        ThemePayload With(Guid picture) => new(Theme.Default with
+        {
+            Name = "Logo",
+            Blocks = [ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { MediaId = picture }],
+        });
+
+        await ErrorAsync(await PostAsync(client, "/themes", With(Guid.NewGuid())), HttpStatusCode.BadRequest, ErrorCodes.InvalidPayload);
+        await ReadAsync<ApiItem<ThemePayload>>(await PostAsync(client, "/themes", With(media.Id)), HttpStatusCode.Created);
+        string message = await ErrorAsync(await SendAsync(client, HttpMethod.Delete, $"/media/{media.Id}", null, "*"), HttpStatusCode.Conflict, ErrorCodes.InUse);
+        Assert.Contains("Logo", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Media_goes_up_and_down()
     {
         await using var server = new CentralFactory();

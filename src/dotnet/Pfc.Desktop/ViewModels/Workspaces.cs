@@ -38,6 +38,9 @@ public enum SettingsPage
     /// <summary>The link with the central library server and the sync.</summary>
     Central,
 
+    /// <summary>Claude and other AI tools: allow, live control, connect.</summary>
+    AiTools,
+
     /// <summary>Licence and usage report.</summary>
     Ccli,
 

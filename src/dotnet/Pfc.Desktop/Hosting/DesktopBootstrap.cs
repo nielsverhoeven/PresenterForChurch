@@ -179,4 +179,10 @@ public static class SettingNames
 
     /// <summary>Path of the logo image.</summary>
     public const string LogoPath = "outputs.logo_path";
+
+    /// <summary>"1" when AI tools on this computer may connect.</summary>
+    public const string AiEnabled = "ai.enabled";
+
+    /// <summary>"1" when AI tools may change what is on the screens.</summary>
+    public const string AiLiveControl = "ai.live_control";
 }

@@ -204,7 +204,9 @@ internal static class LibraryEndpoints
         };
         List<ApiServiceSummary> all = [.. (await store.ListAsync(ItemKinds.Service, search, pageSize: AllItems, cancellationToken: cancellationToken)).Items
             .Select(e => (Entry: e, Service: e.Payload<ServicePayload>()!))
-            .Where(s => (from is null || s.Service.Date >= from) && (to is null || s.Service.Date <= to) && (wanted is null || s.Service.Status == wanted))
+            .Where(s => from is null || s.Service.Date >= from)
+            .Where(s => to is null || s.Service.Date <= to)
+            .Where(s => wanted is null || s.Service.Status == wanted)
             .OrderBy(s => s.Service.Date).ThenBy(s => s.Service.StartTime).ThenBy(s => s.Service.Name, StringComparer.OrdinalIgnoreCase)
             .Select(s => new ApiServiceSummary(s.Entry.Id, s.Entry.Revision, s.Service.Name, s.Service.Date, s.Service.StartTime, s.Service.Status,
                 s.Service.Entries.Count, s.Entry.UpdatedAt))];

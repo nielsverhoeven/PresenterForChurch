@@ -69,15 +69,23 @@ public sealed class LibraryApiService(LibraryStore store)
         };
     }
 
-    /// <summary>Refuses a theme whose background picture does not exist.</summary>
+    /// <summary>Refuses a theme with a picture, as background or in a block, that does not exist.</summary>
     public async Task<ThemePayload> CheckThemeAsync(ThemePayload theme, ThemePayload? before, CancellationToken cancellationToken = default)
     {
         Payloads.Canonicalize(ItemKinds.Theme, theme, null);
-        return theme.BackgroundMediaId is not { } picture || picture == before?.BackgroundMediaId
-            || await store.GetAsync(picture, cancellationToken) is { Kind: ItemKinds.Media, Deleted: false }
-                ? theme
-                : throw Invalid("The background picture does not exist.");
+        foreach (Guid picture in Pictures(theme).Except(before is null ? [] : Pictures(before)))
+        {
+            if (await store.GetAsync(picture, cancellationToken) is not { Kind: ItemKinds.Media, Deleted: false })
+            {
+                throw Invalid($"The picture {picture} does not exist in the media.");
+            }
+        }
+
+        return theme;
     }
+
+    private static IEnumerable<Guid> Pictures(ThemePayload theme) =>
+        ThemeLayout.AllBlocks(theme.Theme).Select(b => b.MediaId).Append(theme.BackgroundMediaId).OfType<Guid>();
 
     /// <summary>The names of what uses an item; empty when it can go without leaving a gap.</summary>
     public async Task<IReadOnlyList<string>> UsesOfAsync(LibraryEntry item, CancellationToken cancellationToken = default)
@@ -86,13 +94,9 @@ public sealed class LibraryApiService(LibraryStore store)
         var uses = new List<string>();
         if (item.Kind == ItemKinds.Media)
         {
-            foreach (LibraryEntry theme in (await store.ListAsync(ItemKinds.Theme, pageSize: All, cancellationToken: cancellationToken)).Items)
-            {
-                if (theme.Payload<ThemePayload>()?.BackgroundMediaId == item.Id)
-                {
-                    uses.Add($"theme \"{theme.Name}\"");
-                }
-            }
+            uses.AddRange((await store.ListAsync(ItemKinds.Theme, pageSize: All, cancellationToken: cancellationToken)).Items
+                .Where(t => t.Payload<ThemePayload>() is { } theme && Pictures(theme).Contains(item.Id))
+                .Select(t => $"theme \"{t.Name}\""));
         }
 
         if (item.Kind == ItemKinds.Service)
@@ -101,14 +105,10 @@ public sealed class LibraryApiService(LibraryStore store)
         }
 
         string? translation = item.Payload<BiblePayload>()?.TranslationId;
-        foreach (LibraryEntry entry in (await store.ListAsync(ItemKinds.Service, pageSize: All, cancellationToken: cancellationToken)).Items)
-        {
-            if (entry.Payload<ServicePayload>() is { } service && (service.DefaultThemeId == item.Id || service.Entries.Any(Uses)))
-            {
-                uses.Add($"service \"{service.Name}\" of {service.Date:yyyy-MM-dd}");
-            }
-        }
-
+        uses.AddRange((await store.ListAsync(ItemKinds.Service, pageSize: All, cancellationToken: cancellationToken)).Items
+            .Select(e => e.Payload<ServicePayload>()).OfType<ServicePayload>()
+            .Where(s => s.DefaultThemeId == item.Id || s.Entries.Any(Uses))
+            .Select(s => $"service \"{s.Name}\" of {s.Date:yyyy-MM-dd}"));
         return uses;
 
         bool Uses(ServiceEntry e) => item.Kind switch

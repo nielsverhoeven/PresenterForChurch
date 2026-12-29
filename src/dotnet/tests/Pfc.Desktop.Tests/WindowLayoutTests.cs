@@ -151,7 +151,9 @@ public class WindowLayoutTests
             Assert.All(items, i => Assert.True(i.Command is not null || i.ItemsSource is not null || i.Items.Count > 0));
             Assert.All(tools, b => Assert.True(b.Command is not null || b.Flyout is not null || b.Name == "ThemesButton"));
             Button[] status = [.. window.StatusBar.GetVisualDescendants().OfType<Button>()];
-            Assert.Equal(7, status.Length);
+            // Three outputs, restart, NDI, AI tools (hidden until allowed), phones, licence.
+            Assert.Equal(8, status.Length);
+            Assert.False(status.Single(b => ReferenceEquals(b.Command, vm.OpenAiToolsCommand)).IsVisible);
             Assert.All(status, b => Assert.NotNull(b.Command));
 
             // The workspaces that are not built are not offered.

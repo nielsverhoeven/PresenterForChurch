@@ -53,12 +53,9 @@ internal sealed class CentralApi(HttpClient http, McpSettings settings, IHttpCon
     /// <summary>Copies what is in <paramref name="raw"/> but was not understood, for the item itself and for the entries of a service.</summary>
     private static void KeepUnknown(JsonObject raw, JsonObject understood, JsonObject after)
     {
-        foreach ((string name, JsonNode? value) in raw)
+        foreach ((string name, JsonNode? value) in raw.Where(p => p.Value is not null && !understood.ContainsKey(p.Key) && !after.ContainsKey(p.Key)))
         {
-            if (value is not null && !understood.ContainsKey(name) && !after.ContainsKey(name))
-            {
-                after[name] = value.DeepClone();
-            }
+            after[name] = value!.DeepClone();
         }
 
         foreach (JsonObject entry in (raw["entries"] as JsonArray ?? []).OfType<JsonObject>())

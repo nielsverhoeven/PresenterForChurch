@@ -7,6 +7,7 @@ With this server an AI assistant (Claude, or any other application that speaks t
 you run yourself; it keeps no data and talks to the [library API](api.md) of one PfC Central server.
 
 It does not operate the presentation application: it prepares services, it does not change slides on the screen.
+The desktop application has [its own tools](ai-tools.md) for that; an assistant can use both side by side.
 
 ## What the assistant can do
 

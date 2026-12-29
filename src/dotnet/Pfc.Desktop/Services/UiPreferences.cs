@@ -124,6 +124,14 @@ public sealed partial class UiPreferences : ObservableObject
     [ObservableProperty]
     private string _stageNdiName = "PfC Stage";
 
+    /// <summary>True when AI tools on this computer may connect. Off until the operator switches it on.</summary>
+    [ObservableProperty]
+    private bool _aiEnabled;
+
+    /// <summary>True when AI tools may also change what is on the screens. A choice of its own, off by default.</summary>
+    [ObservableProperty]
+    private bool _aiLiveControl;
+
     /// <summary>Tile width of the former size S.</summary>
     public const int TileWidthSmall = 150;
 
@@ -227,6 +235,8 @@ public sealed partial class UiPreferences : ObservableObject
             AudienceNdiName = Get(SettingNames.NdiAudience, "PfC Audience");
             StreamNdiName = Get(SettingNames.NdiStream, "PfC Stream");
             StageNdiName = Get(SettingNames.NdiStage, "PfC Stage");
+            AiLiveControl = Get(SettingNames.AiLiveControl, "0") == "1";
+            AiEnabled = Get(SettingNames.AiEnabled, "0") == "1";
         }
         finally
         {
@@ -280,6 +290,8 @@ public sealed partial class UiPreferences : ObservableObject
             nameof(AudienceNdiName) => (SettingNames.NdiAudience, AudienceNdiName),
             nameof(StreamNdiName) => (SettingNames.NdiStream, StreamNdiName),
             nameof(StageNdiName) => (SettingNames.NdiStage, StageNdiName),
+            nameof(AiEnabled) => (SettingNames.AiEnabled, AiEnabled ? "1" : "0"),
+            nameof(AiLiveControl) => (SettingNames.AiLiveControl, AiLiveControl ? "1" : "0"),
             _ => null,
         };
 

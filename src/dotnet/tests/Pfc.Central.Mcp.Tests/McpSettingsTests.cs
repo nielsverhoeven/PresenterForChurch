@@ -8,7 +8,7 @@ public sealed class McpSettingsTests
     private const string Key = "pfc_invented";
 
     private static McpSettings Read(bool http, params (string Name, string Value)[] settings) => McpSettings.Read(
-        new ConfigurationBuilder().AddInMemoryCollection(settings.Select(s => KeyValuePair.Create(s.Name, (string?)s.Value))).Build(), http);
+        new ConfigurationBuilder().AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Name, s.Value))).Build(), http);
 
     [Fact]
     public void Standard_input_works_with_an_address_and_a_key()
