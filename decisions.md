@@ -115,3 +115,12 @@ web pages show blocks but do not edit them.
 Choices made while building, for Niels to review: an output shows whole clicks only (3 next to 2 shows 2); the default is
 "as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
 readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.
+
+## 2026-12-29 (adding media)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Adding media | **Drag and drop in the web pages and in the desktop application** | Web: the media page and the tabs Order and Media of a service. Desktop: the items of a service, a service in the list, and the slides |
+
+Choice made while building, for Niels to review: the desktop application keeps its own copy of every picture that is added
+(also with the file dialog) in `media` next to the library; before, a service pointed to the original file.

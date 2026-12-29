@@ -177,6 +177,13 @@ its songbook, its language and the arrangements that still fit. The server itsel
 only reads files in the folder you picked and text you copied, in your own browser. Using the downloads is subject to
 your own SongSelect terms and licence. The desktop application reads the same files with the same code.
 
+## Add media
+
+On the page **Media**, drop files from your computer anywhere on the page, or choose them. In a service, do the same on the
+tabs **Order** and **Media** (for people who may change both the library and services): the files go to the media library and
+to the end of the order. At most 100 files at a time; folders are refused. The application shows only pictures; the **Check**
+tab names a video or sound file in a service.
+
 ## Connect the application
 
 1. In the web pages: **Devices → Enrol a device**, choose whether that computer may send its own songs and themes,

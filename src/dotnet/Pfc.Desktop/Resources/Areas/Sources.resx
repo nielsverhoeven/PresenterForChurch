@@ -35,7 +35,7 @@
   <data name="Sources.AllSongs" xml:space="preserve"><value>All songs</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Delete service</value></data>
-  <data name="Sources.Empty.Service" xml:space="preserve"><value>This service is empty. Choose a song in the library and press Enter, or drag it onto the service.</value></data>
+  <data name="Sources.Empty.Service" xml:space="preserve"><value>This service is empty. Choose a song in the library and press Enter, or drag it onto the service. Pictures can be dragged in from a folder.</value></data>
   <data name="Sources.Empty.Songs" xml:space="preserve"><value>No songs found.</value></data>
   <data name="Sources.Filter" xml:space="preserve"><value>Filter</value></data>
   <data name="Sources.Filter.Service" xml:space="preserve"><value>Filter this service</value></data>
@@ -52,4 +52,7 @@
   <data name="Sources.Undo.Removed" xml:space="preserve"><value>Removed “{0}”</value></data>
   <data name="Sources.Undo.RemovedMany" xml:space="preserve"><value>Removed {0} items</value></data>
   <data name="Sources.Undo.ServiceDeleted" xml:space="preserve"><value>Deleted service “{0}”</value></data>
+  <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Add to “{0}”</value></data>
+  <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Not added: {0}. Only pictures (PNG, JPG, WebP) can be shown.</value></data>
+  <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Could not be read or copied: {0}.</value></data>
 </root>

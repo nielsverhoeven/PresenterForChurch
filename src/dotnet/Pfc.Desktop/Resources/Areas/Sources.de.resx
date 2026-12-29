@@ -35,7 +35,7 @@
   <data name="Sources.AllSongs" xml:space="preserve"><value>Alle Lieder</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Gottesdienst löschen</value></data>
-  <data name="Sources.Empty.Service" xml:space="preserve"><value>Dieser Gottesdienst ist leer. Wählen Sie ein Lied in der Bibliothek und drücken Sie Enter, oder ziehen Sie es auf den Gottesdienst.</value></data>
+  <data name="Sources.Empty.Service" xml:space="preserve"><value>Dieser Gottesdienst ist leer. Wählen Sie ein Lied in der Bibliothek und drücken Sie Enter, oder ziehen Sie es auf den Gottesdienst. Bilder können Sie aus einem Ordner hierher ziehen.</value></data>
   <data name="Sources.Empty.Songs" xml:space="preserve"><value>Keine Lieder gefunden.</value></data>
   <data name="Sources.Filter" xml:space="preserve"><value>Filter</value></data>
   <data name="Sources.Filter.Service" xml:space="preserve"><value>Diesen Gottesdienst filtern</value></data>
@@ -52,4 +52,7 @@
   <data name="Sources.Undo.Removed" xml:space="preserve"><value>„{0}“ wurde entfernt</value></data>
   <data name="Sources.Undo.RemovedMany" xml:space="preserve"><value>{0} Elemente entfernt</value></data>
   <data name="Sources.Undo.ServiceDeleted" xml:space="preserve"><value>Gottesdienst „{0}“ wurde gelöscht</value></data>
+  <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Zu „{0}“ hinzufügen</value></data>
+  <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Nicht hinzugefügt: {0}. Nur Bilder (PNG, JPG, WebP) können gezeigt werden.</value></data>
+  <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Konnte nicht gelesen oder kopiert werden: {0}.</value></data>
 </root>

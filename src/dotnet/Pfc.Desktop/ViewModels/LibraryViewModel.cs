@@ -364,12 +364,74 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task AddImageAsync()
     {
-        string? path = await _picker.PickFileAsync(Loc.Get("Library.PickImage"), ["*.png", "*.jpg", "*.jpeg", "*.webp"]).ConfigureAwait(false);
+        string? path = await _picker.PickFileAsync(Loc.Get("Library.PickImage"), MediaLibrary.PicturePatterns).ConfigureAwait(false);
         if (!string.IsNullOrEmpty(path))
         {
-            await AddAsync(new ImageItem(path)).ConfigureAwait(false);
+            await AddPicturesAsync([path]).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Adds picture files, in the order given: to the open service at <paramref name="index"/> (null = at the end), or at the end
+    /// of the service with <paramref name="serviceId"/>. Each file is copied next to the library first. Files that cannot be shown
+    /// or read are left out, and <see cref="NoticeRaised"/> says which.
+    /// </summary>
+    public async Task AddPicturesAsync(IReadOnlyList<string> paths, int? index = null, long? serviceId = null)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+
+        // The service that is open now: the copying may take a while, and another one may be opened meanwhile.
+        long? target = serviceId ?? _workspace.Current?.Id;
+        var items = new List<ServiceItem>();
+        var otherKind = new List<string>();
+        var unreadable = new List<string>();
+        foreach (string path in paths)
+        {
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+            if (!MediaLibrary.IsPicture(path) || Directory.Exists(path))
+            {
+                otherKind.Add(name);
+                continue;
+            }
+
+            try
+            {
+                items.Add(new ImageItem(await Task.Run(() => MediaLibrary.KeepAsync(_db.Path, path)).ConfigureAwait(false)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                unreadable.Add($"{name} ({ex.Message})");
+            }
+        }
+
+        try
+        {
+            if (items.Count > 0 && target is { } id)
+            {
+                await (id == _workspace.Current?.Id
+                    ? _workspace.AddItemsAsync(items, index)
+                    : _workspace.AddItemsToServiceAsync(id, items)).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            _onError(ex);
+            return;
+        }
+
+        string[] notices =
+        [
+            .. otherKind.Count > 0 ? new[] { Loc.Format("Sources.Drop.NotPictures", string.Join(", ", otherKind)) } : [],
+            .. unreadable.Count > 0 ? new[] { Loc.Format("Sources.Drop.Unreadable", string.Join(", ", unreadable)) } : [],
+        ];
+        if (notices.Length > 0)
+        {
+            NoticeRaised?.Invoke(string.Join(" ", notices));
+        }
+    }
+
+    /// <summary>Raised (from any thread) with a message for the operator.</summary>
+    public event Action<string>? NoticeRaised;
 
     private async Task AddAsync(ServiceItem item)
     {

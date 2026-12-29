@@ -83,6 +83,12 @@ public sealed partial class SlidesView : UserControl
         SequenceList.AddHandler(PointerWheelChangedEvent, OnChipWheel, RoutingStrategies.Tunnel);
         SequenceList.AddHandler(KeyDownEvent, OnChipKeyDown, RoutingStrategies.Tunnel);
         SequenceList.GotFocus += OnChipsGotFocus;
+
+        // Pictures from outside the application go to the end of the open service; nothing goes live.
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnFilesOver);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropHint.IsVisible = false);
+        AddHandler(DragDrop.DropEvent, OnFilesDropped);
         ApplyView();
     }
 
@@ -90,6 +96,21 @@ public sealed partial class SlidesView : UserControl
     internal Func<string, Task>? CopyTextOverride { get; set; }
 
     private ArrangementEditorViewModel? Arrangement => _vm?.Grid.Arrangement;
+
+    private void OnFilesOver(object? sender, DragEventArgs e)
+    {
+        DropHint.IsVisible = DroppedFiles.Accept(e) && _vm is not null;
+        DropHintText.Text = Loc.Format("Slides.Drop.Pictures", _vm?.ServicePanel.ServiceName ?? string.Empty);
+    }
+
+    private void OnFilesDropped(object? sender, DragEventArgs e)
+    {
+        DropHint.IsVisible = false;
+        if (DroppedFiles.Accept(e) && _vm is not null && DroppedFiles.Paths(e) is { Count: > 0 } paths)
+        {
+            _ = _vm.Library.AddPicturesAsync(paths);
+        }
+    }
 
     private void Attach()
     {

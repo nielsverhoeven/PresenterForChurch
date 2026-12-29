@@ -44,7 +44,7 @@
   <data name="Grid.Empty" xml:space="preserve"><value>Niets te tonen: kies een onderdeel in de dienst.</value></data>
   <data name="Library.AddImage" xml:space="preserve"><value>Afbeelding toevoegen…</value></data>
   <data name="Library.AddText" xml:space="preserve"><value>Tekst toevoegen</value></data>
-  <data name="Library.MediaHelp" xml:space="preserve"><value>Voeg een afbeelding toe als beeldvullend onderdeel van de dienst.</value></data>
+  <data name="Library.MediaHelp" xml:space="preserve"><value>Voeg een afbeelding toe als beeldvullend onderdeel van de dienst. Je kunt afbeeldingen ook uit een map naar de dienst of de slides slepen.</value></data>
   <data name="Library.NewSong" xml:space="preserve"><value>Nieuw lied</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Kies een afbeelding</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Liederen</value></data>

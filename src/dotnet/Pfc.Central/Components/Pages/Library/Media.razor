@@ -3,6 +3,7 @@
 @attribute [Authorize(Policy = Policies.LibraryRead)]
 @inherits LibraryPageBase
 @inject BlobStore Blobs
+@inject MediaUploadService Uploads
 
 <PageTitle>Media</PageTitle>
 <h1>Media</h1>
@@ -10,9 +11,8 @@
 @if (CanWrite)
 {
     <div class="block">
-        <label>Upload files (at most @Format.Size(Blobs.MaxBytes) each)
-            <InputFile @key="_inputKey" id="media-files" multiple OnChange="UploadAsync" disabled="@_busy" />
-        </label>
+        <FileDrop InputId="media-files" Multiple Label="Drop files here, or choose them"
+                  Hint="@($"Pictures, video and sound, at most {Format.Size(Uploads.MaxBytes)} each.")" WholePage OnFiles="UploadAsync" />
         @if (_progress.Count > 0)
         {
             <ul class="progress" role="status">
@@ -121,15 +121,12 @@ else
 
 @code {
     private const int PageSize = 24;
-    private const int MaxFiles = 100;
 
     private PagedList<LibraryEntry>? _list;
     private Dictionary<string, BlobRef> _files = [];
     private readonly List<string> _progress = [];
     private string _search = string.Empty;
     private int _page;
-    private bool _busy;
-    private int _inputKey;
     private string? _message;
     private string? _problem;
     private LibraryEntry? _editing;
@@ -182,80 +179,29 @@ else
 
     private async Task UploadAsync(InputFileChangeEventArgs e)
     {
-        if (_busy)
-        {
-            return;
-        }
-
         _message = _problem = null;
         _progress.Clear();
-        if (e.FileCount > MaxFiles)
+        if (e.FileCount > MediaUploadService.MaxFiles)
         {
-            _problem = $"Choose at most {MaxFiles} files at a time.";
-            _inputKey++;
+            _problem = $"Add at most {MediaUploadService.MaxFiles} files at a time.";
             return;
         }
 
-        _busy = true;
-        try
+        foreach (IBrowserFile file in e.GetMultipleFiles(MediaUploadService.MaxFiles))
         {
-            foreach (IBrowserFile file in e.GetMultipleFiles(MaxFiles))
+            if (await ActorForAsync(Policies.LibraryWrite) is not { } actor)
             {
-                if (await ActorForAsync(Policies.LibraryWrite) is not { } actor)
-                {
-                    break;
-                }
-
-                string name = MediaFiles.SafeName(file.Name);
-                _progress.Add($"{name}: uploading…");
-                StateHasChanged();
-                string result = await AddAsync(file, name, actor);
-                _progress[^1] = $"{name}: {result}";
-                StateHasChanged();
+                break;
             }
-        }
-        finally
-        {
-            _busy = false;
-            _inputKey++;
+
+            _progress.Add($"{file.Name}: uploading…");
+            StateHasChanged();
+            MediaUploadResult result = await Uploads.AddAsync(file, actor);
+            _progress[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem : "added.");
+            StateHasChanged();
         }
 
         await LoadAsync();
-    }
-
-    private async Task<string> AddAsync(IBrowserFile file, string name, string actor)
-    {
-        if (file.Size > Blobs.MaxBytes)
-        {
-            return $"not added, larger than {Format.Size(Blobs.MaxBytes)}.";
-        }
-
-        try
-        {
-            string contentType = MediaFiles.ContentType(name, file.ContentType);
-            BlobSaveResult saved;
-            await using (Stream content = file.OpenReadStream(Blobs.MaxBytes))
-            {
-                saved = await Blobs.SaveAsync(content, null, contentType, Blobs.MaxBytes);
-            }
-
-            string type = MediaFiles.MediaType(contentType);
-            (int Width, int Height)? size = null;
-            if (type == "image")
-            {
-                await using FileStream stored = Blobs.OpenRead(saved.Blob.Hash);
-                size = await ImageHeader.ReadSizeAsync(stored);
-            }
-
-            await Store.UpsertAsync(ItemKinds.Media, null,
-                new MediaPayload { FileName = name, MediaType = type, Width = size?.Width, Height = size?.Height },
-                saved.Blob.Hash, actor);
-            return "added.";
-        }
-        catch (Exception ex) when (ex is CentralException or IOException)
-        {
-            return ex is CentralException ? "not added. " + ex.Message : "not added, the upload failed.";
-        }
     }
 
     private void Edit(LibraryEntry entry)

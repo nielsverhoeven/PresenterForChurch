@@ -184,3 +184,21 @@ summary { cursor: pointer; padding: .3rem 0; }
 .block details { margin-top: .7rem; }
 .block details > summary { cursor: pointer; color: var(--accent); margin-bottom: .6rem; }
 .block input[type="file"].drop { padding: 1.2rem .8rem; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--bg); }
+
+/* A file field that takes dropped files, also anywhere on its page (Components/Shared/FileDrop.razor). */
+label.filedrop-box, .block label.filedrop-box {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: 1.1rem .9rem;
+    border: 2px dashed var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+    cursor: pointer;
+}
+.filedrop-box:hover { border-color: var(--muted); }
+.filedrop-box input[type="file"] { max-width: 100%; padding: 0; border: 0; background: none; }
+.filedrop-over .filedrop-box { border-color: var(--accent); background: var(--raised); }
+.filedrop-over { outline: 2px solid var(--accent); outline-offset: -4px; }
+.filedrop-folder-note { display: none; color: var(--warn); }
+.filedrop-folder .filedrop-folder-note { display: block; }

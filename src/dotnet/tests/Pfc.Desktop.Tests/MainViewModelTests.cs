@@ -323,6 +323,7 @@ public class MainViewModelTests
     {
         await using TestEnv env = await TestEnv.CreateAsync();
         env.Picker.File = Path.Combine(env.Dir, "welcome.png");
+        await File.WriteAllBytesAsync(env.Picker.File, [1, 2, 3]);
         await env.Main.Library.AddImageCommand.ExecuteAsync(null);
         Assert.Equal(ServiceItemKind.Image, env.Show.State.Service!.Items[0].Kind);
         Assert.Equal("welcome.png", env.Show.State.Service.Items[0].Title);

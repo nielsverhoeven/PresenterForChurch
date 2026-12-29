@@ -35,7 +35,7 @@
   <data name="Sources.AllSongs" xml:space="preserve"><value>Tous les chants</value></data>
   <data name="Sources.CountOf" xml:space="preserve"><value>{0} sur {1}</value></data>
   <data name="Sources.DeleteService" xml:space="preserve"><value>Supprimer le culte</value></data>
-  <data name="Sources.Empty.Service" xml:space="preserve"><value>Ce culte est vide. Choisissez un chant dans la bibliothèque et appuyez sur Entrée, ou faites-le glisser sur le culte.</value></data>
+  <data name="Sources.Empty.Service" xml:space="preserve"><value>Ce culte est vide. Choisissez un chant dans la bibliothèque et appuyez sur Entrée, ou faites-le glisser sur le culte. Vous pouvez y faire glisser des images depuis un dossier.</value></data>
   <data name="Sources.Empty.Songs" xml:space="preserve"><value>Aucun chant trouvé.</value></data>
   <data name="Sources.Filter" xml:space="preserve"><value>Filtre</value></data>
   <data name="Sources.Filter.Service" xml:space="preserve"><value>Filtrer ce culte</value></data>
@@ -52,4 +52,7 @@
   <data name="Sources.Undo.Removed" xml:space="preserve"><value>« {0} » a été retiré</value></data>
   <data name="Sources.Undo.RemovedMany" xml:space="preserve"><value>{0} éléments retirés</value></data>
   <data name="Sources.Undo.ServiceDeleted" xml:space="preserve"><value>Le culte « {0} » a été supprimé</value></data>
+  <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Ajouter à « {0} »</value></data>
+  <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Non ajouté : {0}. Seules les images (PNG, JPG, WebP) peuvent être affichées.</value></data>
+  <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Impossible de lire ou de copier : {0}.</value></data>
 </root>
