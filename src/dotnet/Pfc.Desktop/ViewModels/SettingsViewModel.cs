@@ -89,6 +89,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
         _transitionMs = Prefs.TransitionMilliseconds;
         CreatePages();
         Central.PropertyChanged += OnCentralChanged;
+
+        // The sync at the start may have been here before this view model.
+        if (Central.PreferredLanguage is not null)
+        {
+            Prefs.PreferredLanguage = UiLanguages.Normalize(Central.PreferredLanguage);
+        }
     }
 
     /// <summary>

@@ -66,5 +66,5 @@ public sealed class UiText
     }
 
     /// <summary>"1 song" or "3 songs": the text <c>key.One</c> or <c>key.Many</c> with the number filled in.</summary>
-    public string Count(string key, long number) => this[key + (number == 1 ? ".One" : ".Many"), number];
+    public string Count(string key, long number) => this[key + (number == 1 || (number == 0 && Language == "fr") ? ".One" : ".Many"), number];
 }

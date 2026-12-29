@@ -97,6 +97,7 @@ Under **Settings** an admin chooses the preferred language of the church: Englis
 the pages in that language until they choose their own under **My account** (or, before signing in, with the buttons on the
 sign-in page). Connected computers use it after their next sync and a restart of the application, unless a language was
 chosen in the settings of the application itself. Choose "Preferred language of the church" there to follow the server again.
+The pages for songs, Bibles, themes, media and services are still in English; their translation follows.
 
 ### Sign-in through an identity provider (OpenID Connect)
 

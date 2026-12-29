@@ -173,7 +173,7 @@ instead of overwriting each other silently (the revision is checked on save).
 An administrator sets the **preferred language of the church** (English, Dutch, German or French) at first setup or on
 the Settings page. It is only a default: every person can choose another one.
 
-- **Web pages.** The own choice under "My account" goes first, else the church's language. Before signing in, the choice
+- **Web pages** (the library and service pages are still English). The own choice under "My account" goes first, else the church's language. Before signing in, the choice
   made with the buttons on the sign-in page goes first (a cookie). Someone who follows the church follows a later change too.
 - **Application.** The server gives the language with `info`; the application keeps it with the other sync settings. A
   language chosen in the application's own settings goes first, else the church's language, else English. A change

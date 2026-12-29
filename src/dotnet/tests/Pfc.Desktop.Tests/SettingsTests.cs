@@ -458,6 +458,14 @@ public partial class SettingsTests
         Assert.Equal((string.Empty, "nl"), (next.Language, next.EffectiveLanguage));
     }
 
+    [Fact]
+    public async Task A_language_that_a_sync_brought_before_the_settings_window_opened_asks_for_a_restart()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        env.Host.SyncHost.Set(new SyncStatus(Connected: true, PreferredLanguage: "nl"));
+        Assert.True(new SettingsViewModel(env.Main, env.Picker).NeedsRestart);
+    }
+
     [GeneratedRegex(@"<s:SettingRow\b[^>]*?\bTitle=""\{res:T ([A-Za-z0-9.]+)\}""")]
     private static partial Regex RowTitle();
 }

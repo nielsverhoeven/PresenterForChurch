@@ -26,6 +26,11 @@ internal static partial class AccountEndpoints
         endpoints.MapPost("/account/password", ChangePasswordAsync).RequireAuthorization().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/language", ChooseLanguageAsync).AllowAnonymous();
         endpoints.MapPost("/settings/language", SetPreferredLanguageAsync).RequireAuthorization(Policies.ManageSettings);
+
+        // Signing in again after a session ended while a form was open comes back here with a GET.
+        endpoints.MapGet("/account/password", () => Results.LocalRedirect("/account")).AllowAnonymous();
+        endpoints.MapGet("/account/language", () => Results.LocalRedirect("/account")).AllowAnonymous();
+        endpoints.MapGet("/settings/language", () => Results.LocalRedirect("/settings")).AllowAnonymous();
         endpoints.MapPost("/logout", LogoutAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         if (endpoints.ServiceProvider.GetRequiredService<IOptions<CentralOptions>>().Value.Oidc.Enabled)
         {

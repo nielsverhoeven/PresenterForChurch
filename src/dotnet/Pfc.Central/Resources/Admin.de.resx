@@ -44,12 +44,12 @@
   <data name="Admin.Action.signed_in" xml:space="preserve"><value>angemeldet</value></data>
   <data name="Admin.Action.updated" xml:space="preserve"><value>geändert</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>Achtung: letzte Administratorrolle behalten</value></data>
-  <data name="Admin.ActionOnKind" xml:space="preserve"><value>{1} {0}</value></data>
+  <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Zugriff</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Registrierungscode (nur lesen), nur jetzt sichtbar:</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Registrierungscode (lesen und schreiben), nur jetzt sichtbar:</value></data>
   <data name="Admin.Devices.CodeUntil" xml:space="preserve"><value>Er gilt einmal, bis {0}.</value></data>
-  <data name="Admin.Devices.CodeWhere" xml:space="preserve"><value>In der App: Einstellungen → Zentrale Bibliothek → geben Sie diesen Code ein und die Serveradresse</value></data>
+  <data name="Admin.Devices.CodeWhere" xml:space="preserve"><value>In der App: Einstellungen → Zentrale Bibliothek → geben Sie diesen Code und die Serveradresse ein</value></data>
   <data name="Admin.Devices.CreateCode" xml:space="preserve"><value>Registrierungscode erstellen</value></data>
   <data name="Admin.Devices.Enrol" xml:space="preserve"><value>Ein Gerät registrieren</value></data>
   <data name="Admin.Devices.Enrolled" xml:space="preserve"><value>Registriert</value></data>

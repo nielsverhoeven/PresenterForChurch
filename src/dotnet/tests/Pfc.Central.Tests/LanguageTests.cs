@@ -47,7 +47,7 @@ public sealed partial class LanguageTests
         Assert.Contains("<html lang=\"nl\">", overview, StringComparison.Ordinal);
         Assert.Contains("<h1>Overzicht</h1>", overview, StringComparison.Ordinal);
         Assert.Contains(SignInDutch, await server.Browser().GetStringAsync("/login"), StringComparison.Ordinal);
-        Assert.Contains("instellingen gewijzigd", await admin.GetStringAsync("/"), StringComparison.Ordinal);
+        Assert.Contains("gewijzigd (instellingen)", await admin.GetStringAsync("/"), StringComparison.Ordinal);
 
         await ChooseAsync(reader, "/account", "de");
         Assert.Contains("<html lang=\"de\">", await reader.GetStringAsync("/"), StringComparison.Ordinal);
@@ -64,6 +64,17 @@ public sealed partial class LanguageTests
         Assert.Contains("<html lang=\"fr\">", await reader.GetStringAsync("/login"), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("/account/language", "/account")]
+    [InlineData("/account/password", "/account")]
+    [InlineData("/settings/language", "/settings")]
+    public async Task Signing_in_again_after_a_form_was_open_too_long_ends_at_the_page_of_that_form(string form, string page)
+    {
+        await using var server = new CentralFactory();
+        using HttpResponseMessage response = await server.Browser().GetAsync(form);
+        Assert.Equal(page, response.Headers.Location!.OriginalString);
+    }
+
     [Fact]
     public async Task The_sign_in_page_can_be_read_in_another_language_without_an_account()
     {
@@ -72,6 +83,8 @@ public sealed partial class LanguageTests
         await ChooseAsync(browser, "/login", "nl");
         Assert.Contains(SignInDutch, await browser.GetStringAsync("/login"), StringComparison.Ordinal);
         Assert.Contains("niet gelukt", await browser.GetStringAsync("/login?error=1"), StringComparison.Ordinal);
+        Assert.Contains("name=\"returnUrl\" value=\"/login?ReturnUrl=%2Fsongs&amp;local=1\"",
+            await browser.GetStringAsync("/login?ReturnUrl=/songs&local=1"), StringComparison.Ordinal);
         Assert.Equal("en", await server.Get<LanguageService>().GetPreferredAsync());
 
         // The choice of this browser does not touch the account that signs in here.

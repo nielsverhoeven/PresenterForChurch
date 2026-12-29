@@ -41,15 +41,15 @@
   <data name="Admin.Action.revoked" xml:space="preserve"><value>ingetrokken</value></data>
   <data name="Admin.Action.roles_set_by_the_identity_provider" xml:space="preserve"><value>rollen ingesteld door de identiteitsprovider</value></data>
   <data name="Admin.Action.sign-in_slowed_down" xml:space="preserve"><value>aanmelden vertraagd</value></data>
-  <data name="Admin.Action.signed_in" xml:space="preserve"><value>ingelogd</value></data>
+  <data name="Admin.Action.signed_in" xml:space="preserve"><value>aangemeld</value></data>
   <data name="Admin.Action.updated" xml:space="preserve"><value>gewijzigd</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>let op: laatste beheerdersrol behouden</value></data>
-  <data name="Admin.ActionOnKind" xml:space="preserve"><value>{1} {0}</value></data>
+  <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Toegang</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Aanmeldcode (alleen lezen), alleen nu zichtbaar:</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Aanmeldcode (lezen en schrijven), alleen nu zichtbaar:</value></data>
   <data name="Admin.Devices.CodeUntil" xml:space="preserve"><value>De code werkt één keer, tot {0}.</value></data>
-  <data name="Admin.Devices.CodeWhere" xml:space="preserve"><value>In de app: Instellingen → Centrale bibliotheek → vul deze code in en het serveradres</value></data>
+  <data name="Admin.Devices.CodeWhere" xml:space="preserve"><value>In de app: Instellingen → Centrale bibliotheek → vul deze code en het serveradres in</value></data>
   <data name="Admin.Devices.CreateCode" xml:space="preserve"><value>Aanmeldcode maken</value></data>
   <data name="Admin.Devices.Enrol" xml:space="preserve"><value>Een apparaat aanmelden</value></data>
   <data name="Admin.Devices.Enrolled" xml:space="preserve"><value>Aangemeld</value></data>
