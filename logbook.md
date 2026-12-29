@@ -623,7 +623,11 @@ iframe as an idea.
 - Verified with the real files: all 41 translations through the route of the server and through the route of the
   application give the same 1,144,820 verses, names and licence notes; unit tests including download, sync and import on a
   computer; end-to-end test in the browser with two real downloads.
-- Open: a larger catalogue (the source has no French translation and one Dutch one).
+- Then a second source, also in the application and in `pfc-bibles`: the live list of eBible.org, filtered on the licence rule
+  (454 translations in about 285 languages; the built-in list has 41 in 22). Source and search box on both download pages.
+- Verified: 150 real archives, among them all Dutch, English, French, German and Spanish ones, pass the checksum and licence
+  checks, and the number of verses is that of the site's own list, apart from verse ranges and the Greek Esther and Daniel.
+- Open: the deployed server cannot reach the internet yet; a real download there is untested.
 
 
 ## 2026-12-29 (session 29: AI tools operate the desktop application)

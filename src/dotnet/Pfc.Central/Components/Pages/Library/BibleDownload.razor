@@ -16,14 +16,41 @@
     every computer.
 </p>
 <p class="muted">
-    Source: <a href="@Downloads.Catalog.Source.Url" target="_blank" rel="noopener noreferrer">@Downloads.Catalog.Source.Name</a>,
-    licences checked on @Downloads.Catalog.Source.LicencesCheckedOn. Other translations need a licence from the publisher:
+    @if (_ebible)
+    {
+        <text>
+            Source: <a href="https://ebible.org/" target="_blank" rel="noopener noreferrer">eBible.org</a>, the list of today. It
+            states the public domain for the United States: in another country a text can still be protected if its translators
+            died less than 70 years ago.
+        </text>
+    }
+    else
+    {
+        <text>
+            Source: <a href="@Downloads.Catalog.Source.Url" target="_blank" rel="noopener noreferrer">@Downloads.Catalog.Source.Name</a>,
+            licences checked on @Downloads.Catalog.Source.LicencesCheckedOn.
+        </text>
+    }
+    Other translations need a licence from the publisher:
     upload the file you receive on the page <a href="/bibles">Bibles</a>.
 </p>
 
-@if (_rows.Count == 0)
+<label class="search">
+    <span>Source</span>
+    <select id="bibles-source" disabled="@_busy" @bind:get="SourceValue" @bind:set="ChooseSourceAsync">
+        <option value="">Built-in list</option>
+        <option value="ebible">eBible.org (large list)</option>
+    </select>
+</label>
+
+@if (_listError is not null)
 {
-    <p>Loading…</p>
+    <Notice Kind="warning">@_listError</Notice>
+    <button type="button" @onclick="LoadAsync">Try again</button>
+}
+else if (_rows.Count == 0)
+{
+    <p role="status">@(_ebible ? "Fetching the list…" : "Loading…")</p>
 }
 else
 {
@@ -76,7 +103,13 @@ else
                                     <br /><span class="muted">@row.Entry.Note</span>
                                 }
                             </td>
-                            <td data-label="Contains">@row.Entry.Scope<br /><span class="muted">@Format.Size(row.Entry.Bytes)</span></td>
+                            <td data-label="Contains">
+                                @row.Entry.Scope
+                                @if (row.Entry.Bytes > 0)
+                                {
+                                    <br /><span class="muted">@Format.Size(row.Entry.Bytes)</span>
+                                }
+                            </td>
                             <td data-label="Licence">
                                 @if (row.Entry.LicenceUrl is { } licence)
                                 {
@@ -122,6 +155,9 @@ else
     private List<Row> _rows = [];
     private string _search = string.Empty;
     private string? _summary;
+    private string? _listError;
+    private bool _ebible;
+    private int _load;
     private bool _busy;
     private bool _failed;
     private CancellationTokenSource? _cancel;
@@ -148,17 +184,51 @@ else
         base.Dispose(disposing);
     }
 
+    private string SourceValue => _ebible ? "ebible" : string.Empty;
+
+    private async Task ChooseSourceAsync(string value)
+    {
+        _ebible = value == "ebible";
+        _rows = [];
+        _summary = null;
+        await LoadAsync();
+    }
+
     private async Task LoadAsync()
     {
-        IReadOnlyList<BibleDownloadStatus> status = await Downloads.GetStatusAsync();
-        if (_rows.Count == 0)
+        // The other source can be chosen while the list is on its way: only the last call may fill the page.
+        int load = ++_load;
+        _listError = null;
+        IReadOnlyList<BibleDownloadStatus> status;
+        try
+        {
+            status = await Downloads.GetStatusAsync(_ebible ? await Downloads.EbibleAsync() : null);
+        }
+        catch (CentralException ex)
+        {
+            if (load == _load)
+            {
+                (_rows, _listError) = ([], ex.Message);
+            }
+
+            return;
+        }
+
+        if (load != _load)
+        {
+            return;
+        }
+
+        // The list can have been fetched again since the rows were made.
+        if (!_busy && (_rows.Count != status.Count || !_rows.Zip(status).All(p => ReferenceEquals(p.First.Entry, p.Second.Entry))))
         {
             _rows = [.. status.Select(s => new Row(s.Entry))];
         }
 
-        foreach ((Row row, BibleDownloadStatus s) in _rows.Zip(status))
+        Dictionary<string, LibraryEntry?> installed = status.ToDictionary(s => s.Entry.Id, s => s.Installed, StringComparer.Ordinal);
+        foreach (Row row in _rows)
         {
-            row.Installed = s.Installed;
+            row.Installed = installed.GetValueOrDefault(row.Entry.Id);
         }
     }
 
@@ -166,7 +236,7 @@ else
     {
         string wanted = TextFolding.Fold(_search);
         return wanted.Length == 0 ? string.IsNullOrWhiteSpace(_search)
-            : new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }.Any(t => TextFolding.Fold(t).Contains(wanted, StringComparison.Ordinal));
+            : new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Note ?? string.Empty, row.Entry.Id }.Any(t => TextFolding.Fold(t).Contains(wanted, StringComparison.Ordinal));
     }
 
     private void Cancel() => _cancel?.Cancel();

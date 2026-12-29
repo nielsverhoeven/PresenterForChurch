@@ -9,19 +9,22 @@ namespace Pfc.Bibles;
 public static class BiblesCli
 {
     private const string Usage = """
-        pfc-bibles list [--language <code>] [--library <file.db>]
-        pfc-bibles install <id>... --library <file.db>
+        pfc-bibles list [--source ebible] [--language <code>] [--library <file.db>]
+        pfc-bibles install <id>... [--source ebible] --library <file.db>
         pfc-bibles install --all [--language <code>] --library <file.db> [--force]
 
           list                    show the catalogue: id, language, name, size, licence (and what is installed, with --library)
           install <id>...         download the named translations into the library (replaces a translation with that id)
           install --all           download every translation of the catalogue, or of one language with --language;
                                   translations that are already installed are skipped unless --force is given
+          --source ebible         use the larger, live list of eBible.org instead of the built-in catalogue
+                                  (needs the internet; --all then needs --language)
           --language <code>       language code such as nl, en, de, pt or pt-BR
           --library <file.db>     the PfC library (created when missing)
 
         Only texts in the public domain or under a free Creative Commons licence are in the catalogue. Every file is checked
-        against the size and SHA-256 in the catalogue before it is stored.
+        against the size and SHA-256 in the catalogue before it is stored; a file of eBible.org against the checksum and the
+        licence statement that come with it.
         """;
 
     /// <summary>Runs the tool. Exit codes: 0 done, 1 one or more translations failed, 2 wrong usage.</summary>
@@ -31,10 +34,10 @@ public static class BiblesCli
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        catalog ??= BibleCatalog.Default;
         string? command = null;
         string? library = null;
         string? language = null;
+        string? source = null;
         bool all = false;
         bool force = false;
         var ids = new List<string>();
@@ -66,6 +69,9 @@ public static class BiblesCli
                 case "--library":
                     if ((library = Value()) is null) { return 2; }
                     break;
+                case "--source":
+                    if ((source = Value()) is null) { return 2; }
+                    break;
                 case "--language":
                     if ((language = Value()) is null) { return 2; }
                     break;
@@ -89,6 +95,28 @@ public static class BiblesCli
             }
         }
 
+        if (source is not (null or "ebible") || (source is not null && command == "install" && all && language is null))
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+
+        using HttpClient? own = http is null ? BibleDownloader.CreateHttpClient() : null;
+        HttpClient client = http ?? own!;
+        if (source is not null && command is ("list" or "install"))
+        {
+            try
+            {
+                catalog = await EbibleCatalog.FetchAsync(client, cancellationToken).ConfigureAwait(false);
+            }
+            catch (BibleDownloadException ex)
+            {
+                error.WriteLine(ex.Message);
+                return 1;
+            }
+        }
+
+        catalog ??= BibleCatalog.Default;
         switch (command)
         {
             case "list" when ids.Count == 0 && !all && !force:
@@ -136,7 +164,6 @@ public static class BiblesCli
             }
         }
 
-        HttpClient client = http ?? BibleDownloader.CreateHttpClient();
         try
         {
             using LibraryDatabase db = await LibraryDatabase.OpenAsync(Path.GetFullPath(library), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -168,13 +195,6 @@ public static class BiblesCli
             error.WriteLine("The library could not be opened: " + ex.Message);
             return 1;
         }
-        finally
-        {
-            if (http is null)
-            {
-                client.Dispose();
-            }
-        }
     }
 
     private static async Task<int> ListAsync(BibleCatalog catalog, string? language, string? library, TextWriter output, CancellationToken ct)
@@ -190,12 +210,14 @@ public static class BiblesCli
         foreach (BibleCatalogEntry e in entries)
         {
             string mark = installed.Contains(e.Id) ? "*" : " ";
-            string size = (e.Bytes / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture);
+            string size = e.Bytes == 0 ? "?" : (e.Bytes / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture);
             output.WriteLine($"{mark} {e.Id,-8} {e.Language,-8} {size,5} MB  {e.Name} [{e.Scope}; {e.Licence}]");
         }
 
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"{entries.Count} translations. Source: {catalog.Source.Name}, revision {catalog.Source.Revision[..Math.Min(12, catalog.Source.Revision.Length)]}; licences checked on {catalog.Source.LicencesCheckedOn}."));
+        BibleCatalogSource from = catalog.Source;
+        string checkedOn = from.Revision.Length == 0 ? "the list of today"
+            : $"revision {from.Revision[..Math.Min(12, from.Revision.Length)]}; licences checked on {from.LicencesCheckedOn}";
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{entries.Count} translations. Source: {from.Name}, {checkedOn}."));
         if (installed.Count > 0)
         {
             output.WriteLine("* = installed in the library");

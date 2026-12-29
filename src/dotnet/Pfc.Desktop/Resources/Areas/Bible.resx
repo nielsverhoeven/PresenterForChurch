@@ -40,23 +40,32 @@
   <data name="Bible.Download.Done" xml:space="preserve"><value>Installed</value></data>
   <data name="Bible.Download.Downloading" xml:space="preserve"><value>Downloading: {0} of {1}</value></data>
   <data name="Bible.Download.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Bible.Download.Fetching" xml:space="preserve"><value>Fetching the list…</value></data>
   <data name="Bible.Download.Importing" xml:space="preserve"><value>Adding to the library</value></data>
   <data name="Bible.Download.Install" xml:space="preserve"><value>Download</value></data>
   <data name="Bible.Download.InstallChecked" xml:space="preserve"><value>Download selected</value></data>
   <data name="Bible.Download.Installed" xml:space="preserve"><value>Installed</value></data>
   <data name="Bible.Download.Intro" xml:space="preserve"><value>These translations are in the public domain or under a Creative Commons licence: everyone may use them. A translation for which you have a licence from the publisher is imported from a file in Settings.</value></data>
   <data name="Bible.Download.Languages" xml:space="preserve"><value>Translations by language</value></data>
+  <data name="Bible.Download.LiveNote" xml:space="preserve"><value>Source: {0}, the list of today. It states the public domain for the United States: in another country a text can still be protected if its translators died less than 70 years ago.</value></data>
   <data name="Bible.Download.Megabytes" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Bible.Download.NoMatch" xml:space="preserve"><value>No translation matches the search.</value></data>
   <data name="Bible.Download.ResultCancelled" xml:space="preserve"><value>Cancelled. Installed: {0}.</value></data>
   <data name="Bible.Download.ResultDone" xml:space="preserve"><value>Done. Installed: {0}.</value></data>
   <data name="Bible.Download.ResultFailed" xml:space="preserve"><value>Installed: {0}. Failed: {1}. The library is unchanged for the failed ones.</value></data>
+  <data name="Bible.Download.Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Bible.Download.Search" xml:space="preserve"><value>Search language or translation</value></data>
   <data name="Bible.Download.Source" xml:space="preserve"><value>Source: {0}. Licences checked on {1}.</value></data>
+  <data name="Bible.Download.SourceBuiltIn" xml:space="preserve"><value>Built-in list</value></data>
+  <data name="Bible.Download.SourceLabel" xml:space="preserve"><value>Source of the translations</value></data>
+  <data name="Bible.Download.SourceLive" xml:space="preserve"><value>{0} (large list, needs the internet)</value></data>
   <data name="Bible.Download.Summary" xml:space="preserve"><value>{0} of {1} installed</value></data>
   <data name="Bible.Download.Title" xml:space="preserve"><value>Download free Bibles</value></data>
   <data name="Bible.Download.Verifying" xml:space="preserve"><value>Checking the file</value></data>
   <data name="Bible.Download.Waiting" xml:space="preserve"><value>Waiting</value></data>
   <data name="Bible.Empty" xml:space="preserve"><value>There is no Bible translation in the library yet.</value></data>
   <data name="Bible.Error.Conversion" xml:space="preserve"><value>The file of {0} could not be converted: {1}</value></data>
+  <data name="Bible.Error.Licence" xml:space="preserve"><value>{0} was not added: its file does not state the licence that the list gives.</value></data>
   <data name="Bible.Error.Mismatch" xml:space="preserve"><value>Downloading {0} failed: the file does not match the catalogue (size or checksum).</value></data>
   <data name="Bible.Error.Network" xml:space="preserve"><value>Downloading {0} failed: {1}</value></data>
   <data name="Bible.Error.NotHttps" xml:space="preserve"><value>{0}: only HTTPS downloads are allowed.</value></data>
@@ -66,28 +75,48 @@
   <data name="Bible.Error.Storage" xml:space="preserve"><value>Storing {0} failed: {1}</value></data>
   <data name="Bible.Error.TooLarge" xml:space="preserve"><value>Downloading {0} failed: the file is larger than the catalogue says.</value></data>
   <data name="Bible.Hint" xml:space="preserve"><value>Type a reference and press Enter, or choose a book.</value></data>
+  <data name="Bible.Language.af" xml:space="preserve"><value>Afrikaans</value></data>
+  <data name="Bible.Language.ar" xml:space="preserve"><value>Arabic</value></data>
+  <data name="Bible.Language.bn" xml:space="preserve"><value>Bengali</value></data>
   <data name="Bible.Language.chr" xml:space="preserve"><value>Cherokee</value></data>
   <data name="Bible.Language.cs" xml:space="preserve"><value>Czech</value></data>
   <data name="Bible.Language.da" xml:space="preserve"><value>Danish</value></data>
   <data name="Bible.Language.de" xml:space="preserve"><value>German</value></data>
   <data name="Bible.Language.en" xml:space="preserve"><value>English</value></data>
   <data name="Bible.Language.es" xml:space="preserve"><value>Spanish</value></data>
+  <data name="Bible.Language.et" xml:space="preserve"><value>Estonian</value></data>
+  <data name="Bible.Language.fa" xml:space="preserve"><value>Persian</value></data>
   <data name="Bible.Language.fi" xml:space="preserve"><value>Finnish</value></data>
+  <data name="Bible.Language.fr" xml:space="preserve"><value>French</value></data>
+  <data name="Bible.Language.he" xml:space="preserve"><value>Hebrew</value></data>
+  <data name="Bible.Language.hi" xml:space="preserve"><value>Hindi</value></data>
+  <data name="Bible.Language.hr" xml:space="preserve"><value>Croatian</value></data>
   <data name="Bible.Language.hu" xml:space="preserve"><value>Hungarian</value></data>
+  <data name="Bible.Language.id" xml:space="preserve"><value>Indonesian</value></data>
+  <data name="Bible.Language.is" xml:space="preserve"><value>Icelandic</value></data>
   <data name="Bible.Language.it" xml:space="preserve"><value>Italian</value></data>
   <data name="Bible.Language.ja" xml:space="preserve"><value>Japanese</value></data>
   <data name="Bible.Language.ko" xml:space="preserve"><value>Korean</value></data>
   <data name="Bible.Language.la" xml:space="preserve"><value>Latin</value></data>
+  <data name="Bible.Language.lt" xml:space="preserve"><value>Lithuanian</value></data>
   <data name="Bible.Language.nl" xml:space="preserve"><value>Dutch</value></data>
   <data name="Bible.Language.no" xml:space="preserve"><value>Norwegian</value></data>
   <data name="Bible.Language.pl" xml:space="preserve"><value>Polish</value></data>
   <data name="Bible.Language.pt" xml:space="preserve"><value>Portuguese</value></data>
   <data name="Bible.Language.pt-BR" xml:space="preserve"><value>Portuguese (Brazil)</value></data>
+  <data name="Bible.Language.ro" xml:space="preserve"><value>Romanian</value></data>
   <data name="Bible.Language.ru" xml:space="preserve"><value>Russian</value></data>
+  <data name="Bible.Language.sk" xml:space="preserve"><value>Slovak</value></data>
+  <data name="Bible.Language.sr" xml:space="preserve"><value>Serbian</value></data>
   <data name="Bible.Language.sv" xml:space="preserve"><value>Swedish</value></data>
   <data name="Bible.Language.sw" xml:space="preserve"><value>Swahili</value></data>
+  <data name="Bible.Language.ta" xml:space="preserve"><value>Tamil</value></data>
   <data name="Bible.Language.tl" xml:space="preserve"><value>Tagalog</value></data>
+  <data name="Bible.Language.tr" xml:space="preserve"><value>Turkish</value></data>
+  <data name="Bible.Language.uk" xml:space="preserve"><value>Ukrainian</value></data>
+  <data name="Bible.Language.ur" xml:space="preserve"><value>Urdu</value></data>
   <data name="Bible.Language.vi" xml:space="preserve"><value>Vietnamese</value></data>
+  <data name="Bible.Language.zh" xml:space="preserve"><value>Chinese</value></data>
   <data name="Bible.Language.zh-Hans" xml:space="preserve"><value>Chinese (Simplified)</value></data>
   <data name="Bible.Language.zh-Hant" xml:space="preserve"><value>Chinese (Traditional)</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Public domain</value></data>

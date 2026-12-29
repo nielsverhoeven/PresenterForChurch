@@ -40,23 +40,32 @@
   <data name="Bible.Download.Done" xml:space="preserve"><value>Geïnstalleerd</value></data>
   <data name="Bible.Download.Downloading" xml:space="preserve"><value>Downloaden: {0} van {1}</value></data>
   <data name="Bible.Download.Failed" xml:space="preserve"><value>Mislukt</value></data>
+  <data name="Bible.Download.Fetching" xml:space="preserve"><value>De lijst wordt opgehaald…</value></data>
   <data name="Bible.Download.Importing" xml:space="preserve"><value>Toevoegen aan de bibliotheek</value></data>
   <data name="Bible.Download.Install" xml:space="preserve"><value>Downloaden</value></data>
   <data name="Bible.Download.InstallChecked" xml:space="preserve"><value>Selectie downloaden</value></data>
   <data name="Bible.Download.Installed" xml:space="preserve"><value>Geïnstalleerd</value></data>
   <data name="Bible.Download.Intro" xml:space="preserve"><value>Deze vertalingen zijn publiek domein of hebben een Creative Commons-licentie: iedereen mag ze gebruiken. Een vertaling waarvoor u een licentie van de uitgever hebt, importeert u uit een bestand via Instellingen.</value></data>
   <data name="Bible.Download.Languages" xml:space="preserve"><value>Vertalingen per taal</value></data>
+  <data name="Bible.Download.LiveNote" xml:space="preserve"><value>Bron: {0}, de lijst van vandaag. Die vermeldt het publieke domein voor de Verenigde Staten: in een ander land kan een tekst nog beschermd zijn als de vertalers minder dan 70 jaar geleden overleden zijn.</value></data>
   <data name="Bible.Download.Megabytes" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Bible.Download.NoMatch" xml:space="preserve"><value>Geen vertaling gevonden.</value></data>
   <data name="Bible.Download.ResultCancelled" xml:space="preserve"><value>Geannuleerd. Geïnstalleerd: {0}.</value></data>
   <data name="Bible.Download.ResultDone" xml:space="preserve"><value>Klaar. Geïnstalleerd: {0}.</value></data>
   <data name="Bible.Download.ResultFailed" xml:space="preserve"><value>Geïnstalleerd: {0}. Mislukt: {1}. Voor de mislukte is de bibliotheek ongewijzigd.</value></data>
+  <data name="Bible.Download.Retry" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Bible.Download.Search" xml:space="preserve"><value>Zoek taal of vertaling</value></data>
   <data name="Bible.Download.Source" xml:space="preserve"><value>Bron: {0}. Licenties gecontroleerd op {1}.</value></data>
+  <data name="Bible.Download.SourceBuiltIn" xml:space="preserve"><value>Ingebouwde lijst</value></data>
+  <data name="Bible.Download.SourceLabel" xml:space="preserve"><value>Bron van de vertalingen</value></data>
+  <data name="Bible.Download.SourceLive" xml:space="preserve"><value>{0} (grote lijst, internet nodig)</value></data>
   <data name="Bible.Download.Summary" xml:space="preserve"><value>{0} van {1} geïnstalleerd</value></data>
   <data name="Bible.Download.Title" xml:space="preserve"><value>Gratis bijbels downloaden</value></data>
   <data name="Bible.Download.Verifying" xml:space="preserve"><value>Bestand controleren</value></data>
   <data name="Bible.Download.Waiting" xml:space="preserve"><value>Wacht</value></data>
   <data name="Bible.Empty" xml:space="preserve"><value>Er staat nog geen bijbelvertaling in de bibliotheek.</value></data>
   <data name="Bible.Error.Conversion" xml:space="preserve"><value>Het bestand van {0} kon niet worden omgezet: {1}</value></data>
+  <data name="Bible.Error.Licence" xml:space="preserve"><value>{0} is niet toegevoegd: het bestand vermeldt niet de licentie die in de lijst staat.</value></data>
   <data name="Bible.Error.Mismatch" xml:space="preserve"><value>Downloaden van {0} is mislukt: het bestand komt niet overeen met de lijst (grootte of controlegetal).</value></data>
   <data name="Bible.Error.Network" xml:space="preserve"><value>Downloaden van {0} is mislukt: {1}</value></data>
   <data name="Bible.Error.NotHttps" xml:space="preserve"><value>{0}: alleen downloaden via HTTPS is toegestaan.</value></data>
@@ -66,28 +75,48 @@
   <data name="Bible.Error.Storage" xml:space="preserve"><value>Opslaan van {0} is mislukt: {1}</value></data>
   <data name="Bible.Error.TooLarge" xml:space="preserve"><value>Downloaden van {0} is mislukt: het bestand is groter dan in de lijst staat.</value></data>
   <data name="Bible.Hint" xml:space="preserve"><value>Typ een verwijzing en druk op Enter, of kies een boek.</value></data>
+  <data name="Bible.Language.af" xml:space="preserve"><value>Afrikaans</value></data>
+  <data name="Bible.Language.ar" xml:space="preserve"><value>Arabisch</value></data>
+  <data name="Bible.Language.bn" xml:space="preserve"><value>Bengaals</value></data>
   <data name="Bible.Language.chr" xml:space="preserve"><value>Cherokee</value></data>
   <data name="Bible.Language.cs" xml:space="preserve"><value>Tsjechisch</value></data>
   <data name="Bible.Language.da" xml:space="preserve"><value>Deens</value></data>
   <data name="Bible.Language.de" xml:space="preserve"><value>Duits</value></data>
   <data name="Bible.Language.en" xml:space="preserve"><value>Engels</value></data>
   <data name="Bible.Language.es" xml:space="preserve"><value>Spaans</value></data>
+  <data name="Bible.Language.et" xml:space="preserve"><value>Estisch</value></data>
+  <data name="Bible.Language.fa" xml:space="preserve"><value>Perzisch</value></data>
   <data name="Bible.Language.fi" xml:space="preserve"><value>Fins</value></data>
+  <data name="Bible.Language.fr" xml:space="preserve"><value>Frans</value></data>
+  <data name="Bible.Language.he" xml:space="preserve"><value>Hebreeuws</value></data>
+  <data name="Bible.Language.hi" xml:space="preserve"><value>Hindi</value></data>
+  <data name="Bible.Language.hr" xml:space="preserve"><value>Kroatisch</value></data>
   <data name="Bible.Language.hu" xml:space="preserve"><value>Hongaars</value></data>
+  <data name="Bible.Language.id" xml:space="preserve"><value>Indonesisch</value></data>
+  <data name="Bible.Language.is" xml:space="preserve"><value>IJslands</value></data>
   <data name="Bible.Language.it" xml:space="preserve"><value>Italiaans</value></data>
   <data name="Bible.Language.ja" xml:space="preserve"><value>Japans</value></data>
   <data name="Bible.Language.ko" xml:space="preserve"><value>Koreaans</value></data>
   <data name="Bible.Language.la" xml:space="preserve"><value>Latijn</value></data>
+  <data name="Bible.Language.lt" xml:space="preserve"><value>Litouws</value></data>
   <data name="Bible.Language.nl" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Bible.Language.no" xml:space="preserve"><value>Noors</value></data>
   <data name="Bible.Language.pl" xml:space="preserve"><value>Pools</value></data>
   <data name="Bible.Language.pt" xml:space="preserve"><value>Portugees</value></data>
   <data name="Bible.Language.pt-BR" xml:space="preserve"><value>Portugees (Brazilië)</value></data>
+  <data name="Bible.Language.ro" xml:space="preserve"><value>Roemeens</value></data>
   <data name="Bible.Language.ru" xml:space="preserve"><value>Russisch</value></data>
+  <data name="Bible.Language.sk" xml:space="preserve"><value>Slowaaks</value></data>
+  <data name="Bible.Language.sr" xml:space="preserve"><value>Servisch</value></data>
   <data name="Bible.Language.sv" xml:space="preserve"><value>Zweeds</value></data>
   <data name="Bible.Language.sw" xml:space="preserve"><value>Swahili</value></data>
+  <data name="Bible.Language.ta" xml:space="preserve"><value>Tamil</value></data>
   <data name="Bible.Language.tl" xml:space="preserve"><value>Tagalog</value></data>
+  <data name="Bible.Language.tr" xml:space="preserve"><value>Turks</value></data>
+  <data name="Bible.Language.uk" xml:space="preserve"><value>Oekraïens</value></data>
+  <data name="Bible.Language.ur" xml:space="preserve"><value>Urdu</value></data>
   <data name="Bible.Language.vi" xml:space="preserve"><value>Vietnamees</value></data>
+  <data name="Bible.Language.zh" xml:space="preserve"><value>Chinees</value></data>
   <data name="Bible.Language.zh-Hans" xml:space="preserve"><value>Chinees (vereenvoudigd)</value></data>
   <data name="Bible.Language.zh-Hant" xml:space="preserve"><value>Chinees (traditioneel)</value></data>
   <data name="Bible.Licence.PublicDomain" xml:space="preserve"><value>Publiek domein</value></data>
