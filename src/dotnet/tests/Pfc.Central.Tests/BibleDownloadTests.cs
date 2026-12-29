@@ -121,6 +121,36 @@ public sealed class BibleDownloadTests
     }
 
     [Fact]
+    public async Task A_disk_that_cannot_be_written_is_not_reported_as_a_missing_connection()
+    {
+        await using var server = new CentralFactory();
+        using var web = new FakeWeb(new() { [Url("INV")] = Usfx });
+        BibleDownloadService downloads = Service(server, web, ("INV", "usfx", Usfx));
+        await downloads.GetStatusAsync();
+        string temp = Path.Combine(server.DataDirectory, "blobs", "tmp");
+        if (Directory.Exists(temp))
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(temp)!);
+        await File.WriteAllTextAsync(temp, "in the way");
+        CentralException ex = await Assert.ThrowsAsync<CentralException>(() => downloads.InstallAsync(downloads.Catalog.Find("INV")!, Actor));
+        Assert.Contains("could not be stored", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Two_people_who_download_the_same_translation_get_one_Bible()
+    {
+        await using var server = new CentralFactory();
+        using var web = new FakeWeb(new() { [Url("INV")] = Usfx });
+        BibleDownloadService downloads = Service(server, web, ("INV", "usfx", Usfx));
+        LibraryEntry[] both = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => downloads.InstallAsync(downloads.Catalog.Find("INV")!, Actor)));
+        Assert.Equal(both[0].Id, both[1].Id);
+        Assert.Single(LeftOver(server));
+    }
+
+    [Fact]
     public async Task A_file_that_holds_no_verses_is_refused()
     {
         const string empty = "<usfx><book id=\"JHN\"/></usfx>";

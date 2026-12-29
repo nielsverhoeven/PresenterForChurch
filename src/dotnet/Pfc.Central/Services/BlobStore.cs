@@ -81,6 +81,9 @@ public sealed class BlobStore
             }
 
             using IDisposable held = await _gate.EnterAsync(cancellationToken);
+
+            // From here on without cancelling: a file without its row would never be cleaned up.
+            cancellationToken = CancellationToken.None;
             string path = PathOf(hash);
             // A file of another length is damaged: the upload has the right content.
             var stored = new FileInfo(path);

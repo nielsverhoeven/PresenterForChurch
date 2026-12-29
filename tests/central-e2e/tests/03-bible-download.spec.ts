@@ -22,6 +22,8 @@ test('the catalogue is reached from the Bibles page and can be searched', async 
   await searchBox(page).fill('dutch');
   await expect(row(page, 'SV')).toHaveCount(1);
   await expect(row(page, 'KJV')).toHaveCount(0);
+  await searchBox(page).fill('biblia livre');
+  await expect(row(page, 'BLIVRE')).toContainText('Bíblia Livre');
   await searchBox(page).fill('no such translation');
   await expect(page.getByText('No translation matches the search.')).toBeVisible();
   await searchBox(page).fill('');

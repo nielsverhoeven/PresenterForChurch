@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
 using Pfc.Bibles;
 using Pfc.Central.Contracts;
 using Pfc.Domain;
@@ -15,7 +17,6 @@ public sealed record BibleDownloadStatus(BibleCatalogEntry Entry, LibraryEntry? 
 /// </summary>
 public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, ILogger<BibleDownloadService> logger) : IDisposable
 {
-    // One at a time: a translation is held in memory while it is converted.
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly Lock _httpLock = new();
     private HttpClient? _http;
@@ -48,7 +49,6 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        await _oneAtATime.WaitAsync(cancellationToken);
         try
         {
             if ((await InstalledAsync(cancellationToken)).TryGetValue(entry.Id, out LibraryEntry? existing))
@@ -61,10 +61,42 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
         catch (BibleDownloadException ex)
         {
+            throw Failed(entry, Explain(entry, ex), ex);
+        }
+        catch (Exception ex) when (ex is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
+        {
+            throw Failed(entry, NotStored(entry), ex);
+        }
+    }
+
+    private CentralException Failed(BibleCatalogEntry entry, string message, Exception ex)
+    {
 #pragma warning disable CA1848 // rare
-            logger.LogWarning(ex, "Downloading the Bible {Id} failed: {Reason}", entry.Id, ex.Error);
+        logger.LogWarning(ex, "Downloading the Bible {Id} failed", entry.Id);
 #pragma warning restore CA1848
-            throw new CentralException(Explain(entry, ex), ex);
+        return new CentralException(message, ex);
+    }
+
+    private static string NotStored(BibleCatalogEntry entry) =>
+        $"{entry.Name} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.";
+
+    // The person at the page often is not the one who runs the server: say on which side the fault is.
+    private static string Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.InnerException switch
+    {
+        HttpRequestException or HttpIOException or OperationCanceledException =>
+            $"The server could not reach {entry.Url.Host}. Check that the server itself has access to the internet. ({ex.Detail})",
+        IOException or UnauthorizedAccessException => NotStored(entry),
+        _ => ex.Message,
+    };
+
+    // One at a time: a translation is held in memory while it is converted.
+    private async Task<LibraryEntry> StoreAsync(BibleCatalogEntry entry, string file, string actor, CancellationToken cancellationToken)
+    {
+        await _oneAtATime.WaitAsync(cancellationToken);
+        try
+        {
+            // Someone else can have added it during the download.
+            return (await InstalledAsync(cancellationToken)).GetValueOrDefault(entry.Id) ?? await StoreCoreAsync(entry, file, actor, cancellationToken);
         }
         finally
         {
@@ -72,12 +104,7 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
     }
 
-    // The person at the page often is not the one who runs the server: say which side the fault is on.
-    private static string Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.Error is BibleDownloadError.Network
-        ? $"The server could not reach {entry.Url.Host}. Check that the server itself has access to the internet. ({ex.Detail})"
-        : ex.Message;
-
-    private async Task<LibraryEntry> StoreAsync(BibleCatalogEntry entry, string file, string actor, CancellationToken cancellationToken)
+    private async Task<LibraryEntry> StoreCoreAsync(BibleCatalogEntry entry, string file, string actor, CancellationToken cancellationToken)
     {
         string zefania = file;
         try

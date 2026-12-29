@@ -164,9 +164,9 @@ else
 
     private bool Matches(Row row)
     {
-        string wanted = _search.Trim();
-        return wanted.Length == 0 || new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }
-            .Any(t => CultureInfo.InvariantCulture.CompareInfo.IndexOf(t, wanted, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+        string wanted = TextFolding.Fold(_search);
+        return wanted.Length == 0 ? string.IsNullOrWhiteSpace(_search)
+            : new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }.Any(t => TextFolding.Fold(t).Contains(wanted, StringComparison.Ordinal));
     }
 
     private void Cancel() => _cancel?.Cancel();
@@ -189,6 +189,7 @@ else
         using var cancel = new CancellationTokenSource();
         _cancel = cancel;
         int added = 0, failed = 0;
+        bool refused = false;
         try
         {
             foreach (Row row in chosen)
@@ -198,6 +199,7 @@ else
                 // Asked again for each one: a role can be taken away while a long list runs.
                 if (await ActorForAsync(Policies.LibraryWrite) is not { } actor)
                 {
+                    refused = true;
                     break;
                 }
 
@@ -216,7 +218,8 @@ else
                 StateHasChanged();
             }
 
-            _summary = $"{Count(added)} added to the library." + (failed > 0 ? $" {Count(failed)} could not be downloaded; see the list." : string.Empty);
+            _summary = $"{Count(added)} added to the library." + (failed > 0 ? $" {Count(failed)} could not be downloaded; see the list." : string.Empty)
+                + (refused ? " Stopped: you may no longer change the library." : string.Empty);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -224,7 +227,7 @@ else
         }
         finally
         {
-            _failed = failed > 0;
+            _failed = failed > 0 || refused;
             _cancel = null;
             _busy = false;
             foreach (Row row in chosen)
