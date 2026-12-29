@@ -545,7 +545,21 @@ iframe as an idea.
   or with a real phone.
 
 
-## 2026-12-29 (session 25: profile photo)
+## 2026-12-29 (session 25: imported songs whole again)
+
+- Niels chose to import the pilot site's songs again after a backup, and to add the songs that were new in the legacy
+  system since then.
+- Found in the trial on a copy: a song with two different "Tag" labels lost lines in its order; fixed in `LyricsParser` (PR 52).
+- Done with `pfc-sync` (counts only): the old import linked to the songs on the central server, the new import over the same
+  library, then a push. 424 songs updated, 8 added, no conflicts; one new song was left out because it is probably on the
+  server already. Read back from the server: 1403 songs, the sung text of the songs that were there is unchanged.
+- The number of songs that changed is 424, not the 534 measured in session 24.
+- To remember: the first sync links songs by equal content only. A library made with a changed importer must therefore not be
+  pushed as a new library, or every changed song comes in twice.
+- Open: the songs have not been looked at in the application yet.
+
+
+## 2026-12-29 (session 26: profile photo)
 
 - Ask from Niels: as a user I want to be able to set a profile photo.
 - Built in the central server: choose, cut out (drag, arrow keys, zoom), save and remove under **My account**; the photo or
