@@ -20,7 +20,8 @@ public sealed record SyncStatus(
     bool CanWrite = false,
     bool SyncOnStart = true,
     bool PushChanges = false,
-    SyncSummary? Last = null);
+    SyncSummary? Last = null,
+    string? PreferredLanguage = null);
 
 /// <summary>Library sync as the operator UI needs it.</summary>
 public interface ISyncHost

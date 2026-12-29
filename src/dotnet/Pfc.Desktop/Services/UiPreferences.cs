@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Pfc.Desktop.Hosting;
 using Pfc.Domain;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.Desktop.Services;
 
@@ -19,7 +20,16 @@ public sealed partial class UiPreferences : ObservableObject
     private bool _loading;
 
     [ObservableProperty]
-    private string _language = "en";
+    [NotifyPropertyChangedFor(nameof(EffectiveLanguage))]
+    private string _language = string.Empty;
+
+    /// <summary>The preferred language of the church. Not a setting of this computer: the sync writes it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveLanguage))]
+    private string _preferredLanguage = UiLanguages.Default;
+
+    /// <summary>The language of the interface: the own choice, else the preferred language of the church.</summary>
+    public string EffectiveLanguage => Language.Length > 0 ? Language : PreferredLanguage;
 
     [ObservableProperty]
     private bool _previewMode;
@@ -188,7 +198,8 @@ public sealed partial class UiPreferences : ObservableObject
         _loading = true;
         try
         {
-            Language = UiLanguages.Normalize(Get(SettingNames.Language, UiLanguages.Default));
+            Language = Get(SettingNames.Language, string.Empty) is { Length: > 0 } own ? UiLanguages.Normalize(own) : string.Empty;
+            PreferredLanguage = UiLanguages.Normalize(Get(SyncSettingKeys.Language, UiLanguages.Default));
             PreviewMode = Get(SettingNames.PreviewMode, "0") == "1";
             StopAtEndOfItem = Get(SettingNames.StopAtEnd, "0") == "1";
             // The tile width took over from the sizes S, M and L of version 0.1: without a stored width the old size decides.

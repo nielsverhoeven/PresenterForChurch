@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
+using Pfc.Domain;
 using Pfc.Storage;
+using Pfc.Sync;
 
 namespace Pfc.App;
 
 /// <summary>Keys of the application's entries in the library settings (the desktop UI writes the same keys).</summary>
 public static class AppSettings
 {
-    /// <summary>UI language: a code of <see cref="Pfc.Domain.UiLanguages"/>.</summary>
+    /// <summary>
+    /// The language chosen on this computer: a code of <see cref="UiLanguages"/>. Absent or empty: the preferred language of the
+    /// church (<see cref="LanguageIn"/>).
+    /// </summary>
     public const string Language = "ui.language";
+
+    /// <summary>The language of the interface: the own choice, else the preferred language of the church, else English.</summary>
+    public static string LanguageIn(IReadOnlyDictionary<string, string> settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings.GetValueOrDefault(Language) is { Length: > 0 } own
+            ? UiLanguages.Normalize(own)
+            : UiLanguages.Normalize(settings.GetValueOrDefault(SyncSettingKeys.Language));
+    }
 
     /// <summary>Id of the service that was open last.</summary>
     public const string LastServiceId = "ui.last_service_id";

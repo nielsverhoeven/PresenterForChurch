@@ -4,29 +4,29 @@
 
 <div class="theme-editor" @ref="_root">
     <div class="theme-toolbar">
-        <label class="stacked">@T("Themes.Name") <input id="theme-name" maxlength="@ThemeEditModel.MaxNameLength" disabled="@Disabled" @bind="Draft.Name" /></label>
+        <label class="stacked">@Text("Themes.Name") <input id="theme-name" maxlength="@ThemeEditModel.MaxNameLength" disabled="@Disabled" @bind="Draft.Name" /></label>
         @if (CanWrite)
         {
-            <select id="add-block" aria-label="@T("Themes.AddBlock")" disabled="@Disabled" @bind:get="_nothing" @bind:set="Add">
-                <option value="">@T("Themes.AddBlock")</option>
+            <select id="add-block" aria-label="@Text("Themes.AddBlock")" disabled="@Disabled" @bind:get="_nothing" @bind:set="Add">
+                <option value="">@Text("Themes.AddBlock")</option>
                 @foreach (ThemeBlockContent content in ThemeLayout.ContentsFor(Draft.Kind))
                 {
                     <option value="@content">@ThemeTexts.Content(content)</option>
                 }
             </select>
             <div class="icon-buttons">
-                <button type="button" title="@T("Themes.Undo")" aria-label="@T("Themes.Undo")" disabled="@(Disabled || !Draft.CanUndo)" @onclick="Draft.Undo"><ThemeIcon Name="undo" /></button>
-                <button type="button" title="@T("Themes.Redo")" aria-label="@T("Themes.Redo")" disabled="@(Disabled || !Draft.CanRedo)" @onclick="Draft.Redo"><ThemeIcon Name="redo" /></button>
+                <button type="button" title="@Text("Themes.Undo")" aria-label="@Text("Themes.Undo")" disabled="@(Disabled || !Draft.CanUndo)" @onclick="Draft.Undo"><ThemeIcon Name="undo" /></button>
+                <button type="button" title="@Text("Themes.Redo")" aria-label="@Text("Themes.Redo")" disabled="@(Disabled || !Draft.CanRedo)" @onclick="Draft.Redo"><ThemeIcon Name="redo" /></button>
             </div>
         }
         @if (Draft.HasTitleLayout)
         {
-            <div class="segments" role="group" aria-label="@T("Themes.Layout")">
-                <button type="button" aria-pressed="@Pressed(!Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = false">@T("Themes.Layout.Content")</button>
-                <button type="button" aria-pressed="@Pressed(Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = true">@T("Themes.Layout.Title")</button>
+            <div class="segments" role="group" aria-label="@Text("Themes.Layout")">
+                <button type="button" aria-pressed="@Pressed(!Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = false">@Text("Themes.Layout.Content")</button>
+                <button type="button" aria-pressed="@Pressed(Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = true">@Text("Themes.Layout.Title")</button>
             </div>
         }
-        <label class="check"><input type="checkbox" id="long-sample" @bind="_longSample" /> @T("Themes.LongSample")</label>
+        <label class="check"><input type="checkbox" id="long-sample" @bind="_longSample" /> @Text("Themes.LongSample")</label>
     </div>
 
     <div class="theme-work">
@@ -36,15 +36,15 @@
             <p class="muted theme-notes">
                 @if (CanWrite)
                 {
-                    <span id="theme-canvas-hint">@T("Themes.CanvasHint")</span><br />
+                    <span id="theme-canvas-hint">@Text("Themes.CanvasHint")</span><br />
                 }
-                @T("Themes.PreviewNote")
+                @Text("Themes.PreviewNote")
             </p>
         </div>
 
-        <section class="theme-blocks" aria-label="@T("Themes.Blocks")" data-block-keys>
-            <h2>@T("Themes.Blocks")</h2>
-            <p class="muted">@T("Themes.BlocksNote")</p>
+        <section class="theme-blocks" aria-label="@Text("Themes.Blocks")" data-block-keys>
+            <h2>@Text("Themes.Blocks")</h2>
+            <p class="muted">@Text("Themes.BlocksNote")</p>
             <ol>
                 @foreach (ThemeBlock block in Draft.CurrentBlocks.Reverse())
                 {
@@ -65,10 +65,10 @@
             {
                 bool none = Disabled || Draft.SelectedBlock is null;
                 <div class="icon-buttons">
-                    <button type="button" title="@T("Themes.Forward")" aria-label="@T("Themes.Forward")" disabled="@none" @onclick="() => Draft.Reorder(1)"><ThemeIcon Name="forward" /></button>
-                    <button type="button" title="@T("Themes.Backward")" aria-label="@T("Themes.Backward")" disabled="@none" @onclick="() => Draft.Reorder(-1)"><ThemeIcon Name="backward" /></button>
-                    <button type="button" title="@T("Themes.DuplicateBlock")" aria-label="@T("Themes.DuplicateBlock")" disabled="@none" @onclick="Draft.DuplicateBlock"><ThemeIcon Name="copy" /></button>
-                    <button type="button" title="@T("Themes.DeleteBlock")" aria-label="@T("Themes.DeleteBlock")" disabled="@none" @onclick="Draft.DeleteBlock"><ThemeIcon Name="delete" /></button>
+                    <button type="button" title="@Text("Themes.Forward")" aria-label="@Text("Themes.Forward")" disabled="@none" @onclick="() => Draft.Reorder(1)"><ThemeIcon Name="forward" /></button>
+                    <button type="button" title="@Text("Themes.Backward")" aria-label="@Text("Themes.Backward")" disabled="@none" @onclick="() => Draft.Reorder(-1)"><ThemeIcon Name="backward" /></button>
+                    <button type="button" title="@Text("Themes.DuplicateBlock")" aria-label="@Text("Themes.DuplicateBlock")" disabled="@none" @onclick="Draft.DuplicateBlock"><ThemeIcon Name="copy" /></button>
+                    <button type="button" title="@Text("Themes.DeleteBlock")" aria-label="@Text("Themes.DeleteBlock")" disabled="@none" @onclick="Draft.DeleteBlock"><ThemeIcon Name="delete" /></button>
                 </div>
             }
         </section>
@@ -116,7 +116,7 @@
 
     private bool Disabled => !CanWrite || Busy;
 
-    private static string T(string key) => ThemeTexts.Get(key);
+    private static string Text(string key) => ThemeTexts.Get(key);
 
     private static string Pressed(bool value) => value ? "true" : "false";
 
@@ -154,7 +154,7 @@
     {
         if (!Disabled && Enum.TryParse(content, out ThemeBlockContent what) && Enum.IsDefined(what))
         {
-            Draft.AddBlock(what, T("Themes.NewText"));
+            Draft.AddBlock(what, Text("Themes.NewText"));
         }
     }
 

@@ -572,6 +572,17 @@ iframe as an idea.
   this one refuses the upgraded database.
 
 
+## 2026-12-29 (session 30: preferred language of the church)
+
+- Ask from Niels: set one language for a church. Made precise by him: for the web pages and the application, the
+  administrator chooses only the preferred language, and every user can choose another (D22).
+- Built: a Settings page on the central server, the own language under "My account" and on the sign-in page, the language in
+  the sync's `info`, and "Preferred language of the church" as the first choice in the application's settings.
+- The web pages were English only. The shell, the sign-in, setup, account, users, devices, activity and settings pages and all
+  refusals are now in four languages, with the same checks as in the application. The library and service pages follow
+  separately, because other work changes them at the same time.
+- Open: nobody who speaks German or French as their first language has read those texts; the phone app is not covered.
+
 ## 2026-12-29 (session 27: media by drag and drop)
 
 - Ask from Niels: adding media must support drag and drop, in the web pages and in the desktop application (D19).

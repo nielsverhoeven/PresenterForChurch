@@ -124,7 +124,7 @@ internal static class Payloads
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(payload, CentralJson.Options);
         if (json.Length > SyncProtocol.MaxPayloadBytes)
         {
-            throw new CentralException(ErrorCodes.TooLarge, "The item is too large.");
+            throw CentralException.Refused(ErrorCodes.TooLarge, "Errors.ItemTooLarge");
         }
 
         return new CanonicalPayload(name, Encoding.UTF8.GetString(json), search, CentralJson.ContentHash(kind, payload, blobHash), needsBlob);

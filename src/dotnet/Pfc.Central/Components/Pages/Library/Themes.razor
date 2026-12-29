@@ -8,29 +8,29 @@
 @using Pfc.Central.Components.Themes
 @using Pfc.Domain.ThemeEditing
 
-<PageTitle>@T("Themes.Title")</PageTitle>
+<PageTitle>@Text("Themes.Title")</PageTitle>
 
 @if (Id is null)
 {
     <div class="page-head">
-        <h1>@T("Themes.Title")</h1>
+        <h1>@Text("Themes.Title")</h1>
         @if (CanWrite)
         {
-            <a class="button primary" href="/themes/new">@T("Themes.New")</a>
+            <a class="button primary" href="/themes/new">@Text("Themes.New")</a>
         }
     </div>
     @if (_deletedNotice is not null)
     {
         <Notice Kind="success">@_deletedNotice</Notice>
     }
-    <SearchBox Label="@T("Themes.Search")" Value="@_search" ValueChanged="SearchAsync" />
+    <SearchBox Label="@Text("Themes.Search")" Value="@_search" ValueChanged="SearchAsync" />
     @if (_list is null)
     {
-        <p>@T("Themes.Loading")</p>
+        <p>@Text("Themes.Loading")</p>
     }
     else if (_list.Total == 0)
     {
-        <p>@T(_search.Length == 0 ? "Themes.None" : "Themes.NoMatch")</p>
+        <p>@Text(_search.Length == 0 ? "Themes.None" : "Themes.NoMatch")</p>
     }
     else
     {
@@ -51,26 +51,26 @@
                     <span class="muted">@entry.UpdatedBy · @Format.When(entry.UpdatedAt)</span>
                     @if (CanWrite)
                     {
-                        <a class="button" href="/themes/new?from=@entry.Id" aria-label="@ThemeTexts.Format("Themes.DuplicateNamed", entry.Name)">@T("Themes.Duplicate")</a>
+                        <a class="button" href="/themes/new?from=@entry.Id" aria-label="@ThemeTexts.Format("Themes.DuplicateNamed", entry.Name)">@Text("Themes.Duplicate")</a>
                     }
                 </li>
             }
         </ul>
-        <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="theme" PageChanged="PageAsync" />
+        <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Common.Count.Theme" PageChanged="PageAsync" />
     }
 }
 else
 {
-    <p><a href="/themes">← @T("Themes.All")</a></p>
-    <h1>@T(_revision == 0 ? "Themes.New" : "Themes.Edit")</h1>
+    <p><a href="/themes">← @Text("Themes.All")</a></p>
+    <h1>@Text(_revision == 0 ? "Themes.New" : "Themes.Edit")</h1>
 
     @if (_missing)
     {
-        <p>@T("Themes.Missing")</p>
+        <p>@Text("Themes.Missing")</p>
     }
     else if (_choosing)
     {
-        <p>@T("Themes.Choose")</p>
+        <p>@Text("Themes.Choose")</p>
         @foreach (ThemeKind kind in KindOrder)
         {
             <section aria-label="@ThemeTexts.Kind(kind)">
@@ -89,7 +89,7 @@ else
     }
     else if (_model is null)
     {
-        <p>@T("Themes.Loading")</p>
+        <p>@Text("Themes.Loading")</p>
     }
     else
     {
@@ -97,8 +97,8 @@ else
         @if (_changedElsewhere && !_conflict)
         {
             <Notice Kind="warning">
-                @T("Themes.ChangedElsewhere")
-                <button type="button" @onclick="LoadThemeAsync">@T("Themes.Reload")</button>
+                @Text("Themes.ChangedElsewhere")
+                <button type="button" @onclick="LoadThemeAsync">@Text("Themes.Reload")</button>
             </Notice>
         }
         <ThemeEditor @key="_model" Model="_model" Images="_images" Hashes="HashOf" Fonts="_fonts" CanWrite="CanWrite" Busy="_busy" OnSave="() => SaveAsync(overwrite: false)" />
@@ -118,9 +118,9 @@ else
             @if (_conflict)
             {
                 <Notice Kind="warning">
-                    <p>@T("Themes.Conflict")</p>
-                    <button type="button" @onclick="LoadThemeAsync">@T("Themes.ReloadTheirs")</button>
-                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">@T("Themes.OverwriteMine")</button>
+                    <p>@Text("Themes.Conflict")</p>
+                    <button type="button" @onclick="LoadThemeAsync">@Text("Themes.ReloadTheirs")</button>
+                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">@Text("Themes.OverwriteMine")</button>
                 </Notice>
             }
             @if (_message is not null)
@@ -131,18 +131,18 @@ else
             @if (CanWrite)
             {
                 <div class="actions">
-                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">@T("Themes.Save")</button>
+                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">@Text("Themes.Save")</button>
                     @if (_revision != 0)
                     {
-                        <a class="button" href="/themes/new?from=@_themeId">@T("Themes.Duplicate")</a>
-                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">@T("Themes.Delete")</button>
+                        <a class="button" href="/themes/new?from=@_themeId">@Text("Themes.Duplicate")</a>
+                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">@Text("Themes.Delete")</button>
                     }
                 </div>
             }
         </div>
         @if (_confirmDelete)
         {
-            <ConfirmDialog Title="@T("Themes.DeleteTitle")" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
+            <ConfirmDialog Title="@Text("Themes.DeleteTitle")" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
                 <p>@ThemeTexts.Format("Themes.DeleteText", _model.Draft.Name)</p>
             </ConfirmDialog>
         }
@@ -194,7 +194,7 @@ else
 
     private string Address => $"{Id}|{From}|{Template}";
 
-    private static string T(string key) => ThemeTexts.Get(key);
+    private static string Text(string key) => ThemeTexts.Get(key);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -363,7 +363,7 @@ else
             _revision = result.Item.Revision;
             _isCopy = false;
             model.Saved(payload, sent);
-            _message = result.Status == UpsertStatus.Unchanged ? T("Themes.NothingChanged") : T("Themes.Saved");
+            _message = result.Status == UpsertStatus.Unchanged ? Text("Themes.NothingChanged") : Text("Themes.Saved");
             if (wasNew)
             {
                 // The page stays as it is; only the address becomes that of the stored theme.
@@ -373,7 +373,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problems = [ex.Message];
+            _problems = [T.Of(ex)];
         }
         finally
         {
@@ -395,7 +395,7 @@ else
             UpsertResult result = await Store.DeleteAsync(id, actor, _revision);
             if (result.Status == UpsertStatus.Conflict)
             {
-                _problems = [T("Themes.NotDeleted")];
+                _problems = [Text("Themes.NotDeleted")];
                 _changedElsewhere = true;
                 return;
             }
@@ -403,7 +403,7 @@ else
             // What was not saved goes with it.
             _isCopy = false;
             _model!.Draft.Load(_model.Draft.Stored);
-            _deletedNotice = T("Themes.Deleted");
+            _deletedNotice = Text("Themes.Deleted");
             Navigation.NavigateTo("/themes");
         }
         finally

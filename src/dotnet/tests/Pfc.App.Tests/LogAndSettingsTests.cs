@@ -5,6 +5,29 @@ namespace Pfc.App.Tests;
 
 public class LogAndSettingsTests
 {
+    [Theory]
+    [InlineData(null, null, "en")]
+    [InlineData(null, "nl", "nl")]
+    [InlineData("", "nl", "nl")]
+    [InlineData("de", "nl", "de")]
+    [InlineData("en", "nl", "en")]
+    [InlineData(null, "xx", "en")]
+    public void The_own_language_goes_before_the_preferred_language_of_the_church(string? own, string? church, string expected)
+    {
+        var settings = new Dictionary<string, string>();
+        if (own is not null)
+        {
+            settings[AppSettings.Language] = own;
+        }
+
+        if (church is not null)
+        {
+            settings[Pfc.Sync.SyncSettingKeys.Language] = church;
+        }
+
+        Assert.Equal(expected, AppSettings.LanguageIn(settings));
+    }
+
     [Fact]
     public void The_audience_screen_is_off_and_has_no_monitor_by_default()
     {

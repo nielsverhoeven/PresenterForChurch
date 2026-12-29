@@ -5,17 +5,17 @@
 @using Microsoft.Extensions.Options
 @inject IOptions<CentralOptions> Options
 
-<PageTitle>No access</PageTitle>
+<PageTitle>@T["Account.NoAccess"]</PageTitle>
 @if (_hasRole)
 {
-    <h1>No access to this page</h1>
-    <p>Your roles do not include this. An administrator of @Options.Value.ServerName can change them. <a href="/">Back to the overview</a></p>
+    <h1>@T["Account.NoAccess.Page"]</h1>
+    <p>@T["Account.NoAccess.PageHelp", Options.Value.ServerName] <a href="/">@T["Account.NoAccess.Back"]</a></p>
 }
 else
 {
-    <h1>No access yet</h1>
-    <p>You are signed in, but your account has no role yet.</p>
-    <p>Ask an administrator of @Options.Value.ServerName to give you one. Then sign out and sign in again.</p>
+    <h1>@T["Account.NoAccess.Yet"]</h1>
+    <p>@T["Account.NoAccess.NoRole"]</p>
+    <p>@T["Account.NoAccess.Ask", Options.Value.ServerName]</p>
 }
 
 @code {

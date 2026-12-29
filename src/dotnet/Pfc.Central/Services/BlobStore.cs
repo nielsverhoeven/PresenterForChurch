@@ -59,7 +59,7 @@ public sealed class BlobStore
                     size += read;
                     if (size > maxBytes)
                     {
-                        throw new CentralException(ErrorCodes.TooLarge, $"The file is larger than {maxBytes} bytes.");
+                        throw CentralException.Refused(ErrorCodes.TooLarge, "Errors.FileTooLarge", maxBytes);
                     }
 
                     hasher.AppendData(buffer.AsSpan(0, read));

@@ -230,7 +230,7 @@ internal sealed class AppSyncHost : ISyncHost
         {
             CentralSyncState s = _app.Sync.State;
             return new SyncStatus(s.Phase != CentralSyncPhase.NotConnected, s.Phase == CentralSyncPhase.Syncing, s.ServerName, s.CanWrite,
-                s.SyncOnStart, s.PushChanges, s.LastReport is { } r ? Summary(r) : null);
+                s.SyncOnStart, s.PushChanges, s.LastReport is { } r ? Summary(r) : null, s.PreferredLanguage);
         }
     }
 

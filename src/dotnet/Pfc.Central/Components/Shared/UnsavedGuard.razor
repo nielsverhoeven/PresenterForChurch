@@ -4,8 +4,8 @@
 <NavigationLock OnBeforeInternalNavigation="Check" ConfirmExternalNavigation="IsDirty()" />
 @if (_target is not null)
 {
-    <ConfirmDialog Title="Leave without saving?" ConfirmText="Discard changes" OnConfirm="Leave" OnCancel="() => _target = null">
-        <p>The changes on this page are not saved.</p>
+    <ConfirmDialog Title="@T["Common.LeaveQuestion"]" ConfirmText="@T["Common.Discard"]" OnConfirm="Leave" OnCancel="() => _target = null">
+        <p>@T["Common.NotSaved"]</p>
     </ConfirmDialog>
 }
 

@@ -6,41 +6,41 @@
 @inject DeviceService Devices
 @inject AuditLog Audit
 
-<PageTitle>Overview</PageTitle>
-<h1>Overview</h1>
+<PageTitle>@T["Admin.Overview"]</PageTitle>
+<h1>@T["Admin.Overview"]</h1>
 
 @if (_counts is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else
 {
     <ul class="stats">
         @foreach ((string kind, string label) in Labels)
         {
-            <li><strong>@_counts[kind]</strong> <span>@label</span></li>
+            <li><strong>@_counts[kind]</strong> <span>@T[label]</span></li>
         }
-        <li><strong>@_devices</strong> <span>Devices</span></li>
-        <li><strong>@_revision</strong> <span>Latest revision</span></li>
+        <li><strong>@_devices</strong> <span>@T["Common.Nav.Devices"]</span></li>
+        <li><strong>@_revision</strong> <span>@T["Admin.LatestRevision"]</span></li>
     </ul>
 
     <AuthorizeView Policy="@Policies.ViewAudit">
-    <h2>Recent activity</h2>
+    <h2>@T["Admin.RecentActivity"]</h2>
     @if (_recent.Count == 0)
     {
-        <p>Nothing yet.</p>
+        <p>@T["Admin.NothingYet"]</p>
     }
     else
     {
         <table>
-            <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
+            <thead><tr><th>@T["Admin.WhenUtc"]</th><th>@T["Admin.Who"]</th><th>@T["Admin.What"]</th><th>@T["Admin.Item"]</th></tr></thead>
             <tbody>
                 @foreach (AuditRecord row in _recent)
                 {
                     <tr @key="row.Id">
                         <td>@row.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
                         <td>@row.Actor</td>
-                        <td>@row.Action @row.Kind</td>
+                        <td>@AuditText.What(row, T)</td>
                         <td>@row.ItemName</td>
                     </tr>
                 }
@@ -53,8 +53,8 @@ else
 @code {
     private static readonly (string, string)[] Labels =
     [
-        (ItemKinds.Service, "Services"), (ItemKinds.Song, "Songs"), (ItemKinds.Bible, "Bibles"),
-        (ItemKinds.Theme, "Themes"), (ItemKinds.Media, "Media"),
+        (ItemKinds.Service, "Common.Nav.Services"), (ItemKinds.Song, "Common.Nav.Songs"), (ItemKinds.Bible, "Common.Nav.Bibles"),
+        (ItemKinds.Theme, "Common.Nav.Themes"), (ItemKinds.Media, "Common.Nav.Media"),
     ];
 
     private IReadOnlyDictionary<string, int>? _counts;

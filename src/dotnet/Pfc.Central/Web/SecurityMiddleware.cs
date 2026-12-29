@@ -30,7 +30,8 @@ internal static class SecurityMiddleware
         PathString path = context.Request.Path;
         if (!HttpMethods.IsPost(context.Request.Method)
             || !(path.StartsWithSegments("/account") || path.StartsWithSegments("/logout")
-                || path.StartsWithSegments("/login") || path.StartsWithSegments("/setup")))
+                || path.StartsWithSegments("/login") || path.StartsWithSegments("/setup")
+                || path.StartsWithSegments("/settings")))
         {
             return next(context);
         }

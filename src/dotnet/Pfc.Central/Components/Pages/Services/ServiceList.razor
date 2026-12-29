@@ -160,7 +160,7 @@
         }
         catch (CentralException ex)
         {
-            _error = ex.Message;
+            _error = T.Of(ex);
         }
     }
 }

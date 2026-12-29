@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Account.BreakGlass" xml:space="preserve"><value>Connexion par mot de passe pour les administrateurs, si le fournisseur d’identité ne fonctionne pas.</value></data>
+  <data name="Account.ChangePassword" xml:space="preserve"><value>Modifier le mot de passe</value></data>
+  <data name="Account.ContinueSignOut" xml:space="preserve"><value>Continuer la déconnexion</value></data>
+  <data name="Account.CreateAdmin" xml:space="preserve"><value>Créer l’administrateur</value></data>
+  <data name="Account.CurrentPassword" xml:space="preserve"><value>Mot de passe actuel</value></data>
+  <data name="Account.Error.Conflict" xml:space="preserve"><value>Il existe déjà un compte avec votre adresse e-mail qui ne peut pas être associé automatiquement. Demandez à un administrateur.</value></data>
+  <data name="Account.Error.Current" xml:space="preserve"><value>Le mot de passe actuel n’est pas correct.</value></data>
+  <data name="Account.Error.Disabled" xml:space="preserve"><value>Votre compte est désactivé. Demandez à un administrateur.</value></data>
+  <data name="Account.Error.Expired" xml:space="preserve"><value>La page est restée ouverte trop longtemps. Réessayez.</value></data>
+  <data name="Account.Error.Failed" xml:space="preserve"><value>La connexion a échoué. Vérifiez l’adresse et le mot de passe, ou réessayez plus tard.</value></data>
+  <data name="Account.Error.Input" xml:space="preserve"><value>Vérifiez votre saisie.</value></data>
+  <data name="Account.Error.Mismatch" xml:space="preserve"><value>Les deux nouveaux mots de passe ne sont pas identiques.</value></data>
+  <data name="Account.Error.NoEmail" xml:space="preserve"><value>Le fournisseur d’identité n’a pas transmis d’adresse e-mail ; il ne peut donc pas y avoir de compte. Demandez à un administrateur.</value></data>
+  <data name="Account.Error.Photo" xml:space="preserve"><value>Cette photo n’a pas pu être utilisée. Choisissez-en une autre.</value></data>
+  <data name="Account.Error.Provider" xml:space="preserve"><value>La connexion par le fournisseur d’identité a échoué. Réessayez ou demandez à un administrateur.</value></data>
+  <data name="Account.Error.SetupCode" xml:space="preserve"><value>Le code d’installation n’est pas correct.</value></data>
+  <data name="Account.Error.Throttled" xml:space="preserve"><value>Trop de tentatives ; réessayez dans un instant.</value></data>
+  <data name="Account.Error.Unverified" xml:space="preserve"><value>Votre adresse e-mail n’est pas vérifiée auprès du fournisseur d’identité. Demandez à un administrateur.</value></data>
+  <data name="Account.Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Account.LanguageChanged" xml:space="preserve"><value>Votre langue est enregistrée.</value></data>
+  <data name="Account.LanguageOfChurch" xml:space="preserve"><value>Langue préférée de l’église ({0})</value></data>
+  <data name="Account.LanguageOfPages" xml:space="preserve"><value>Langue des pages</value></data>
+  <data name="Account.NewPasswordAgain" xml:space="preserve"><value>Nouveau mot de passe, encore une fois</value></data>
+  <data name="Account.NewPasswordAtLeast" xml:space="preserve"><value>Nouveau mot de passe (au moins {0} caractères)</value></data>
+  <data name="Account.NoAccess" xml:space="preserve"><value>Aucun accès</value></data>
+  <data name="Account.NoAccess.Ask" xml:space="preserve"><value>Demandez-en un à un administrateur de {0}. Ensuite, déconnectez-vous et reconnectez-vous.</value></data>
+  <data name="Account.NoAccess.Back" xml:space="preserve"><value>Retour à l’aperçu</value></data>
+  <data name="Account.NoAccess.NoRole" xml:space="preserve"><value>Vous êtes connecté, mais votre compte n’a pas encore de rôle.</value></data>
+  <data name="Account.NoAccess.Page" xml:space="preserve"><value>Pas d’accès à cette page</value></data>
+  <data name="Account.NoAccess.PageHelp" xml:space="preserve"><value>Vos rôles ne le permettent pas. Un administrateur de {0} peut les modifier.</value></data>
+  <data name="Account.NoAccess.Yet" xml:space="preserve"><value>Pas encore d’accès</value></data>
+  <data name="Account.NoAdmin" xml:space="preserve"><value>Il n’y a pas encore d’administrateur. Utilisez le code du journal du serveur pour la</value></data>
+  <data name="Account.PasswordAtLeast" xml:space="preserve"><value>Mot de passe (au moins {0} caractères)</value></data>
+  <data name="Account.PasswordAtProvider" xml:space="preserve"><value>Vous vous connectez par le fournisseur d’identité ; votre mot de passe y est géré.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Votre mot de passe est modifié. Aux autres endroits où vous étiez connecté, il faut vous reconnecter.</value></data>
+  <data name="Account.Photo" xml:space="preserve"><value>Photo de profil</value></data>
+  <data name="Account.PhotoChoose" xml:space="preserve"><value>Choisir une photo</value></data>
+  <data name="Account.PhotoChooseOther" xml:space="preserve"><value>Choisir une autre photo</value></data>
+  <data name="Account.PhotoCrop" xml:space="preserve"><value>Votre photo telle que les autres la voient. Faites-la glisser ou utilisez les flèches pour la déplacer.</value></data>
+  <data name="Account.PhotoHelp" xml:space="preserve"><value>Affichée à côté de votre nom et, pour les administrateurs, dans la liste des utilisateurs.</value></data>
+  <data name="Account.PhotoRemove" xml:space="preserve"><value>Supprimer la photo</value></data>
+  <data name="Account.PhotoRemoved" xml:space="preserve"><value>Votre photo de profil est supprimée.</value></data>
+  <data name="Account.PhotoSave" xml:space="preserve"><value>Enregistrer la photo</value></data>
+  <data name="Account.PhotoSaved" xml:space="preserve"><value>Votre photo de profil est enregistrée.</value></data>
+  <data name="Account.PhotoUnreadable" xml:space="preserve"><value>Ce fichier ne peut pas être lu comme photo. Choisissez une image JPEG, PNG ou WebP.</value></data>
+  <data name="Account.PhotoZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="Account.SaveLanguage" xml:space="preserve"><value>Enregistrer la langue</value></data>
+  <data name="Account.Setup" xml:space="preserve"><value>Première installation</value></data>
+  <data name="Account.SetupCode" xml:space="preserve"><value>Code d’installation</value></data>
+  <data name="Account.SetupHelp" xml:space="preserve"><value>Créez le premier administrateur. Le code d’installation à usage unique se trouve dans le journal du serveur.</value></data>
+  <data name="Account.SignIn" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Account.SigningOut" xml:space="preserve"><value>Déconnexion</value></data>
+  <data name="Account.TooMany" xml:space="preserve"><value>Trop de tentatives. Attendez une minute et réessayez.</value></data>
+</root>

@@ -20,6 +20,11 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
   <ItemGroup>
+    <!-- All languages in the main assembly, not in satellite assemblies: the server has no cultures (invariant globalization). -->
+    <EmbeddedResource Update="Resources\*.resx" WithCulture="false" Type="Resx" ManifestResourceName="Pfc.Central.Resources.%(Filename)" />
+    <InternalsVisibleTo Include="Pfc.Central.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Pfc.Central.Contracts\Pfc.Central.Contracts.csproj" />
     <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
     <ProjectReference Include="..\Pfc.Import.Songs\Pfc.Import.Songs.csproj" />

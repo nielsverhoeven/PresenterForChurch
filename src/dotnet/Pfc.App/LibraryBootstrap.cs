@@ -54,7 +54,7 @@ public static class LibraryBootstrap
             return;
         }
 
-        string language = await db.Settings.GetAsync(AppSettings.Language, cancellationToken).ConfigureAwait(false) ?? "en";
+        string language = AppSettings.LanguageIn(await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false));
         await db.Services.SaveAsync(new Service { Name = DefaultServiceName(language) }, cancellationToken).ConfigureAwait(false);
     }
 }

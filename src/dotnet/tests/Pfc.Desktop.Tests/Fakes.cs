@@ -246,13 +246,16 @@ public sealed class FakeLibrarySync : ISyncHost
     public bool IsAvailable => false;
 
     /// <inheritdoc />
-    public SyncStatus Status { get; } = new();
+    public SyncStatus Status { get; private set; } = new();
 
     /// <inheritdoc />
-    public event Action? Changed
+    public event Action? Changed;
+
+    /// <summary>As after a sync or a change of the connection.</summary>
+    public void Set(SyncStatus status)
     {
-        add { }
-        remove { }
+        Status = status;
+        Changed?.Invoke();
     }
 
     /// <inheritdoc />

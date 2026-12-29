@@ -33,6 +33,8 @@ public static class Policies
 
     /// <summary>May read the audit trail.</summary>
     public const string ViewAudit = nameof(ViewAudit);
+    /// <summary>May change the settings of the church, such as the preferred language.</summary>
+    public const string ManageSettings = nameof(ManageSettings);
     public const string Device = nameof(Device);
     public const string DeviceWrite = nameof(DeviceWrite);
 }

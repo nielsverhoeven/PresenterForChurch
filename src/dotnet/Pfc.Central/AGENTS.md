@@ -10,7 +10,8 @@ Purpose: `pfc-central`, the shared library of a church: web UI (Blazor, interact
 | `Services/` | What pages and the API call: `LibraryStore`, `BlobStore`, `BibleFileReader`, `UserService`, `DeviceService`, `AuditLog` |
 | `Auth/` | Cookie sign-in of people (password or OpenID Connect), bearer tokens of devices, roles and policies |
 | `Api/`, `Web/` | Sync endpoints; sign-in, sign-out, setup and own-password posts, security middleware |
-| `Components/` | Blazor shell. `/login`, `/setup` and `/account` are static forms (`[ExcludeFromInteractiveRouting]`) |
+| `Resources/` | Texts of the pages in four languages: one `<Area>.resx` + `.nl`, `.de`, `.fr` per area |
+| `Components/` | Blazor shell. `/login`, `/setup`, `/account` and `/settings` are static forms (`[ExcludeFromInteractiveRouting]`) |
 
 Invariants
 - **Single writer.** Every write to the database or the blob folder holds `WriteGate` (not re-entrant). One instance only.
@@ -34,12 +35,20 @@ Accounts
 - No lock-out: after 5 failures an address (known or not) is looked at once per 1 to 30 seconds (`UserService`).
 - A sign-in has an id and an absolute end as claims (`CentralClaims`, `Auth/SessionRegistry`): 24 h for passwords (cookie:
   12 h idle), 12 h through the provider; sign-out revokes the id, so open circuits end at their next check.
-- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 3).
+- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 4).
 - `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
   `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
   for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.
 - `AllowLocalSignIn=false` with `BreakGlassLocalAdmin=true`: administrators still sign in with a password at `/login?local=1`.
 - `form-action 'self'` also covers redirects after a form post: going to the provider is a link, or a page that navigates.
+
+Texts and language
+- Rule (the library and service pages do not follow it yet): no text for people in a `.razor` file or a refusal: every page has `T` (`UiText`, from `_Imports.razor`), `T["Area.Key", args]`;
+  `T.Count("Area.Key", n)` picks `.One` or `.Many`. A new area is named in `UiStrings.Areas`. Tests check that all four
+  languages have the same keys and placeholders. There is no `CultureInfo` here (invariant globalization).
+- A refusal is `CentralException.Refused(code, "Errors.Key", args)`: `Message` stays English for the log and the API, pages show `T.Of(ex)`.
+- Which language: own choice of the account (or the cookie before signing in), else the church's (`LanguageService`), else English.
+  `LanguageMiddleware` sets it per request; `App.razor` hands it to the circuit. A change is a form post with a full page load.
 
 Run from source: `dotnet run --project src/dotnet/Pfc.Central` (Development allows plain HTTP; data in `data/` here). The first start
 writes the setup code to the console.

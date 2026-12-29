@@ -43,7 +43,8 @@
   <data name="Settings.Keywords.Import" xml:space="preserve"><value>importieren, Lieder, Gottesdienste, Ablaufpläne, Altsystem, Bibel, Zefania, SongSelect</value></data>
   <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, Lizenz, Urheberrecht, Nutzungsbericht, CSV</value></data>
   <data name="Settings.Keywords.Logs" xml:space="preserve"><value>Log, Diagnose, Fehler, Problem</value></data>
-  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>Die Sprache dieser App. Sie ändert sich beim nächsten Start der App.</value></data>
+  <data name="Settings.Language.Preferred" xml:space="preserve"><value>Bevorzugte Sprache der Gemeinde</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>Die Sprache dieser App. Ohne eigene Wahl folgt sie der bevorzugten Sprache der Gemeinde, die ein Administrator auf dem zentralen Server festlegt. Sie ändert sich beim nächsten Start der App.</value></data>
   <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Am Ende eines Eintrags anhalten</value></data>
   <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Weiter geht nicht von selbst zum nächsten Eintrag des Gottesdienstes.</value></data>
   <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Wie eine Folie auf die vorige folgt: sofort oder mit einer Überblendung.</value></data>
