@@ -318,6 +318,26 @@ public sealed class ServiceWorkspace : IDisposable
             ? Task.CompletedTask
             : EditServiceAsync(serviceId, s => s with { Items = [.. s.Items, .. newItems] }, newItems[^1].Id, listChanged: true, ct);
 
+    /// <summary>
+    /// Adds items to a service, the open one or another, before the item with <paramref name="beforeItemId"/> (null, or an item that
+    /// is gone: at the end). For items that arrive some time after the operator asked for them: the service and the place hold
+    /// whatever was opened or moved meanwhile, and the selection only follows while nothing is live, because the section keys work
+    /// on the selected item. False when the service no longer exists.
+    /// </summary>
+    public async Task<bool> InsertItemsAsync(long serviceId, IReadOnlyList<ServiceItem> newItems, string? beforeItemId, CancellationToken ct = default) =>
+        await EditServiceAsync(
+            serviceId,
+            s =>
+            {
+                var items = s.Items.ToList();
+                int at = beforeItemId is null ? -1 : items.FindIndex(i => i.Id == beforeItemId);
+                items.InsertRange(at < 0 ? items.Count : at, newItems);
+                return s with { Items = items };
+            },
+            newItems.Count > 0 && _show.State.Live is null ? newItems[^1].Id : null,
+            listChanged: true,
+            ct).ConfigureAwait(false) is not null;
+
     /// <summary>Removes an item.</summary>
     public Task RemoveItemAsync(string itemId, CancellationToken ct = default) =>
         EditAsync(s => s with { Items = s.Items.Where(i => i.Id != itemId).ToList() }, null, ct);

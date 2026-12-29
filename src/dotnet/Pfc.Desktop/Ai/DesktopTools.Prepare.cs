@@ -14,8 +14,6 @@ namespace Pfc.Desktop.Ai;
 
 public sealed partial class DesktopTools
 {
-    private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp"];
-
     /// <summary>The kinds of items that can be added.</summary>
     public enum NewItemKind
     {
@@ -93,7 +91,7 @@ public sealed partial class DesktopTools
         [Description("Bible: id from desktop_list_bibles.")] string? translationId = null,
         [Description("Text or image: title of the item in the service.")] string? title = null,
         [Description("Text: the text of each slide.")] IReadOnlyList<string>? slides = null,
-        [Description("Image: full path of a PNG, JPEG or WebP file on this computer.")] string? imagePath = null,
+        [Description("Image: full path of a PNG, JPEG or WebP file on this computer; the application keeps its own copy.")] string? imagePath = null,
         [Description("Position in the service, counted from 1; leave out for the end.")] int? position = null,
         [Description("Id from desktop_list_themes; leave out to follow the default theme.")] long? themeId = null,
         CancellationToken cancellationToken = default)
@@ -116,7 +114,7 @@ public sealed partial class DesktopTools
                     : throw new McpException("Give the text of at least one slide in slides.");
                 break;
             default:
-                item = new ImageItem(ImageFile(imagePath), string.IsNullOrWhiteSpace(title) ? null : title.Trim());
+                item = new ImageItem(await KeepPictureAsync(imagePath, cancellationToken).ConfigureAwait(false), string.IsNullOrWhiteSpace(title) ? null : title.Trim());
                 break;
         }
 
@@ -442,12 +440,26 @@ public sealed partial class DesktopTools
     private static string ImageFile(string? path)
     {
         string full = Required(path, "path of a picture");
-        if (!Path.IsPathFullyQualified(full) || !ImageExtensions.Contains(Path.GetExtension(full), StringComparer.OrdinalIgnoreCase))
+        if (!Path.IsPathFullyQualified(full) || !MediaLibrary.IsPicture(full))
         {
             throw new McpException("Give the full path of a PNG, JPEG or WebP file on this computer.");
         }
 
         return File.Exists(full) ? full : throw new McpException($"There is no file {full}.");
+    }
+
+    // A service keeps its own copy, as with a picture that the operator adds.
+    private async Task<string> KeepPictureAsync(string? path, CancellationToken ct)
+    {
+        string full = ImageFile(path);
+        try
+        {
+            return await MediaLibrary.KeepAsync(Db.Path, full, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpException($"The picture could not be copied to the library: {ex.Message}");
+        }
     }
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

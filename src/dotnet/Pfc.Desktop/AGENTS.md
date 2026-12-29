@@ -74,6 +74,8 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 ## Sources, slides, Edit, Bible
 - **Sources:** services and library; choosing never changes what is live. Removing asks nothing; a bar offers Undo for ten seconds.
   A restored service keeps its id (`ServiceRepository.RestoreAsync`).
+- **Pictures from outside:** `SourcesView` and `SlidesView` take dropped files (`Views/DroppedFiles.cs`); both and the picker end in
+  `LibraryViewModel.AddPicturesAsync`, which copies each file to `media` next to the library (`Services/MediaLibrary.cs`).
 - **Slide grid:** grid, text or list; the View menu runs `SetSlideView`, `LargerSlides`, `SmallerSlides`, `ToggleArrangementBar` of `SlideGridViewModel`.
   Arrangement chips: Ctrl+←/→ choose, Alt+←/→ move, Delete removes. Context menus are `ContextFlyout`s, not `ContextMenu`s, so that the live keys
   can be handed on from them.

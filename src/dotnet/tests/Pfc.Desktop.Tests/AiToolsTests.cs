@@ -145,6 +145,15 @@ public sealed class AiToolsTests
 
         JsonElement full = await tool.OkAsync("desktop_get_service", new { serviceId = id, includeSlides = true });
         Assert.Contains("invented verse sixteen", full.ToString(), StringComparison.Ordinal);
+
+        string picture = Path.Combine(Path.GetTempPath(), $"pfc-{Guid.NewGuid():N}.png");
+        await File.WriteAllBytesAsync(picture, [1, 2, 3]);
+        await tool.OkAsync("desktop_add_service_item", new { serviceId = id, kind = "image", imagePath = picture });
+        File.Delete(picture);
+        string kept = Assert.IsType<ImageItem>((await env.Db.Services.GetAsync(id))!.Items[^1]).Path;
+        Assert.StartsWith(MediaLibrary.FolderOf(env.Db.Path), kept, StringComparison.Ordinal);
+        Assert.True(File.Exists(kept));
+
         await tool.OkAsync("desktop_open_service", new { serviceId = id });
         Assert.Equal(id, env.Main.Workspace.Current!.Id);
         Assert.Null(env.Show.State.Live);

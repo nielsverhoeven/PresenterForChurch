@@ -117,4 +117,19 @@
     <Setter Property="FontSize" Value="14" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+
+  <!-- Pictures dragged in from a folder: a frame around the slides and what will happen. -->
+  <Style Selector="Border.drophint">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.drophintlabel">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlRadius}" />
+    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="Margin" Value="16" />
+  </Style>
+  <Style Selector="Border.drophintlabel TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextOnColorBrush}" />
+  </Style>
 </Styles>

@@ -160,7 +160,7 @@ that each aspect has its own place and several people can each do their part:
 | **Songs** | Only the songs of this service: choose the arrangement or the verses, read the slides as they will be cut, open the song to correct a text |
 | **Readings** | The passages: translation and reference, checked against the Bibles on the server, with the verses shown |
 | **Look** | The default theme of the service and the items that deviate from it, with a small preview |
-| **Media** | The pictures and other files this service uses; upload here adds to the media library and to the order |
+| **Media** | The pictures and other files this service uses; files dropped or chosen here (or on *Order*) go to the media library and to the order |
 | **People & notes** | Start time, who does what (free role and name pairs) and general notes for the team |
 | **Check** | What is missing before the service is *Ready*: items that point to something deleted, a reading in a translation that is not on the server, songs without a licence number; and the list of songs with their licence numbers for reporting |
 

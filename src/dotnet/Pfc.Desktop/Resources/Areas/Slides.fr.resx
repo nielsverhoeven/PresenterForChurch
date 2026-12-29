@@ -51,4 +51,5 @@
   <data name="Slides.View.Grid" xml:space="preserve"><value>Diapos en grille</value></data>
   <data name="Slides.View.List" xml:space="preserve"><value>Diapos en liste</value></data>
   <data name="Slides.View.Text" xml:space="preserve"><value>Diapos en texte seul</value></data>
+  <data name="Slides.Drop.Pictures" xml:space="preserve"><value>Déposez pour ajouter les images à « {0} »</value></data>
 </root>
