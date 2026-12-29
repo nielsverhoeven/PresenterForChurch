@@ -103,6 +103,10 @@ jobs:
           MOVING_TAG: ${{ (inputs.kind || 'nightly') == 'nightly' && 'nightly' || 'latest' }}
         run: |
           set -euo pipefail
+          # A late re-run of an older release must not move "nightly" or "latest" back.
+          kind='-nightly\.'; [ "$MOVING_TAG" = nightly ] || kind='^v[0-9.]+$'
+          released=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          newest=$(printf '%s\nv%s\n' "$released" "$VERSION" | grep -E -- "$kind" | sort -V | tail -1)
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for name in pfc-central pfc-central-mcp; do
             file=$(find artifacts -type f -name "$name-$VERSION-docker-x64.tar.gz" | head -1)
@@ -110,10 +114,17 @@ jobs:
             docker load -i "$file"
             image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$name"
             docker push "$image:$VERSION"
-            docker tag "$image:$VERSION" "$image:$MOVING_TAG"
-            docker push "$image:$MOVING_TAG"
+            if [ "$newest" = "v$VERSION" ]; then
+              docker tag "$image:$VERSION" "$image:$MOVING_TAG"
+              docker push "$image:$MOVING_TAG"
+            fi
           done
           docker logout ghcr.io
+          # The visibility of a package is a setting of its owner; without "public" nobody else can pull it.
+          for name in pfc-central pfc-central-mcp; do
+            docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$name:$VERSION" > /dev/null \
+              || echo "::warning::$name cannot be pulled without signing in: set the package to public in its settings on GitHub"
+          done
       - name: Create the GitHub release
         shell: bash
         env:
@@ -164,8 +175,9 @@ jobs:
           # tagged "nightly" now (the tenth one that stays).
           for name in pfc-central pfc-central-mcp; do
             versions="users/$GITHUB_REPOSITORY_OWNER/packages/container/$name/versions"
-            gh api --paginate "$versions?per_page=100" --jq '.[] | .metadata.container.tags as $tags
-                | select(($tags | length) > 0 and all($tags[]; test("-nightly\\.[0-9]+$"))) | [.created_at, .id, $tags[0]] | @tsv' \
+            gh api --paginate "$versions?per_page=100" --jq '.[]
+                | select((.metadata.container.tags | length) > 0 and all(.metadata.container.tags[]; test("-nightly\\.[0-9]+$")))
+                | [.created_at, .id, .metadata.container.tags[0]] | @tsv' \
               | sort -r | tail -n +10 | while IFS=$'\t' read -r _ id tag; do
                   echo "deleting $name:$tag"
                   gh api -X DELETE "$versions/$id"

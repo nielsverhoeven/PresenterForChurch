@@ -56,6 +56,7 @@ version may upgrade the database, which an older version then refuses.
 
 **A server without internet:** download `pfc-central-<version>-docker-x64.tar.gz` from the
 [Releases page](https://github.com/nielsverhoeven/PresenterForChurch/releases) and load it with `docker load -i <file>`.
+Then name that version, because `nightly` is not on that machine: `PFC_CENTRAL_IMAGE=ghcr.io/nielsverhoeven/pfc-central:<version>`.
 
 **Build it yourself** (also for another processor, such as ARM), from a clone of this repository:
 

@@ -2,6 +2,8 @@
 # PfC Central with PostgreSQL. Set PFC_DB_PASSWORD (and optionally the admin variables) in a .env
 # file next to this file; never commit it.
 #   docker compose -f deploy/central/docker-compose.postgres.yml up -d
+# A fixed name, so that the data volume is found again from any folder.
+name: central
 services:
   central:
     # The newest nightly. PFC_CENTRAL_IMAGE chooses another one: a fixed version, or an image you built yourself.
