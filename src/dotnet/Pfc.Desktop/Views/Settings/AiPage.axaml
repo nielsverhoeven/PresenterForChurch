@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The AI tools page: allow Claude and other AI tools on this PC, live control apart from that, and how to connect them. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:s="using:Pfc.Desktop.Views.Settings"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Settings.AiPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="Root" Margin="0,0,0,20" DataContext="{Binding Ai}" x:DataType="vm:AiToolsViewModel">
+      <s:SettingRow Title="{res:T Settings.Row.AiEnabled}" Help="{res:T Settings.Row.AiEnabledHelp}">
+        <ToggleSwitch IsChecked="{Binding Prefs.AiEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.AiEnabled}" />
+      </s:SettingRow>
+      <s:SettingRow Title="{res:T Settings.Row.AiLive}" Help="{res:T Settings.Row.AiLiveHelp}">
+        <ToggleSwitch IsChecked="{Binding Prefs.AiLiveControl}" IsEnabled="{Binding Prefs.AiEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Settings.Row.AiLive}" />
+      </s:SettingRow>
+      <StackPanel IsVisible="{Binding Prefs.AiEnabled}" Margin="0,0,0,8">
+        <SelectableTextBlock Classes="settingsStatus" Text="{Binding StateText}" />
+        <SelectableTextBlock Classes="settingsStatus" Text="{Binding LastText}" IsVisible="{Binding LastText, Converter={x:Static c:Converters.NotEmpty}}" />
+      </StackPanel>
+
+      <s:SettingRow Title="{res:T Settings.Row.AiClaude}" Help="{res:T Settings.Row.AiClaudeHelp}">
+        <Button Classes="primary" Content="{res:T Settings.Ai.Connect}" Command="{Binding ConnectClaudeCommand}" />
+      </s:SettingRow>
+      <SelectableTextBlock Classes="settingsStatus" Text="{Binding ActionText}" IsVisible="{Binding ActionText, Converter={x:Static c:Converters.NotEmpty}}" Margin="20,8" />
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.AiClaudeCode}" Help="{res:T Settings.Row.AiClaudeCodeHelp}">
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Text="{Binding ClaudeCodeCommand, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="{res:T Settings.Row.AiClaudeCode}" />
+          <Button Grid.Column="2" Content="{res:T Settings.Ai.Copy}" Command="{Binding CopyCommand}" CommandParameter="{Binding ClaudeCodeCommand}" />
+        </Grid>
+      </s:SettingRow>
+      <s:SettingRow Classes="stacked" Title="{res:T Settings.Row.AiOther}" Help="{res:T Settings.Row.AiOtherHelp}">
+        <Grid ColumnDefinitions="*,8,Auto">
+          <TextBox Text="{Binding ConfigurationJson, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" AutomationProperties.Name="{res:T Settings.Row.AiOther}" />
+          <Button Grid.Column="2" VerticalAlignment="Top" Content="{res:T Settings.Ai.Copy}" Command="{Binding CopyCommand}" CommandParameter="{Binding ConfigurationJson}" />
+        </Grid>
+      </s:SettingRow>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

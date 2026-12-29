@@ -30,6 +30,8 @@ Third-party components that are used
   Avalonia.Controls.WebView (platform web view) ........................ MIT
   CommunityToolkit.Mvvm ............................................... MIT
   QRCoder ............................................................. MIT
+  ModelContextProtocol.Core (connection with AI tools) ................ Apache-2.0
+  Microsoft.Extensions.AI.Abstractions ................................ MIT
   Microsoft.Data.Sqlite ............................................... MIT
   SQLitePCLRaw.bundle_e_sqlite3 (SQLite, public domain) ................ Apache-2.0
   Google.Protobuf ..................................................... BSD-3-Clause

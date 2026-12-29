@@ -117,4 +117,30 @@
   <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Envoyer mes modifications au serveur</value></data>
   <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Les chants et les thèmes modifiés sur ce PC sont aussi envoyés à la bibliothèque centrale. Nécessite une liaison avec droit d’écriture.</value></data>
   <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchroniser</value></data>
+  <data name="Settings.Page.Ai" xml:space="preserve"><value>Outils d’IA</value></data>
+  <data name="Settings.Keywords.Ai" xml:space="preserve"><value>Claude, IA, assistant, intelligence artificielle, MCP, chat, connecter</value></data>
+  <data name="Settings.Row.AiEnabled" xml:space="preserve"><value>Autoriser les outils d’IA</value></data>
+  <data name="Settings.Row.AiEnabledHelp" xml:space="preserve"><value>Permet à Claude et à d’autres outils d’IA sur ce PC de chercher des chants et des passages bibliques et de préparer des cultes. Ce qu’un outil lit ici, y compris les paroles et les textes bibliques, est transmis au fournisseur de cet outil.</value></data>
+  <data name="Settings.Row.AiLive" xml:space="preserve"><value>Autoriser la commande en direct</value></data>
+  <data name="Settings.Row.AiLiveHelp" xml:space="preserve"><value>Les outils d’IA peuvent aussi changer ce qui est affiché aux écrans : aller à une diapo, écran noir, masquer, afficher un message. Sans ce réglage, ils ne touchent pas au culte ouvert tant que quelque chose est à l’écran.</value></data>
+  <data name="Settings.Row.AiClaude" xml:space="preserve"><value>Application Claude</value></data>
+  <data name="Settings.Row.AiClaudeHelp" xml:space="preserve"><value>Ouvre un fichier d’extension dans l’application Claude de ce PC ; choisissez-y Installer. Recommencez si l’application a été déplacée dans un autre dossier.</value></data>
+  <data name="Settings.Row.AiClaudeCode" xml:space="preserve"><value>Claude Code</value></data>
+  <data name="Settings.Row.AiClaudeCodeHelp" xml:space="preserve"><value>Copiez cette commande et exécutez-la une fois dans un terminal.</value></data>
+  <data name="Settings.Row.AiOther" xml:space="preserve"><value>Autres outils d’IA</value></data>
+  <data name="Settings.Row.AiOtherHelp" xml:space="preserve"><value>Pour les outils compatibles avec les serveurs MCP : copiez cette configuration dans les réglages de l’outil.</value></data>
+  <data name="Settings.Ai.Connect" xml:space="preserve"><value>Connecter Claude</value></data>
+  <data name="Settings.Ai.Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Settings.Ai.Copied" xml:space="preserve"><value>Copié.</value></data>
+  <data name="Settings.Ai.Opened" xml:space="preserve"><value>Le fichier d’extension a été ouvert. Si Claude n’apparaît pas, ouvrez vous-même ce fichier dans l’application Claude : {0}</value></data>
+  <data name="Settings.Ai.NotOpened" xml:space="preserve"><value>L’application Claude n’a pas pu être ouverte. Installez-la d’abord, ou ouvrez-y vous-même ce fichier (Paramètres, Extensions) : {0}</value></data>
+  <data name="Settings.Ai.WriteFailed" xml:space="preserve"><value>Le fichier d’extension n’a pas pu être écrit : {0}</value></data>
+  <data name="Settings.Ai.StateNone" xml:space="preserve"><value>Aucun outil d’IA n’est connecté.</value></data>
+  <data name="Settings.Ai.StateConnected" xml:space="preserve"><value>Connecté maintenant : {0}</value></data>
+  <data name="Settings.Ai.StateTaken" xml:space="preserve"><value>Un autre exemplaire de l’application sur ce PC répond déjà aux outils d’IA. Fermez-le, puis désactivez et réactivez ce réglage.</value></data>
+  <data name="Settings.Ai.Last" xml:space="preserve"><value>Dernière action : {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.LastRefused" xml:space="preserve"><value>Dernière action (refusée) : {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.Bar" xml:space="preserve"><value>Outils d’IA : activés</value></data>
+  <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>Outils d’IA : indisponibles</value></data>
+  <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>IA : {0}</value></data>
 </root>

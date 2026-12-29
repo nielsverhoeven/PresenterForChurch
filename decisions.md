@@ -151,3 +151,13 @@ Choice made while building, for Niels to review: the desktop application keeps i
 
 Choices made while building, for Niels to review: pictures in blocks now go along with the sync, because a theme made in
 the web pages has no other way to show them on a computer; a new theme starts from a template, as in the application.
+
+## 2026-12-29 (AI tools)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Operating the desktop application with AI tools | The desktop application gets a **good integration with AI tools such as Claude**, so that it is easy to operate with them | An MCP server in the desktop application, `docs/ai-tools.md`; settings page *AI tools* |
+
+Choices made while building, for Niels to review: everything is off until the operator switches it on; changing what is on the
+screens is a second switch; without it a tool also leaves the open service alone while something is on the screens; no tool deletes
+songs or services; the connection is local to the computer and the user (a named pipe, no network port).
