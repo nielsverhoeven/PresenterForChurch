@@ -209,11 +209,16 @@ public sealed record AppOutputSettings
     /// <summary>The image shown by Logo, or null.</summary>
     public string? LogoImagePath { get; init; }
 
-    /// <summary>These settings with the window of one output switched off.</summary>
-    public AppOutputSettings WithoutScreen(OutputProfile output) => output switch
+    /// <summary>These settings with the window of one output switched on or off.</summary>
+    public AppOutputSettings WithScreen(OutputProfile output, bool on) => With(output, r => r with { ScreenEnabled = on });
+
+    /// <summary>These settings with the NDI source of one output switched on or off.</summary>
+    public AppOutputSettings WithNdi(OutputProfile output, bool on) => With(output, r => r with { NdiEnabled = on });
+
+    private AppOutputSettings With(OutputProfile output, Func<AppOutputRoute, AppOutputRoute> change) => output switch
     {
-        OutputProfile.Stream => this with { Stream = Stream with { ScreenEnabled = false } },
-        OutputProfile.Stage => this with { Stage = Stage with { ScreenEnabled = false } },
-        _ => this with { Audience = Audience with { ScreenEnabled = false } },
+        OutputProfile.Stream => this with { Stream = change(Stream) },
+        OutputProfile.Stage => this with { Stage = change(Stage) },
+        _ => this with { Audience = change(Audience) },
     };
 }

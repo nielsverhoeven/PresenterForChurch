@@ -109,14 +109,14 @@ public sealed class NdiGatewayHost : IAsyncDisposable
 
     /// <summary>
     /// Changes the running set to the NDI outputs of <paramref name="plan"/>. A source that stays the same is not touched:
-    /// switching the NDI source of the stage off or on must never interrupt the stream. One call at a time.
+    /// switching the NDI source of the stage off or on must never interrupt the stream. One that gave up is tried again. One call at a time.
     /// </summary>
     public async Task UpdateAsync(OutputPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         Runner[] old = _runners;
-        Runner[] next = [.. Specs(plan, _options).Select(spec => old.FirstOrDefault(r => r.Spec == spec) ?? new Runner(this, spec))];
+        Runner[] next = [.. Specs(plan, _options).Select(spec => old.FirstOrDefault(r => r.Spec == spec && r.Status.State != GatewayState.Failed) ?? new Runner(this, spec))];
         _runners = next;
         // Stopped before the new ones start: a renamed source reads the same ring as the one it replaces.
         await Task.WhenAll(old.Except(next).Select(r => r.StopAsync())).ConfigureAwait(false);
@@ -258,6 +258,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
             }
 
             Set(GatewayState.Stopped, string.Empty);
+            _stop.Dispose(); // also takes its registration off the token of the host
         }
 
         private static void Terminate(Process p)

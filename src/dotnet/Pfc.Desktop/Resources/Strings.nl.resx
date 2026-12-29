@@ -336,6 +336,6 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Outputs.OverNdi" xml:space="preserve"><value>Via NDI</value></data>
   <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Over het netwerk, onder deze naam, bijvoorbeeld naar de computer die de stream maakt.</value></data>
   <data name="Outputs.NdiName" xml:space="preserve"><value>NDI-naam</value></data>
-  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} gebruikt deze monitor al. Een monitor toont één uitvoer: kies een andere monitor of zet een van de twee schermen uit.</value></data>
-  <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Twee uitvoeren gebruiken dezelfde monitor. Er wordt niets toegepast tot dat is opgelost.</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} gebruikt deze monitor al. Een monitor toont één uitvoer: kies een andere monitor of zet eerst het scherm van {0} uit.</value></data>
+  <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Twee schermen staan op dezelfde monitor. Er wordt niets toegepast tot dat is opgelost.</value></data>
 </root>

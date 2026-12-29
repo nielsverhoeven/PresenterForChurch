@@ -83,7 +83,7 @@ var appOptions = new PfcApplicationOptions
     EnableEngine = !options.NoEngine,
     EnableRemote = !options.NoRemote,
     // The host runs headless: a window opens only on request, whatever the desktop application stored in this library.
-    OutputSettings = stored.WithoutScreen(Pfc.Engine.Client.OutputProfile.Stream).WithoutScreen(Pfc.Engine.Client.OutputProfile.Stage) with { Audience = stored.Audience with { ScreenEnabled = options.Screen } },
+    OutputSettings = stored.WithScreen(Pfc.Engine.Client.OutputProfile.Stream, on: false).WithScreen(Pfc.Engine.Client.OutputProfile.Stage, on: false) with { Audience = stored.Audience with { ScreenEnabled = options.Screen } },
     AudienceScreenWindowed = options.Windowed,
     GatewayDryRun = options.DryRun,
     BindAddress = options.Bind,

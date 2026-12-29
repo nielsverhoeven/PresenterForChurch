@@ -183,4 +183,10 @@ public interface IOutputHost : IOutputStatusSource
 
     /// <summary>Applies new output settings (also called once at start-up with the stored settings).</summary>
     Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Switches one way out of one output on or off and changes nothing else: what happened to the other outputs since the
+    /// click (a window the operator closed) stands.
+    /// </summary>
+    Task SwitchAsync(OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default);
 }

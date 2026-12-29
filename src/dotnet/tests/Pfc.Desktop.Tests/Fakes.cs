@@ -132,6 +132,27 @@ public sealed class FakeOutputHost : IOutputHost
         Applied = settings;
         return Task.CompletedTask;
     }
+
+    /// <summary>When set, <see cref="SwitchAsync"/> waits for it and fails when it gives an exception.</summary>
+    public Func<Pfc.Engine.Client.OutputProfile, OutputKind, Task>? OnSwitch { get; set; }
+
+    /// <inheritdoc />
+    public async Task SwitchAsync(Pfc.Engine.Client.OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default)
+    {
+        if (OnSwitch is { } wait)
+        {
+            await wait(output, kind);
+        }
+
+        if (ApplyError is { } error)
+        {
+            throw error;
+        }
+
+        OutputSettings now = Applied ?? new OutputSettings();
+        OutputRouteSettings route = now.Of(output);
+        Applied = now.With(output, kind == OutputKind.Ndi ? route with { NdiEnabled = enabled } : route with { ScreenEnabled = enabled });
+    }
 }
 
 /// <summary>A remote host with fixed devices.</summary>

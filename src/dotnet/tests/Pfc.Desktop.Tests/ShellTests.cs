@@ -334,6 +334,7 @@ public class ShellTests
         Assert.Equal(OutputScreenState.Off, vm.AudienceOutput.ScreenState);
         Assert.Equal(Loc.Get("Shell.Output.TurnOn"), vm.AudienceOutput.ScreenActionText);
         Assert.Null(vm.AudienceOutput.ScreenHint);
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings()); // as the application does with the stored settings at its start
         await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
         Assert.True(env.Prefs.Audience.ScreenEnabled);
         Assert.Equal(true, outputs.Applied?.Audience.ScreenEnabled);
@@ -421,6 +422,7 @@ public class ShellTests
         env.Prefs.Stage.MonitorId = projector.Id;
         env.Prefs.Stage.MonitorRect = projector.Rect;
         Assert.Equal(OutputScreenState.Off, vm.StageOutput.ScreenState);
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings());
         await vm.StageOutput.ToggleScreenCommand.ExecuteAsync(null);
         Assert.True(outputs.Applied!.Stage.ScreenEnabled);
         Assert.Equal(projector.Rect, outputs.Applied.Stage.MonitorRect);
@@ -459,6 +461,71 @@ public class ShellTests
         outputs.RaiseScreenClosed(Pfc.Engine.Client.OutputProfile.Stage);
         Assert.False(env.Prefs.Stage.ScreenEnabled);
         Assert.True(env.Prefs.Stage.NdiEnabled);
+    }
+
+    /// <summary>Two switches right after each other: one that fails goes back alone, and the other one stands.</summary>
+    [Fact]
+    public async Task A_switch_that_fails_does_not_touch_another_one()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        outputs.Outputs = [];
+        var stream = new TaskCompletionSource();
+        outputs.OnSwitch = (output, _) => output == Pfc.Engine.Client.OutputProfile.Stream ? stream.Task : Task.CompletedTask;
+
+        Task first = vm.StreamOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Task second = vm.StageOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Assert.False(env.Prefs.Stream.NdiEnabled);
+        Assert.False(env.Prefs.Stage.NdiEnabled);
+        stream.SetException(new IOException("engine busy"));
+        await Task.WhenAll(first, second);
+
+        Assert.True(env.Prefs.Stream.NdiEnabled);
+        Assert.False(env.Prefs.Stage.NdiEnabled);
+        Assert.True(outputs.Applied!.Stream.NdiEnabled);
+        Assert.False(outputs.Applied.Stage.NdiEnabled);
+    }
+
+    /// <summary>A window that the operator closed with Esc stays closed, also when a switch of another output was still waiting for its turn.</summary>
+    [Fact]
+    public async Task A_window_closed_on_the_engine_side_does_not_come_back_with_a_waiting_switch()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        ChooseProjector(env);
+        env.Prefs.Audience.ScreenEnabled = true;
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings());
+        var turn = new TaskCompletionSource();
+        outputs.OnSwitch = (_, _) => turn.Task;
+        Task waiting = vm.StageOutput.ToggleNdiCommand.ExecuteAsync(null);
+
+        // The application switched the window off already; the preference still says on, because the UI did not hear it yet.
+        await outputs.ApplyAsync(outputs.Applied! with { Audience = outputs.Applied!.Audience with { ScreenEnabled = false } });
+        turn.SetResult();
+        await waiting;
+        Assert.False(outputs.Applied!.Audience.ScreenEnabled);
+        Assert.False(outputs.Applied.Stage.NdiEnabled);
+    }
+
+    /// <summary>With an edit waiting on the Outputs page the tool bar says "off", not "starting", after the window was closed.</summary>
+    [Fact]
+    public async Task A_closed_window_shows_as_off_at_once_while_an_edit_waits()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        outputs.Outputs = [];
+        ChooseProjector(env);
+        env.Prefs.Audience.ScreenEnabled = true;
+        vm.Settings.Outputs.Stream.NdiName = "half ty";
+        OutputScreenState shown = vm.AudienceOutput.ScreenState;
+        Assert.Equal(OutputScreenState.Starting, shown);
+        vm.AudienceOutput.PropertyChanged += (_, _) => shown = vm.AudienceOutput.ScreenState;
+        outputs.RaiseScreenClosed();
+        Assert.Equal(OutputScreenState.Off, shown);
+        Assert.True(vm.Settings.Outputs.HasPendingChanges);
     }
 
     /// <summary>File and Edit: services to open, the forms for rename and delete, a new text item, the arrangements of the song.</summary>

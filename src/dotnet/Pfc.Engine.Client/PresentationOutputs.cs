@@ -113,7 +113,17 @@ public sealed class PresentationOutputs : IAsyncDisposable
         {
             OutputPlan next = OutputPlan.CreateDefault(_rings, planOptions);
             Plan = next;
-            await Engine.ConfigureAsync(next.Outputs, _options.FontDirs).ConfigureAwait(false);
+            try
+            {
+                await Engine.ConfigureAsync(next.Outputs, _options.FontDirs).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException)
+            {
+                // The engine went away just now. The supervisor kept the new outputs and hands them to the next engine, so
+                // the change is not lost; the gateways are separate programs and must follow it too.
+                _options.Log?.Invoke($"the engine did not take the new outputs, it gets them after its restart: {e.Message}");
+            }
+
             if (!_options.StartGateways)
             {
                 return;

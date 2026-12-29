@@ -176,16 +176,16 @@ public sealed partial class OutputToolViewModel : ObservableObject
     private Task ToggleScreenAsync()
     {
         bool turnOn = ScreenState is OutputScreenState.Off or OutputScreenState.NoScreen;
-        return SwitchAsync(!turnOn || (ChosenMonitor is not null && InUseBy is null), () => _prefs.ScreenEnabled, v => _prefs.ScreenEnabled = v, turnOn);
+        return SwitchAsync(!turnOn || (ChosenMonitor is not null && InUseBy is null), OutputKind.Display, turnOn);
     }
 
     /// <summary>Switches the NDI source on or off; the other sources keep running.</summary>
     [RelayCommand]
-    private Task ToggleNdiAsync() => SwitchAsync(true, () => _prefs.NdiEnabled, v => _prefs.NdiEnabled = v, !IsNdiOn);
+    private Task ToggleNdiAsync() => SwitchAsync(true, OutputKind.Ndi, !IsNdiOn);
 
     // While edits on the Outputs page wait for Apply the page opens instead, so that nothing half-typed is sent along. The
     // page hands the change to the engine, in its own queue.
-    private async Task SwitchAsync(bool possible, Func<bool> read, Action<bool> write, bool on)
+    private async Task SwitchAsync(bool possible, OutputKind kind, bool on)
     {
         OutputsViewModel page = _main.Settings.Outputs;
         if (page.HasPendingChanges || !possible)
@@ -194,29 +194,7 @@ public sealed partial class OutputToolViewModel : ObservableObject
             return;
         }
 
-        bool before = read();
-        var failed = false;
-        void OnHostFailed() => failed = true;
-        write(on);
-        page.ApplyFailed += OnHostFailed;
-        try
-        {
-            await page.ApplyAtOnceAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            page.ApplyFailed -= OnHostFailed;
-        }
-
-        _ui.Post(() =>
-        {
-            if (failed)
-            {
-                // Not done: the preference says again what the engine was last told.
-                write(before);
-            }
-
-            Raise();
-        });
+        await page.SwitchAsync(Output, kind, on).ConfigureAwait(false);
+        _ui.Post(Raise);
     }
 }

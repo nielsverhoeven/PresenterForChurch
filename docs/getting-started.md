@@ -195,6 +195,8 @@ resolution.
   taken for the projector when it moves to the projector's place. The list of monitors on this page follows what is
   plugged in. If a monitor's resolution or position has changed, or you work with fewer monitors than before, choose the
   monitor again. A monitor chosen in an earlier version shows a button to confirm it once.
+  This holds for *all* monitors: unplugging the stage monitor also closes the audience window when both were connected at the
+  moment you chose. Choose the monitor of the audience again to work without the stage monitor.
 - **NDI source names** can be changed; *Apply* restarts only the source that changed. Receivers see `<computer name> (<source name>)`.
 - Status colours in the status bar and on this page: **green** sending with at least one receiver, **grey** no receiver (or
   off), **orange** starting, restarting or NDI runtime missing, **red** failed. A source without a receiver costs no

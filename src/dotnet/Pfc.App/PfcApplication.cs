@@ -281,7 +281,7 @@ public sealed class PfcApplication : IAsyncDisposable
             {
                 try
                 {
-                    await ChangeOutputSettingsAsync(s => s.WithoutScreen(output), CancellationToken.None).ConfigureAwait(false);
+                    await ChangeOutputSettingsAsync(s => s.WithScreen(output, on: false), CancellationToken.None).ConfigureAwait(false);
                     ScreenClosed?.Invoke(output);
                 }
                 catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException or IOException)
@@ -316,6 +316,17 @@ public sealed class PfcApplication : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(settings);
         return ChangeOutputSettingsAsync(_ => settings, cancellationToken);
     }
+
+    /// <summary>
+    /// Switches the window of one output on (on the monitor in effect) or off. Everything else stays as it is by then, so a
+    /// window the operator closed meanwhile does not come back.
+    /// </summary>
+    public Task SwitchScreenAsync(OutputProfile output, bool on, CancellationToken cancellationToken = default) =>
+        ChangeOutputSettingsAsync(s => s.WithScreen(output, on), cancellationToken);
+
+    /// <summary>Switches the NDI source of one output on or off; everything else stays as it is by then.</summary>
+    public Task SwitchNdiAsync(OutputProfile output, bool on, CancellationToken cancellationToken = default) =>
+        ChangeOutputSettingsAsync(s => s.WithNdi(output, on), cancellationToken);
 
     // The change is made from the settings in effect once it is its turn: two windows closed right after each other both stay closed.
     private async Task ChangeOutputSettingsAsync(Func<AppOutputSettings, AppOutputSettings> change, CancellationToken cancellationToken)

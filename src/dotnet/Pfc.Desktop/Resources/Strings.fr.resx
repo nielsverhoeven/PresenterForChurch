@@ -251,7 +251,7 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (bloqué pour l’instant)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>À l’écoute sur {0}</value></data>
   <data name="Outputs.MonitorHint" xml:space="preserve"><value>Le numéro est la position du moniteur dans la liste du moteur (0 = premier). Sa position et sa taille sont aussi enregistrées : le choix reste donc valable si l’ordre des moniteurs change. Si l’image apparaît sur le mauvais écran, choisissez une autre entrée et appliquez.</value></data>
-  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion : {0} ({1}×{2}) n’est pas votre écran principal. L’utiliser pour la salle ?</value></data>
+  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion : {0} ({1}×{2}) n’est pas votre écran principal. L’utiliser pour la salle ?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Utiliser ce moniteur</value></data>
   <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choisissez d’abord un moniteur. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
   <data name="Outputs.MonitorAway" xml:space="preserve"><value>Le moniteur choisi n’est pas connecté, ou les moniteurs sont disposés autrement qu’au moment du choix. Rien ne s’ouvre sur un autre écran.</value></data>
@@ -336,6 +336,6 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Outputs.OverNdi" xml:space="preserve"><value>Par NDI</value></data>
   <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Par le réseau, sous ce nom, par exemple vers l’ordinateur qui réalise le stream.</value></data>
   <data name="Outputs.NdiName" xml:space="preserve"><value>Nom NDI</value></data>
-  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} utilise déjà ce moniteur. Un moniteur montre une seule sortie : choisissez un autre moniteur ou désactivez l’un des deux écrans.</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} utilise déjà ce moniteur. Un moniteur montre une seule sortie : choisissez un autre moniteur ou désactivez d’abord l’écran de {0}.</value></data>
   <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Deux sorties utilisent le même moniteur. Rien n’est appliqué tant que ce n’est pas résolu.</value></data>
 </root>

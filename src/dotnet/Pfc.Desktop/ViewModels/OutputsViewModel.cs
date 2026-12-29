@@ -74,15 +74,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         _changed = () => _ui.Post(Refresh);
         host.Changed += _changed;
         Routes = [.. prefs.Routes.Select(r => new OutputRouteViewModel(this, r))];
-        _screenClosed = output => _ui.Post(() =>
-        {
-            // The engine closed the window: it is off, whatever an edit that still waits here was based on.
-            if (_beforeEdits is { } before)
-            {
-                _beforeEdits = before.With(output, before.Of(output) with { ScreenEnabled = false });
-                RaisePending();
-            }
-        });
+        _screenClosed = output => _ui.Post(() => OnScreenClosed(output));
         host.ScreenClosed += _screenClosed;
         _prefsChanged = (_, e) => OnPrefsChanged(e.PropertyName);
         prefs.PropertyChanged += _prefsChanged;
@@ -244,6 +236,16 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         }
     }
 
+    /// <summary>The engine closed the window: it is off, whatever an edit that still waits here was based on (UI thread; twice does no harm).</summary>
+    internal void OnScreenClosed(OutputProfile output)
+    {
+        if (_beforeEdits is { } before)
+        {
+            _beforeEdits = before.With(output, before.Of(output) with { ScreenEnabled = false });
+            RaisePending();
+        }
+    }
+
     private void OnRouteChanged(RoutePreferences route, string property)
     {
         // An output preference that changed outside this page (the engine closed a window, a button of the tool bar) is not
@@ -345,7 +347,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         {
             // Two windows on one monitor would cover each other. Which one goes is the operator's choice: nothing is sent, and the
             // note next to the button says why.
-                        return Task.CompletedTask;
+            return Task.CompletedTask;
         }
 
         // Everything is read here, at the click and on the UI thread: an edit made while the host is busy is not sent along.
@@ -409,12 +411,57 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
             _onError(ex);
-            ApplyFailed?.Invoke();
         }
     });
 
-    /// <summary>Raised when the host refused what <see cref="ApplyAtOnceAsync"/> handed over (the error itself is reported as usual).</summary>
-    public event Action? ApplyFailed;
+    /// <summary>
+    /// Switches the window or the NDI source of one output on or off (a button of the tool bar), after everything that was asked
+    /// before. Only that one value goes to the host. When the host refuses, the preference goes back before the next work in
+    /// the queue reads the preferences. Call it on the UI thread, with no edits waiting on this page.
+    /// </summary>
+    public Task SwitchAsync(OutputProfile output, OutputKind kind, bool on)
+    {
+        RoutePreferences route = Prefs.Of(output);
+        bool before = kind == OutputKind.Ndi ? route.NdiEnabled : route.ScreenEnabled;
+        Set(on);
+        return Enqueue(async () =>
+        {
+            try
+            {
+                await Prefs.FlushAsync().ConfigureAwait(false);
+                await _host.SwitchAsync(output, kind, on).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                var undone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _ui.Post(() =>
+                {
+                    try
+                    {
+                        Set(before);
+                    }
+                    finally
+                    {
+                        undone.SetResult();
+                    }
+                });
+                await undone.Task.ConfigureAwait(false);
+                _onError(ex);
+            }
+        });
+
+        void Set(bool value)
+        {
+            if (kind == OutputKind.Ndi)
+            {
+                route.NdiEnabled = value;
+            }
+            else
+            {
+                route.ScreenEnabled = value;
+            }
+        }
+    }
 
     /// <summary>Waits until everything that was handed to the host so far is done.</summary>
     public Task HostWorkDoneAsync()

@@ -208,7 +208,7 @@ CPU than in 0.1 (measure and report); no tab for timers, sound or macros.
 `MainViewModel.Screens.cs`.
 
 One window with a side list, a search field and pages: General (language, preview mode, stop at end), Slides (transition, section colours, logo), Outputs
-(audience screen, NDI names, state per output, restart engine), Phones (pair, devices, revoke), Import (songs, services, Bible), CCLI (licence, usage report), Logs. Rows
+(per output its screen, monitor, NDI source and name, state per output, restart engine), Phones (pair, devices, revoke), Import (songs, services, Bible), CCLI (licence, usage report), Logs. Rows
 with a name, one line of explanation and the control on the right. Settings apply at once, except the outputs, which keep Apply. Each page can be
 opened directly: `OpenSettings(page)`; the old commands for Outputs and Remote call it.
 

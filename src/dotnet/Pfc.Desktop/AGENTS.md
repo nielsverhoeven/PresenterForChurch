@@ -93,7 +93,8 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 An item that was loaded into an editor is saved through `Pfc.Sync.LocalEdits` (song editor, arrangement save, theme editor, service edits), so that
 a sync cannot be overwritten. Only new items are written directly; `ResourceTests.Only_new_items_are_saved_without_the_guard_of_the_sync` lists them.
 
-## Audience monitor rule
+## Monitor rule (the same for audience, stream and stage)
+The keys below are those of the audience; the stream and the stage have their own (`AppSettings.Stream`, `.Stage`).
 - The stored rectangle (position and size) is the choice, and the stored system name (`outputs.audience_monitor_name`, `MonitorInfo.SystemName`)
   must agree with it (`MonitorInfo.Chosen`, `AppSettings.ParseMonitor`, engine `pick_monitor`). The choice also only counts while
   every monitor that was connected when it was made is still there (`outputs.audience_monitor_layout`, `MonitorInfo.LayoutOf`,
@@ -104,7 +105,7 @@ a sync cannot be overwritten. Only new items are written directly; `ResourceTest
   only when no rectangle is stored. An unreadable rectangle means "no monitor chosen". A monitor with a changed resolution must be chosen again.
 - Chosen monitor gone: nothing opens elsewhere. An open window whose monitor goes (or that the system moved) is closed,
   reported as failed, and reopens when the monitor is back. The choice and the "on" switch are kept meanwhile (`OutputsViewModel.ChosenMonitorIsAway`):
-  Apply still sends the stored monitor, never another one, and the switch can always be switched off (`CanSwitchAudience`). The engine reports a changed monitor list by itself, so the page follows.
+  Apply still sends the stored monitor, never another one, and the switch can always be switched off (`OutputRouteViewModel.CanSwitchScreen`). The engine reports a changed monitor list by itself, so the page follows.
 
 ## Toolkit lessons
 - A `Button` raises `Click` before it runs its `Command`: hide its flyout with `Dispatcher.UIThread.Post`.

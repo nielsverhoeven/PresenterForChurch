@@ -137,7 +137,7 @@
   <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>AI: {0}</value></data>
   <data name="Settings.Group.Stream" xml:space="preserve"><value>STREAM</value></data>
   <data name="Settings.Group.Stage" xml:space="preserve"><value>PODIUM</value></data>
-  <data name="Settings.Outputs.Help" xml:space="preserve"><value>Zaal, Stream en Podium zijn drie aparte uitvoeren. Elke uitvoer kan naar een scherm, via NDI, of allebei. Wijzigingen gaan in als je op Toepassen drukt.</value></data>
+  <data name="Settings.Outputs.Help" xml:space="preserve"><value>Zaal, Stream en Podium hebben elk een eigen uitvoer. Die kan naar een scherm, via NDI, of allebei. Wijzigingen gaan in als je op Toepassen drukt.</value></data>
   <data name="Settings.Output.AudienceHelp" xml:space="preserve"><value>Het volledige beeld voor de mensen in de zaal.</value></data>
   <data name="Settings.Output.StreamHelp" xml:space="preserve"><value>De tekst voor de stream. Via NDI is de achtergrond doorzichtig, om over het camerabeeld te leggen; op een scherm is die zwart.</value></data>
   <data name="Settings.Output.StageHelp" xml:space="preserve"><value>Het beeld voor de mensen op het podium: de huidige en de volgende tekst, de klok en berichten.</value></data>

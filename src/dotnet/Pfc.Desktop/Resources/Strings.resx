@@ -336,6 +336,6 @@ Second line of the sample slide</value></data>
   <data name="Outputs.OverNdi" xml:space="preserve"><value>Over NDI</value></data>
   <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Over the network, under this name, for example to the computer that makes the stream.</value></data>
   <data name="Outputs.NdiName" xml:space="preserve"><value>NDI name</value></data>
-  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} already uses this monitor. A monitor shows one output: choose another monitor, or switch one of the two screens off.</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} already uses this monitor. A monitor shows one output: choose another monitor, or switch the screen of {0} off first.</value></data>
   <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Two outputs use the same monitor. Nothing is applied until that is solved.</value></data>
 </root>

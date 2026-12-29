@@ -121,7 +121,13 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The operator closed the window of an output (Esc / Alt+F4 on the primary monitor): the switch goes off in the UI as well.</summary>
-    private void OnScreenClosed(Pfc.Engine.Client.OutputProfile output) => _ui.Post(() => Prefs.Of(output).ScreenEnabled = false);
+    private void OnScreenClosed(Pfc.Engine.Client.OutputProfile output) => _ui.Post(() =>
+    {
+        Prefs.Of(output).ScreenEnabled = false;
+        // The Outputs page first: the tool bar reads there what was last asked while an edit waits.
+        Settings.OutputsIfMade?.OnScreenClosed(output);
+        RaiseOutputState();
+    });
 
     private void RenderPairing()
     {

@@ -365,8 +365,8 @@ struct App {
     /// The monitor list the client has; a change is reported without being asked.
     reported: Option<Vec<MonitorInfo>>,
     /// Outputs whose window did not stay on its own monitor, with the monitors that were
-    /// connected then. They are not opened again until the monitors change or the client
-    /// configures again: opening every two seconds would show the audience picture on the
+    /// connected then. They are not opened again until the monitors change or their
+    /// own configuration does (off and on again): opening every two seconds would show the audience picture on the
     /// wrong screen almost all the time.
     parked: Vec<(DisplayCfg, Vec<Present>)>,
 }
@@ -458,10 +458,16 @@ impl App {
             }
         }
         self.waiting.retain(|w| cfgs.contains(w));
-        // A new configuration is the operator (or the application) asking again.
-        self.parked.clear();
+        // A parked output stays parked while its own configuration is the same: every change of
+        // any output sends the whole list again, and switching the stage off must not put the
+        // audience picture on the wrong screen for a moment. Switching the output off and on
+        // again is the operator asking for another try.
+        self.parked.retain(|(c, _)| cfgs.contains(c));
         for cfg in cfgs {
-            if self.wins.values().any(|w| w.cfg == cfg) || self.waiting.contains(&cfg) {
+            if self.wins.values().any(|w| w.cfg == cfg)
+                || self.waiting.contains(&cfg)
+                || self.parked.iter().any(|(c, _)| *c == cfg)
+            {
                 continue;
             }
             self.try_open(el, cfg, true);

@@ -681,4 +681,9 @@ iframe as an idea.
   and the engine. Switching one NDI source leaves the processes of the others running (tested on their process ids).
 - Verified on Linux with the real engine on a virtual display: the stream and the stage each alone on the screen, a second output for the same monitor
   refused, and all three as normal windows at once.
+- Found by an independent review and fixed: a switch in the tool bar now changes only its own output, so a failed switch or a window
+  that was just closed no longer affects another one; a window that landed on the wrong monitor is not opened again by a switch of
+  another output; a source switched on while the engine restarts starts anyway.
 - Not verified: two or three real monitors on one Windows PC.
+- For Niels: unplugging the stage monitor also closes the audience window when both were connected at the moment of choosing. That is
+  the existing safety rule (a dark screen rather than the wrong screen); with three screens it will happen more often.

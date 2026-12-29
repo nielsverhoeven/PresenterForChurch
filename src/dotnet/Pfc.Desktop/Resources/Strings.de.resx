@@ -336,6 +336,6 @@ Zweite Zeile der Beispielfolie</value></data>
   <data name="Outputs.OverNdi" xml:space="preserve"><value>Über NDI</value></data>
   <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Über das Netzwerk, unter diesem Namen, zum Beispiel zum Computer für den Stream.</value></data>
   <data name="Outputs.NdiName" xml:space="preserve"><value>NDI-Name</value></data>
-  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} verwendet diesen Monitor bereits. Ein Monitor zeigt eine Ausgabe: Wählen Sie einen anderen Monitor oder schalten Sie einen der beiden Bildschirme aus.</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} verwendet diesen Monitor bereits. Ein Monitor zeigt eine Ausgabe: Wählen Sie einen anderen Monitor oder schalten Sie zuerst den Bildschirm von {0} aus.</value></data>
   <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Zwei Ausgaben verwenden denselben Monitor. Bis das gelöst ist, wird nichts übernommen.</value></data>
 </root>

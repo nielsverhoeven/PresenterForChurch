@@ -202,6 +202,9 @@ internal sealed class AppOutputHost : IOutputHost
             cancellationToken);
     }
 
+    public Task SwitchAsync(Pfc.Engine.Client.OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default) =>
+        kind == OutputKind.Ndi ? _app.SwitchNdiAsync(output, enabled, cancellationToken) : _app.SwitchScreenAsync(output, enabled, cancellationToken);
+
     private static AppOutputRoute Route(OutputRouteSettings r)
     {
         (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(r.MonitorId, r.MonitorRect, r.MonitorLayout);
