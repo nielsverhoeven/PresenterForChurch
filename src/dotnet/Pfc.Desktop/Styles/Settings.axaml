@@ -56,7 +56,7 @@
     <Setter Property="Margin" Value="20,16,20,6" />
   </Style>
   <!-- A status line below a group (the result of an import, "applied"). -->
-  <Style Selector="TextBlock.settingsStatus">
+  <Style Selector=":is(TextBlock).settingsStatus">
     <Setter Property="Margin" Value="20,8,20,0" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>

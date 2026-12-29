@@ -117,4 +117,30 @@
   <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Send my changes to the server</value></data>
   <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Songs and themes that you change on this PC also go to the central library. Needs a link with write rights.</value></data>
   <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchronise</value></data>
+  <data name="Settings.Page.Ai" xml:space="preserve"><value>AI tools</value></data>
+  <data name="Settings.Keywords.Ai" xml:space="preserve"><value>Claude, AI, assistant, artificial intelligence, MCP, chat, connect</value></data>
+  <data name="Settings.Row.AiEnabled" xml:space="preserve"><value>Allow AI tools</value></data>
+  <data name="Settings.Row.AiEnabledHelp" xml:space="preserve"><value>Lets Claude and other AI tools on this PC look up songs and Bible passages and prepare services. What a tool reads here, lyrics and Bible texts too, goes to the supplier of that tool.</value></data>
+  <data name="Settings.Row.AiLive" xml:space="preserve"><value>Allow live control</value></data>
+  <data name="Settings.Row.AiLiveHelp" xml:space="preserve"><value>AI tools may also change what is on the screens: go to a slide, blank, clear, show a message. Without this they leave the open service alone while something is on the screens.</value></data>
+  <data name="Settings.Row.AiClaude" xml:space="preserve"><value>Claude app</value></data>
+  <data name="Settings.Row.AiClaudeHelp" xml:space="preserve"><value>Opens an extension file in the Claude desktop app on this PC; choose Install there. Do this again after the application was moved to another folder.</value></data>
+  <data name="Settings.Row.AiClaudeCode" xml:space="preserve"><value>Claude Code</value></data>
+  <data name="Settings.Row.AiClaudeCodeHelp" xml:space="preserve"><value>Copy this command and run it once in a terminal.</value></data>
+  <data name="Settings.Row.AiOther" xml:space="preserve"><value>Other AI tools</value></data>
+  <data name="Settings.Row.AiOtherHelp" xml:space="preserve"><value>For tools that support MCP servers: copy this configuration into the settings of the tool.</value></data>
+  <data name="Settings.Ai.Connect" xml:space="preserve"><value>Connect Claude</value></data>
+  <data name="Settings.Ai.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Settings.Ai.Copied" xml:space="preserve"><value>Copied.</value></data>
+  <data name="Settings.Ai.Opened" xml:space="preserve"><value>The extension file was opened. When Claude does not appear, open this file in the Claude app yourself: {0}</value></data>
+  <data name="Settings.Ai.NotOpened" xml:space="preserve"><value>The Claude app could not be opened. Install it first, or open this file there yourself (Settings, Extensions): {0}</value></data>
+  <data name="Settings.Ai.WriteFailed" xml:space="preserve"><value>The extension file could not be written: {0}</value></data>
+  <data name="Settings.Ai.StateNone" xml:space="preserve"><value>No AI tool is connected now.</value></data>
+  <data name="Settings.Ai.StateConnected" xml:space="preserve"><value>Connected now: {0}</value></data>
+  <data name="Settings.Ai.StateTaken" xml:space="preserve"><value>Another copy of the application on this PC already answers AI tools. Close it, then switch this off and on again.</value></data>
+  <data name="Settings.Ai.Last" xml:space="preserve"><value>Last action: {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.LastRefused" xml:space="preserve"><value>Last action (refused): {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.Bar" xml:space="preserve"><value>AI tools: on</value></data>
+  <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>AI tools: not available</value></data>
+  <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>AI: {0}</value></data>
 </root>

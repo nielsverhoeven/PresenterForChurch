@@ -21,6 +21,9 @@
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.2.2" />
     <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- 2.5 and later bring the Microsoft.Extensions libraries of .NET 11, which differ from those of the other apps in the same
+         folder (tools/ci/publish-app.sh refuses that). Go on with the move to .NET 11. -->
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
   <ItemGroup>

@@ -7,7 +7,7 @@
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Shell.StatusBarView"
              x:DataType="vm:MainViewModel">
-  <!-- The status bar: one flat line. Left the state of every output, right NDI, the phones and the licence. A click opens the details. -->
+  <!-- The status bar: one flat line. Left the state of every output, right NDI, AI tools (when allowed), the phones and the licence. A click opens the details. -->
   <Border Classes="strip status" BorderThickness="0,1,0,0">
     <DockPanel LastChildFill="False">
       <ItemsControl DockPanel.Dock="Left" ItemsSource="{Binding Status.Outputs}">
@@ -41,6 +41,12 @@
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Ellipse Width="8" Height="8" Fill="{Binding Status.RemoteLevel, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
           <TextBlock Text="{Binding Status.RemoteText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <Button DockPanel.Dock="Right" Classes="status" Command="{Binding OpenAiToolsCommand}" IsVisible="{Binding Prefs.AiEnabled}" AutomationProperties.Name="{Binding AiTools.BarText}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Width="8" Height="8" Fill="{Binding AiTools.Level, Converter={x:Static c:Converters.StatusBrush}}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding AiTools.BarText}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
       <Button DockPanel.Dock="Right" Classes="status" Command="{Binding OpenOutputsCommand}" AutomationProperties.Name="{Binding Status.NdiText}">

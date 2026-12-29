@@ -6,6 +6,9 @@ using Pfc.Sync;
 
 namespace Pfc.Desktop.Services;
 
+/// <summary>A service as it was written, and whether that became a local copy.</summary>
+public sealed record SavedService(Service Service, bool SavedAsCopy);
+
 /// <summary>An item that was removed from a service, with the position it had.</summary>
 public sealed record RemovedItem(ServiceItem Item, int Index);
 
@@ -68,7 +71,7 @@ public sealed class ServiceWorkspace : IDisposable
             }
 
             _current = stored;
-            CompiledService compiled = await _db.CompileServiceAsync(stored, ct).ConfigureAwait(false);
+            CompiledService compiled = await _db.CompileServiceAsync(stored, CancellationToken.None).ConfigureAwait(false);
             _show.Execute(new ServiceUpdate(compiled), CommandOrigin.Operator);
         }
         finally
@@ -83,12 +86,16 @@ public sealed class ServiceWorkspace : IDisposable
     public Task<IReadOnlyList<ServiceSummary>> ListAsync(CancellationToken ct = default) => _db.Services.ListAsync(ct);
 
     /// <summary>Opens a service: compiles it and loads it into the controller. What is live stays on screen.</summary>
-    public async Task<bool> OpenAsync(long id, CancellationToken ct = default)
+    public Task<bool> OpenAsync(long id, CancellationToken ct = default) => OpenAsync(id, null, ct);
+
+    /// <summary>As <see cref="OpenAsync(long, CancellationToken)"/>, with a check at the moment that nothing else can come in between; it throws to refuse.</summary>
+    public async Task<bool> OpenAsync(long id, Action? check, CancellationToken ct = default)
     {
         bool opened;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            check?.Invoke();
             opened = await OpenCoreAsync(id, ct).ConfigureAwait(false);
         }
         finally
@@ -113,6 +120,8 @@ public sealed class ServiceWorkspace : IDisposable
             return false;
         }
 
+        // From here to the end, or not at all: the open service and the show must stay the same one.
+        ct = CancellationToken.None;
         _current = service;
         CompiledService compiled = await _db.CompileServiceAsync(service, ct).ConfigureAwait(false);
         _show.Execute(new ServiceLoad(compiled), CommandOrigin.Operator);
@@ -143,6 +152,21 @@ public sealed class ServiceWorkspace : IDisposable
         ServicesChanged?.Invoke();
         return id;
     }
+
+    /// <summary>Creates an empty service in the library without opening it; what is open stays open.</summary>
+    public async Task<long> CreateUnopenedAsync(string name, DateOnly date, CancellationToken ct = default)
+    {
+        long id = await _db.Services.SaveAsync(new Service { Name = name.Trim(), Date = date }, ct).ConfigureAwait(false);
+        ServicesChanged?.Invoke();
+        return id;
+    }
+
+    /// <summary>
+    /// Changes a service, the open one or another (that one in the library only). Nothing is selected in the grid. Returns what was
+    /// written (a copy has another id), or null when the service does not exist.
+    /// </summary>
+    public Task<SavedService?> ChangeServiceAsync(long id, Func<Service, Service> edit, CancellationToken ct = default) =>
+        EditServiceAsync(id, edit, null, listChanged: true, ct);
 
     /// <summary>Renames the open service.</summary>
     public Task RenameAsync(string name, CancellationToken ct = default) =>
@@ -300,8 +324,8 @@ public sealed class ServiceWorkspace : IDisposable
     /// whatever was opened or moved meanwhile, and the selection only follows while nothing is live, because the section keys work
     /// on the selected item. False when the service no longer exists.
     /// </summary>
-    public Task<bool> InsertItemsAsync(long serviceId, IReadOnlyList<ServiceItem> newItems, string? beforeItemId, CancellationToken ct = default) =>
-        EditServiceAsync(
+    public async Task<bool> InsertItemsAsync(long serviceId, IReadOnlyList<ServiceItem> newItems, string? beforeItemId, CancellationToken ct = default) =>
+        await EditServiceAsync(
             serviceId,
             s =>
             {
@@ -312,7 +336,7 @@ public sealed class ServiceWorkspace : IDisposable
             },
             newItems.Count > 0 && _show.State.Live is null ? newItems[^1].Id : null,
             listChanged: true,
-            ct);
+            ct).ConfigureAwait(false) is not null;
 
     /// <summary>Removes an item.</summary>
     public Task RemoveItemAsync(string itemId, CancellationToken ct = default) =>
@@ -346,10 +370,10 @@ public sealed class ServiceWorkspace : IDisposable
     /// Puts removed items back where they were, in the service they came from: also when another service is open by now (that
     /// service is then changed in the library only). Returns false when the service no longer exists.
     /// </summary>
-    public Task<bool> RestoreItemsAsync(RemovedItems removed, CancellationToken ct = default)
+    public async Task<bool> RestoreItemsAsync(RemovedItems removed, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(removed);
-        return EditServiceAsync(
+        return await EditServiceAsync(
             removed.ServiceId,
             s =>
             {
@@ -366,7 +390,7 @@ public sealed class ServiceWorkspace : IDisposable
             },
             null,
             listChanged: true,
-            ct);
+            ct).ConfigureAwait(false) is not null;
     }
 
     /// <summary>
@@ -498,28 +522,31 @@ public sealed class ServiceWorkspace : IDisposable
 
     /// <summary>
     /// Changes one service by id. Which path it takes is decided inside the gate: the open service is changed as every edit is,
-    /// another one in the library only (it is not opened; nothing changes in the grid or on the outputs). False when it does not
+    /// another one in the library only (it is not opened; nothing changes in the grid or on the outputs). Null when it does not
     /// exist.
     /// </summary>
-    private async Task<bool> EditServiceAsync(long id, Func<Service, Service> edit, string? selectItemId, bool listChanged, CancellationToken ct)
+    private async Task<SavedService?> EditServiceAsync(long id, Func<Service, Service> edit, string? selectItemId, bool listChanged, CancellationToken ct)
     {
         string? copyName = null;
+        SavedService saved;
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             if (_current?.Id == id)
             {
                 copyName = await EditOpenCoreAsync(edit, selectItemId, save: true, ct).ConfigureAwait(false);
+                saved = new SavedService(_current!, copyName is not null);
             }
             else
             {
                 Service? service = await _db.Services.GetAsync(id, ct).ConfigureAwait(false);
                 if (service is null)
                 {
-                    return false;
+                    return null;
                 }
 
-                await LocalEdits.SaveServiceAsync(_db, service, edit(service), ct).ConfigureAwait(false);
+                (Service written, bool copied) = await LocalEdits.SaveServiceAsync(_db, service, edit(service), ct).ConfigureAwait(false);
+                saved = new SavedService(written, copied);
             }
         }
         finally
@@ -537,7 +564,7 @@ public sealed class ServiceWorkspace : IDisposable
             SavedAsCopy?.Invoke(copyName);
         }
 
-        return true;
+        return saved;
     }
 
     /// <summary>
@@ -546,6 +573,9 @@ public sealed class ServiceWorkspace : IDisposable
     /// </summary>
     private async Task<string?> EditOpenCoreAsync(Func<Service, Service> edit, string? selectItemId, bool save, CancellationToken ct)
     {
+        // From here to the end, or not at all: what is saved must also be in the show.
+        ct.ThrowIfCancellationRequested();
+        ct = CancellationToken.None;
         string? copyName = null;
         Service current = _current!;
         Service edited = edit(current);
