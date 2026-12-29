@@ -54,7 +54,8 @@ public sealed partial class BibleDownloadRowViewModel : ObservableObject
             _ => entry.Scope,
         };
         string licence = entry.IsPublicDomain ? Loc.Get("Bible.Licence.PublicDomain") : entry.Licence;
-        Details = string.Join(" · ", scope, BibleDownloadsViewModel.Megabytes(entry.Bytes), licence);
+        // The size is not known beforehand for a live list.
+        Details = string.Join(" · ", entry.Bytes > 0 ? [scope, BibleDownloadsViewModel.Megabytes(entry.Bytes), licence] : new[] { scope, licence });
     }
 
     /// <summary>The catalogue entry.</summary>
@@ -86,6 +87,11 @@ public sealed partial class BibleDownloadRowViewModel : ObservableObject
     /// <summary>Accessible name of the row's check box.</summary>
     public string CheckName => Loc.Format("Bible.Download.Choose", Name);
 
+    /// <summary>True when the search text occurs in the language (as shown or in English), a name or the id; accents do not matter.</summary>
+    internal bool Matches(string search, string languageName) =>
+        new[] { languageName, Entry.LanguageName, Name, Note, Entry.Id }.Any(t =>
+            CultureInfo.InvariantCulture.CompareInfo.IndexOf(t, search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+
     // Catalogue texts have a key per entry or language; an entry the tables do not know yet keeps the catalogue's English.
     internal static string Translated(string key, string fallback)
     {
@@ -108,15 +114,42 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
     private HttpClient? _http;
+    private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _cancel;
     private Dictionary<string, BibleDownloadRowViewModel> _rows = new(StringComparer.Ordinal);
     private bool _disposed;
+    private IReadOnlyList<BibleLanguageGroup> _all = [];
+    private BibleCatalog? _live;
+    private BibleCatalog? _shown;
 
     [ObservableProperty]
     private IReadOnlyList<BibleLanguageGroup> _groups = [];
 
+    /// <summary>What is typed in the search box.</summary>
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    /// <summary>0: the catalogue that ships with the application; 1: the live list of eBible.org.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SourceLine), nameof(ShowFetching))]
+    private int _sourceIndex;
+
+    /// <summary>True while the live list is being fetched.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFetching))]
+    private bool _isFetching;
+
+    /// <summary>Why the live list could not be fetched, or empty.</summary>
+    [ObservableProperty]
+    private string _fetchError = string.Empty;
+
+    /// <summary>True when the search leaves nothing over.</summary>
+    [ObservableProperty]
+    private bool _hasNoMatch;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand), nameof(InstallCheckedCommand), nameof(CancelCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChooseSource))]
     private bool _isInstalling;
 
     [ObservableProperty]
@@ -149,11 +182,27 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
     /// <summary>The catalogue; null is the one that ships with the application.</summary>
     internal BibleCatalog? Catalog { get; set; }
 
+    /// <summary>The names in the source list.</summary>
+    public IReadOnlyList<string> Sources { get; } = [Loc.Get("Bible.Download.SourceBuiltIn"), Loc.Format("Bible.Download.SourceLive", EbibleCatalog.SourceName)];
+
+    /// <summary>The source cannot be changed while a download runs.</summary>
+    public bool CanChooseSource => !IsInstalling;
+
+    /// <summary>True while the chosen source waits for its list.</summary>
+    public bool ShowFetching => IsFetching && IsLive;
+
+    private bool IsLive => SourceIndex == 1;
+
     /// <summary>Where the files come from, for the line under the title.</summary>
     public string SourceLine
     {
         get
         {
+            if (IsLive)
+            {
+                return Loc.Format("Bible.Download.LiveNote", EbibleCatalog.SourceName);
+            }
+
             BibleCatalogSource source = (Catalog ?? BibleCatalog.Default).Source;
             return Loc.Format("Bible.Download.Source", source.Name, source.LicencesCheckedOn);
         }
@@ -168,21 +217,49 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
     {
         _disposed = true;
         _cancel?.Cancel();
+        _closing.Cancel();
+        _closing.Dispose();
         _http?.Dispose();
         _http = null;
     }
 
     private BibleDownloader Downloader() => new(_db.Bibles, _http ??= HttpFactory());
 
-    /// <summary>Reads the catalogue and what is installed. While a download runs the list is left alone.</summary>
+    partial void OnSourceIndexChanged(int value) => _ = LoadAsync();
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>
+    /// Reads the catalogue and what is installed. The network is only used for the live list, which is fetched once and kept until
+    /// the application closes.
+    /// </summary>
+    [RelayCommand]
     public async Task LoadAsync()
     {
+        bool live = IsLive;
+        FetchError = string.Empty;
+        BibleCatalog catalog = Catalog ?? BibleCatalog.Default;
+        if (live)
+        {
+            if (_live is null && !await FetchAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
+            catalog = _live!;
+        }
+
         try
         {
-            // The list of installed translations comes from the library only; no network is touched here.
             IReadOnlyList<Bible> installed = await _db.Bibles.ListAsync().ConfigureAwait(false);
-            BibleCatalog catalog = Catalog ?? BibleCatalog.Default;
-            _ui.Post(() => ApplyStatus(catalog, installed));
+            _ui.Post(() =>
+            {
+                // Someone can have chosen the other source in the meantime.
+                if (live == IsLive)
+                {
+                    ApplyStatus(catalog, installed);
+                }
+            });
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -190,26 +267,79 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
         }
     }
 
+    private async Task<bool> FetchAsync()
+    {
+        // The rows of the other source must not stay under this one. A fetch that runs already shows its list when it is done.
+        SetRows([], null);
+        if (IsFetching || _disposed)
+        {
+            return false;
+        }
+
+        IsFetching = true;
+        string error = string.Empty;
+        try
+        {
+            HttpClient http = _http ??= HttpFactory();
+            _live = await Task.Run(() => EbibleCatalog.FetchAsync(http, _closing.Token)).ConfigureAwait(false);
+            return true;
+        }
+        catch (BibleDownloadException ex)
+        {
+            error = Describe(ex);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // the application closes
+        }
+        finally
+        {
+            _ui.Post(() =>
+            {
+                IsFetching = false;
+                FetchError = IsLive ? error : string.Empty;
+            });
+        }
+
+        return false;
+    }
+
+    private void ApplySearch()
+    {
+        string search = SearchText.Trim();
+        Groups = search.Length == 0 ? _all
+            : [.. _all.Select(g => g with { Rows = [.. g.Rows.Where(r => r.Matches(search, g.LanguageName))] }).Where(g => g.Rows.Count > 0)];
+        HasNoMatch = Groups.Count == 0 && _all.Count > 0;
+    }
+
+    private void SetRows(IReadOnlyList<BibleCatalogEntry> entries, BibleCatalog? catalog)
+    {
+        foreach (BibleDownloadRowViewModel old in _rows.Values)
+        {
+            old.PropertyChanged -= OnRowChanged;
+        }
+
+        _shown = catalog;
+        _rows = entries.ToDictionary(e => e.Id, e => new BibleDownloadRowViewModel(e), StringComparer.Ordinal);
+        foreach (BibleDownloadRowViewModel row in _rows.Values)
+        {
+            row.PropertyChanged += OnRowChanged;
+        }
+
+        // Catalogue order, which puts Dutch and English first; a language keeps the place of its first translation.
+        _all = [.. entries.GroupBy(e => e.LanguageName, StringComparer.Ordinal)
+            .Select(g => new BibleLanguageGroup(
+                BibleDownloadRowViewModel.Translated("Bible.Language." + g.First().Language, g.Key), [.. g.Select(e => _rows[e.Id])]))];
+        ApplySearch();
+        UpdateCounts();
+    }
+
     private void ApplyStatus(BibleCatalog catalog, IReadOnlyList<Bible> installed)
     {
         var byId = installed.ToDictionary(b => b.TranslationId, StringComparer.Ordinal);
-        if (_rows.Count != catalog.Translations.Count || catalog.Translations.Any(e => !_rows.TryGetValue(e.Id, out BibleDownloadRowViewModel? r) || !ReferenceEquals(r.Entry, e)))
+        if (!ReferenceEquals(_shown, catalog))
         {
-            foreach (BibleDownloadRowViewModel old in _rows.Values)
-            {
-                old.PropertyChanged -= OnRowChanged;
-            }
-
-            _rows = catalog.Translations.ToDictionary(e => e.Id, e => new BibleDownloadRowViewModel(e), StringComparer.Ordinal);
-            foreach (BibleDownloadRowViewModel row in _rows.Values)
-            {
-                row.PropertyChanged += OnRowChanged;
-            }
-
-            // Catalogue order, which puts Dutch and English first; a language keeps the place of its first translation.
-            Groups = [.. catalog.Translations.GroupBy(e => e.LanguageName, StringComparer.Ordinal)
-                .Select(g => new BibleLanguageGroup(
-                    BibleDownloadRowViewModel.Translated("Bible.Language." + g.First().Language, g.Key), [.. g.Select(e => _rows[e.Id])]))];
+            SetRows(catalog.Translations, catalog);
             OnPropertyChanged(nameof(SourceLine));
         }
 
@@ -242,7 +372,7 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
     private void UpdateCounts()
     {
         CheckedCount = _rows.Values.Count(r => r.IsChecked && !r.IsInstalled);
-        Summary = Loc.Format("Bible.Download.Summary", _rows.Values.Count(r => r.IsInstalled), _rows.Count);
+        Summary = _rows.Count == 0 ? string.Empty : Loc.Format("Bible.Download.Summary", _rows.Values.Count(r => r.IsInstalled), _rows.Count);
     }
 
     private bool CanStart() => !IsInstalling;
@@ -257,7 +387,7 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
     /// <summary>Downloads the translations that are ticked, one after another.</summary>
     [RelayCommand(CanExecute = nameof(CanStartChecked))]
     private Task InstallCheckedAsync() =>
-        RunAsync([.. Groups.SelectMany(g => g.Rows).Where(r => r.IsChecked && !r.IsInstalled)]);
+        RunAsync([.. _all.SelectMany(g => g.Rows).Where(r => r.IsChecked && !r.IsInstalled)]);
 
     /// <summary>Stops the running download; translations that are already installed stay.</summary>
     [RelayCommand(CanExecute = nameof(IsInstalling))]
@@ -347,7 +477,7 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
                 }
             }
 
-            ApplyStatus(Catalog ?? BibleCatalog.Default, installed);
+            ApplyStatus(_shown ?? Catalog ?? BibleCatalog.Default, installed);
             int failed = rows.Count(r => r.HasError);
             ResultIsError = failed > 0;
             Result = cancelled ? Loc.Format("Bible.Download.ResultCancelled", done)
@@ -387,7 +517,11 @@ public sealed partial class BibleDownloadsViewModel : ObservableObject, IDisposa
         {
             case BibleInstallStage.Downloading:
                 row.Progress = p.BytesTotal > 0 ? Math.Clamp(100.0 * p.BytesDone / p.BytesTotal, 0, 100) : 0;
-                row.Status = Loc.Format("Bible.Download.Downloading", Megabytes(p.BytesDone), Megabytes(p.BytesTotal));
+                if (p.BytesTotal > 0)
+                {
+                    row.Status = Loc.Format("Bible.Download.Downloading", Megabytes(p.BytesDone), Megabytes(p.BytesTotal));
+                }
+
                 break;
             case BibleInstallStage.Verifying:
                 row.Progress = 100;

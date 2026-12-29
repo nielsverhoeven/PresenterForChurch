@@ -136,7 +136,7 @@
     <!-- Download free Bibles -->
     <Grid x:Name="DownloadsPage" Grid.Row="0" Grid.RowSpan="3" RowDefinitions="Auto,*" Background="{StaticResource Bg0Brush}" IsVisible="{Binding Bible.IsDownloadsOpen}">
       <Border Classes="strip" Padding="12,6,8,6">
-        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="4">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="4">
           <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
             <Run Text="{res:T Bible.Download.Title}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
             <Run Text="  " />
@@ -151,13 +151,29 @@
             <Run Text="{res:T Bible.Download.Intro}" />
             <Run Text="{Binding Bible.Downloads.SourceLine}" />
           </TextBlock>
-          <TextBlock x:Name="DownloadResult" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Bible.Downloads.Result}" Classes.error="{Binding Bible.Downloads.ResultIsError}"
+          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="8" MaxWidth="700" HorizontalAlignment="Left">
+            <ComboBox x:Name="DownloadSourceBox" ItemsSource="{Binding Bible.Downloads.Sources}" SelectedIndex="{Binding Bible.Downloads.SourceIndex}"
+                      IsEnabled="{Binding Bible.Downloads.CanChooseSource}" AutomationProperties.Name="{res:T Bible.Download.SourceLabel}" ToolTip.Tip="{res:T Bible.Download.SourceLabel}" />
+            <TextBox x:Name="DownloadSearchBox" Grid.Column="1" MinWidth="260" Text="{Binding Bible.Downloads.SearchText}" PlaceholderText="{res:T Bible.Download.Search}"
+                     AutomationProperties.Name="{res:T Bible.Download.Search}" />
+          </Grid>
+          <TextBlock x:Name="DownloadResult" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Bible.Downloads.Result}" Classes.error="{Binding Bible.Downloads.ResultIsError}"
                      TextWrapping="Wrap" IsVisible="{Binding Bible.Downloads.Result, Converter={x:Static c:Converters.NotEmpty}}" />
         </Grid>
       </Border>
-      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Grid.Row="1" Margin="12" Spacing="8" HorizontalAlignment="Left">
+        <TextBlock Text="{res:T Bible.Download.Fetching}" IsVisible="{Binding Bible.Downloads.ShowFetching}" />
+        <TextBlock Text="{res:T Bible.Download.NoMatch}" IsVisible="{Binding Bible.Downloads.HasNoMatch}" />
+        <StackPanel Spacing="8" IsVisible="{Binding Bible.Downloads.FetchError, Converter={x:Static c:Converters.NotEmpty}}">
+          <TextBlock x:Name="FetchErrorText" Classes="error" Text="{Binding Bible.Downloads.FetchError}" TextWrapping="Wrap" />
+          <Button Content="{res:T Bible.Download.Retry}" Command="{Binding Bible.Downloads.LoadCommand}" />
+        </StackPanel>
+      </StackPanel>
+      <ScrollViewer x:Name="DownloadScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ItemsControl x:Name="DownloadGroups" ItemsSource="{Binding Bible.Downloads.Groups}" MaxWidth="980" HorizontalAlignment="Left" Margin="0,0,0,12"
                       AutomationProperties.Name="{res:T Bible.Download.Languages}">
+          <!-- The live list has hundreds of rows: only the languages in view are built. -->
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:BibleLanguageGroup">
               <StackPanel>
