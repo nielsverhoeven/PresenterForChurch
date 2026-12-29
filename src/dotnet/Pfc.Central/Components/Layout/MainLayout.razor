@@ -3,6 +3,7 @@
 @using Microsoft.Extensions.Options
 @inherits LayoutComponentBase
 @inject IOptions<CentralOptions> Options
+@inject UserService Users
 
 <div class="shell">
     <nav class="nav" aria-label="Main">
@@ -35,7 +36,13 @@
         </AuthorizeView>
         <AuthorizeView>
             <div class="signout">
-                <span class="who">@(context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</span>
+                <span class="who">
+                    @if (_user is not null)
+                    {
+                        <Avatar User="_user" />
+                    }
+                    <span>@(_user?.DisplayName ?? context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</span>
+                </span>
                 <NavLink href="/account">My account</NavLink>
                 <form method="post" action="/logout">
                     <AntiforgeryToken />
@@ -55,4 +62,17 @@
 
 @code {
     private const string ProductName = "Presenter for Church Central";
+
+    private UserInfo? _user;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Guid.TryParse((await State).User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
+        {
+            _user = await Users.GetAsync(id);
+        }
+    }
 }

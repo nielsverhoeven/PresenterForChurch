@@ -14,4 +14,17 @@ public static class Format
         < 1024 * 1024 => string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024.0:0.#} KB"),
         _ => string.Create(CultureInfo.InvariantCulture, $"{bytes / (1024.0 * 1024.0):0.#} MB"),
     };
+
+    /// <summary>The first character of the first and of the last word of a name, for a person without a photo.</summary>
+    public static string Initials(string? name)
+    {
+        string[] words = (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        string letters = words.Length switch
+        {
+            0 => "?",
+            1 => StringInfo.GetNextTextElement(words[0]),
+            _ => StringInfo.GetNextTextElement(words[0]) + StringInfo.GetNextTextElement(words[^1]),
+        };
+        return letters.ToUpperInvariant();
+    }
 }
