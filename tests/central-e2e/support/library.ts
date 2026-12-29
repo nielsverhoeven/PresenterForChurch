@@ -89,7 +89,7 @@ export async function ensureTheme(page: Page, name = fixtureTheme): Promise<void
   await searchBox(page).fill(name);
   await expect(themeTile(page, name).or(page.getByText(/theme matches the search|no themes yet/))).toBeVisible();
   if ((await themeTile(page, name).count()) === 0) {
-    await open(page, '/themes/new');
+    await open(page, '/themes/new?template=General');
     await page.locator('#theme-name').fill(name);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Saved.')).toBeVisible();

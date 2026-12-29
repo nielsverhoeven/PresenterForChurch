@@ -2,6 +2,7 @@
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
 using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 
 namespace Pfc.Central.Tests;
 
@@ -124,31 +125,83 @@ public sealed class LibraryModelTests
     }
 
     [Fact]
-    public void A_theme_survives_the_form_unchanged_and_bad_values_are_refused()
+    public void A_theme_survives_the_editor_unchanged_and_problems_are_named()
     {
         var media = Guid.NewGuid();
-        ThemePayload stored = ThemePayload.From(Theme.Default with { Name = "Look", Text = Theme.Default.Text with { Outline = new TextOutline(3, "#000000") } }, media);
-        ThemeEditModel model = ThemeEditModel.From(stored);
-        Assert.Empty(model.Validate());
-        Assert.Equal(CentralJson.ContentHash(ItemKinds.Theme, stored), CentralJson.ContentHash(ItemKinds.Theme, model.ToPayload()));
+        foreach (Theme theme in new[] { Theme.Default with { Name = "Look" }, ThemeTemplates.For(ThemeKind.Bible)[0].Theme with { HideVerseNumbers = true } })
+        {
+            ThemePayload stored = ThemePayload.From(theme, media);
+            ThemeEditModel model = ThemeEditModel.From(stored);
+            Assert.Empty(model.Problems());
+            Assert.False(model.Draft.IsDirty);
+            Assert.Equal(CentralJson.ContentHash(ItemKinds.Theme, stored), CentralJson.ContentHash(ItemKinds.Theme, model.ToPayload()));
 
-        model.Name = string.Empty;
-        model.BackgroundColor = "blue";
-        model.Text.FontFamily = "x;y";
-        model.MarginLeft = 1900;
-        model.MarginRight = 100;
-        Assert.Equal(4, model.Validate().Count);
+            model.Draft.Name = " ";
+            model.Draft.SetColor(ThemeColor.Background, "blue");
+            model.Draft.SetColor(ThemeColor.Text, "#12");
+            Assert.Equal(3, model.Problems().Count);
+        }
+    }
+
+    [Fact]
+    public void The_background_picture_can_be_undone_and_what_changes_while_saving_stays()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+        ThemeEditModel model = ThemeEditModel.From(ThemePayload.From(Theme.Default, first));
+        model.BackgroundMediaId = second;
+        Assert.Equal(second, model.ToPayload().BackgroundMediaId);
+        Assert.Null(model.ToPayload().Theme.BackgroundImagePath);
+        model.Draft.Undo();
+        Assert.Equal(first, model.BackgroundMediaId);
+
+        model.Draft.X = 300;
+        Theme sent = model.Draft.Theme;
+        ThemePayload payload = model.ToPayload();
+        model.Draft.Name = "Later";
+        model.Saved(payload, sent);
+        Assert.True(model.Draft.IsDirty);
+        Assert.Equal((first, "Later"), (model.BackgroundMediaId!.Value, model.ToPayload().Theme.Name));
+        sent = model.Draft.Theme;
+        model.Saved(model.ToPayload(), sent);
+        Assert.False(model.Draft.IsDirty);
+        Assert.True(model.Draft.CanUndo);
+    }
+
+    [Fact]
+    public void A_new_theme_starts_from_a_template()
+    {
+        ThemeEditModel model = ThemeEditModel.FromTemplate("BibleCard");
+        Assert.Equal((ThemeKind.Bible, "Bible text on a panel"), (model.Draft.Kind, model.Draft.Name));
+        Assert.Equal(ThemeKind.General, ThemeEditModel.FromTemplate("nonsense").Draft.Kind);
+    }
+
+    [Fact]
+    public void Everything_that_can_be_named_has_a_text()
+    {
+        Assert.All(ThemeTemplates.All, t => Assert.NotEmpty(ThemeTexts.Template(t.Key)));
+        Assert.All(Enum.GetValues<ThemeKind>(), k => Assert.NotEmpty(ThemeTexts.Kind(k)));
+        Assert.All(Enum.GetValues<ThemeBlockContent>(), c => Assert.NotEmpty(ThemeTexts.Content(c)));
+        Assert.All(Enum.GetValues<ThemeColor>(), c => Assert.NotEmpty(ThemeTexts.Color(c)));
+        Assert.All(Enum.GetValues<BlockPlace>(), p => Assert.NotEmpty(ThemeTexts.Get("Themes.Place." + p)));
+        Assert.All(Enum.GetValues<PictureFit>(), f => Assert.NotEmpty(ThemeTexts.Get("Themes.Fit." + f)));
     }
 
     [Fact]
     public void A_preview_holds_nothing_that_was_typed_freely()
     {
         const string Attack = "x');background:url(//example.org/";
-        Theme theme = Theme.Default with { BackgroundColor = Attack, Text = Theme.Default.Text with { FontFamily = Attack, Color = Attack } };
-        ThemePayload payload = ThemePayload.From(theme);
-        string css = ThemePreviewStyle.Slide(payload, Attack) + ThemePreviewStyle.Text(payload.Theme.Text) + ThemePreviewStyle.Area(payload.Theme);
+        Theme theme = Theme.Default with { BackgroundColor = Attack };
+        ThemeBlock block = ThemeTemplates.NewBlock(ThemeBlockContent.Text) with { FillColor = Attack, BorderColor = Attack, BorderWidth = 3 };
+        block = block with { Style = new TextStyle(Attack, 20, Attack, false, false, TextAlignment.Left, new TextShadow(1, 1, 1, Attack), new TextOutline(1, Attack)) };
+        string css = ThemePreviewStyle.Slide(ThemePayload.From(theme), Attack) + ThemePreviewStyle.Block(block);
         Assert.DoesNotContain("example.org", css, StringComparison.Ordinal);
+        Assert.Null(ThemePreviewStyle.File(Attack));
+        Assert.Equal("/files/" + new string('a', 64), ThemePreviewStyle.File(new string('a', 64)));
     }
+
+    [Fact]
+    public void A_block_far_outside_the_slide_is_drawn_where_it_is() =>
+        Assert.StartsWith("left:-150cqw;top:0cqw;width:200cqw;", ThemePreviewStyle.Place(new ThemeBlock { X = -2880, Width = 3840, Height = 10 }), StringComparison.Ordinal);
 
     [Theory]
     [InlineData("../../etc/passwd", null, "passwd")]
@@ -181,30 +234,5 @@ public sealed class LibraryModelTests
         Assert.Single(form.Validate(["INV-1"]));
         form.TranslationId = "in valid";
         Assert.Single(form.Validate([]));
-    }
-
-    [Fact]
-    public void The_form_keeps_the_blocks_of_a_theme()
-    {
-        ThemePayload stored = ThemePayload.From(ThemeTemplates.For(ThemeKind.Bible)[0].Theme with { HideVerseNumbers = true });
-        ThemeEditModel model = ThemeEditModel.From(stored);
-        Assert.True(model.HasBlocks);
-        Assert.Empty(model.Validate());
-        Assert.Equal(CentralJson.ContentHash(ItemKinds.Theme, stored), CentralJson.ContentHash(ItemKinds.Theme, model.ToPayload()));
-
-        model.Name = "Renamed";
-        model.BackgroundColor = "#101010";
-        Theme changed = model.ToPayload().Theme;
-        Assert.Equal(("Renamed", "#101010", ThemeKind.Bible, true), (changed.Name, changed.BackgroundColor, changed.Kind, changed.HideVerseNumbers));
-        Assert.Equal(stored.Theme.Blocks!, changed.Blocks!);
-    }
-
-    [Fact]
-    public void A_preview_of_blocks_holds_nothing_that_was_typed_freely()
-    {
-        const string Attack = "red;background:url(//example.org/)";
-        ThemeBlock block = ThemeTemplates.NewBlock(ThemeBlockContent.Text) with { FillColor = Attack, BorderColor = Attack, BorderWidth = 3 };
-        string css = ThemePreviewStyle.Block(block with { Style = block.Style! with { Color = Attack, FontFamily = Attack } });
-        Assert.DoesNotContain("example.org", css, StringComparison.Ordinal);
     }
 }

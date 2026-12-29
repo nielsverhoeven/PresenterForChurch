@@ -125,7 +125,6 @@
   <data name="Edit.Theme.OwnText" xml:space="preserve"><value>Texte de ce bloc</value></data>
   <data name="Edit.Theme.Picture" xml:space="preserve"><value>Fichier image</value></data>
   <data name="Edit.Theme.Browse" xml:space="preserve"><value>Parcourir…</value></data>
-  <data name="Edit.Theme.PictureNote" xml:space="preserve"><value>L'image reste sur cet ordinateur ; elle n'est pas envoyée à la bibliothèque centrale.</value></data>
   <data name="Edit.Theme.FitLabel" xml:space="preserve"><value>Ajustement</value></data>
   <data name="Edit.Theme.PlaceSection" xml:space="preserve"><value>Position et taille (diapo de 1920 × 1080)</value></data>
   <data name="Edit.Theme.X" xml:space="preserve"><value>X</value></data>

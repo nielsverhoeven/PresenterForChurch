@@ -221,9 +221,15 @@ double it on the server, as long as each has synchronised the server's copy befo
 Themes with movable blocks need a server of the same version or later: an older server drops the blocks of a theme that
 is sent to it, and a computer with an older version does not show them. **Update the server first, then every computer,
 and only then make themes with blocks.** The server refuses a change of such a theme from an older version, so that the
-layout is not lost; that computer gets the blocks once it is updated. The web pages show such a theme and edit its name, background
-and lines per slide; the blocks are edited in the application. A picture in a block is not sent; every computer
-chooses its own.
+layout is not lost; that computer gets the blocks once it is updated.
+
+### Themes in the web pages
+
+**Themes → New theme** offers layouts for songs, Bible texts and presentations. The editor works like the one in the
+application: drag a block to move it, drag a handle to resize it, and change the rest on the pages *Block* and *Theme*
+beside the slide; [Getting started](getting-started.md) lists the keys. On a phone, tap a block first and then drag it.
+Pictures, for the background and in a block, come from **Media**. A picture that was chosen in the application goes to
+Media with the theme. Nothing is stored until **Save**; the computers get the theme at their next sync.
 
 Media files arrive in the folder `central-media` next to the library file.
 

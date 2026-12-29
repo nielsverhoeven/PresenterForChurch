@@ -55,10 +55,11 @@ test('rename and tag the picture', async ({ page }) => {
 });
 
 test('a theme with the picture as background shows it in the preview', async ({ page }) => {
-  await open(page, '/themes/new');
+  await open(page, '/themes/new?template=General');
   await page.locator('#theme-name').fill(theme);
+  await page.locator('#inspect-theme').click();
   await page.locator('#theme-image').selectOption({ label: renamed });
-  const preview = page.locator('.theme-preview .preview');
+  const preview = page.locator('.theme-canvas .preview');
   await expect(preview).toHaveAttribute('style', new RegExp(hash));
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
@@ -67,6 +68,7 @@ test('a theme with the picture as background shows it in the preview', async ({ 
 
   await page.reload();
   await ready(page);
+  await page.locator('#inspect-theme').click();
   await expect(page.locator('#theme-image option:checked')).toHaveText(renamed);
   await expect(preview).toHaveAttribute('style', new RegExp(hash));
   await page.waitForLoadState('networkidle'); // the background picture

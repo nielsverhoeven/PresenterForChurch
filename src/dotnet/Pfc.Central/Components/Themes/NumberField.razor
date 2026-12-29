@@ -1,0 +1,37 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<label>@ThemeTexts.Get(Label) <input type="number" id="@Id" min="@Text(Min)" max="@Text(Max)" step="@(Step is { } s ? Text(s) : "any")" @bind:get="_shown" @bind:set="SetAsync" /></label>
+
+@code {
+    private string _shown = string.Empty;
+
+    /// <summary>Key of the text.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public double Value { get; set; }
+
+    [Parameter]
+    public EventCallback<double> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter]
+    public double Min { get; set; }
+
+    [Parameter]
+    public double Max { get; set; } = 1000;
+
+    /// <summary>The step of the arrows; null = 1, with any number allowed.</summary>
+    [Parameter]
+    public double? Step { get; set; }
+
+    protected override void OnParametersSet() => _shown = Text(Math.Round(Value, 2));
+
+    // A number input always gives and takes the invariant form. An emptied field gets its number back.
+    private Task SetAsync(string? text) => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && double.IsFinite(value)
+        ? ValueChanged.InvokeAsync(value) : Task.CompletedTask;
+
+    private static string Text(double value) => value.ToString(CultureInfo.InvariantCulture);
+}

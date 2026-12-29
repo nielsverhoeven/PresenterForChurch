@@ -588,7 +588,22 @@ iframe as an idea.
 - Not verified: a real drag from Explorer or Finder into the desktop application, and the deployed server.
 
 
-## 2026-12-29 (session 28: Bible download on the central server)
+## 2026-12-29 (session 28: theme editor in the web pages)
+
+- Ask from Niels: the theme editor with movable blocks in the web pages of the central server as well (D20).
+- Built: the editing logic moved from the desktop application to `Pfc.Domain.ThemeEditing`, so both editors behave the same; the
+  web editor with templates per kind, dragging, resizing, guides, keys, undo, the list of blocks, a separate title slide
+  and pictures from Media in blocks. The sync takes pictures in blocks along, both ways. No change of the database.
+- Verified: all .NET tests, 110 shared cases for the arithmetic of a drag in C# and JavaScript, and end-to-end tests in Chromium
+  on a laptop and a phone size.
+- Found by an independent review and fixed: Backspace in the name of the theme deleted a block; themes with a picture in a
+  block were doubled by a second computer with the same library, or became a local copy in an open editor; a picture that
+  the server refused once was never offered again; quick drags over a slow connection undid each other.
+- The server keeps the pictures in blocks when an older version of the application sends a theme without them.
+- Open: the deployed server must be updated, before the computers; not tried on a real phone, in Safari or in Firefox.
+
+
+## 2026-12-29 (session 29: Bible download on the central server)
 
 - Ask from Niels: a tool that downloads Bibles straight from the internet, in the web pages and in the application. The
   application had one since session 18; the central server had only the upload of a file.

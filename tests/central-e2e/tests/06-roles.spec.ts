@@ -2,7 +2,7 @@
 import { Browser, BrowserContext, expect, Page, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { emailPrefix, prefix } from '../support/env';
-import { ensureSong, findSongs, fixtureSong, createSong, searchBox, songRow } from '../support/library';
+import { createSong, ensureSong, ensureTheme, findSongs, fixtureSong, fixtureTheme, searchBox, songRow, themeTile } from '../support/library';
 import { createService, openService, saved } from '../support/services';
 import { accountRow, createAccount, deleteAccount } from '../support/accounts';
 import { evidence, expectStored, freshContext, open, others, signIn, submitSignIn } from '../support/ui';
@@ -86,6 +86,19 @@ test('a viewer reads but cannot change', async ({ browser }) => {
   }
   await open(page, '/themes');
   await expect(page.getByRole('link', { name: 'New theme' })).toHaveCount(0);
+  await searchBox(page).fill(fixtureTheme);
+  await themeTile(page, fixtureTheme).getByRole('link', { name: fixtureTheme, exact: true }).click();
+  await expect(page.locator('.theme-canvas .preview')).toBeVisible();
+  await expect(page.locator('#theme-name')).toBeDisabled();
+  await expect(page.locator('#add-block')).toHaveCount(0);
+  const layout = await page.locator('.theme-canvas').getAttribute('data-state');
+  await page.locator('.theme-blocks li .name').first().click();
+  await expect(page.locator('#block-x')).toBeDisabled();
+  await page.locator('.theme-canvas').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(300);
+  expect(JSON.parse((await page.locator('.theme-canvas').getAttribute('data-state'))!).blocks).toEqual(JSON.parse(layout!).blocks);
 
   for (const url of ['/users', '/devices', '/activity']) await expectNoAccess(page, url);
   await evidence(page, 'viewer-no-access-page');
