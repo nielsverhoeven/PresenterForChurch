@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 using Pfc.Domain.ThemeEditing;
 
@@ -33,22 +34,24 @@ public sealed class ThemeEditModel
     }
 
     /// <summary>A new theme from a built-in template, with the name of the template; the general one when there is no such template.</summary>
-    public static ThemeEditModel FromTemplate(string? key)
+    public static ThemeEditModel FromTemplate(string? key, UiText text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         ThemeTemplate template = ThemeTemplates.All.FirstOrDefault(t => t.Key == key) ?? ThemeTemplates.For(ThemeKind.General)[0];
-        return From(new ThemePayload(template.Theme with { Name = ThemeTexts.Template(template.Key) }));
+        return From(new ThemePayload(template.Theme with { Name = text.Template(template.Key) }));
     }
 
     /// <summary>What must be put right before the theme can be saved.</summary>
-    public IReadOnlyList<string> Problems()
+    public IReadOnlyList<string> Problems(UiText text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var problems = new List<string>();
         if (string.IsNullOrWhiteSpace(Draft.Name))
         {
-            problems.Add(ThemeTexts.Get("Themes.NameMissing"));
+            problems.Add(text["Themes.NameMissing"]);
         }
 
-        problems.AddRange(Draft.InvalidColors.Order().Select(c => ThemeTexts.Format("Themes.ColorInvalid", ThemeTexts.Color(c))));
+        problems.AddRange(Draft.InvalidColors.Order().Select(c => text["Themes.ColorInvalid", text.Color(c)]));
         return problems;
     }
 

@@ -3,12 +3,12 @@
 @inject IJSRuntime JS
 
 <div class="theme-stage" @ref="_stage">
-    <div class="theme-canvas" tabindex="0" role="application" aria-label="@ThemeTexts.Get("Themes.Canvas")" aria-describedby="theme-canvas-hint"
+    <div class="theme-canvas" tabindex="0" role="application" aria-label="@T["Themes.Canvas"]" aria-describedby="theme-canvas-hint"
          data-block-keys data-state="@State()">
         <ThemePreview Payload="new ThemePayload(Draft.CurrentLayout, BackgroundMediaId)" Hashes="Hashes" Sample="Sample" />
         @foreach (ThemeBlock block in Draft.CurrentBlocks.Where(IsEmpty))
         {
-            <div @key="@("empty-" + block.Id)" class="theme-empty" style="@ThemePreviewStyle.Place(block)" data-block="@block.Id"><span>@ThemeTexts.Content(block.Content)</span></div>
+            <div @key="@("empty-" + block.Id)" class="theme-empty" style="@ThemePreviewStyle.Place(block)" data-block="@block.Id"><span>@T.Content(block.Content)</span></div>
         }
         <div class="theme-guide vertical" hidden></div>
         <div class="theme-guide horizontal" hidden></div>

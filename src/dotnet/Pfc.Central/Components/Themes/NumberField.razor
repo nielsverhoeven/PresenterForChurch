@@ -1,5 +1,5 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
-<label>@ThemeTexts.Get(Label) <input type="number" id="@Id" min="@Text(Min)" max="@Text(Max)" step="@(Step is { } s ? Text(s) : "any")" @bind:get="_shown" @bind:set="SetAsync" /></label>
+<label>@T[Label] <input type="number" id="@Id" min="@Text(Min)" max="@Text(Max)" step="@(Step is { } s ? Text(s) : "any")" @bind:get="_shown" @bind:set="SetAsync" /></label>
 
 @code {
     private string _shown = string.Empty;

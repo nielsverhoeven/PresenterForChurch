@@ -1,20 +1,20 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
-<label class="wide">@ThemeTexts.Get(Label)
+<label class="wide">@T[Label]
     <select id="@Id" @bind:get="_shown" @bind:set="SetAsync">
-        <option value="">@ThemeTexts.Get("Themes.PictureNone")</option>
+        <option value="">@T["Themes.PictureNone"]</option>
         @foreach (LibraryEntry image in Images)
         {
             <option value="@image.Id.ToString()">@image.Name</option>
         }
         @if (IsGone)
         {
-            <option value="@_shown">@ThemeTexts.Get("Themes.PictureGone")</option>
+            <option value="@_shown">@T["Themes.PictureGone"]</option>
         }
     </select>
 </label>
 @if (IsGone)
 {
-    <Notice Kind="warning">@ThemeTexts.Get(GoneText)</Notice>
+    <Notice Kind="warning">@T[GoneText]</Notice>
 }
 
 @code {

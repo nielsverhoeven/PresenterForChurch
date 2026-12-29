@@ -2,8 +2,8 @@
 @using Pfc.Central.Editing
 @using Pfc.Domain
 @using Pfc.Domain.ThemeEditing
-<div class="preview" style="@ThemePreviewStyle.Slide(Payload, HashOf(Payload.BackgroundMediaId))" role="img" aria-label="@ThemeTexts.Format("Themes.PreviewOf", Payload.Theme.Name)">
-    @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, Sample ?? ThemeSample.For(Payload.Theme, ThemeTexts.Sample)))
+<div class="preview" style="@ThemePreviewStyle.Slide(Payload, HashOf(Payload.BackgroundMediaId))" role="img" aria-label="@T["Common.ThemePreview", Payload.Theme.Name]">
+    @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, Sample ?? ThemeSample.For(Payload.Theme, T.SampleTexts())))
     {
         ThemeBlock block = item.Block;
         <div @key="block.Id" class="preview-block" style="@ThemePreviewStyle.Block(block)" data-block="@block.Id" data-fit="@block.ShrinkToFit">
