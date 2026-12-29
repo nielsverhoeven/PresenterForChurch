@@ -51,4 +51,5 @@
   <data name="Slides.View.Grid" xml:space="preserve"><value>Slides as a grid</value></data>
   <data name="Slides.View.List" xml:space="preserve"><value>Slides as a list</value></data>
   <data name="Slides.View.Text" xml:space="preserve"><value>Slides as text only</value></data>
+  <data name="Slides.Drop.Pictures" xml:space="preserve"><value>Drop to add the pictures to “{0}”</value></data>
 </root>

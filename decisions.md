@@ -125,8 +125,17 @@ readings and text items; the import keeps a labelled verse whole when the source
 Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
 it; it is not taken from the identity provider.
 
+## 2026-12-29 (adding media)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Adding media | **Drag and drop in the web pages and in the desktop application** | Web: the media page and the page of a service. Desktop: the items of a service, a service in the list, and the slides |
+
+Choice made while building, for Niels to review: the desktop application keeps its own copy of every picture that is added
+(also with the file dialog) in `media` next to the library; before, a service pointed to the original file.
+
 ## 2026-12-29 (Bible download on the central server)
 
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
-| D19 | Downloading Bibles | **The download of Bibles from the internet is available in the web pages as well as in the application** | Page `/bibles/download` on the central server; catalogue, download and conversion are shared code (`Pfc.Bibles.Catalog`) |
+| D20 | Downloading Bibles | **The download of Bibles from the internet is available in the web pages as well as in the application** | Page `/bibles/download` on the central server; catalogue, download and conversion are shared code (`Pfc.Bibles.Catalog`) |
