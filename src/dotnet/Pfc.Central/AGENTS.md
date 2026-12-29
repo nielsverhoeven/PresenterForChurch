@@ -39,7 +39,7 @@ Accounts
 - No lock-out: after 5 failures an address (known or not) is looked at once per 1 to 30 seconds (`UserService`).
 - A sign-in has an id and an absolute end as claims (`CentralClaims`, `Auth/SessionRegistry`): 24 h for passwords (cookie:
   12 h idle), 12 h through the provider; sign-out revokes the id, so open circuits end at their next check.
-- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 4).
+- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 5).
 - `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
   `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
   for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.

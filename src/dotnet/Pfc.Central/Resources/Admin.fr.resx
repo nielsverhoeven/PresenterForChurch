@@ -47,6 +47,36 @@
   <data name="Admin.Action.updated" xml:space="preserve"><value>modification</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>attention : dernier rôle d’administrateur conservé</value></data>
   <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Admin.ApiKeys.Access" xml:space="preserve"><value>Accès</value></data>
+  <data name="Admin.ApiKeys.Address" xml:space="preserve"><value>Adresse de l'API :</value></data>
+  <data name="Admin.ApiKeys.Create" xml:space="preserve"><value>Créer la clé</value></data>
+  <data name="Admin.ApiKeys.Days" xml:space="preserve"><value>{0} jours</value></data>
+  <data name="Admin.ApiKeys.Description" xml:space="preserve"><value>description OpenAPI</value></data>
+  <data name="Admin.ApiKeys.Ended" xml:space="preserve"><value>Expirée {0}</value></data>
+  <data name="Admin.ApiKeys.Everybody" xml:space="preserve"><value>Afficher les clés de tout le monde</value></data>
+  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>Avec une clé API, un autre programme, ou un assistant IA via le serveur MCP, travaille en votre nom avec la bibliothèque et les cultes. Une clé ne permet jamais plus que vos propres rôles. Traitez-la comme un mot de passe.</value></data>
+  <data name="Admin.ApiKeys.Hide" xml:space="preserve"><value>Masquer la clé</value></data>
+  <data name="Admin.ApiKeys.LastUsed" xml:space="preserve"><value>Dernière utilisation</value></data>
+  <data name="Admin.ApiKeys.Made" xml:space="preserve"><value>Créée</value></data>
+  <data name="Admin.ApiKeys.New" xml:space="preserve"><value>Créer une clé</value></data>
+  <data name="Admin.ApiKeys.NoEnd" xml:space="preserve"><value>sans date de fin</value></data>
+  <data name="Admin.ApiKeys.None" xml:space="preserve"><value>Il n'y a pas encore de clés.</value></data>
+  <data name="Admin.ApiKeys.Of" xml:space="preserve"><value>De</value></data>
+  <data name="Admin.ApiKeys.Purpose" xml:space="preserve"><value>À quoi sert-elle ?</value></data>
+  <data name="Admin.ApiKeys.PurposeExample" xml:space="preserve"><value>Par exemple : assistant sur mon portable</value></data>
+  <data name="Admin.ApiKeys.ReadOnly" xml:space="preserve"><value>Lecture seule</value></data>
+  <data name="Admin.ApiKeys.ReadWrite" xml:space="preserve"><value>Lecture et écriture</value></data>
+  <data name="Admin.ApiKeys.ReadWriteHelp" xml:space="preserve"><value>Lecture et écriture : aussi modifier et supprimer ce que vos rôles permettent</value></data>
+  <data name="Admin.ApiKeys.Revoke" xml:space="preserve"><value>Révoquer</value></data>
+  <data name="Admin.ApiKeys.RevokeHelp" xml:space="preserve"><value>Les programmes qui utilisent « {0} » cessent aussitôt de fonctionner. Cette action est irréversible.</value></data>
+  <data name="Admin.ApiKeys.RevokeItem" xml:space="preserve"><value>Révoquer {0}</value></data>
+  <data name="Admin.ApiKeys.RevokeQuestion" xml:space="preserve"><value>Révoquer cette clé ?</value></data>
+  <data name="Admin.ApiKeys.Shown" xml:space="preserve"><value>La clé « {0} », visible uniquement maintenant. Copiez-la là où vous en avez besoin :</value></data>
+  <data name="Admin.ApiKeys.Start" xml:space="preserve"><value>Commence par</value></data>
+  <data name="Admin.ApiKeys.Until" xml:space="preserve"><value>Valable jusqu'au</value></data>
+  <data name="Admin.ApiKeys.ValidFor" xml:space="preserve"><value>Valable pendant</value></data>
+  <data name="Admin.ApiKeys.What" xml:space="preserve"><value>Que peut faire la clé ?</value></data>
+  <data name="Admin.ApiKeys.Year" xml:space="preserve"><value>1 an</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Accès</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Code d’inscription (lecture seule), affiché une seule fois :</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Code d’inscription (lecture et écriture), affiché une seule fois :</value></data>
@@ -79,6 +109,7 @@
   <data name="Admin.Item" xml:space="preserve"><value>Élément</value></data>
   <data name="Admin.Kind.bible" xml:space="preserve"><value>bible</value></data>
   <data name="Admin.Kind.device" xml:space="preserve"><value>appareil</value></data>
+  <data name="Admin.Kind.key" xml:space="preserve"><value>clé API</value></data>
   <data name="Admin.Kind.media" xml:space="preserve"><value>média</value></data>
   <data name="Admin.Kind.service" xml:space="preserve"><value>culte</value></data>
   <data name="Admin.Kind.settings" xml:space="preserve"><value>paramètres</value></data>

@@ -6,43 +6,40 @@
 @inject ApiKeyService Keys
 @inject NavigationManager Navigation
 
-<PageTitle>API keys</PageTitle>
-<h1>API keys</h1>
+<PageTitle>@T["Common.Nav.ApiKeys"]</PageTitle>
+<h1>@T["Common.Nav.ApiKeys"]</h1>
 
+<p class="muted">@T["Admin.ApiKeys.Help"]</p>
 <p class="muted">
-    With an API key another program, or an AI assistant through the MCP server, works with the library and the services in your name.
-    A key never allows more than your own roles do. Treat it like a password.
-</p>
-<p class="muted">
-    Address of the API: <strong>@(Navigation.BaseUri.TrimEnd('/') + LibraryApi.BasePath)</strong>
-    (<a href="@(LibraryApi.BasePath + "/openapi.json")" target="_blank">OpenAPI description</a>)
+    @T["Admin.ApiKeys.Address"] <strong>@(Navigation.BaseUri.TrimEnd('/') + LibraryApi.BasePath)</strong>
+    (<a href="@(LibraryApi.BasePath + "/openapi.json")" target="_blank">@T["Admin.ApiKeys.Description"]</a>)
 </p>
 
 <form class="block" @onsubmit="CreateAsync" @onsubmit:preventDefault>
-    <h2>Make a key</h2>
-    <label>What is it for? <input id="key-name" @bind="_name" maxlength="100" placeholder="For example: assistant on my laptop" /></label>
+    <h2>@T["Admin.ApiKeys.New"]</h2>
+    <label>@T["Admin.ApiKeys.Purpose"] <input id="key-name" @bind="_name" maxlength="100" placeholder="@T["Admin.ApiKeys.PurposeExample"]" /></label>
     <fieldset class="plain">
-        <legend>What may the key do?</legend>
-        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> Read only</label>
-        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> Read and write: also change and delete what your roles allow</label>
+        <legend>@T["Admin.ApiKeys.What"]</legend>
+        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> @T["Admin.ApiKeys.ReadOnly"]</label>
+        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> @T["Admin.ApiKeys.ReadWriteHelp"]</label>
     </fieldset>
-    <label>Valid for
+    <label>@T["Admin.ApiKeys.ValidFor"]
         <select id="key-days" @bind="_days">
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
-            <option value="365">1 year</option>
-            <option value="0">no end date</option>
+            <option value="30">@T["Admin.ApiKeys.Days", 30]</option>
+            <option value="90">@T["Admin.ApiKeys.Days", 90]</option>
+            <option value="365">@T["Admin.ApiKeys.Year"]</option>
+            <option value="0">@T["Admin.ApiKeys.NoEnd"]</option>
         </select>
     </label>
     <div class="actions">
-        <button type="submit" class="primary">Make key</button>
+        <button type="submit" class="primary">@T["Admin.ApiKeys.Create"]</button>
     </div>
     @if (_new is not null)
     {
         <Notice Kind="success">
-            <p>The key "@_new.Info.Name", shown only now. Copy it to where you need it:</p>
+            <p>@T["Admin.ApiKeys.Shown", _new.Info.Name]</p>
             <p><code id="new-api-key" class="long-code">@_new.Key</code></p>
-            <button type="button" @onclick="() => _new = null">Hide the key</button>
+            <button type="button" @onclick="() => _new = null">@T["Admin.ApiKeys.Hide"]</button>
         </Notice>
     }
 </form>
@@ -54,46 +51,46 @@
 
 @if (_isAdmin)
 {
-    <label class="check"><input type="checkbox" checked="@_everybody" @onchange="ToggleAsync" /> Show the keys of everybody</label>
+    <label class="check"><input type="checkbox" checked="@_everybody" @onchange="ToggleAsync" /> @T["Admin.ApiKeys.Everybody"]</label>
 }
 
 @if (_keys is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (_keys.Count == 0)
 {
-    <p>There are no keys yet.</p>
+    <p>@T["Admin.ApiKeys.None"]</p>
 }
 else
 {
     <table class="rows">
         <thead>
             <tr>
-                <th>Name</th>
+                <th>@T["Common.Name"]</th>
                 @if (_everybody)
                 {
-                    <th>Of</th>
+                    <th>@T["Admin.ApiKeys.Of"]</th>
                 }
-                <th>Starts with</th><th>Access</th><th>Made</th><th>Last used</th><th>Valid until</th><th><span class="sr-only">Actions</span></th>
+                <th>@T["Admin.ApiKeys.Start"]</th><th>@T["Admin.ApiKeys.Access"]</th><th>@T["Admin.ApiKeys.Made"]</th><th>@T["Admin.ApiKeys.LastUsed"]</th><th>@T["Admin.ApiKeys.Until"]</th><th><span class="sr-only">@T["Common.Actions"]</span></th>
             </tr>
         </thead>
         <tbody>
             @foreach (ApiKeyInfo key in _keys)
             {
                 <tr @key="key.Id">
-                    <td data-label="Name">@key.Name</td>
+                    <td data-label="@T["Common.Name"]">@key.Name</td>
                     @if (_everybody)
                     {
-                        <td data-label="Of">@key.Email</td>
+                        <td data-label="@T["Admin.ApiKeys.Of"]">@key.Email</td>
                     }
-                    <td data-label="Starts with"><code>@(key.Start)…</code></td>
-                    <td data-label="Access">@(key.CanWrite ? "Read and write" : "Read only")</td>
-                    <td data-label="Made">@Format.When(key.CreatedAt)</td>
-                    <td data-label="Last used">@(key.LastUsedAt is { } used ? Format.When(used) : "never")</td>
-                    <td data-label="Valid until">@(key.ExpiresAt is { } end ? (end <= Time.GetUtcNow() ? "Ended " : "") + Format.When(end) : "no end date")</td>
+                    <td data-label="@T["Admin.ApiKeys.Start"]"><code>@(key.Start)…</code></td>
+                    <td data-label="@T["Admin.ApiKeys.Access"]">@(key.CanWrite ? T["Admin.ApiKeys.ReadWrite"] : T["Admin.ApiKeys.ReadOnly"])</td>
+                    <td data-label="@T["Admin.ApiKeys.Made"]">@Format.When(key.CreatedAt)</td>
+                    <td data-label="@T["Admin.ApiKeys.LastUsed"]">@(key.LastUsedAt is { } used ? Format.When(used) : T["Common.Never"])</td>
+                    <td data-label="@T["Admin.ApiKeys.Until"]">@(key.ExpiresAt is { } end ? end <= Time.GetUtcNow() ? T["Admin.ApiKeys.Ended", Format.When(end)] : Format.When(end) : T["Admin.ApiKeys.NoEnd"])</td>
                     <td class="row-actions">
-                        <button type="button" class="danger" aria-label="@("Revoke " + key.Name)" @onclick="() => _revoking = key">Revoke</button>
+                        <button type="button" class="danger" aria-label="@T["Admin.ApiKeys.RevokeItem", key.Name]" @onclick="() => _revoking = key">@T["Admin.ApiKeys.Revoke"]</button>
                     </td>
                 </tr>
             }
@@ -103,8 +100,8 @@ else
 
 @if (_revoking is not null)
 {
-    <ConfirmDialog Title="Revoke this key?" ConfirmText="Revoke" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
-        <p>Programs that use "@_revoking.Name" stop working at once. This cannot be undone.</p>
+    <ConfirmDialog Title="@T["Admin.ApiKeys.RevokeQuestion"]" ConfirmText="@T["Admin.ApiKeys.Revoke"]" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
+        <p>@T["Admin.ApiKeys.RevokeHelp", _revoking.Name]</p>
     </ConfirmDialog>
 }
 
@@ -162,7 +159,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
 
         await LoadAsync();
@@ -185,7 +182,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
 
         if (_new?.Info.Id == key.Id)

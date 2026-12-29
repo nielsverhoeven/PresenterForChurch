@@ -29,7 +29,7 @@ public sealed class ApiKeyService(IDbContextFactory<CentralDbContext> contexts, 
     /// <summary>The longest time a key with an end date can be valid.</summary>
     public const int MaxDays = 366;
 
-    private const string Kind = "api key";
+    private const string Kind = "key";
     private const int ShownCharacters = 8;
     private static readonly TimeSpan UsedResolution = TimeSpan.FromMinutes(1);
 
@@ -39,22 +39,22 @@ public sealed class ApiKeyService(IDbContextFactory<CentralDbContext> contexts, 
         string trimmed = (name ?? string.Empty).Trim();
         if (trimmed.Length is 0 or > 100 || trimmed.Any(char.IsControl))
         {
-            throw new CentralException(ErrorCodes.BadRequest, "Give the key a name of at most 100 characters.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.KeyName");
         }
 
         if (days is < 1 or > MaxDays)
         {
-            throw new CentralException(ErrorCodes.BadRequest, $"A key is valid for 1 to {MaxDays} days, or without an end.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.KeyDays", MaxDays);
         }
 
         string key = LibraryApi.KeyPrefix + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         using IDisposable held = await gate.EnterAsync(cancellationToken);
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         User user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && !u.Disabled, cancellationToken)
-            ?? throw new CentralException(ErrorCodes.NotFound, "There is no such account.");
+            ?? throw CentralException.Refused(ErrorCodes.NotFound, "Errors.NoAccount");
         if (await db.ApiKeys.CountAsync(k => k.UserId == userId, cancellationToken) >= MaxPerUser)
         {
-            throw new CentralException(ErrorCodes.BadRequest, $"You have {MaxPerUser} keys. Remove one that is not used any more first.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.TooManyKeys", MaxPerUser);
         }
 
         DateTimeOffset now = time.GetUtcNow();
@@ -91,7 +91,7 @@ public sealed class ApiKeyService(IDbContextFactory<CentralDbContext> contexts, 
         using IDisposable held = await gate.EnterAsync(cancellationToken);
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         ApiKey key = await db.ApiKeys.FirstOrDefaultAsync(k => k.Id == id && (onlyOf == null || k.UserId == onlyOf), cancellationToken)
-            ?? throw new CentralException(ErrorCodes.NotFound, "There is no such key.");
+            ?? throw CentralException.Refused(ErrorCodes.NotFound, "Errors.NoKey");
         db.ApiKeys.Remove(key);
         audit.Append(db, actor, "revoked", Kind, key.Name);
         await db.SaveChangesAsync(cancellationToken);
