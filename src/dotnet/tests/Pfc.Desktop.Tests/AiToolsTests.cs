@@ -7,6 +7,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Pfc.Desktop.Ai;
+using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 using Pfc.Domain;
 using Pfc.Show;
