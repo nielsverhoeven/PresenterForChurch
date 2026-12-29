@@ -55,6 +55,7 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
     private readonly LinkedList<Pending> _queue = new();
     private readonly Thread _writer;
     private readonly Thread _reader;
+    private ChildLines? _stderr;
     private readonly ConcurrentDictionary<ulong, TaskCompletionSource<DateTime>> _pings = new();
     private readonly TaskCompletionSource<Ready> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -124,13 +125,6 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var client = new EngineClient(process, options.Log);
-        process.ErrorDataReceived += (_, e) =>
-        {
-            if (e.Data is not null)
-            {
-                client._log?.Invoke(e.Data);
-            }
-        };
         process.Exited += (_, _) => client.OnProcessExited();
         try
         {
@@ -145,7 +139,7 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
             throw new EngineStartException($"pfc-engine could not be started: {e.Message}", e);
         }
 
-        process.BeginErrorReadLine();
+        client._stderr = ChildLines.Start(process.StandardError, "engine-log", line => client._log?.Invoke(line));
         client._reader.Start();
         client._writer.Start();
         try
@@ -153,7 +147,8 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(options.ReadyTimeout);
             Task winner = await Task.WhenAny(client._ready.Task, client._exited.Task, Task.Delay(Timeout.Infinite, timeout.Token)).ConfigureAwait(false);
-            if (winner != client._ready.Task)
+            // Not "winner": when the thread pool is busy, the timeout can overtake a Ready that came long before it.
+            if (!client._ready.Task.IsCompletedSuccessfully)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 throw new EngineStartException(winner == client._exited.Task
@@ -309,6 +304,7 @@ public sealed class EngineClient : ISceneSink, IAsyncDisposable
                 Monitor.PulseAll(_gate);
             }
 
+            _stderr?.Finish();
             _process.Dispose();
         }
     }

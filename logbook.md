@@ -699,3 +699,8 @@ iframe as an idea.
 - Verified before the merge: both images packaged, pushed to a test registry and started from there with the compose files, from a
   folder without the repository.
 - Not built: an image for ARM (for example a Raspberry Pi).
+- Also fixed, because it stopped the checks on `main` and here: on Windows a test now and then found the engine not back within 30 s
+  after a crash. The log of that run shows output arriving seconds late, because reading the output of the engine and the gateways held
+  the threads that everything else needs. Each output now has a thread of its own, and a start signal that did arrive is no longer
+  treated as missing. A new test with a full thread pool fails on the old code. That this was the whole cause is likely, not proven:
+  the original failure does not occur on every run.
