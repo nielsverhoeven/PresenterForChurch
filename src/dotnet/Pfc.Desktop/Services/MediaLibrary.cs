@@ -18,7 +18,7 @@ public static class MediaLibrary
 
     /// <summary>The folder for the pictures of a library.</summary>
     public static string FolderOf(string libraryPath) =>
-        Path.Combine(Path.GetDirectoryName(Path.GetFullPath(libraryPath))!, Pfc.Import.ScheduleImport.DefaultMediaFolder);
+        Path.Join(Path.GetDirectoryName(Path.GetFullPath(libraryPath))!, Pfc.Import.ScheduleImport.DefaultMediaFolder);
 
     /// <summary>
     /// Copies a picture to the folder and returns where it is now: <c>media/&lt;start of its hash&gt;/&lt;name&gt;</c>, so that the
@@ -37,7 +37,7 @@ public static class MediaLibrary
 
         await using var from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, useAsync: true);
         string hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(from, ct).ConfigureAwait(false))[..16];
-        string target = Path.Combine(folder, hash, Path.GetFileName(source));
+        string target = Path.Join(folder, hash, Path.GetFileName(source));
         if (File.Exists(target) && new FileInfo(target).Length == from.Length)
         {
             return target;
@@ -45,7 +45,7 @@ public static class MediaLibrary
 
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         // Under another name first: a copy that is cut off must not pass for the picture.
-        string part = Path.Combine(Path.GetDirectoryName(target)!, Guid.NewGuid().ToString("N") + ".part");
+        string part = Path.Join(Path.GetDirectoryName(target)!, Guid.NewGuid().ToString("N") + ".part");
         try
         {
             from.Position = 0;

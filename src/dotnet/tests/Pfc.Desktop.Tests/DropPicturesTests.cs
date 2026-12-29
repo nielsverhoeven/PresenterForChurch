@@ -51,9 +51,9 @@ public class DropPicturesTests
 
     private static string Picture(TestEnv env, string name, byte content = 1)
     {
-        string folder = Path.Combine(env.Dir, "usb-stick");
+        string folder = Path.Join(env.Dir, "usb-stick");
         Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, name);
+        string path = Path.Join(folder, name);
         File.WriteAllBytes(path, [content, 2, 3]);
         return path;
     }
@@ -97,7 +97,7 @@ public class DropPicturesTests
             Assert.Equal(selected, env.Main.ServicePanel.SelectedRow?.ItemId); // the section keys stay with the running song
 
             // The service keeps its pictures when the stick is gone.
-            Directory.Delete(Path.Combine(env.Dir, "usb-stick"), true);
+            Directory.Delete(Path.Join(env.Dir, "usb-stick"), true);
             Assert.All(env.Main.Workspace.Current!.Items.OfType<ImageItem>(), i =>
             {
                 Assert.True(File.Exists(i.Path));
@@ -157,9 +157,9 @@ public class DropPicturesTests
             await UntilAsync(() => env.Main.ServicePanel.Items.Count == 5);
             int before = env.Main.ServicePanel.Items.Count;
             Point at = In(window.Slides, window);
-            string folder = Path.Combine(env.Dir, "holiday.png");
+            string folder = Path.Join(env.Dir, "holiday.png");
             Directory.CreateDirectory(folder);
-            DataTransfer files = Files(Picture(env, "photo.jpeg"), Picture(env, "film.mp4"), folder, Path.Combine(env.Dir, "gone.png"));
+            DataTransfer files = Files(Picture(env, "photo.jpeg"), Picture(env, "film.mp4"), folder, Path.Join(env.Dir, "gone.png"));
 
             Over(window, at, files);
             Border hint = Named<Border>(window.Slides, "DropHint");
@@ -189,7 +189,7 @@ public class DropPicturesTests
         await using (env)
         try
         {
-            var text = new DataTransfer();
+            using var text = new DataTransfer();
             text.Add(DataTransferItem.CreateText("some text"));
             Over(window, In(window.Slides, window), text);
             Assert.False(Named<Border>(window.Slides, "DropHint").IsVisible);
@@ -231,10 +231,10 @@ public class DropPicturesTests
         string dir = Directory.CreateTempSubdirectory("pfc-media-").FullName;
         try
         {
-            string library = Path.Combine(dir, "library.db");
+            string library = Path.Join(dir, "library.db");
             string name = new string('a', OperatingSystem.IsWindows() ? 60 : 240) + ".png";
-            string one = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "1")).FullName, name);
-            string two = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "2")).FullName, name);
+            string one = Path.Join(Directory.CreateDirectory(Path.Join(dir, "1")).FullName, name);
+            string two = Path.Join(Directory.CreateDirectory(Path.Join(dir, "2")).FullName, name);
             await File.WriteAllBytesAsync(one, [1]);
             await File.WriteAllBytesAsync(two, [2]);
 
