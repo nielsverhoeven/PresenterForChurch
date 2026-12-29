@@ -300,6 +300,19 @@ jobs:
             tests/central-e2e/evidence
           if-no-files-found: ignore
           retention-days: 7
+      # After the tests, so that only images that passed them can be released.
+      - name: Package the container images
+        if: inputs.package
+        run: bash tools/ci/package-central.sh
+      - name: Upload the container images
+        if: inputs.package
+        uses: actions/upload-artifact@v7
+        with:
+          name: pfc-central-images
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Remove the container
         if: always()
         run: |

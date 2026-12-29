@@ -95,9 +95,11 @@ Every change on `main` is published as a nightly pre-release on the
 | `pfc-<version>-windows-x64.zip` | The application for Windows without installing: unpack it and start `pfc-desktop.exe` |
 | `pfc-<version>-linux-x64.zip` | The application for Linux: unpack it and start `pfc-desktop` |
 | `pfc-remote-<version>.apk` | The remote app for Android, to install by hand |
+| `pfc-central-<version>-docker-x64.tar.gz` | The central library server as a Docker image, for a machine without internet; otherwise use `ghcr.io/nielsverhoeven/pfc-central` ([how](docs/central-server.md#run-it-with-docker)) |
+| `pfc-central-mcp-<version>-docker-x64.tar.gz` | The same for the MCP server, `ghcr.io/nielsverhoeven/pfc-central-mcp` ([how](docs/mcp-server.md)) |
 | `SHA256SUMS.txt` | Checksums of the files above |
 
-The packages are self-contained (no .NET installation needed). The Windows installer is not code-signed yet, so
+The packages of the application are self-contained (no .NET installation needed). The Windows installer is not code-signed yet, so
 Windows shows a warning before it runs. There is no build in the app stores; the iOS app is built from source with
 Xcode.
 

@@ -21,25 +21,47 @@ Version 0.1 of the server: web pages in four languages, one church per server, o
 
 ## Run it with Docker
 
-From a clone of this repository:
+Every release publishes the server as a ready-made image, `ghcr.io/nielsverhoeven/pfc-central` (Linux, x64), so nothing
+has to be built. Download [`docker-compose.yml`](../deploy/central/docker-compose.yml) and start it:
 
 ```
 PFC_ADMIN_EMAIL=you@example.org PFC_ADMIN_PASSWORD='a long password' \
-  docker compose -f deploy/central/docker-compose.yml up -d --build
+  docker compose -f docker-compose.yml up -d
 ```
 
-That builds the image from `src/dotnet/Pfc.Central/Dockerfile`, keeps all data in the volume `central-data`
+That downloads the image, keeps all data in the volume `central-data`
 (mounted at `/data`: the SQLite database, the files and the cookie keys) and listens on `127.0.0.1:8080`.
 Point the reverse proxy at that port. `docker-compose.postgres.yml` is the same with PostgreSQL.
 
 Without the two admin variables the server writes a one-time setup code to its log (`docker logs <container>`)
 and asks for it at `/setup`.
 
-Running the image yourself:
+Without compose:
 
 ```
-docker build -f Pfc.Central/Dockerfile -t pfc-central src/dotnet
-docker run -d --name pfc-central --restart unless-stopped -p 127.0.0.1:8080:8080 -v /srv/pfc-central:/data pfc-central
+docker run -d --name pfc-central --restart unless-stopped -p 127.0.0.1:8080:8080 -v /srv/pfc-central:/data \
+  ghcr.io/nielsverhoeven/pfc-central:nightly
+```
+
+| Tag | Image |
+|---|---|
+| `nightly` | The newest change on `main`; what the compose files use |
+| `<version>`, for example `0.1.0-nightly.58` | Exactly that release. The newest 10 nightlies are kept, stable versions stay |
+| `latest` | The newest stable release (there is none yet) |
+
+`PFC_CENTRAL_IMAGE=<image>` makes the compose files use another image than `nightly`.
+
+**Update:** back up first (below), then `docker compose -f docker-compose.yml pull` and the `up -d` command again. A newer
+version may upgrade the database, which an older version then refuses.
+
+**A server without internet:** download `pfc-central-<version>-docker-x64.tar.gz` from the
+[Releases page](https://github.com/nielsverhoeven/PresenterForChurch/releases) and load it with `docker load -i <file>`.
+
+**Build it yourself** (also for another processor, such as ARM), from a clone of this repository:
+
+```
+docker build -f src/dotnet/Pfc.Central/Dockerfile -t pfc-central src/dotnet
+PFC_CENTRAL_IMAGE=pfc-central docker compose -f deploy/central/docker-compose.yml up -d
 ```
 
 The container runs as a non-root user (uid 1654). A folder of the host that is mounted at `/data` must be writable
@@ -261,12 +283,12 @@ The database is PostgreSQL there because the persistent `/home` share of App Ser
 ```
 az group create -n pfc-central -l westeurope
 az deployment group create -g pfc-central -f deploy/central/azure/main.bicep \
-  -p name=<short-name> image=<registry>/pfc-central:<tag> \
+  -p name=<short-name> image=ghcr.io/nielsverhoeven/pfc-central:<version> \
      adminEmail=you@example.org adminPassword='<long password>' databasePassword='<another one>'
 ```
 
-The image has to be in a registry the web app can pull from (push the image you built, for example to a container
-registry of your own; give `registryUrl`, `registryUsername` and `registryPassword` when it is private). Identity
+An image you built yourself has to be in a registry the web app can pull from; give `registryUrl`, `registryUsername`
+and `registryPassword` when that is private. Identity
 provider settings go in `extraSettings` (a secure parameter). The database accepts connections from inside Azure
 only and is protected by its password; use a virtual network when you need more. Do not scale out to more than one instance. This template was validated
 with the Bicep compiler; it has not been deployed by this project.

@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # PfC Central with SQLite: one container and one folder with data. Put a reverse proxy with TLS in
 # front of port 8080 (the application only syncs over HTTPS). See docs/central-server.md.
-#   docker compose -f deploy/central/docker-compose.yml up -d --build
+#   docker compose -f deploy/central/docker-compose.yml up -d
 services:
   central:
-    build:
-      context: ../../src/dotnet
-      dockerfile: Pfc.Central/Dockerfile
-    image: pfc-central
+    # The newest nightly. PFC_CENTRAL_IMAGE chooses another one: a fixed version, or an image you built yourself.
+    image: ${PFC_CENTRAL_IMAGE:-ghcr.io/nielsverhoeven/pfc-central:nightly}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

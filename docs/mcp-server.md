@@ -29,12 +29,15 @@ included. Check whether your licences and your agreements about personal data al
 
 ## What you need
 
-PfC Central with the library API (this version or later), and an API key from its page **API keys**. Build the image
-from a clone of this repository:
+PfC Central with the library API (this version or later), and an API key from its page **API keys**. Every
+release publishes a ready-made image, `ghcr.io/nielsverhoeven/pfc-central-mcp` (Linux, x64), with the tags `nightly`,
+the version and, once there is a stable release, `latest`. To build it yourself, from a clone of this repository:
 
 ```
 docker build -f src/dotnet/Pfc.Central.Mcp/Dockerfile -t pfc-central-mcp src/dotnet
 ```
+
+and use `pfc-central-mcp` as the name of the image below (for the compose file: `PFC_MCP_IMAGE=pfc-central-mcp`).
 
 Without Docker, with the .NET 10 SDK: `dotnet publish src/dotnet/Pfc.Central.Mcp -c Release -o pfc-central-mcp`, and use
 `dotnet /path/to/pfc-central-mcp/pfc-central-mcp.dll` in place of the `docker run` command below.
@@ -47,7 +50,8 @@ The assistant starts the server itself and talks to it over standard input and o
 
 ```
 claude mcp add pfc-central -e PFC_CENTRAL_URL=https://library.example.org -e PFC_CENTRAL_API_KEY=pfc_... \
-  -- docker run -i --rm -e PFC_CENTRAL_URL -e PFC_CENTRAL_API_KEY pfc-central-mcp
+  -- docker run -i --rm -e PFC_CENTRAL_URL -e PFC_CENTRAL_API_KEY \
+  ghcr.io/nielsverhoeven/pfc-central-mcp:nightly
 ```
 
 **Claude Desktop** and most others: in the configuration file for MCP servers (`claude_desktop_config.json`):
@@ -57,7 +61,8 @@ claude mcp add pfc-central -e PFC_CENTRAL_URL=https://library.example.org -e PFC
   "mcpServers": {
     "pfc-central": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "-e", "PFC_CENTRAL_URL", "-e", "PFC_CENTRAL_API_KEY", "pfc-central-mcp"],
+      "args": ["run", "-i", "--rm", "-e", "PFC_CENTRAL_URL", "-e", "PFC_CENTRAL_API_KEY",
+               "ghcr.io/nielsverhoeven/pfc-central-mcp:nightly"],
       "env": { "PFC_CENTRAL_URL": "https://library.example.org", "PFC_CENTRAL_API_KEY": "pfc_..." }
     }
   }
@@ -68,10 +73,10 @@ The key is then in that file: keep it off shared folders and out of repositories
 
 ## For several people, over HTTP
 
-Run it once on a server, with the option `--http`:
+Run it once on a server, with the option `--http`; the [compose file](../deploy/central/docker-compose.mcp.yml) does that:
 
 ```
-PFC_CENTRAL_URL=https://library.example.org docker compose -f deploy/central/docker-compose.mcp.yml up -d --build
+PFC_CENTRAL_URL=https://library.example.org docker compose -f deploy/central/docker-compose.mcp.yml up -d
 ```
 
 It listens on `127.0.0.1:8081`. Put a reverse proxy with HTTPS in front of it, for example `https://mcp.example.org`; the

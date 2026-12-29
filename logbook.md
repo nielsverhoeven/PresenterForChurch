@@ -687,3 +687,15 @@ iframe as an idea.
 - Not verified: two or three real monitors on one Windows PC.
 - For Niels: unplugging the stage monitor also closes the audience window when both were connected at the moment of choosing. That is
   the existing safety rule (a dark screen rather than the wrong screen); with three screens it will happen more often.
+
+## 2026-12-29 (session 34: the server in the releases)
+
+- Remark from Niels: the nightly releases hold no package for the server.
+- Built: every nightly and stable release now has the Docker images of PfC Central and of its MCP server (Linux, x64), in the container
+  registry (`ghcr.io/nielsverhoeven/pfc-central` and `pfc-central-mcp`) and as files on the release page; the release notes say how to
+  get them. The images are the ones the end-to-end tests ran against, plus the licence texts and labels.
+- The compose files use the ready-made image instead of building one; `docs/central-server.md` still says how to build it yourself.
+- Of the images, as of the releases, the newest 10 nightlies stay; stable versions are never removed.
+- Verified before the merge: both images packaged, pushed to a test registry and started from there with the compose files, from a
+  folder without the repository.
+- Not built: an image for ARM (for example a Raspberry Pi).

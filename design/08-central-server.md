@@ -263,8 +263,8 @@ Standard ASP.NET Core configuration (`appsettings.json`, environment variables w
   `deploy/central/docker-compose.yml` (SQLite) and `docker-compose.postgres.yml`.
 - **Azure Web App:** `deploy/central/azure/main.bicep`: a Linux App Service plan, a Web App for Containers with
   WebSockets and session affinity on, HTTPS only, `/home` storage for blobs and keys, and Azure Database for
-  PostgreSQL flexible server. `docs/central-server.md` has the steps. Nothing is deployed by this repository's
-  pipelines; a church deploys to its own subscription.
+  PostgreSQL flexible server. `docs/central-server.md` has the steps. The releases publish the image
+  (`ghcr.io/nielsverhoeven/pfc-central`), but nothing is deployed by this repository's pipelines; a church deploys to its own subscription.
 
 ## Acceptance (tested in CI)
 

@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # PfC Central with PostgreSQL. Set PFC_DB_PASSWORD (and optionally the admin variables) in a .env
 # file next to this file; never commit it.
-#   docker compose -f deploy/central/docker-compose.postgres.yml up -d --build
+#   docker compose -f deploy/central/docker-compose.postgres.yml up -d
 services:
   central:
-    build:
-      context: ../../src/dotnet
-      dockerfile: Pfc.Central/Dockerfile
-    image: pfc-central
+    # The newest nightly. PFC_CENTRAL_IMAGE chooses another one: a fixed version, or an image you built yourself.
+    image: ${PFC_CENTRAL_IMAGE:-ghcr.io/nielsverhoeven/pfc-central:nightly}
     restart: unless-stopped
     depends_on:
       database:

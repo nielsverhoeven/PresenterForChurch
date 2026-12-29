@@ -33,6 +33,9 @@ Third-party components that are used
   ModelContextProtocol.Core (connection with AI tools) ................ Apache-2.0
   Microsoft.Extensions.AI.Abstractions ................................ MIT
   Microsoft.Data.Sqlite ............................................... MIT
+  Microsoft.EntityFrameworkCore, Microsoft.AspNetCore.*, Microsoft.Bcl.* (central server) ... MIT
+  Npgsql, Npgsql.EntityFrameworkCore.PostgreSQL (central server) ....... PostgreSQL
+  ModelContextProtocol.AspNetCore (MCP server of the central server) ... Apache-2.0
   SQLitePCLRaw.bundle_e_sqlite3 (SQLite, public domain) ................ Apache-2.0
   Google.Protobuf ..................................................... BSD-3-Clause
   Makaretu.Dns.Multicast.New (mDNS) ................................... MIT
