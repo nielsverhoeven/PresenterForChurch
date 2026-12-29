@@ -164,7 +164,7 @@ public sealed class AiToolsTests
         Assert.Contains("full path", await tool.RefusedAsync("desktop_add_service_item", new { kind = "image", imagePath = "../secret.txt" }), StringComparison.Ordinal);
         Assert.Contains("no theme", await tool.RefusedAsync("desktop_add_service_item", new { kind = "song", songId = env.Song1, themeId = 999 }), StringComparison.Ordinal);
         Assert.Contains("already", await tool.RefusedAsync("desktop_create_song", new { title = "placeholder song one", lyrics = "Verse 1\nx" }), StringComparison.Ordinal);
-        await tool.RefusedAsync("desktop_add_service_item", new { kind = "nonsense" });
+        Assert.Contains("song, bible, text, image", await tool.RefusedAsync("desktop_add_service_item", new { kind = "nonsense" }), StringComparison.Ordinal);
         await tool.RefusedAsync("desktop_no_such_tool");
         Assert.Empty(env.Main.Workspace.Current!.Items);
     }
@@ -193,6 +193,7 @@ public sealed class AiToolsTests
         Assert.Equal(before, env.Show.State);
         long other = await env.Main.Workspace.CreateUnopenedAsync("Other", new DateOnly(2027, 1, 1));
         await tool.RefusedAsync("desktop_open_service", new { serviceId = other });
+        await tool.RefusedAsync("desktop_update_service", new { serviceId = env.Main.Workspace.Current!.Id, name = "Changed" });
         await tool.RefusedAsync("desktop_remove_service_item", new { itemId = text });
         await tool.RefusedAsync("desktop_add_service_item", new { kind = "song", songId = env.Song2 });
         await tool.RefusedAsync("desktop_update_song", new { songId = env.Song1, title = "Changed" });
@@ -251,6 +252,11 @@ public sealed class AiToolsTests
         Assert.Null(edited.Copyright);
         Assert.Equal(["V1", "R", "R", "R"], edited.Arrangements[0].SectionLabels);
 
+        changed = await tool.OkAsync("desktop_update_song", new { songId = env.Song1, lyrics = "Verse 1\na\n\nChorus\nb\n\nVerse 1\n\nChorus" });
+        Assert.DoesNotContain("not shown", changed.GetProperty("done").GetString(), StringComparison.Ordinal);
+        changed = await tool.OkAsync("desktop_update_song", new { songId = env.Song1, lyrics = "Verse 1\na\n\nChorus\nb\n\nBridge\nc" });
+        Assert.Contains("does not contain B", changed.GetProperty("done").GetString(), StringComparison.Ordinal);
+
         JsonElement made = await tool.OkAsync("desktop_create_song", new { title = "New song", lyrics = "Verse 1\na\n\nChorus\nb\n\nVerse 2\nc\n\nChorus" });
         Song created = (await env.Db.Songs.GetAsync(made.GetProperty("song").GetProperty("songId").GetInt64()))!;
         Assert.Equal(["V1", "R", "V2", "R"], Assert.Single(created.Arrangements).SectionLabels);
@@ -290,6 +296,45 @@ public sealed class AiToolsTests
         env.Prefs.AiEnabled = true;
         await TestEnv.WaitForAsync(() => env.Main.AiTools.Access.IsRunning || env.Main.AiTools.Access.IsTaken);
         Assert.True(env.Main.AiTools.Access.IsRunning);
+    }
+
+    [Fact]
+    public async Task A_cancelled_change_leaves_the_open_service_and_the_show_the_same()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        long open = env.Main.Workspace.Current!.Id;
+        long other = await env.Main.Workspace.CreateUnopenedAsync("Other", new DateOnly(2027, 1, 1));
+        using (var stop = new CancellationTokenSource())
+        {
+            await env.Main.Workspace.ChangeServiceAsync(open, s =>
+            {
+                stop.Cancel();
+                return s with { Items = [new SongItem(env.Song1)] };
+            }, stop.Token);
+            Assert.Single(env.Show.State.Service!.Items);
+        }
+
+        using (var stop = new CancellationTokenSource())
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => env.Main.Workspace.OpenAsync(other, stop.Cancel, stop.Token));
+            Assert.Equal((open, open), (env.Main.Workspace.Current!.Id, env.Show.State.Service!.ServiceId));
+        }
+    }
+
+    [Fact]
+    public async Task The_file_of_a_crashed_copy_does_not_keep_the_name_taken()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Pipes are no files on Windows.");
+        await using TestEnv env = await TestEnv.CreateAsync();
+        string name = NewPipe();
+        // .NET removes the socket file of its own sockets; an ordinary file refuses connections just the same.
+        await File.WriteAllTextAsync(name, string.Empty);
+        env.Main.AiTools.Access.PipeName = name;
+        env.Prefs.AiEnabled = true;
+        await TestEnv.WaitForAsync(() => env.Main.AiTools.Access.IsRunning || env.Main.AiTools.Access.IsTaken);
+        Assert.True(env.Main.AiTools.Access.IsRunning);
+        env.Main.AiTools.Dispose();
+        Assert.False(File.Exists(name));
     }
 
     [Fact]

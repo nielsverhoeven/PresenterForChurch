@@ -27,7 +27,7 @@ The connection points to the place where the application is installed. Connect a
 | *Allow live control* (a separate switch, off by default) | **Operate the screens:** next, previous, a certain slide, blank, logo, clear, name and role, announcement, message, message to the stage |
 
 Without live control a tool cannot change the screens, and it also leaves the **open service** and its songs alone while something
-is on the screens. It can go on preparing other services. With live control on, an AI tool can change the screens in the middle of a
+is on the screens (its name and date too). It can go on preparing other services. With live control on, an AI tool can change the screens in the middle of a
 service: switch it on when you want that, and off again afterwards. Both switches work at once, also while a tool is connected.
 
 There is no tool that deletes a song or a service. A change to a song counts for every service that uses it, as in the application
@@ -52,7 +52,8 @@ The names of the changes that tools make are in the log (*Settings → Logs*), w
 | The tool says that Presenter for Church does not answer | Start the application, and switch on *Allow AI tools* |
 | *Connect Claude* opens nothing | Install the Claude desktop app first, or open the extension file from within Claude (*Settings → Extensions*) |
 | "Another copy of the application on this PC already answers AI tools" | Two copies are open. Close one, and switch *Allow AI tools* off and on in the other |
-| The tool does not know Presenter for Church | Restart the tool after connecting |
+| The tool does not know Presenter for Church, or lost it after an update | Restart the tool |
+| Files stay behind after uninstalling | Close the AI tool before you uninstall |
 | The tool and the application run as different users, or one of them "as administrator" | Run both in the same way |
 
 ## Tools

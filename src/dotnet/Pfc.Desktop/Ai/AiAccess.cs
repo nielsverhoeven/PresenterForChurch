@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.IO.Pipes;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -92,7 +93,12 @@ public sealed class AiAccess : IDisposable
     internal Task Listening { get; private set; } = Task.CompletedTask;
 
     /// <inheritdoc />
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        // The pipe must be gone before the program is, or its file stays behind outside Windows.
+        Listening.Wait(TimeSpan.FromSeconds(2));
+    }
 
     private async Task ListenAsync(Task previous, CancellationToken ct)
     {
@@ -102,16 +108,34 @@ public sealed class AiAccess : IDisposable
         NamedPipeServerStream? pipe = null;
         try
         {
-            pipe = AiPipe.Listen(PipeName, first: true);
+            pipe = await AiPipe.ListenFirstAsync(PipeName, ct).ConfigureAwait(false);
             Report(running: true, ct);
             while (true)
             {
-                await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
+                bool arrived = true;
+                try
+                {
+                    await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
+                }
+                catch (IOException)
+                {
+                    // A program that connected and was gone again before we looked. The others can still come.
+                    arrived = false;
+                    await Task.Delay(50, ct).ConfigureAwait(false);
+                }
+
                 NamedPipeServerStream connected = pipe;
                 // The next end is there before this one can go away, so the name is never free for another program.
                 pipe = AiPipe.Listen(PipeName, first: false);
                 connections.RemoveAll(c => c.IsCompleted);
-                connections.Add(ServeAsync(connected, ct));
+                if (arrived)
+                {
+                    connections.Add(ServeAsync(connected, ct));
+                }
+                else
+                {
+                    await connected.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or ObjectDisposedException)
@@ -129,8 +153,29 @@ public sealed class AiAccess : IDisposable
                 await pipe.DisposeAsync().ConfigureAwait(false);
             }
 
-            await Task.WhenAll(connections).ConfigureAwait(false);
+            // Their pipes are closed by now; a call that hangs must not keep the next start waiting.
+            await Task.WhenAny(Task.WhenAll(connections), LimitAsync()).ConfigureAwait(false);
         }
+    }
+
+    private static async Task LimitAsync() => await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+
+    private static void Close(NamedPipeServerStream pipe)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows() && pipe.IsConnected)
+            {
+                // Frees the name also while the other side still holds its end.
+                pipe.Disconnect();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            // Closed by the other side at the same moment.
+        }
+
+        pipe.Dispose();
     }
 
     private void Report(bool running, CancellationToken ct)
@@ -157,18 +202,16 @@ public sealed class AiAccess : IDisposable
             _sessions.Add(session);
         }
 
+        using CancellationTokenRegistration closing = ct.Register(() => Close(pipe));
         try
         {
-            await using (pipe.ConfigureAwait(false))
+            var transport = new StreamServerTransport(pipe, pipe, AiToolCatalog.ServerName);
+            await using (transport.ConfigureAwait(false))
             {
-                var transport = new StreamServerTransport(pipe, pipe, AiToolCatalog.ServerName);
-                await using (transport.ConfigureAwait(false))
+                McpServer server = McpServer.Create(transport, Options(session, ct));
+                await using (server.ConfigureAwait(false))
                 {
-                    McpServer server = McpServer.Create(transport, Options(session, ct));
-                    await using (server.ConfigureAwait(false))
-                    {
-                        await server.RunAsync(ct).ConfigureAwait(false);
-                    }
+                    await server.RunAsync(ct).ConfigureAwait(false);
                 }
             }
         }
@@ -183,6 +226,7 @@ public sealed class AiAccess : IDisposable
         }
         finally
         {
+            Close(pipe);
             lock (_gate)
             {
                 _sessions.Remove(session);
@@ -227,7 +271,12 @@ public sealed class AiAccess : IDisposable
         {
             result = AiToolCatalog.Problem(ex.Message);
         }
-        catch (Exception ex) when (ex is StorageException or SqliteException or IOException or ArgumentException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is ArgumentException or JsonException)
+        {
+            result = AiToolCatalog.Problem("An argument is missing or not in the right form. " + Choices(tool.ProtocolTool)
+                + "Numbers are written without quotes and dates as yyyy-MM-dd; the description of the tool names every argument.");
+        }
+        catch (Exception ex) when (ex is StorageException or SqliteException or IOException or UnauthorizedAccessException)
         {
             AppLog.Write($"AI tools: {name} failed: {ex}");
             result = AiToolCatalog.Problem("Presenter for Church could not do this: " + ex.Message);
@@ -243,6 +292,17 @@ public sealed class AiAccess : IDisposable
         LastActivity = new AiActivity(client, tool.ProtocolTool.Title ?? name, ok, _time.GetUtcNow());
         Changed?.Invoke();
         return result;
+    }
+
+    private static string Choices(Tool tool)
+    {
+        JsonElement schema = tool.InputSchema;
+        string required = schema.TryGetProperty("required", out JsonElement names) ? $"Required: {string.Join(", ", names.EnumerateArray())}. " : string.Empty;
+        return required + (schema.TryGetProperty("properties", out JsonElement properties)
+            ? string.Concat(properties.EnumerateObject()
+                .Where(p => p.Value.TryGetProperty("enum", out _))
+                .Select(p => $"{p.Name} is one of: {string.Join(", ", p.Value.GetProperty("enum").EnumerateArray())}. "))
+            : string.Empty);
     }
 
     private static string NameOf(Implementation? client)

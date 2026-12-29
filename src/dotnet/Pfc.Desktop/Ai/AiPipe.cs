@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.IO.Pipes;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 
 namespace Pfc.Desktop.Ai;
@@ -35,12 +37,50 @@ public static class AiPipe
     /// A new server end. <paramref name="first"/> fails with an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>
     /// when another program has the name already.
     /// </summary>
-    public static NamedPipeServerStream Listen(string name, bool first) => new(
-        name,
-        PipeDirection.InOut,
-        NamedPipeServerStream.MaxAllowedServerInstances,
-        PipeTransmissionMode.Byte,
-        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | (first ? PipeOptions.FirstPipeInstance : PipeOptions.None));
+    public static NamedPipeServerStream Listen(string name, bool first)
+    {
+        PipeOptions options = PipeOptions.Asynchronous | (first ? PipeOptions.FirstPipeInstance : PipeOptions.None);
+        if (OperatingSystem.IsWindows())
+        {
+            // What CurrentUserOnly does, and on top of that: not from another computer, where the same account can exist.
+            using WindowsIdentity user = WindowsIdentity.GetCurrent();
+            var security = new PipeSecurity();
+            security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
+            security.AddAccessRule(new PipeAccessRule(user.Owner!, PipeAccessRights.FullControl, AccessControlType.Allow));
+            security.SetOwner(user.Owner!);
+            return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, options, 0, 0, security);
+        }
+
+        return new NamedPipeServerStream(
+            name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, options | PipeOptions.CurrentUserOnly);
+    }
+
+    /// <summary>
+    /// The first server end. Outside Windows a pipe is a file, which stays behind after a crash; when nobody answers on it, it is
+    /// removed and its name used again.
+    /// </summary>
+    public static async Task<NamedPipeServerStream> ListenFirstAsync(string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Listen(name, first: true);
+        }
+        catch (Exception ex) when (!OperatingSystem.IsWindows() && File.Exists(name) && ex is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                await using NamedPipeClientStream other = await ConnectAsync(name, TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // In /tmp only the owner of a file can remove it.
+                File.Delete(name);
+                return Listen(name, first: true);
+            }
+
+            throw;
+        }
+    }
 
     /// <summary>Connects to the application; throws <see cref="TimeoutException"/> or <see cref="IOException"/> when it does not listen.</summary>
     public static async Task<NamedPipeClientStream> ConnectAsync(string name, TimeSpan timeout, CancellationToken cancellationToken)

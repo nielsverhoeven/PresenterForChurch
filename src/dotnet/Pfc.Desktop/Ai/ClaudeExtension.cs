@@ -80,5 +80,5 @@ public static class ClaudeExtension
             Indented);
     }
 
-    private static string Quote(string text) => text.Contains(' ', StringComparison.Ordinal) ? "\"" + text + "\"" : text;
+    private static string Quote(string text) => text.AsSpan().IndexOfAny(' ', '\\') >= 0 ? "\"" + text + "\"" : text;
 }

@@ -116,7 +116,15 @@ Choices made while building, for Niels to review: an output shows whole clicks o
 "as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
 readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.
 
-<<<<<<< HEAD
+## 2026-12-29 (profile photo)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Profile photo | **A user can set a profile photo** | In the web pages of the central server, the only part of the suite with user accounts; `docs/central-server.md`, "Profile photo" |
+
+Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
+it; it is not taken from the identity provider.
+
 ## 2026-12-29 (AI tools)
 
 | # | Decision | Choice | Consequence |
@@ -126,13 +134,3 @@ readings and text items; the import keeps a labelled verse whole when the source
 Choices made while building, for Niels to review: everything is off until the operator switches it on; changing what is on the
 screens is a second switch; without it a tool also leaves the open service alone while something is on the screens; no tool deletes
 songs or services; the connection is local to the computer and the user (a named pipe, no network port).
-=======
-## 2026-12-29 (profile photo)
-
-| # | Decision | Choice | Consequence |
-|---|---|---|---|
-| — | Profile photo | **A user can set a profile photo** | In the web pages of the central server, the only part of the suite with user accounts; `docs/central-server.md`, "Profile photo" |
-
-Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
-it; it is not taken from the identity provider.
->>>>>>> origin/main

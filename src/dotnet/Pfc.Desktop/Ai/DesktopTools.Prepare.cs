@@ -4,6 +4,7 @@ using System.Globalization;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Pfc.Desktop.Resources;
+using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 using Pfc.Domain;
 using Pfc.Storage;
@@ -63,7 +64,8 @@ public sealed partial class DesktopTools
             serviceId,
             s => s with { Name = string.IsNullOrWhiteSpace(name) ? s.Name : name.Trim(), Date = date ?? s.Date },
             "Changed.",
-            cancellationToken);
+            cancellationToken,
+            guard: true);
 
     /// <summary>Open.</summary>
     [McpServerTool(Name = "desktop_open_service", Title = "Open a service", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
@@ -71,10 +73,9 @@ public sealed partial class DesktopTools
     public async Task<ServiceChange> OpenService([Description("Id from desktop_list_services.")] long serviceId, CancellationToken cancellationToken = default)
     {
         await ServiceAsync(serviceId, cancellationToken).ConfigureAwait(false);
-        if (_workspace.Current?.Id != serviceId)
+        if (_workspace.Current?.Id != serviceId && !await _workspace.OpenAsync(serviceId, GuardOpenService, cancellationToken).ConfigureAwait(false))
         {
-            GuardOpenService();
-            await _workspace.OpenAsync(serviceId, cancellationToken).ConfigureAwait(false);
+            throw new McpException($"There is no service with id {serviceId} any more. Look it up with desktop_list_services.");
         }
 
         return await ChangedAsync("Open.", serviceId, cancellationToken).ConfigureAwait(false);
@@ -274,7 +275,7 @@ public sealed partial class DesktopTools
 
     /// <summary>Change a song.</summary>
     [McpServerTool(Name = "desktop_update_song", Title = "Change a song in the library", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
-    [Description("Changes a song in the library, for every service that uses it. What you leave out stays as it is; an empty text clears a field. The lyrics are replaced as a whole: read them with desktop_get_song first.")]
+    [Description("Changes a song in the library, for every service that uses it. What you leave out stays as it is; an empty text clears a field. The lyrics are replaced as a whole: read them with desktop_get_song first. Empty lines within a section are not kept.")]
     public async Task<SongChange> UpdateSong(
         [Description("Id from desktop_search_songs.")] long songId,
         [Description("The new title.")] string? title = null,
@@ -288,11 +289,6 @@ public sealed partial class DesktopTools
         CancellationToken cancellationToken = default)
     {
         Song loaded = await SongAsync(songId, cancellationToken).ConfigureAwait(false);
-        if (_workspace.Current?.Items.OfType<SongItem>().Any(i => i.SongId == songId) == true)
-        {
-            GuardOpenService();
-        }
-
         var lost = new List<string>();
         Song edited = loaded with
         {
@@ -312,6 +308,17 @@ public sealed partial class DesktopTools
         string done = lost.Count == 0
             ? "Changed."
             : "Changed. These sections no longer exist and were taken out of the arrangements: " + string.Join(", ", lost) + ".";
+        if (lyrics is not null)
+        {
+            done += NotSung(edited);
+        }
+
+        // As late as possible: the operator may have started in the meantime.
+        if (_workspace.Current?.Items.OfType<SongItem>().Any(i => i.SongId == songId) == true)
+        {
+            GuardOpenService();
+        }
+
         return await SaveAsync(loaded, edited, done, cancellationToken).ConfigureAwait(false);
     }
 
@@ -331,29 +338,23 @@ public sealed partial class DesktopTools
     private async Task<ServiceChange> ChangeAsync(long? serviceId, Func<Service, Service> edit, string done, CancellationToken ct, bool guard = false)
     {
         long id = (await ServiceAsync(serviceId, ct).ConfigureAwait(false)).Id;
-        bool open = false;
-        bool found = await _workspace.ChangeServiceAsync(
+        SavedService saved = await _workspace.ChangeServiceAsync(
             id,
             s =>
             {
                 // Inside the gate, so that no other service can be opened in between.
-                open = _workspace.Current?.Id == id;
-                if (open && guard)
+                if (guard && _workspace.Current?.Id == id)
                 {
                     GuardOpenService();
                 }
 
                 return edit(s);
             },
-            ct).ConfigureAwait(false);
-        if (!found)
-        {
-            throw new McpException($"There is no service with id {id} any more. Look it up with desktop_list_services.");
-        }
-
-        // An edit that crossed a sync is now a copy with another id; it is the open service then.
-        long now = open && _workspace.Current is { } current ? current.Id : id;
-        return await ChangedAsync(now == id ? done : done + " The service was changed elsewhere at the same time, so this is a local copy.", now, ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false)
+            ?? throw new McpException($"There is no service with id {id} any more. Look it up with desktop_list_services.");
+        return new ServiceChange(
+            saved.SavedAsCopy ? done + " The service was changed elsewhere at the same time, so this is a local copy." : done,
+            await InfoAsync(saved.Service, slides: false, ct).ConfigureAwait(false));
     }
 
     private async Task<ServiceChange> ChangedAsync(string done, long id, CancellationToken ct) =>
@@ -368,6 +369,14 @@ public sealed partial class DesktopTools
             Info(await SongAsync(saved.Id, ct).ConfigureAwait(false)));
     }
 
+    private static string NotSung(Song song)
+    {
+        string[] missing = [.. song.Sections.Except(song.ResolveSections()).Select(s => s.Label)];
+        return missing.Length == 0
+            ? string.Empty
+            : $" The default arrangement \"{song.DefaultArrangement}\" does not contain {string.Join(", ", missing)}, so that is not shown. To change the order, write the lyrics in the order they are sung, with a heading for every repeat.";
+    }
+
     /// <summary>Puts a lyrics text in a song. Labels that arrangements lose are added to <paramref name="lost"/>.</summary>
     private static Song WithLyrics(Song song, string lyrics, List<string> lost)
     {
@@ -377,7 +386,9 @@ public sealed partial class DesktopTools
             throw new McpException("The lyrics are empty. Give the text of at least one section.");
         }
 
-        string? twice = parsed.Sections.GroupBy(s => s.Label, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1)?.Key;
+        // Sections that shared a name before (two with the same name of their own) may go on doing so.
+        string? twice = parsed.Sections.GroupBy(s => s.Label, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(g => g.Count() > Math.Max(1, song.Sections.Count(s => string.Equals(s.Label, g.Key, StringComparison.OrdinalIgnoreCase))))?.Key;
         if (twice is not null)
         {
             throw new McpException($"Section {twice} is there twice with different text. Give each section its own number.");

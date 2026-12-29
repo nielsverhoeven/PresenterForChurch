@@ -572,7 +572,6 @@ iframe as an idea.
   this one refuses the upgraded database.
 
 
-
 ## 2026-12-29 (session 27: AI tools operate the desktop application)
 
 - Ask from Niels: give the desktop application a good integration with AI tools such as Claude, so that it is easy to operate.
@@ -586,4 +585,7 @@ iframe as an idea.
 - Verified on Linux with the published application and the engine: another MCP client (the TypeScript SDK) made a service, opened it,
   was refused live control, got it after the switch, showed a slide and fetched the pictures of all three outputs. The extension
   file passes the validator of its format.
+- Found by an independent review and fixed: the bridge kept its end of the pipe open (after a restart the application could look
+  "taken" on Windows); a file left by a crash kept the name taken elsewhere; a call cancelled half way left the open service and the
+  show out of step; the open service could be renamed during a service without live control.
 - Not verified: installing the extension in the real Claude desktop app, and the whole on Niels' Windows PC.

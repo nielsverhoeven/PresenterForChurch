@@ -24,7 +24,17 @@ public sealed class AiBridge : IAsyncDisposable
 
     private readonly string _pipeName;
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private McpClient? _app;
+    private Connection? _app;
+
+    private sealed record Connection(McpClient Client, Stream Pipe) : IAsyncDisposable
+    {
+        // The client leaves the pipe open. As long as this end is open, Windows keeps the name taken for the application.
+        public async ValueTask DisposeAsync()
+        {
+            await Pipe.DisposeAsync().ConfigureAwait(false);
+            await Client.DisposeAsync().ConfigureAwait(false);
+        }
+    }
 
     /// <summary>Creates a bridge to the application behind a pipe.</summary>
     public AiBridge(string pipeName) => _pipeName = pipeName;
@@ -59,7 +69,7 @@ public sealed class AiBridge : IAsyncDisposable
 
     private async Task<CallToolResult> CallAsync(CallToolRequestParams call, Implementation? tool, CancellationToken ct)
     {
-        McpClient app;
+        Connection app;
         try
         {
             app = await ConnectAsync(tool, ct).ConfigureAwait(false);
@@ -71,7 +81,7 @@ public sealed class AiBridge : IAsyncDisposable
 
         try
         {
-            return await app.CallToolAsync(new CallToolRequestParams { Name = call.Name, Arguments = call.Arguments }, ct).ConfigureAwait(false);
+            return await app.Client.CallToolAsync(new CallToolRequestParams { Name = call.Name, Arguments = call.Arguments }, ct).ConfigureAwait(false);
         }
         catch (McpProtocolException ex)
         {
@@ -88,26 +98,25 @@ public sealed class AiBridge : IAsyncDisposable
     private static bool IsLostConnection(Exception ex) =>
         ex is IOException or TimeoutException or UnauthorizedAccessException or OperationCanceledException or ObjectDisposedException or McpException or InvalidOperationException;
 
-    private async Task<McpClient> ConnectAsync(Implementation? tool, CancellationToken ct)
+    private async Task<Connection> ConnectAsync(Implementation? tool, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_app is { Completion.IsCompleted: false } running)
+            if (_app is { Client.Completion.IsCompleted: false } running)
             {
                 return running;
             }
 
             if (_app is { } ended)
             {
-                _app = null;
-                await ended.DisposeAsync().ConfigureAwait(false);
+                await DropAsync(ended).ConfigureAwait(false);
             }
 
             Stream pipe = await AiPipe.ConnectAsync(_pipeName, TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
             try
             {
-                return _app = await McpClient.CreateAsync(
+                McpClient client = await McpClient.CreateAsync(
                     new StreamClientTransport(pipe, pipe),
                     new McpClientOptions
                     {
@@ -115,6 +124,11 @@ public sealed class AiBridge : IAsyncDisposable
                         InitializationTimeout = TimeSpan.FromSeconds(10),
                     },
                     cancellationToken: ct).ConfigureAwait(false);
+                var made = new Connection(client, pipe);
+                _app = made;
+                // The application was closed: let go at once and not at the next call, so that it can listen again when it starts.
+                _ = client.Completion.ContinueWith(_ => DropAsync(made), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                return made;
             }
             catch
             {
@@ -128,29 +142,18 @@ public sealed class AiBridge : IAsyncDisposable
         }
     }
 
-    private async Task DropAsync(McpClient app)
+    private async Task DropAsync(Connection app)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if (ReferenceEquals(_app, app))
-            {
-                _app = null;
-                await app.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        // Twice is harmless.
+        Interlocked.CompareExchange(ref _app, null, app);
+        await app.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (_app is { } app)
+        if (Interlocked.Exchange(ref _app, null) is { } app)
         {
-            _app = null;
             await app.DisposeAsync().ConfigureAwait(false);
         }
 
