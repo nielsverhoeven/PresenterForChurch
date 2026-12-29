@@ -12,7 +12,7 @@ public sealed class LibraryPagesTests
     public static TheoryData<string, string> Pages => new()
     {
         { "/songs", "Songs" }, { "/bibles", "Bibles" }, { "/themes", "Themes" },
-        { "/media", "Media" }, { "/devices", "Devices" }, { "/activity", "Activity" },
+        { "/media", "Media" }, { "/devices", "Devices" }, { "/activity", "Activity" }, { "/api-keys", "API keys" },
     };
 
     private static async Task<HttpClient> SignedInAsync(CentralFactory server, string email = CentralFactory.AdminEmail, string password = CentralFactory.AdminPassword)

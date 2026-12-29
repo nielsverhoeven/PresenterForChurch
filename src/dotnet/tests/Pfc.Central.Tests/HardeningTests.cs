@@ -135,13 +135,22 @@ public sealed class AdminRecoveryTests
     [MemberData(nameof(AccountTests.AllProviders), MemberType = typeof(AccountTests))]
     public async Task A_database_from_before_the_languages_is_upgraded(string provider) => await UpgradesAsync(provider, 3);
 
+    [Theory]
+    [MemberData(nameof(AccountTests.AllProviders), MemberType = typeof(AccountTests))]
+    public async Task A_database_from_before_the_api_keys_is_upgraded(string provider) => await UpgradesAsync(provider, 4);
+
     private static async Task UpgradesAsync(string provider, int from)
     {
         await using var server = new CentralFactory(provider);
         IDbContextFactory<CentralDbContext> contexts = server.Get<IDbContextFactory<CentralDbContext>>();
         await using (CentralDbContext db = await contexts.CreateDbContextAsync())
         {
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"Language\"");
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE api_keys");
+            if (from < 4)
+            {
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"Language\"");
+            }
+
             if (from < 3)
             {
                 await db.Database.ExecuteSqlRawAsync("DROP TABLE user_photos");
@@ -171,9 +180,13 @@ public sealed class AdminRecoveryTests
         UserInfo other = await users.CreateAsync("other@example.org", "Other", CentralFactory.AdminPassword, UserRoles.Viewer, "test");
         await users.SetOwnPhotoAsync(other.Id, PhotoTests.Jpeg());
         Assert.NotNull(await users.GetPhotoAsync(other.Id));
+        ApiKeyService keys = server.Get<ApiKeyService>();
+        NewApiKey key = await keys.CreateAsync(other.Id, "Key", true, 30);
+        Assert.Equal(other.Id, (await keys.AuthenticateAsync(key.Key))!.User.Id);
         await users.DeleteAsync(other.Id, "test");
         await using CentralDbContext after = await contexts.CreateDbContextAsync();
         Assert.False(await after.UserPhotos.AnyAsync());
+        Assert.False(await after.ApiKeys.AnyAsync());
     }
 }
 

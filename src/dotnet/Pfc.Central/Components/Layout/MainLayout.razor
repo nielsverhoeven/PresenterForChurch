@@ -47,6 +47,9 @@
                     <span>@(_user?.DisplayName ?? context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</span>
                 </span>
                 <NavLink href="/account">@T["Common.Nav.Account"]</NavLink>
+                <AuthorizeView Policy="@Policies.LibraryRead" Context="reader">
+                    <NavLink href="/api-keys">@T["Common.Nav.ApiKeys"]</NavLink>
+                </AuthorizeView>
                 <form method="post" action="/logout">
                     <AntiforgeryToken />
                     <button type="submit">@T["Common.SignOut"]</button>
