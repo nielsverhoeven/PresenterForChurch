@@ -1,0 +1,21 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@using Pfc.Central.Editing
+@* The profile photo of an account, or its initials. The name always stands next to it, so it is decoration to a screen reader. *@
+@if (User.PhotoVersion is not null)
+{
+    <img class="@Class" src="@($"/users/{User.Id}/photo?v={User.PhotoVersion}")" alt="" />
+}
+else
+{
+    <span class="@Class" aria-hidden="true">@Format.Initials(User.DisplayName)</span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public UserInfo User { get; set; } = default!;
+
+    [Parameter]
+    public bool Large { get; set; }
+
+    private string Class => Large ? "avatar large" : "avatar";
+}
