@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Themes.Title" xml:space="preserve"><value>Thèmes</value></data>
+  <data name="Themes.New" xml:space="preserve"><value>Nouveau thème</value></data>
+  <data name="Themes.Edit" xml:space="preserve"><value>Modifier le thème</value></data>
+  <data name="Themes.All" xml:space="preserve"><value>Tous les thèmes</value></data>
+  <data name="Themes.Search" xml:space="preserve"><value>Chercher des thèmes par nom</value></data>
+  <data name="Themes.None" xml:space="preserve"><value>Il n’y a pas encore de thèmes.</value></data>
+  <data name="Themes.NoMatch" xml:space="preserve"><value>Aucun thème ne correspond à la recherche.</value></data>
+  <data name="Themes.Missing" xml:space="preserve"><value>Ce thème n’existe pas (ou plus).</value></data>
+  <data name="Themes.Choose" xml:space="preserve"><value>Choisissez à quoi sert le thème et la mise en page de départ. Vous pourrez tout modifier ensuite.</value></data>
+  <data name="Themes.CopyName" xml:space="preserve"><value>{0} (copie)</value></data>
+  <data name="Themes.Duplicate" xml:space="preserve"><value>Dupliquer</value></data>
+  <data name="Themes.DuplicateNamed" xml:space="preserve"><value>Dupliquer {0}</value></data>
+  <data name="Themes.DeleteTitle" xml:space="preserve"><value>Supprimer ce thème ?</value></data>
+  <data name="Themes.DeleteText" xml:space="preserve"><value>« {0} » est supprimé pour toute l’église.</value></data>
+  <data name="Themes.Deleted" xml:space="preserve"><value>Le thème est supprimé.</value></data>
+  <data name="Themes.NotDeleted" xml:space="preserve"><value>Non supprimé : quelqu’un d’autre a modifié ce thème. Rechargez-le d’abord.</value></data>
+  <data name="Themes.NothingChanged" xml:space="preserve"><value>Rien n’avait changé.</value></data>
+  <data name="Themes.ChangedElsewhere" xml:space="preserve"><value>Quelqu’un d’autre a modifié ce thème pendant que vous l’aviez ouvert.</value></data>
+  <data name="Themes.Conflict" xml:space="preserve"><value>Non enregistré : quelqu’un d’autre a modifié ce thème après que vous l’avez ouvert.</value></data>
+  <data name="Themes.ReloadTheirs" xml:space="preserve"><value>Charger leur version</value></data>
+  <data name="Themes.OverwriteMine" xml:space="preserve"><value>Remplacer par la mienne</value></data>
+  <data name="Themes.NameMissing" xml:space="preserve"><value>Donnez un nom au thème.</value></data>
+  <data name="Themes.ColorInvalid" xml:space="preserve"><value>{0} : ce n’est pas une couleur valide (utilisez #RRGGBB).</value></data>
+  <data name="Themes.Kind.General" xml:space="preserve"><value>Général</value></data>
+  <data name="Themes.Kind.Song" xml:space="preserve"><value>Chants</value></data>
+  <data name="Themes.Kind.Bible" xml:space="preserve"><value>Textes bibliques</value></data>
+  <data name="Themes.Kind.Presentation" xml:space="preserve"><value>Présentations</value></data>
+  <data name="Themes.Template.SongCentred" xml:space="preserve"><value>Paroles au centre</value></data>
+  <data name="Themes.Template.SongTitled" xml:space="preserve"><value>Titre au-dessus des paroles</value></data>
+  <data name="Themes.Template.SongLowerBand" xml:space="preserve"><value>Paroles dans un bandeau en bas</value></data>
+  <data name="Themes.Template.BibleReferenceBelow" xml:space="preserve"><value>Texte biblique, référence en bas</value></data>
+  <data name="Themes.Template.BibleReferenceAbove" xml:space="preserve"><value>Texte biblique, référence en haut</value></data>
+  <data name="Themes.Template.BibleCard" xml:space="preserve"><value>Texte biblique sur un panneau</value></data>
+  <data name="Themes.Template.PresentationTitleText" xml:space="preserve"><value>Titre et texte</value></data>
+  <data name="Themes.Template.PresentationPanel" xml:space="preserve"><value>Titre sur une zone de couleur</value></data>
+  <data name="Themes.Template.General" xml:space="preserve"><value>Un bloc de texte</value></data>
+  <data name="Themes.Block.Text" xml:space="preserve"><value>Texte</value></data>
+  <data name="Themes.Block.Title" xml:space="preserve"><value>Titre</value></data>
+  <data name="Themes.Block.Subtitle" xml:space="preserve"><value>Sous-titre</value></data>
+  <data name="Themes.Block.Authors" xml:space="preserve"><value>Auteurs</value></data>
+  <data name="Themes.Block.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="Themes.Block.Footer" xml:space="preserve"><value>Pied de page (auteurs et copyright)</value></data>
+  <data name="Themes.Block.Reference" xml:space="preserve"><value>Référence biblique</value></data>
+  <data name="Themes.Block.Translation" xml:space="preserve"><value>Traduction biblique</value></data>
+  <data name="Themes.Block.SlideNumber" xml:space="preserve"><value>Numéro de diapo</value></data>
+  <data name="Themes.Block.FixedText" xml:space="preserve"><value>Texte libre</value></data>
+  <data name="Themes.Block.Shape" xml:space="preserve"><value>Zone de couleur</value></data>
+  <data name="Themes.Block.Picture" xml:space="preserve"><value>Image</value></data>
+  <data name="Themes.Sample.Title" xml:space="preserve"><value>Titre de la diapo</value></data>
+  <data name="Themes.Sample.Subtitle" xml:space="preserve"><value>Une ligne sous le titre</value></data>
+  <data name="Themes.Sample.Text" xml:space="preserve"><value>Première ligne du texte
+et une deuxième ligne</value></data>
+  <data name="Themes.Sample.Footer" xml:space="preserve"><value>Titre de la diapo | Nom de l’auteur</value></data>
+  <data name="Themes.Sample.Reference" xml:space="preserve"><value>Livre 1.2-3</value></data>
+  <data name="Themes.Sample.Translation" xml:space="preserve"><value>Traduction</value></data>
+  <data name="Themes.Sample.VerseA" xml:space="preserve"><value>Voici le texte du premier verset, pour voir comment il se répartit.</value></data>
+  <data name="Themes.Sample.VerseB" xml:space="preserve"><value>Et voici le deuxième verset.</value></data>
+  <data name="Themes.Sample.Author" xml:space="preserve"><value>Nom de l’auteur</value></data>
+  <data name="Themes.Sample.Copyright" xml:space="preserve"><value>© Nom de l’éditeur</value></data>
+  <data name="Themes.Canvas" xml:space="preserve"><value>Diapo avec les blocs de ce thème</value></data>
+  <data name="Themes.CanvasHint" xml:space="preserve"><value>Faites glisser un bloc ou une poignée. Maj : droit ou en proportion. Alt : sans repères. Flèches : un pixel, avec Maj dix.</value></data>
+  <data name="Themes.PreviewNote" xml:space="preserve"><value>La diapo est une approximation : elle utilise les polices de ce navigateur. L’ordinateur qui affiche les diapos a aussi besoin de la police.</value></data>
+  <data name="Themes.Blocks" xml:space="preserve"><value>Blocs</value></data>
+  <data name="Themes.BlocksNote" xml:space="preserve"><value>Le premier est au premier plan.</value></data>
+  <data name="Themes.AddBlock" xml:space="preserve"><value>Ajouter un bloc…</value></data>
+  <data name="Themes.NewText" xml:space="preserve"><value>Votre texte</value></data>
+  <data name="Themes.Undo" xml:space="preserve"><value>Annuler (Ctrl+Z)</value></data>
+  <data name="Themes.Redo" xml:space="preserve"><value>Rétablir (Ctrl+Y)</value></data>
+  <data name="Themes.Layout" xml:space="preserve"><value>Mise en page</value></data>
+  <data name="Themes.Layout.Content" xml:space="preserve"><value>Contenu</value></data>
+  <data name="Themes.Layout.Title" xml:space="preserve"><value>Diapo de titre</value></data>
+  <data name="Themes.LongSample" xml:space="preserve"><value>Texte long</value></data>
+  <data name="Themes.Show" xml:space="preserve"><value>Afficher {0}</value></data>
+  <data name="Themes.Hide" xml:space="preserve"><value>Masquer {0}</value></data>
+  <data name="Themes.Lock" xml:space="preserve"><value>Verrouiller {0} à sa place</value></data>
+  <data name="Themes.Unlock" xml:space="preserve"><value>Déverrouiller {0}</value></data>
+  <data name="Themes.Forward" xml:space="preserve"><value>Avancer</value></data>
+  <data name="Themes.Backward" xml:space="preserve"><value>Reculer</value></data>
+  <data name="Themes.DuplicateBlock" xml:space="preserve"><value>Dupliquer le bloc (Ctrl+D)</value></data>
+  <data name="Themes.DeleteBlock" xml:space="preserve"><value>Supprimer le bloc (Suppr)</value></data>
+  <data name="Themes.BlockPage" xml:space="preserve"><value>Bloc</value></data>
+  <data name="Themes.ThemePage" xml:space="preserve"><value>Thème</value></data>
+  <data name="Themes.NoBlock" xml:space="preserve"><value>Cliquez sur un bloc de la diapo ou de la liste pour le modifier.</value></data>
+  <data name="Themes.OwnText" xml:space="preserve"><value>Texte de ce bloc</value></data>
+  <data name="Themes.PictureLabel" xml:space="preserve"><value>Image (de Médias)</value></data>
+  <data name="Themes.PictureNone" xml:space="preserve"><value>Aucune</value></data>
+  <data name="Themes.PictureGone" xml:space="preserve"><value>(une image supprimée)</value></data>
+  <data name="Themes.PictureDeleted" xml:space="preserve"><value>L’image de ce bloc a été supprimée. Choisissez-en une autre ou aucune.</value></data>
+  <data name="Themes.BackgroundDeleted" xml:space="preserve"><value>L’image de fond de ce thème a été supprimée. Choisissez-en une autre ou aucune.</value></data>
+  <data name="Themes.FitLabel" xml:space="preserve"><value>Ajustement</value></data>
+  <data name="Themes.Fit.Contain" xml:space="preserve"><value>Ajuster au bloc</value></data>
+  <data name="Themes.Fit.Cover" xml:space="preserve"><value>Remplir le bloc</value></data>
+  <data name="Themes.Fit.Stretch" xml:space="preserve"><value>Étirer</value></data>
+  <data name="Themes.PlaceSection" xml:space="preserve"><value>Position et taille</value></data>
+  <data name="Themes.PlaceNote" xml:space="preserve"><value>pixels sur 1920 × 1080</value></data>
+  <data name="Themes.X" xml:space="preserve"><value>X</value></data>
+  <data name="Themes.Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Themes.Width" xml:space="preserve"><value>Largeur</value></data>
+  <data name="Themes.Height" xml:space="preserve"><value>Hauteur</value></data>
+  <data name="Themes.Place.Left" xml:space="preserve"><value>Aligner à gauche</value></data>
+  <data name="Themes.Place.Center" xml:space="preserve"><value>Centrer horizontalement</value></data>
+  <data name="Themes.Place.Right" xml:space="preserve"><value>Aligner à droite</value></data>
+  <data name="Themes.Place.Top" xml:space="preserve"><value>Aligner en haut</value></data>
+  <data name="Themes.Place.Middle" xml:space="preserve"><value>Centrer verticalement</value></data>
+  <data name="Themes.Place.Bottom" xml:space="preserve"><value>Aligner en bas</value></data>
+  <data name="Themes.Place.Fill" xml:space="preserve"><value>Remplir la diapo</value></data>
+  <data name="Themes.TextSection" xml:space="preserve"><value>Texte</value></data>
+  <data name="Themes.Font" xml:space="preserve"><value>Police</value></data>
+  <data name="Themes.Size" xml:space="preserve"><value>Taille</value></data>
+  <data name="Themes.Color.Text" xml:space="preserve"><value>Couleur du texte</value></data>
+  <data name="Themes.Bold" xml:space="preserve"><value>Gras</value></data>
+  <data name="Themes.Italic" xml:space="preserve"><value>Italique</value></data>
+  <data name="Themes.Uppercase" xml:space="preserve"><value>Majuscules</value></data>
+  <data name="Themes.Alignment" xml:space="preserve"><value>Alignement</value></data>
+  <data name="Themes.Alignment.Left" xml:space="preserve"><value>Gauche</value></data>
+  <data name="Themes.Alignment.Center" xml:space="preserve"><value>Centre</value></data>
+  <data name="Themes.Alignment.Right" xml:space="preserve"><value>Droite</value></data>
+  <data name="Themes.Vertical" xml:space="preserve"><value>Vertical</value></data>
+  <data name="Themes.Vertical.Top" xml:space="preserve"><value>Haut</value></data>
+  <data name="Themes.Vertical.Middle" xml:space="preserve"><value>Milieu</value></data>
+  <data name="Themes.Vertical.Bottom" xml:space="preserve"><value>Bas</value></data>
+  <data name="Themes.Shrink" xml:space="preserve"><value>Réduire les textes longs pour qu’ils tiennent</value></data>
+  <data name="Themes.LineSpacing" xml:space="preserve"><value>Interligne</value></data>
+  <data name="Themes.Padding" xml:space="preserve"><value>Marge intérieure</value></data>
+  <data name="Themes.Shadow" xml:space="preserve"><value>Ombre</value></data>
+  <data name="Themes.ShadowDistance" xml:space="preserve"><value>Distance de l’ombre</value></data>
+  <data name="Themes.ShadowBlur" xml:space="preserve"><value>Flou de l’ombre</value></data>
+  <data name="Themes.Color.Shadow" xml:space="preserve"><value>Couleur de l’ombre</value></data>
+  <data name="Themes.OutlineWidth" xml:space="preserve"><value>Épaisseur du contour</value></data>
+  <data name="Themes.Color.Outline" xml:space="preserve"><value>Couleur du contour</value></data>
+  <data name="Themes.BoxSection" xml:space="preserve"><value>Cadre</value></data>
+  <data name="Themes.Fill" xml:space="preserve"><value>Remplir le bloc d’une couleur</value></data>
+  <data name="Themes.Color.Fill" xml:space="preserve"><value>Couleur de remplissage</value></data>
+  <data name="Themes.BorderWidth" xml:space="preserve"><value>Bordure</value></data>
+  <data name="Themes.Color.Border" xml:space="preserve"><value>Couleur de bordure</value></data>
+  <data name="Themes.Corner" xml:space="preserve"><value>Coins</value></data>
+  <data name="Themes.Opacity" xml:space="preserve"><value>Opacité (%)</value></data>
+  <data name="Themes.AudienceOnly" xml:space="preserve"><value>Seulement sur l’écran de la salle, pas sur le flux</value></data>
+  <data name="Themes.ColorPicker" xml:space="preserve"><value>{0} : choisir</value></data>
+  <data name="Themes.KindLabel" xml:space="preserve"><value>Conçu pour</value></data>
+  <data name="Themes.KindNote" xml:space="preserve"><value>Cela détermine les blocs disponibles et où le thème est proposé.</value></data>
+  <data name="Themes.BackgroundSection" xml:space="preserve"><value>Arrière-plan</value></data>
+  <data name="Themes.Color.Background" xml:space="preserve"><value>Couleur d’arrière-plan</value></data>
+  <data name="Themes.BackgroundPicture" xml:space="preserve"><value>Image d’arrière-plan (de Médias)</value></data>
+  <data name="Themes.SlidesSection" xml:space="preserve"><value>Diapos</value></data>
+  <data name="Themes.MaxLines" xml:space="preserve"><value>Lignes par diapo (0 = sans limite)</value></data>
+  <data name="Themes.VerseNumbers" xml:space="preserve"><value>Afficher les numéros de verset</value></data>
+  <data name="Themes.VerseLines" xml:space="preserve"><value>Commencer chaque verset à la ligne</value></data>
+  <data name="Themes.TitleLayout" xml:space="preserve"><value>Mise en page propre aux diapos de titre</value></data>
+  <data name="Themes.TitleNote" xml:space="preserve"><value>Une diapo de titre ne contient qu’un titre. Commencez une ligne par # pour le titre et la suivante par ## pour le sous-titre.</value></data>
+</root>

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Themes.Title" xml:space="preserve"><value>Thema's</value></data>
+  <data name="Themes.New" xml:space="preserve"><value>Nieuw thema</value></data>
+  <data name="Themes.Edit" xml:space="preserve"><value>Thema bewerken</value></data>
+  <data name="Themes.All" xml:space="preserve"><value>Alle thema's</value></data>
+  <data name="Themes.Search" xml:space="preserve"><value>Thema's zoeken op naam</value></data>
+  <data name="Themes.None" xml:space="preserve"><value>Er zijn nog geen thema's.</value></data>
+  <data name="Themes.NoMatch" xml:space="preserve"><value>Geen thema gevonden met deze zoektekst.</value></data>
+  <data name="Themes.Missing" xml:space="preserve"><value>Dit thema bestaat niet (meer).</value></data>
+  <data name="Themes.Choose" xml:space="preserve"><value>Kies waar het thema voor is en met welke indeling je begint. Je kunt daarna alles nog wijzigen.</value></data>
+  <data name="Themes.CopyName" xml:space="preserve"><value>{0} (kopie)</value></data>
+  <data name="Themes.Duplicate" xml:space="preserve"><value>Dupliceren</value></data>
+  <data name="Themes.DuplicateNamed" xml:space="preserve"><value>{0} dupliceren</value></data>
+  <data name="Themes.DeleteTitle" xml:space="preserve"><value>Dit thema verwijderen?</value></data>
+  <data name="Themes.DeleteText" xml:space="preserve"><value>"{0}" wordt voor de hele kerk verwijderd.</value></data>
+  <data name="Themes.Deleted" xml:space="preserve"><value>Het thema is verwijderd.</value></data>
+  <data name="Themes.NotDeleted" xml:space="preserve"><value>Niet verwijderd: iemand anders heeft dit thema gewijzigd. Laad het eerst opnieuw.</value></data>
+  <data name="Themes.NothingChanged" xml:space="preserve"><value>Er was niets gewijzigd.</value></data>
+  <data name="Themes.ChangedElsewhere" xml:space="preserve"><value>Iemand anders heeft dit thema gewijzigd terwijl jij het open had.</value></data>
+  <data name="Themes.Conflict" xml:space="preserve"><value>Niet opgeslagen: iemand anders heeft dit thema gewijzigd nadat jij het opende.</value></data>
+  <data name="Themes.ReloadTheirs" xml:space="preserve"><value>Hun versie laden</value></data>
+  <data name="Themes.OverwriteMine" xml:space="preserve"><value>Overschrijven met die van mij</value></data>
+  <data name="Themes.NameMissing" xml:space="preserve"><value>Geef het thema een naam.</value></data>
+  <data name="Themes.ColorInvalid" xml:space="preserve"><value>{0} is geen geldige kleur (gebruik #RRGGBB).</value></data>
+  <data name="Themes.Kind.General" xml:space="preserve"><value>Algemeen</value></data>
+  <data name="Themes.Kind.Song" xml:space="preserve"><value>Liederen</value></data>
+  <data name="Themes.Kind.Bible" xml:space="preserve"><value>Bijbelteksten</value></data>
+  <data name="Themes.Kind.Presentation" xml:space="preserve"><value>Presentaties</value></data>
+  <data name="Themes.Template.SongCentred" xml:space="preserve"><value>Liedtekst in het midden</value></data>
+  <data name="Themes.Template.SongTitled" xml:space="preserve"><value>Titel boven de liedtekst</value></data>
+  <data name="Themes.Template.SongLowerBand" xml:space="preserve"><value>Liedtekst in een balk onderaan</value></data>
+  <data name="Themes.Template.BibleReferenceBelow" xml:space="preserve"><value>Bijbeltekst, verwijzing onder</value></data>
+  <data name="Themes.Template.BibleReferenceAbove" xml:space="preserve"><value>Bijbeltekst, verwijzing boven</value></data>
+  <data name="Themes.Template.BibleCard" xml:space="preserve"><value>Bijbeltekst op een vlak</value></data>
+  <data name="Themes.Template.PresentationTitleText" xml:space="preserve"><value>Titel en tekst</value></data>
+  <data name="Themes.Template.PresentationPanel" xml:space="preserve"><value>Titel op een gekleurd vlak</value></data>
+  <data name="Themes.Template.General" xml:space="preserve"><value>Eén tekstblok</value></data>
+  <data name="Themes.Block.Text" xml:space="preserve"><value>Tekst</value></data>
+  <data name="Themes.Block.Title" xml:space="preserve"><value>Titel</value></data>
+  <data name="Themes.Block.Subtitle" xml:space="preserve"><value>Ondertitel</value></data>
+  <data name="Themes.Block.Authors" xml:space="preserve"><value>Auteurs</value></data>
+  <data name="Themes.Block.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="Themes.Block.Footer" xml:space="preserve"><value>Voettekst (auteurs en copyright)</value></data>
+  <data name="Themes.Block.Reference" xml:space="preserve"><value>Bijbelverwijzing</value></data>
+  <data name="Themes.Block.Translation" xml:space="preserve"><value>Bijbelvertaling</value></data>
+  <data name="Themes.Block.SlideNumber" xml:space="preserve"><value>Dianummer</value></data>
+  <data name="Themes.Block.FixedText" xml:space="preserve"><value>Eigen tekst</value></data>
+  <data name="Themes.Block.Shape" xml:space="preserve"><value>Kleurvlak</value></data>
+  <data name="Themes.Block.Picture" xml:space="preserve"><value>Afbeelding</value></data>
+  <data name="Themes.Sample.Title" xml:space="preserve"><value>Titel van de dia</value></data>
+  <data name="Themes.Sample.Subtitle" xml:space="preserve"><value>Een regel onder de titel</value></data>
+  <data name="Themes.Sample.Text" xml:space="preserve"><value>Eerste regel van de tekst
+en een tweede regel</value></data>
+  <data name="Themes.Sample.Footer" xml:space="preserve"><value>Titel van de dia | Naam van de auteur</value></data>
+  <data name="Themes.Sample.Reference" xml:space="preserve"><value>Boek 1:2-3</value></data>
+  <data name="Themes.Sample.Translation" xml:space="preserve"><value>Vertaling</value></data>
+  <data name="Themes.Sample.VerseA" xml:space="preserve"><value>Dit is de tekst van het eerste vers, zodat je ziet hoe die afbreekt.</value></data>
+  <data name="Themes.Sample.VerseB" xml:space="preserve"><value>En dit is het tweede vers.</value></data>
+  <data name="Themes.Sample.Author" xml:space="preserve"><value>Naam van de auteur</value></data>
+  <data name="Themes.Sample.Copyright" xml:space="preserve"><value>© Naam van de uitgever</value></data>
+  <data name="Themes.Canvas" xml:space="preserve"><value>Dia met de blokken van dit thema</value></data>
+  <data name="Themes.CanvasHint" xml:space="preserve"><value>Sleep een blok of een van de handgrepen. Shift: recht of in verhouding. Alt: geen hulplijnen. Pijltjes: één pixel, met Shift tien.</value></data>
+  <data name="Themes.PreviewNote" xml:space="preserve"><value>De dia is een benadering: hij gebruikt de lettertypen van deze browser. De computer die de dia's toont, heeft het lettertype ook nodig.</value></data>
+  <data name="Themes.Blocks" xml:space="preserve"><value>Blokken</value></data>
+  <data name="Themes.BlocksNote" xml:space="preserve"><value>Het eerste ligt vooraan.</value></data>
+  <data name="Themes.AddBlock" xml:space="preserve"><value>Blok toevoegen…</value></data>
+  <data name="Themes.NewText" xml:space="preserve"><value>Jouw tekst</value></data>
+  <data name="Themes.Undo" xml:space="preserve"><value>Ongedaan maken (Ctrl+Z)</value></data>
+  <data name="Themes.Redo" xml:space="preserve"><value>Opnieuw (Ctrl+Y)</value></data>
+  <data name="Themes.Layout" xml:space="preserve"><value>Indeling</value></data>
+  <data name="Themes.Layout.Content" xml:space="preserve"><value>Inhoud</value></data>
+  <data name="Themes.Layout.Title" xml:space="preserve"><value>Titeldia</value></data>
+  <data name="Themes.LongSample" xml:space="preserve"><value>Lange tekst</value></data>
+  <data name="Themes.Show" xml:space="preserve"><value>{0} tonen</value></data>
+  <data name="Themes.Hide" xml:space="preserve"><value>{0} verbergen</value></data>
+  <data name="Themes.Lock" xml:space="preserve"><value>{0} op zijn plaats vergrendelen</value></data>
+  <data name="Themes.Unlock" xml:space="preserve"><value>{0} ontgrendelen</value></data>
+  <data name="Themes.Forward" xml:space="preserve"><value>Naar voren</value></data>
+  <data name="Themes.Backward" xml:space="preserve"><value>Naar achteren</value></data>
+  <data name="Themes.DuplicateBlock" xml:space="preserve"><value>Blok dupliceren (Ctrl+D)</value></data>
+  <data name="Themes.DeleteBlock" xml:space="preserve"><value>Blok verwijderen (Delete)</value></data>
+  <data name="Themes.BlockPage" xml:space="preserve"><value>Blok</value></data>
+  <data name="Themes.ThemePage" xml:space="preserve"><value>Thema</value></data>
+  <data name="Themes.NoBlock" xml:space="preserve"><value>Klik op een blok op de dia of in de lijst om het te wijzigen.</value></data>
+  <data name="Themes.OwnText" xml:space="preserve"><value>Tekst van dit blok</value></data>
+  <data name="Themes.PictureLabel" xml:space="preserve"><value>Afbeelding (uit Media)</value></data>
+  <data name="Themes.PictureNone" xml:space="preserve"><value>Geen</value></data>
+  <data name="Themes.PictureGone" xml:space="preserve"><value>(een verwijderde afbeelding)</value></data>
+  <data name="Themes.PictureDeleted" xml:space="preserve"><value>De afbeelding van dit blok is verwijderd. Kies een andere of geen.</value></data>
+  <data name="Themes.BackgroundDeleted" xml:space="preserve"><value>De achtergrondafbeelding van dit thema is verwijderd. Kies een andere of geen.</value></data>
+  <data name="Themes.FitLabel" xml:space="preserve"><value>Passend maken</value></data>
+  <data name="Themes.Fit.Contain" xml:space="preserve"><value>Passend in het blok</value></data>
+  <data name="Themes.Fit.Cover" xml:space="preserve"><value>Blok vullen</value></data>
+  <data name="Themes.Fit.Stretch" xml:space="preserve"><value>Uitrekken</value></data>
+  <data name="Themes.PlaceSection" xml:space="preserve"><value>Plaats en grootte</value></data>
+  <data name="Themes.PlaceNote" xml:space="preserve"><value>pixels op 1920 × 1080</value></data>
+  <data name="Themes.X" xml:space="preserve"><value>X</value></data>
+  <data name="Themes.Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Themes.Width" xml:space="preserve"><value>Breedte</value></data>
+  <data name="Themes.Height" xml:space="preserve"><value>Hoogte</value></data>
+  <data name="Themes.Place.Left" xml:space="preserve"><value>Links uitlijnen</value></data>
+  <data name="Themes.Place.Center" xml:space="preserve"><value>Horizontaal centreren</value></data>
+  <data name="Themes.Place.Right" xml:space="preserve"><value>Rechts uitlijnen</value></data>
+  <data name="Themes.Place.Top" xml:space="preserve"><value>Boven uitlijnen</value></data>
+  <data name="Themes.Place.Middle" xml:space="preserve"><value>Verticaal centreren</value></data>
+  <data name="Themes.Place.Bottom" xml:space="preserve"><value>Onder uitlijnen</value></data>
+  <data name="Themes.Place.Fill" xml:space="preserve"><value>Hele dia vullen</value></data>
+  <data name="Themes.TextSection" xml:space="preserve"><value>Tekst</value></data>
+  <data name="Themes.Font" xml:space="preserve"><value>Lettertype</value></data>
+  <data name="Themes.Size" xml:space="preserve"><value>Grootte</value></data>
+  <data name="Themes.Color.Text" xml:space="preserve"><value>Tekstkleur</value></data>
+  <data name="Themes.Bold" xml:space="preserve"><value>Vet</value></data>
+  <data name="Themes.Italic" xml:space="preserve"><value>Cursief</value></data>
+  <data name="Themes.Uppercase" xml:space="preserve"><value>Hoofdletters</value></data>
+  <data name="Themes.Alignment" xml:space="preserve"><value>Uitlijning</value></data>
+  <data name="Themes.Alignment.Left" xml:space="preserve"><value>Links</value></data>
+  <data name="Themes.Alignment.Center" xml:space="preserve"><value>Midden</value></data>
+  <data name="Themes.Alignment.Right" xml:space="preserve"><value>Rechts</value></data>
+  <data name="Themes.Vertical" xml:space="preserve"><value>Verticaal</value></data>
+  <data name="Themes.Vertical.Top" xml:space="preserve"><value>Boven</value></data>
+  <data name="Themes.Vertical.Middle" xml:space="preserve"><value>Midden</value></data>
+  <data name="Themes.Vertical.Bottom" xml:space="preserve"><value>Onder</value></data>
+  <data name="Themes.Shrink" xml:space="preserve"><value>Lange tekst kleiner maken zodat die past</value></data>
+  <data name="Themes.LineSpacing" xml:space="preserve"><value>Regelafstand</value></data>
+  <data name="Themes.Padding" xml:space="preserve"><value>Binnenmarge</value></data>
+  <data name="Themes.Shadow" xml:space="preserve"><value>Schaduw</value></data>
+  <data name="Themes.ShadowDistance" xml:space="preserve"><value>Afstand schaduw</value></data>
+  <data name="Themes.ShadowBlur" xml:space="preserve"><value>Vervaging schaduw</value></data>
+  <data name="Themes.Color.Shadow" xml:space="preserve"><value>Kleur van de schaduw</value></data>
+  <data name="Themes.OutlineWidth" xml:space="preserve"><value>Dikte omlijning</value></data>
+  <data name="Themes.Color.Outline" xml:space="preserve"><value>Kleur omlijning</value></data>
+  <data name="Themes.BoxSection" xml:space="preserve"><value>Vlak</value></data>
+  <data name="Themes.Fill" xml:space="preserve"><value>Blok vullen met een kleur</value></data>
+  <data name="Themes.Color.Fill" xml:space="preserve"><value>Vulkleur</value></data>
+  <data name="Themes.BorderWidth" xml:space="preserve"><value>Rand</value></data>
+  <data name="Themes.Color.Border" xml:space="preserve"><value>Randkleur</value></data>
+  <data name="Themes.Corner" xml:space="preserve"><value>Hoeken</value></data>
+  <data name="Themes.Opacity" xml:space="preserve"><value>Dekking (%)</value></data>
+  <data name="Themes.AudienceOnly" xml:space="preserve"><value>Alleen op het zaalscherm, niet op de stream</value></data>
+  <data name="Themes.ColorPicker" xml:space="preserve"><value>{0}: kiezen</value></data>
+  <data name="Themes.KindLabel" xml:space="preserve"><value>Bedoeld voor</value></data>
+  <data name="Themes.KindNote" xml:space="preserve"><value>Dit bepaalt welke blokken je kunt toevoegen en waar het thema wordt aangeboden.</value></data>
+  <data name="Themes.BackgroundSection" xml:space="preserve"><value>Achtergrond</value></data>
+  <data name="Themes.Color.Background" xml:space="preserve"><value>Achtergrondkleur</value></data>
+  <data name="Themes.BackgroundPicture" xml:space="preserve"><value>Achtergrondafbeelding (uit Media)</value></data>
+  <data name="Themes.SlidesSection" xml:space="preserve"><value>Dia's</value></data>
+  <data name="Themes.MaxLines" xml:space="preserve"><value>Regels per dia (0 = geen limiet)</value></data>
+  <data name="Themes.VerseNumbers" xml:space="preserve"><value>Versnummers tonen</value></data>
+  <data name="Themes.VerseLines" xml:space="preserve"><value>Elk vers op een nieuwe regel beginnen</value></data>
+  <data name="Themes.TitleLayout" xml:space="preserve"><value>Eigen indeling voor titeldia's</value></data>
+  <data name="Themes.TitleNote" xml:space="preserve"><value>Een titeldia is een dia met alleen een titel. Begin een regel met # voor de titel en de volgende met ## voor de ondertitel.</value></data>
+</root>

@@ -630,6 +630,13 @@ iframe as an idea.
   show out of step; the open service could be renamed during a service without live control.
 - Not verified: installing the extension in the real Claude desktop app, and the whole on Niels' Windows PC.
 
+## 2026-12-29 (session 28, continued: theme pages in four languages)
+
+- The list of themes and the theme editor in the web pages now follow the chosen language: Dutch, German and French beside English
+  (`Resources/Themes*.resx`), with the same names of kinds, blocks and templates as in the desktop application. The invented texts on
+  the sample slides follow it as well.
+- Open: nobody who speaks German or French as their first language has read these texts.
+
 ## 2026-12-29 (session 31: API and MCP server)
 
 - Ask from Niels: give the web app an API, and make an MCP server for it that anyone can host.
