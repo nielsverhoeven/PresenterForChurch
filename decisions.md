@@ -116,6 +116,15 @@ Choices made while building, for Niels to review: an output shows whole clicks o
 "as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
 readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.
 
+## 2026-12-29 (profile photo)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Profile photo | **A user can set a profile photo** | In the web pages of the central server, the only part of the suite with user accounts; `docs/central-server.md`, "Profile photo" |
+
+Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
+it; it is not taken from the identity provider.
+
 ## 2026-12-29 (adding media)
 
 | # | Decision | Choice | Consequence |
