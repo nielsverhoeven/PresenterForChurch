@@ -97,6 +97,11 @@ contents of what you chose, with a filter field at the bottom (Ctrl+F searches a
 work). Add a song by double click, Enter or dragging it onto a service. The *+* above the items of a service adds a song,
 text, picture or Bible passage.
 
+**Pictures.** Drag one or more pictures (PNG, JPG, WebP) from a folder into the window: onto the items of a service (a line
+shows where they land), onto another service in the list, or onto the slides (end of the open service). Nothing goes live by
+that. The application keeps its own copy in the folder `media` next to the library, so the original may be moved or deleted;
+a picture that you change afterwards has to be added again.
+
 **Changing the order.** Drag items, or press Alt+Up / Alt+Down. Right click for more. *Delete* removes an item (or a
 service) without asking. A bar with **Undo** shows for ten seconds.
 

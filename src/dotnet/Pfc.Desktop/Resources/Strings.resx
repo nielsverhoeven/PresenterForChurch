@@ -44,7 +44,7 @@
   <data name="Grid.Empty" xml:space="preserve"><value>Nothing to show: select an item in the service.</value></data>
   <data name="Library.AddImage" xml:space="preserve"><value>Add image…</value></data>
   <data name="Library.AddText" xml:space="preserve"><value>Add text</value></data>
-  <data name="Library.MediaHelp" xml:space="preserve"><value>Add a picture as a full-screen item in the service.</value></data>
+  <data name="Library.MediaHelp" xml:space="preserve"><value>Add a picture as a full-screen item in the service. You can also drag pictures from a folder onto the service or the slides.</value></data>
   <data name="Library.NewSong" xml:space="preserve"><value>New song</value></data>
   <data name="Library.PickImage" xml:space="preserve"><value>Choose an image</value></data>
   <data name="Library.Songs" xml:space="preserve"><value>Songs</value></data>

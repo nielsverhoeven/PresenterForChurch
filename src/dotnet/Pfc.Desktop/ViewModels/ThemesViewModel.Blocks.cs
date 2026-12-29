@@ -4,6 +4,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Resources;
+using Pfc.Desktop.Services;
 using Pfc.Domain;
 using Pfc.Domain.ThemeEditing;
 
@@ -276,7 +277,7 @@ public sealed partial class ThemesViewModel
         }
     }
 
-    private Task<string?> PickAsync() => _picker.PickFileAsync(Loc.Get("Library.PickImage"), ["*.png", "*.jpg", "*.jpeg", "*.webp"]);
+    private Task<string?> PickAsync() => _picker.PickFileAsync(Loc.Get("Library.PickImage"), MediaLibrary.PicturePatterns);
 
     // ------------------------------------------------------------------ properties of the theme
 

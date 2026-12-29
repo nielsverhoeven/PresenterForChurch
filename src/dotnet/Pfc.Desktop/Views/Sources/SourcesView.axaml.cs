@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Pfc.Desktop.Resources;
 using Pfc.Desktop.ViewModels;
 
 namespace Pfc.Desktop.Views.Sources;
@@ -73,6 +74,12 @@ public sealed partial class SourcesView : UserControl
             list.AddHandler(KeyDownEvent, OnDragKeyDown, RoutingStrategies.Tunnel);
             list.KeyDown += OnContentsTab;
         }
+
+        // Pictures from outside the application, dropped anywhere on the panel.
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnFilesOver);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => HideDropFeedback());
+        AddHandler(DragDrop.DropEvent, OnFilesDropped);
 
         DataContextChanged += (_, _) => Attach();
     }
@@ -494,8 +501,7 @@ public sealed partial class SourcesView : UserControl
             DragBadge.IsVisible = true;
         }
 
-        Canvas.SetLeft(DragBadge, Math.Clamp(now.X + 14, 0, Math.Max(0, Bounds.Width - 60)));
-        Canvas.SetTop(DragBadge, now.Y + 12);
+        PlaceDragBadge(now);
         if (ReferenceEquals(_dragList, ServiceList))
         {
             ShowDropLine(e.GetPosition(ServiceList));
@@ -602,6 +608,58 @@ public sealed partial class SourcesView : UserControl
         }
     }
 
+    // ------------------------------------------------------------------ pictures from outside the application
+
+    /// <summary>
+    /// Files over the panel: over the items of the service a line shows where they will land, over a service in the source list
+    /// that service is outlined, and anywhere else they go to the end of the open service. The badge names the service.
+    /// </summary>
+    private void OnFilesOver(object? sender, DragEventArgs e)
+    {
+        if (!DroppedFiles.Accept(e) || _vm is null)
+        {
+            HideDropFeedback();
+            return;
+        }
+
+        Point here = e.GetPosition(this);
+        ShowDropTarget(here);
+        if (_dropTarget is null && ServiceList.IsVisible && new Rect(ServiceList.Bounds.Size).Contains(e.GetPosition(ServiceList)))
+        {
+            ShowDropLine(e.GetPosition(ServiceList));
+        }
+        else
+        {
+            _dropIndex = -1;
+            DropLine.IsVisible = false;
+        }
+
+        DragBadgeText.Text = Loc.Format("Sources.Drop.AddTo", (_dropTarget?.DataContext as SourceRowViewModel)?.Title ?? _vm.ServicePanel.ServiceName);
+        DragBadge.IsVisible = true;
+        PlaceDragBadge(here);
+    }
+
+    private void OnFilesDropped(object? sender, DragEventArgs e)
+    {
+        // The last move and the drop can be at different places.
+        OnFilesOver(sender, e);
+        long? service = (_dropTarget?.DataContext as SourceRowViewModel)?.ServiceId;
+        string? before = _dropIndex >= 0 && _dropIndex < ServiceList.ItemCount ? (ServiceList.Items[_dropIndex] as ServiceRowViewModel)?.ItemId : null;
+        HideDropFeedback();
+        if (_vm is not null && DroppedFiles.Paths(e) is { Count: > 0 } paths)
+        {
+            _ = _vm.Library.AddPicturesAsync(paths, before, service);
+        }
+    }
+
+    private void PlaceDragBadge(Point here)
+    {
+        // The panel is narrow: the badge moves to the left rather than being cut off.
+        DragBadge.Measure(Size.Infinity);
+        Canvas.SetLeft(DragBadge, Math.Clamp(here.X + 14, 0, Math.Max(0, Bounds.Width - DragBadge.DesiredSize.Width - 4)));
+        Canvas.SetTop(DragBadge, here.Y + 12);
+    }
+
     private void EndDrag()
     {
         _dragging = false;
@@ -609,6 +667,11 @@ public sealed partial class SourcesView : UserControl
         _pressedRow = null;
         _dragRows = [];
         _pressSelection = [];
+        HideDropFeedback();
+    }
+
+    private void HideDropFeedback()
+    {
         _dropIndex = -1;
         _dropTarget?.Classes.Remove(DropClass);
         _dropTarget = null;

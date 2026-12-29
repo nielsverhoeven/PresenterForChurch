@@ -128,7 +128,8 @@ public class SourcesViewTests
         try
         {
             await SourcesScreenshotTests.FillAsync(env);
-            env.Picker.File = "/tmp/invented-picture.png";
+            env.Picker.File = System.IO.Path.Join(env.Dir, "invented-picture.png");
+            await System.IO.File.WriteAllBytesAsync(env.Picker.File, [1, 2, 3]);
             MainViewModel vm = env.Main;
             SourcesView view = window.Sources;
             ListBox serviceSources = Named<ListBox>(view, "ServiceSourceList"), librarySources = Named<ListBox>(view, "LibrarySourceList");

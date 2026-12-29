@@ -103,7 +103,7 @@ as a copy; CS7 services are prepared on the server and pulled by the application
 
 Choices made while building, for Niels to review: a default theme per kind; `# ` and `## ` mark title and subtitle in text
 slides; a theme from before keeps its look until its layout is changed; pictures in blocks stay on their computer; the
-web pages show blocks but do not edit them. (The last two were replaced on 2026-12-29, D19.)
+web pages show blocks but do not edit them. (The last two were replaced on 2026-12-29, D20.)
 | — | SongSelect import with fewer steps | The import on the server must work **without going to another tab, downloading and uploading by hand**, inside the web pages where possible | An iframe is impossible (SongSelect forbids framing by other sites). Built instead: SongSelect in a window beside the page, a downloads folder that the page watches (Chromium browsers), paste from the clipboard and drop |
 
 ## 2026-12-22 (song lines per output)
@@ -125,11 +125,20 @@ readings and text items; the import keeps a labelled verse whole when the source
 Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
 it; it is not taken from the identity provider.
 
+## 2026-12-29 (adding media)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Adding media | **Drag and drop in the web pages and in the desktop application** | Web: the media page and the page of a service. Desktop: the items of a service, a service in the list, and the slides |
+
+Choice made while building, for Niels to review: the desktop application keeps its own copy of every picture that is added
+(also with the file dialog) in `media` next to the library; before, a service pointed to the original file.
+
 ## 2026-12-29 (theme editor in the web pages)
 
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
-| D19 | Theme editor in the web pages | **The editor with movable blocks must be in the web pages of the central server too** | One shared `ThemeDraft` behind both editors; `design/08-central-server.md`, "Making a theme" |
+| D20 | Theme editor in the web pages | **The editor with movable blocks must be in the web pages of the central server too** | One shared `ThemeDraft` behind both editors; `design/08-central-server.md`, "Making a theme" |
 
 Choices made while building, for Niels to review: pictures in blocks now go along with the sync, because a theme made in
 the web pages has no other way to show them on a computer; a new theme starts from a template, as in the application.

@@ -428,7 +428,7 @@ public class PullTests
         // The picture is taken out of the block on the server.
         server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme with { Blocks = [.. theme.Blocks!.Select(b => b with { MediaId = null })] }), id: id);
         await d.SyncAsync();
-        Assert.Equal(((Guid?)null, (string?)null), ((await LogoAsync()).MediaId, (await LogoAsync()).ImagePath));
+        Assert.Equal((null, null), ((await LogoAsync()).MediaId, (await LogoAsync()).ImagePath));
         Assert.Empty(server.Pushed);
     }
 

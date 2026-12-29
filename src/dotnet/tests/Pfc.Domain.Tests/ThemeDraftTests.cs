@@ -162,7 +162,7 @@ public class ThemeDraftTests
         var media = Guid.NewGuid();
         draft.PicturePath = "/a.png";
         draft.PictureMediaId = media;
-        Assert.Equal((media, (string?)null), (draft.PictureMediaId!.Value, draft.PicturePath));
+        Assert.Equal((media, null), (draft.PictureMediaId!.Value, draft.PicturePath));
         draft.PicturePath = " ";
         Assert.Equal(media, draft.PictureMediaId);
         draft.PicturePath = "/b.png";

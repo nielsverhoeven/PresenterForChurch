@@ -572,9 +572,25 @@ iframe as an idea.
   this one refuses the upgraded database.
 
 
-## 2026-12-29 (session 27: theme editor in the web pages)
+## 2026-12-29 (session 27: media by drag and drop)
 
-- Ask from Niels: the theme editor with movable blocks in the web pages of the central server as well (D19).
+- Ask from Niels: adding media must support drag and drop, in the web pages and in the desktop application (D19).
+- Built, web: one file field that takes dropped files (`FileDrop`), anywhere on the page, on the media page and on the page
+  of a service, several files at a time. A drop beside it no longer makes the browser leave the page. The two
+  upload routines became one (`MediaUploadService`); leaving the page during an upload is now an ordinary failed upload.
+- Built, desktop: pictures dropped on the items of a service (at the line), on another service in the list, or on the slides.
+  Other files are named in a message. Pictures are copied to `media` next to the library, also when chosen in the dialog.
+- Found by an independent review and fixed: uploads stopped when another tab of the service was opened; a slow copy could land
+  in another service or place, and moved the selection away from the running song; pictures the engine cannot read (GIF, TIFF,
+  HEIC) passed without a word, now the Check tab names them; a full disk or locked database ended the web page.
+- Verified: unit tests; headless window tests with Avalonia's own drag events; end-to-end tests in which Chromium gets the
+  drag from its debugging interface with real files on disk.
+- Not verified: a real drag from Explorer or Finder into the desktop application, and the deployed server.
+
+
+## 2026-12-29 (session 28: theme editor in the web pages)
+
+- Ask from Niels: the theme editor with movable blocks in the web pages of the central server as well (D20).
 - Built: the editing logic moved from the desktop application to `Pfc.Domain.ThemeEditing`, so both editors behave the same; the
   web editor with templates per kind, dragging, resizing, guides, keys, undo, the list of blocks, a separate title slide
   and pictures from Media in blocks. The sync takes pictures in blocks along, both ways. No change of the database.
