@@ -54,7 +54,7 @@
   <data name="Admin.ApiKeys.Description" xml:space="preserve"><value>OpenAPI-beschrijving</value></data>
   <data name="Admin.ApiKeys.Ended" xml:space="preserve"><value>Verlopen {0}</value></data>
   <data name="Admin.ApiKeys.Everybody" xml:space="preserve"><value>Toon de sleutels van iedereen</value></data>
-  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>Met een API-sleutel werkt een ander programma, of een AI-assistent via de MCP-server, op jouw naam met de bibliotheek en de diensten. Een sleutel mag nooit meer dan je eigen rollen toestaan. Ga ermee om als met een wachtwoord.</value></data>
+  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>Met een API-sleutel werkt een ander programma, of een AI-assistent via de MCP-server, uit jouw naam met de bibliotheek en de diensten. Een sleutel mag nooit meer dan je eigen rollen toestaan. Ga ermee om als met een wachtwoord.</value></data>
   <data name="Admin.ApiKeys.Hide" xml:space="preserve"><value>Sleutel verbergen</value></data>
   <data name="Admin.ApiKeys.LastUsed" xml:space="preserve"><value>Laatst gebruikt</value></data>
   <data name="Admin.ApiKeys.Made" xml:space="preserve"><value>Gemaakt</value></data>
