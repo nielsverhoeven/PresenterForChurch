@@ -18,6 +18,9 @@ public static class EbibleCatalog
     /// <summary>The list of all translations.</summary>
     public static readonly Uri ListUrl = new("https://ebible.org/Scriptures/translations.csv");
 
+    /// <summary>The note at editions of the King James Version, the same words as in the built-in catalogue.</summary>
+    public const string UnitedKingdomNote = "Public domain outside the United Kingdom.";
+
     /// <summary>Upper bound for the list (it is under 1 MB).</summary>
     internal const int MaxListBytes = 8 * 1024 * 1024;
 
@@ -212,7 +215,7 @@ public static class EbibleCatalog
             Licence = licence,
             LicenceUrl = url,
             Attribution = url is null ? null : copyright,
-            Note = NotFreeInUnitedKingdom.Contains(id) ? "Public domain outside the United Kingdom."
+            Note = NotFreeInUnitedKingdom.Contains(id) ? UnitedKingdomNote
                 : string.Equals(shortTitle, name, StringComparison.OrdinalIgnoreCase) || shortTitle.Length == 0 ? null : shortTitle,
             Format = BibleFileFormat.Usfx,
             Url = new Uri("https://ebible.org/Scriptures/" + id + "_usfx.zip"),

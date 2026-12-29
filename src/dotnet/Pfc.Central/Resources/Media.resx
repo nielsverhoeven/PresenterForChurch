@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Media.Added" xml:space="preserve"><value>{0}: added.</value></data>
+  <data name="Media.AddedNotInOrder" xml:space="preserve"><value>{0}: in the media library, but not in the order.</value></data>
+  <data name="Media.AddedNotShown" xml:space="preserve"><value>{0}: added, but the application shows only PNG, JPG and WebP pictures.</value></data>
+  <data name="Media.Conflict" xml:space="preserve"><value>Not saved: this file was changed by someone else. Cancel and open it again.</value></data>
+  <data name="Media.DeleteConflict" xml:space="preserve"><value>Not deleted: this file was changed by someone else. Look at it again.</value></data>
+  <data name="Media.DeleteQuestion" xml:space="preserve"><value>Delete this file?</value></data>
+  <data name="Media.Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Media.DownloadItem" xml:space="preserve"><value>Download {0}</value></data>
+  <data name="Media.Drop" xml:space="preserve"><value>Drop files here, or choose them</value></data>
+  <data name="Media.DropHint" xml:space="preserve"><value>Pictures, video and sound, at most {0} each.</value></data>
+  <data name="Media.DropPictures" xml:space="preserve"><value>Drop pictures here, or choose them</value></data>
+  <data name="Media.DropPicturesHint" xml:space="preserve"><value>They are added to the media library and to the end of the order. At most {0} each.</value></data>
+  <data name="Media.NeedsName" xml:space="preserve"><value>Give the file a name.</value></data>
+  <data name="Media.NoFolder" xml:space="preserve"><value>A folder cannot be added. Open it and drop the files that are in it.</value></data>
+  <data name="Media.NoMatch" xml:space="preserve"><value>No file matches the search.</value></data>
+  <data name="Media.None" xml:space="preserve"><value>There are no media files yet.</value></data>
+  <data name="Media.NotAdded" xml:space="preserve"><value>{0}: not added. {1}</value></data>
+  <data name="Media.NotAllowed" xml:space="preserve"><value>You may not add files to the library.</value></data>
+  <data name="Media.Problem.NotFinished" xml:space="preserve"><value>The upload did not finish.</value></data>
+  <data name="Media.Problem.NotStored" xml:space="preserve"><value>The server could not store it.</value></data>
+  <data name="Media.Problem.TooLarge" xml:space="preserve"><value>The file is larger than {0}.</value></data>
+  <data name="Media.Search" xml:space="preserve"><value>Search name or tag</value></data>
+  <data name="Media.StillUsed" xml:space="preserve"><value>Attention: it is still used by:</value></data>
+  <data name="Media.Tags" xml:space="preserve"><value>Tags: {0}</value></data>
+  <data name="Media.TagsLabel" xml:space="preserve"><value>Tags (separated by commas)</value></data>
+  <data name="Media.TooMany" xml:space="preserve"><value>Add at most {0} files at a time.</value></data>
+  <data name="Media.Uploading" xml:space="preserve"><value>{0}: uploading…</value></data>
+  <data name="Media.UsedByService" xml:space="preserve"><value>the service "{0}"</value></data>
+  <data name="Media.UsedByTheme" xml:space="preserve"><value>the theme "{0}" as its background</value></data>
+</root>

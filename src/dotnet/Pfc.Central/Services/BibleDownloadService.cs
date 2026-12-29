@@ -3,6 +3,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Pfc.Bibles;
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 
 namespace Pfc.Central.Services;
@@ -54,7 +55,7 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
             // Who was waiting during an attempt that failed gets that answer, instead of each trying in turn.
             if (_ebible is null && _listFailure is { } failure && call <= failure.Number)
             {
-                throw new CentralException(failure.Error.Message, failure.Error);
+                throw failure.Error;
             }
 
             try
@@ -65,7 +66,7 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
             }
             catch (BibleDownloadException ex)
             {
-                CentralException error = Failed(EbibleCatalog.SourceName, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex), ex);
+                CentralException error = Failed(EbibleCatalog.SourceName, ex, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex));
                 if (_ebible is { } last)
                 {
                     _ebible = (last.Catalog, time.GetUtcNow() + TimeSpan.FromMinutes(15));
@@ -110,32 +111,32 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
         catch (BibleDownloadException ex)
         {
-            throw Failed(entry.Id, Explain(entry.Name, entry.Url, ex), ex);
+            throw Failed(entry.Id, ex, Explain(entry.Name, entry.Url, ex));
         }
         catch (Exception ex) when (ex is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
-            throw Failed(entry.Id, NotStored(entry.Name), ex);
+            throw Failed(entry.Id, ex, NotStored(entry.Name));
         }
     }
 
-    private CentralException Failed(string id, string message, Exception ex)
+    private CentralException Failed(string id, Exception ex, CentralException refusal)
     {
 #pragma warning disable CA1848 // rare
         logger.LogWarning(ex, "Downloading the Bible {Id} failed", id);
 #pragma warning restore CA1848
-        return new CentralException(message, ex);
+        return refusal;
     }
 
-    private static string NotStored(string name) =>
-        $"{name} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.";
+    private static CentralException NotStored(string name) => CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.NotStored", name);
 
     // The person at the page often is not the one who runs the server: say on which side the fault is.
-    private static string Explain(string name, Uri url, BibleDownloadException ex) => ex.InnerException switch
+    private static CentralException Explain(string name, Uri url, BibleDownloadException ex) => ex.InnerException switch
     {
         HttpRequestException or HttpIOException or OperationCanceledException =>
-            $"The server could not reach {url.Host}. Check that the server itself has access to the internet. ({ex.Detail})",
+            CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.Unreachable", url.Host, ex.Detail),
         IOException or UnauthorizedAccessException => NotStored(name),
-        _ => ex.Message,
+        _ when BibleTexts.ErrorKey(ex.Error) is { } key => CentralException.Refused(ErrorCodes.BadRequest, key, name, ex.Detail),
+        _ => new CentralException(ex.Message, ex),
     };
 
     // One at a time: a translation is held in memory while it is converted.

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The MCP server for AI assistants, on the machine of PfC Central or any other. See docs/mcp-server.md. Put a reverse proxy
+# with TLS in front of port 8081. Nothing secret is needed here: every client sends its own API key.
+#   PFC_CENTRAL_URL=https://library.example.org docker compose -f deploy/central/docker-compose.mcp.yml up -d --build
+services:
+  mcp:
+    build:
+      context: ../../src/dotnet
+      dockerfile: Pfc.Central.Mcp/Dockerfile
+    image: pfc-central-mcp
+    command: ["--http"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      PFC_CENTRAL_URL: ${PFC_CENTRAL_URL:?set PFC_CENTRAL_URL to the https address of PfC Central}
+      # true offers only the tools that read.
+      PFC_MCP_READ_ONLY: ${PFC_MCP_READ_ONLY:-false}
+    healthcheck:
+      test: ["CMD", "dotnet", "pfc-central-mcp.dll", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

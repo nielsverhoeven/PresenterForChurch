@@ -8,8 +8,8 @@
 
 @if (Context is { CanWrite: true, CanUpload: true })
 {
-    <FileDrop InputId="svc-media-files" Multiple Label="Drop pictures here, or choose them"
-              Hint="@($"They are added to the media library and to the end of the order. At most {Format.Size(Uploads.MaxBytes)} each.")"
+    <FileDrop InputId="svc-media-files" Multiple Label="@T["Media.DropPictures"]"
+              Hint="@T["Media.DropPicturesHint", Format.Size(Uploads.MaxBytes)]"
               WholePage HideBox="HideBox" OnFiles="UploadAsync" />
     @if (_lines.Count > 0)
     {
@@ -57,7 +57,7 @@
         _lines.Clear();
         if (e.FileCount > MediaUploadService.MaxFiles)
         {
-            _error = $"Add at most {MediaUploadService.MaxFiles} files at a time.";
+            _error = T["Media.TooMany", MediaUploadService.MaxFiles];
             return;
         }
 
@@ -70,13 +70,13 @@
 
             if (await ActorAsync() is not { } actor)
             {
-                _error = "You may not add files to the library.";
+                _error = T["Media.NotAllowed"];
                 return;
             }
 
-            _lines.Add($"{file.Name}: uploading…");
+            _lines.Add(T["Media.Uploading", file.Name]);
             StateHasChanged();
-            MediaUploadResult result = await Uploads.AddAsync(file, actor);
+            MediaUploadResult result = await Uploads.AddAsync(file, actor, T);
             bool inOrder = false;
             if (result.Id is { } id && !_disposed)
             {
@@ -84,10 +84,8 @@
                 inOrder = Context.State.Entries.Any(x => x.MediaId == id);
             }
 
-            _lines[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem
-                : !inOrder ? "in the media library, but not in the order."
-                : MediaFiles.IsShownByApplication(result.Name) ? "added."
-                : "added, but the application shows only PNG, JPG and WebP pictures.");
+            _lines[^1] = result.Problem is { } problem ? T["Media.NotAdded", result.Name, problem]
+                : T[!inOrder ? "Media.AddedNotInOrder" : MediaFiles.IsShownByApplication(result.Name) ? "Media.Added" : "Media.AddedNotShown", result.Name];
             StateHasChanged();
         }
     }

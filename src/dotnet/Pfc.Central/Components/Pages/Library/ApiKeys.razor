@@ -1,0 +1,195 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/api-keys"
+@attribute [Authorize(Policy = Policies.LibraryRead)]
+@using System.Security.Claims
+@inherits LibraryPageBase
+@inject ApiKeyService Keys
+@inject NavigationManager Navigation
+
+<PageTitle>@T["Common.Nav.ApiKeys"]</PageTitle>
+<h1>@T["Common.Nav.ApiKeys"]</h1>
+
+<p class="muted">@T["Admin.ApiKeys.Help"]</p>
+<p class="muted">
+    @T["Admin.ApiKeys.Address"] <strong>@(Navigation.BaseUri.TrimEnd('/') + LibraryApi.BasePath)</strong>
+    (<a href="@(LibraryApi.BasePath + "/openapi.json")" target="_blank">@T["Admin.ApiKeys.Description"]</a>)
+</p>
+
+<form class="block" @onsubmit="CreateAsync" @onsubmit:preventDefault>
+    <h2>@T["Admin.ApiKeys.New"]</h2>
+    <label>@T["Admin.ApiKeys.Purpose"] <input id="key-name" @bind="_name" maxlength="100" placeholder="@T["Admin.ApiKeys.PurposeExample"]" /></label>
+    <fieldset class="plain">
+        <legend>@T["Admin.ApiKeys.What"]</legend>
+        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> @T["Admin.ApiKeys.ReadOnly"]</label>
+        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> @T["Admin.ApiKeys.ReadWriteHelp"]</label>
+    </fieldset>
+    <label>@T["Admin.ApiKeys.ValidFor"]
+        <select id="key-days" @bind="_days">
+            <option value="30">@T["Admin.ApiKeys.Days", 30]</option>
+            <option value="90">@T["Admin.ApiKeys.Days", 90]</option>
+            <option value="365">@T["Admin.ApiKeys.Year"]</option>
+            <option value="0">@T["Admin.ApiKeys.NoEnd"]</option>
+        </select>
+    </label>
+    <div class="actions">
+        <button type="submit" class="primary">@T["Admin.ApiKeys.Create"]</button>
+    </div>
+    @if (_new is not null)
+    {
+        <Notice Kind="success">
+            <p>@T["Admin.ApiKeys.Shown", _new.Info.Name]</p>
+            <p><code id="new-api-key" class="long-code">@_new.Key</code></p>
+            <button type="button" @onclick="() => _new = null">@T["Admin.ApiKeys.Hide"]</button>
+        </Notice>
+    }
+</form>
+
+@if (_problem is not null)
+{
+    <Notice Kind="error">@_problem</Notice>
+}
+
+@if (_isAdmin)
+{
+    <label class="check"><input type="checkbox" checked="@_everybody" @onchange="ToggleAsync" /> @T["Admin.ApiKeys.Everybody"]</label>
+}
+
+@if (_keys is null)
+{
+    <p>@T["Common.Loading"]</p>
+}
+else if (_keys.Count == 0)
+{
+    <p>@T["Admin.ApiKeys.None"]</p>
+}
+else
+{
+    <table class="rows">
+        <thead>
+            <tr>
+                <th>@T["Common.Name"]</th>
+                @if (_everybody)
+                {
+                    <th>@T["Admin.ApiKeys.Of"]</th>
+                }
+                <th>@T["Admin.ApiKeys.Start"]</th><th>@T["Admin.ApiKeys.Access"]</th><th>@T["Admin.ApiKeys.Made"]</th><th>@T["Admin.ApiKeys.LastUsed"]</th><th>@T["Admin.ApiKeys.Until"]</th><th><span class="sr-only">@T["Common.Actions"]</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (ApiKeyInfo key in _keys)
+            {
+                <tr @key="key.Id">
+                    <td data-label="@T["Common.Name"]">@key.Name</td>
+                    @if (_everybody)
+                    {
+                        <td data-label="@T["Admin.ApiKeys.Of"]">@key.Email</td>
+                    }
+                    <td data-label="@T["Admin.ApiKeys.Start"]"><code>@(key.Start)…</code></td>
+                    <td data-label="@T["Admin.ApiKeys.Access"]">@(key.CanWrite ? T["Admin.ApiKeys.ReadWrite"] : T["Admin.ApiKeys.ReadOnly"])</td>
+                    <td data-label="@T["Admin.ApiKeys.Made"]">@Format.When(key.CreatedAt)</td>
+                    <td data-label="@T["Admin.ApiKeys.LastUsed"]">@(key.LastUsedAt is { } used ? Format.When(used) : T["Common.Never"])</td>
+                    <td data-label="@T["Admin.ApiKeys.Until"]">@(key.ExpiresAt is { } end ? end <= Time.GetUtcNow() ? T["Admin.ApiKeys.Ended", Format.When(end)] : Format.When(end) : T["Admin.ApiKeys.NoEnd"])</td>
+                    <td class="row-actions">
+                        <button type="button" class="danger" aria-label="@T["Admin.ApiKeys.RevokeItem", key.Name]" @onclick="() => _revoking = key">@T["Admin.ApiKeys.Revoke"]</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_revoking is not null)
+{
+    <ConfirmDialog Title="@T["Admin.ApiKeys.RevokeQuestion"]" ConfirmText="@T["Admin.ApiKeys.Revoke"]" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
+        <p>@T["Admin.ApiKeys.RevokeHelp", _revoking.Name]</p>
+    </ConfirmDialog>
+}
+
+@code {
+    private IReadOnlyList<ApiKeyInfo>? _keys;
+    private Guid _me;
+    private bool _isAdmin;
+    private bool _everybody;
+    private string _name = string.Empty;
+    private bool _canWriteChoice;
+    private int _days = 365;
+    private NewApiKey? _new;
+    private ApiKeyInfo? _revoking;
+    private string? _problem;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _me = Guid.Parse((await State).User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        _isAdmin = await ActorForAsync(Policies.ManageUsers) is not null;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _everybody = _everybody && await ActorForAsync(Policies.ManageUsers) is not null;
+        _keys = await Keys.ListAsync(_everybody ? null : _me);
+    }
+
+    private Task ToggleAsync()
+    {
+        _everybody = !_everybody;
+        return LoadAsync();
+    }
+
+    private async Task CreateAsync()
+    {
+        if (await ActorForAsync(Policies.LibraryRead) is null)
+        {
+            return;
+        }
+
+        _problem = null;
+        _new = null;
+        try
+        {
+            _new = await Keys.CreateAsync(_me, _name, _canWriteChoice, _days == 0 ? null : _days);
+            _name = string.Empty;
+        }
+        catch (CentralException ex)
+        {
+            _problem = T.Of(ex);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task RevokeAsync()
+    {
+        ApiKeyInfo? key = _revoking;
+        _revoking = null;
+        if (key is null || await ActorForAsync(Policies.LibraryRead) is not { } actor)
+        {
+            return;
+        }
+
+        _problem = null;
+        bool admin = await ActorForAsync(Policies.ManageUsers) is not null;
+        try
+        {
+            await Keys.RevokeAsync(key.Id, admin ? null : _me, actor);
+        }
+        catch (CentralException ex)
+        {
+            _problem = T.Of(ex);
+        }
+
+        if (_new?.Info.Id == key.Id)
+        {
+            _new = null;
+        }
+
+        await LoadAsync();
+    }
+}

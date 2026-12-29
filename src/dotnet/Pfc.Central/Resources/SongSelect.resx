@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SongSelect.AddAtOnce" xml:space="preserve"><value>Put new songs in the library at once (a song that is there already waits for your check)</value></data>
+  <data name="SongSelect.Added" xml:space="preserve"><value>Added</value></data>
+  <data name="SongSelect.CannotWatch" xml:space="preserve"><value>This browser cannot pick up downloads by itself (Chrome and Edge can). Add the download or the copied text below.</value></data>
+  <data name="SongSelect.Check" xml:space="preserve"><value>3. Check and import</value></data>
+  <data name="SongSelect.ChooseFolder" xml:space="preserve"><value>Choose the folder for SongSelect downloads</value></data>
+  <data name="SongSelect.Clear" xml:space="preserve"><value>Clear the list</value></data>
+  <data name="SongSelect.Clipboard" xml:space="preserve"><value>Paste the copied lyrics from the clipboard</value></data>
+  <data name="SongSelect.Files" xml:space="preserve"><value>Downloaded files: choose them or drop them here (at most {0} at a time)</value></data>
+  <data name="SongSelect.FolderFailed" xml:space="preserve"><value>The folder could not be opened. Choose another folder, or add the download yourself.</value></data>
+  <data name="SongSelect.FolderGone" xml:space="preserve"><value>The downloads folder can no longer be read. Choose it again.</value></data>
+  <data name="SongSelect.FolderHelp" xml:space="preserve"><value>Browsers do not let a page read the Downloads folder itself. Make a folder inside it (for example “SongSelect”), choose that one here, and save the downloads there: set it as the download location of your browser, or let the browser ask where to save, which remembers the folder.</value></data>
+  <data name="SongSelect.Get" xml:space="preserve"><value>2. Get the song here</value></data>
+  <data name="SongSelect.Import.Many" xml:space="preserve"><value>Import {0} songs</value></data>
+  <data name="SongSelect.Import.One" xml:space="preserve"><value>Import {0} song</value></data>
+  <data name="SongSelect.InLibrary" xml:space="preserve"><value>In the library</value></data>
+  <data name="SongSelect.LeaveOut" xml:space="preserve"><value>Leave out</value></data>
+  <data name="SongSelect.NewTab" xml:space="preserve"><value>or in a new tab</value></data>
+  <data name="SongSelect.NoClipboard" xml:space="preserve"><value>The clipboard could not be read or holds no text. Paste the lyrics in the box below.</value></data>
+  <data name="SongSelect.NoFolder" xml:space="preserve"><value>No folder was chosen. The Downloads folder itself is refused by browsers: choose a folder inside it.</value></data>
+  <data name="SongSelect.NoNumber" xml:space="preserve"><value>none</value></data>
+  <data name="SongSelect.NoSong" xml:space="preserve"><value>{0}: no song could be read from this. Download the lyrics as a text file, .usr or ChordPro file.</value></data>
+  <data name="SongSelect.NotLyrics" xml:space="preserve"><value>{0}: not a lyrics file (empty or larger than {1}).</value></data>
+  <data name="SongSelect.OnlyFirst" xml:space="preserve"><value>Only the first {0} of the {1} files were read.</value></data>
+  <data name="SongSelect.Open" xml:space="preserve"><value>1. Open SongSelect</value></data>
+  <data name="SongSelect.OpenBeside" xml:space="preserve"><value>Open SongSelect beside this page</value></data>
+  <data name="SongSelect.OpenHelp" xml:space="preserve"><value>SongSelect does not allow itself to be shown inside another site, so it opens in a window of its own, next to this page. Sign in there with your own account. This server never contacts SongSelect itself: it only reads the files and text that you hand over here.</value></data>
+  <data name="SongSelect.OrPaste" xml:space="preserve"><value>Or paste the copied lyrics here</value></data>
+  <data name="SongSelect.PasteFirst" xml:space="preserve"><value>Paste the lyrics first.</value></data>
+  <data name="SongSelect.Pasted" xml:space="preserve"><value>Pasted text</value></data>
+  <data name="SongSelect.ReadFailed" xml:space="preserve"><value>A file could not be read. Try again.</value></data>
+  <data name="SongSelect.ReadText" xml:space="preserve"><value>Read this text</value></data>
+  <data name="SongSelect.ReplaceHelp" xml:space="preserve"><value>A song that is replaced keeps its place in services, its songbook, its language and the arrangements that still fit the new text.</value></data>
+  <data name="SongSelect.Replaces" xml:space="preserve"><value>Replaces the text of</value></data>
+  <data name="SongSelect.StopWatching" xml:space="preserve"><value>Stop watching</value></data>
+  <data name="SongSelect.Summary" xml:space="preserve"><value>{0} added, {1} replaced, {2} already up to date.</value></data>
+  <data name="SongSelect.SummaryFailed.Many" xml:space="preserve"><value>{0} could not be imported; see the list.</value></data>
+  <data name="SongSelect.SummaryFailed.One" xml:space="preserve"><value>{0} could not be imported; see the list.</value></data>
+  <data name="SongSelect.Text" xml:space="preserve"><value>Text</value></data>
+  <data name="SongSelect.TooMuch" xml:space="preserve"><value>This is too much text for one song.</value></data>
+  <data name="SongSelect.UpToDate" xml:space="preserve"><value>Already up to date</value></data>
+  <data name="SongSelect.Updated" xml:space="preserve"><value>Text replaced</value></data>
+  <data name="SongSelect.WatchHelp" xml:space="preserve"><value>Point out once a folder for your SongSelect downloads. After that every lyrics download (text file, .usr or ChordPro) that lands in it is picked up here by itself: no uploading.</value></data>
+  <data name="SongSelect.Watching" xml:space="preserve"><value>Watching the folder “{0}”.</value></data>
+  <data name="SongSelect.WatchingHelp" xml:space="preserve"><value>Download the lyrics of a song in SongSelect (text file, .usr or ChordPro) and save it in that folder: it appears below by itself. Keep this page open. Only files with a CCLI song number are taken.</value></data>
+  <data name="SongSelect.Yourself" xml:space="preserve"><value>Add a download or copied text yourself</value></data>
+</root>

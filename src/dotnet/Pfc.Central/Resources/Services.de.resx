@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Services.AddMedia" xml:space="preserve"><value>+ Medien aus der Bibliothek</value></data>
+  <data name="Services.AddMediaButton" xml:space="preserve"><value>+ Medien</value></data>
+  <data name="Services.AddPerson" xml:space="preserve"><value>+ Person</value></data>
+  <data name="Services.AddReading" xml:space="preserve"><value>Lesung hinzufügen</value></data>
+  <data name="Services.AddReadingButton" xml:space="preserve"><value>+ Lesung</value></data>
+  <data name="Services.AddSlide" xml:space="preserve"><value>+ Folie</value></data>
+  <data name="Services.AddSong" xml:space="preserve"><value>Lied hinzufügen</value></data>
+  <data name="Services.AddSongButton" xml:space="preserve"><value>+ Lied</value></data>
+  <data name="Services.AddText" xml:space="preserve"><value>Textfolien hinzufügen</value></data>
+  <data name="Services.AddTextButton" xml:space="preserve"><value>+ Text</value></data>
+  <data name="Services.AddToOrder" xml:space="preserve"><value>Zum Ablauf hinzufügen</value></data>
+  <data name="Services.All" xml:space="preserve"><value>← Alle Gottesdienste</value></data>
+  <data name="Services.Arrangement" xml:space="preserve"><value>Liedablauf</value></data>
+  <data name="Services.Back" xml:space="preserve"><value>Zurück zu den Gottesdiensten</value></data>
+  <data name="Services.BuiltInTheme" xml:space="preserve"><value>Die Vorschau zeigt das eingebaute Design; jeder Computer verwendet sein eigenes Standarddesign.</value></data>
+  <data name="Services.CcliNumber" xml:space="preserve"><value>CCLI-Nummer</value></data>
+  <data name="Services.Changed" xml:space="preserve"><value>Geändert von {0}; Sie sehen jetzt die neueste Version. Ihre letzte Änderung wurde nicht gespeichert.</value></data>
+  <data name="Services.ChangedBy" xml:space="preserve"><value>Geändert von {0}, {1} UTC</value></data>
+  <data name="Services.ChangedNotDeleted" xml:space="preserve"><value>Geändert von {0}; Sie sehen jetzt die neueste Version. Der Gottesdienst wurde nicht gelöscht.</value></data>
+  <data name="Services.Check.Arrangement" xml:space="preserve"><value>der gewählte Liedablauf existiert nicht mehr; der Standard wird verwendet.</value></data>
+  <data name="Services.Check.DefaultTheme" xml:space="preserve"><value>Das Standarddesign des Gottesdienstes ist nicht mehr auf dem Server.</value></data>
+  <data name="Services.Check.Empty" xml:space="preserve"><value>Der Gottesdienst ist leer.</value></data>
+  <data name="Services.Check.ImageType" xml:space="preserve"><value>die App zeigt nur PNG-, JPG- und WebP-Bilder.</value></data>
+  <data name="Services.Check.Item" xml:space="preserve"><value>Eintrag {0} ({1}): {2}</value></data>
+  <data name="Services.Check.Media" xml:space="preserve"><value>die Mediendatei ist gelöscht oder fehlt.</value></data>
+  <data name="Services.Check.NoCcli" xml:space="preserve"><value>keine CCLI-Nummer und keine Copyrightzeile.</value></data>
+  <data name="Services.Check.NotImage" xml:space="preserve"><value>kein Bild; die App zeigt nur Bilder.</value></data>
+  <data name="Services.Check.Nothing" xml:space="preserve"><value>Es fehlt nichts.</value></data>
+  <data name="Services.Check.Past" xml:space="preserve"><value>Das Datum liegt in der Vergangenheit.</value></data>
+  <data name="Services.Check.Reference" xml:space="preserve"><value>die Bibelstelle ist nicht lesbar.</value></data>
+  <data name="Services.Check.Song" xml:space="preserve"><value>das Lied ist gelöscht oder fehlt.</value></data>
+  <data name="Services.Check.Theme" xml:space="preserve"><value>das Design ist nicht mehr auf dem Server.</value></data>
+  <data name="Services.Check.Translation" xml:space="preserve"><value>die Übersetzung „{0}“ ist nicht auf dem Server.</value></data>
+  <data name="Services.ComputerTheme" xml:space="preserve"><value>Standarddesign des Computers</value></data>
+  <data name="Services.Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="Services.DefaultIs" xml:space="preserve"><value>Standard ({0})</value></data>
+  <data name="Services.DefaultTheme" xml:space="preserve"><value>Standarddesign dieses Gottesdienstes</value></data>
+  <data name="Services.DeleteQuestion" xml:space="preserve"><value>„{0}“ vom {1} für alle löschen?</value></data>
+  <data name="Services.DeleteService" xml:space="preserve"><value>Gottesdienst löschen</value></data>
+  <data name="Services.Dismiss" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Services.Done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Services.Drag" xml:space="preserve"><value>Zum Verschieben ziehen</value></data>
+  <data name="Services.Duplicate" xml:space="preserve"><value>Duplizieren</value></data>
+  <data name="Services.DuplicateOf" xml:space="preserve"><value>{0} vom {1} duplizieren</value></data>
+  <data name="Services.EditText" xml:space="preserve"><value>Text bearbeiten</value></data>
+  <data name="Services.FirstVerses" xml:space="preserve"><value>Die ersten {0} von {1} Versen werden angezeigt.</value></data>
+  <data name="Services.GiveName" xml:space="preserve"><value>Geben Sie dem Gottesdienst einen Namen.</value></data>
+  <data name="Services.InTranslation" xml:space="preserve"><value>Übersetzung {0}</value></data>
+  <data name="Services.KeepDraft" xml:space="preserve"><value>Entwurf behalten</value></data>
+  <data name="Services.Kind.Bible" xml:space="preserve"><value>Lesung</value></data>
+  <data name="Services.Kind.Media" xml:space="preserve"><value>Medien</value></data>
+  <data name="Services.Kind.Song" xml:space="preserve"><value>Lied</value></data>
+  <data name="Services.Kind.Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Services.Licence" xml:space="preserve"><value>Lieder für die Lizenzmeldung</value></data>
+  <data name="Services.MakeReady" xml:space="preserve"><value>Als bereit markieren</value></data>
+  <data name="Services.MayNotChange" xml:space="preserve"><value>Sie dürfen Gottesdienste nicht ändern.</value></data>
+  <data name="Services.MissingMedia" xml:space="preserve"><value>Fehlende Mediendatei</value></data>
+  <data name="Services.MissingSong" xml:space="preserve"><value>Fehlendes Lied</value></data>
+  <data name="Services.MissingTheme" xml:space="preserve"><value>Fehlendes Design</value></data>
+  <data name="Services.New" xml:space="preserve"><value>Neuer Gottesdienst</value></data>
+  <data name="Services.NewName" xml:space="preserve"><value>Name des neuen Gottesdienstes</value></data>
+  <data name="Services.NoBibles" xml:space="preserve"><value>Auf dem Server gibt es noch keine Bibeln. Fügen Sie eine hinzu auf der Seite</value></data>
+  <data name="Services.NoMatch" xml:space="preserve"><value>Kein Gottesdienst gefunden.</value></data>
+  <data name="Services.NoMedia" xml:space="preserve"><value>Keine Medien in diesem Gottesdienst.</value></data>
+  <data name="Services.NoMediaFound" xml:space="preserve"><value>Keine Medien gefunden.</value></data>
+  <data name="Services.NoOwnThemes" xml:space="preserve"><value>Alle Einträge folgen dem Design des Gottesdienstes.</value></data>
+  <data name="Services.NoReadings" xml:space="preserve"><value>Keine Lesungen in diesem Gottesdienst.</value></data>
+  <data name="Services.NoReference" xml:space="preserve"><value>Keine Bibelstelle</value></data>
+  <data name="Services.NoSongs" xml:space="preserve"><value>Keine Lieder.</value></data>
+  <data name="Services.NoSongsFound" xml:space="preserve"><value>Keine Lieder gefunden.</value></data>
+  <data name="Services.NoSongsHere" xml:space="preserve"><value>Keine Lieder in diesem Gottesdienst.</value></data>
+  <data name="Services.NoTranslation" xml:space="preserve"><value>keine Übersetzung</value></data>
+  <data name="Services.Nobody" xml:space="preserve"><value>Noch niemand.</value></data>
+  <data name="Services.None" xml:space="preserve"><value>Noch keine Gottesdienste.</value></data>
+  <data name="Services.NotFound" xml:space="preserve"><value>Gottesdienst nicht gefunden</value></data>
+  <data name="Services.NotFoundText" xml:space="preserve"><value>Dieser Gottesdienst existiert nicht oder wurde gelöscht.</value></data>
+  <data name="Services.NotInLibrary" xml:space="preserve"><value>nicht mehr in der Bibliothek</value></data>
+  <data name="Services.NotOnServer" xml:space="preserve"><value>{0} (nicht auf dem Server)</value></data>
+  <data name="Services.NoteIs" xml:space="preserve"><value>Notiz: {0}</value></data>
+  <data name="Services.Notes" xml:space="preserve"><value>Notizen</value></data>
+  <data name="Services.NothingYet" xml:space="preserve"><value>Der Ablauf ist noch leer.</value></data>
+  <data name="Services.One" xml:space="preserve"><value>Gottesdienst</value></data>
+  <data name="Services.OpenSong" xml:space="preserve"><value>Lied öffnen</value></data>
+  <data name="Services.OperatorNote" xml:space="preserve"><value>Notiz für die Bedienung</value></data>
+  <data name="Services.OwnThemes" xml:space="preserve"><value>Einträge mit eigenem Design</value></data>
+  <data name="Services.Parts" xml:space="preserve"><value>Bereiche des Gottesdienstes</value></data>
+  <data name="Services.Passage.BadReference" xml:space="preserve"><value>Die Bibelstelle ist nicht lesbar.</value></data>
+  <data name="Services.Passage.NoBible" xml:space="preserve"><value>Diese Übersetzung ist nicht auf dem Server, daher können die Verse nicht angezeigt werden.</value></data>
+  <data name="Services.Passage.NoVerses" xml:space="preserve"><value>Diese Übersetzung hat keine Verse zu dieser Stelle.</value></data>
+  <data name="Services.Past" xml:space="preserve"><value>Vergangene</value></data>
+  <data name="Services.PersonDown" xml:space="preserve"><value>Person {0} nach unten</value></data>
+  <data name="Services.PersonRemove" xml:space="preserve"><value>Person {0} entfernen</value></data>
+  <data name="Services.PersonRole" xml:space="preserve"><value>Aufgabe</value></data>
+  <data name="Services.PersonUp" xml:space="preserve"><value>Person {0} nach oben</value></data>
+  <data name="Services.PickMedia" xml:space="preserve"><value>Medien aus der Bibliothek hinzufügen</value></data>
+  <data name="Services.ReadOnly" xml:space="preserve"><value>Sie können diesen Gottesdienst lesen, aber nicht ändern.</value></data>
+  <data name="Services.ReadyAnyway" xml:space="preserve"><value>{0}: trotzdem als bereit markieren?</value></data>
+  <data name="Services.ReadyWith" xml:space="preserve"><value>Bereit, mit {0}: siehe Tab „Prüfung“.</value></data>
+  <data name="Services.Reference" xml:space="preserve"><value>Bibelstelle</value></data>
+  <data name="Services.ReferenceBad" xml:space="preserve"><value>Diese Bibelstelle ist nicht lesbar. Schreiben Sie sie wie Johannes 3,16-21 oder Psalm 23.</value></data>
+  <data name="Services.ReferenceExample" xml:space="preserve"><value>Bibelstelle, zum Beispiel Johannes 3,16-21</value></data>
+  <data name="Services.ReferenceNotSaved" xml:space="preserve"><value>Diese Bibelstelle ist nicht lesbar und nicht gespeichert. Schreiben Sie sie wie Johannes 3,16-21 oder Psalm 23.</value></data>
+  <data name="Services.RemoveSlide" xml:space="preserve"><value>Folie {0} entfernen</value></data>
+  <data name="Services.SampleOne" xml:space="preserve"><value>Beispielzeile einer Folie</value></data>
+  <data name="Services.SampleTwo" xml:space="preserve"><value>und eine zweite Zeile</value></data>
+  <data name="Services.SaveFailed" xml:space="preserve"><value>Speichern nicht möglich: {0}</value></data>
+  <data name="Services.Saved" xml:space="preserve"><value>Gespeichert</value></data>
+  <data name="Services.Saving" xml:space="preserve"><value>Wird gespeichert…</value></data>
+  <data name="Services.Search" xml:space="preserve"><value>Nach Namen suchen</value></data>
+  <data name="Services.SearchMedia" xml:space="preserve"><value>Nach Dateiname oder Schlagwort suchen</value></data>
+  <data name="Services.SearchSong" xml:space="preserve"><value>Nach Titel, erster Zeile oder Liederbuchnummer suchen</value></data>
+  <data name="Services.ServiceDefault" xml:space="preserve"><value>Standard des Gottesdienstes</value></data>
+  <data name="Services.Severity.Info" xml:space="preserve"><value>Info</value></data>
+  <data name="Services.Severity.Problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="Services.Severity.Warning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="Services.ShowCheck" xml:space="preserve"><value>Prüfung anzeigen</value></data>
+  <data name="Services.Shown" xml:space="preserve"><value>{0} von {1} angezeigt; grenzen Sie die Suche ein.</value></data>
+  <data name="Services.Slide" xml:space="preserve"><value>Folie {0}</value></data>
+  <data name="Services.Slides" xml:space="preserve"><value>Folien</value></data>
+  <data name="Services.SongGone" xml:space="preserve"><value>Dieses Lied ist nicht mehr in der Bibliothek. Entfernen Sie es im Tab „Ablauf“.</value></data>
+  <data name="Services.StartTime" xml:space="preserve"><value>Beginn</value></data>
+  <data name="Services.Status.Draft" xml:space="preserve"><value>Entwurf</value></data>
+  <data name="Services.Status.Ready" xml:space="preserve"><value>Bereit</value></data>
+  <data name="Services.StoreFailed" xml:space="preserve"><value>Der Server konnte die Änderung nicht speichern.</value></data>
+  <data name="Services.Tab.check" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Services.Tab.look" xml:space="preserve"><value>Aussehen</value></data>
+  <data name="Services.Tab.media" xml:space="preserve"><value>Medien</value></data>
+  <data name="Services.Tab.order" xml:space="preserve"><value>Ablauf</value></data>
+  <data name="Services.Tab.people" xml:space="preserve"><value>Personen und Notizen</value></data>
+  <data name="Services.Tab.readings" xml:space="preserve"><value>Lesungen</value></data>
+  <data name="Services.Tab.songs" xml:space="preserve"><value>Lieder</value></data>
+  <data name="Services.TeamNotes" xml:space="preserve"><value>Notizen für das Team</value></data>
+  <data name="Services.Theme" xml:space="preserve"><value>Design</value></data>
+  <data name="Services.ThemeAnyLines" xml:space="preserve"><value>Design „{0}“, beliebig viele Zeilen pro Folie</value></data>
+  <data name="Services.ThemeDefault" xml:space="preserve"><value>Standard des Gottesdienstes</value></data>
+  <data name="Services.ThemeIs" xml:space="preserve"><value>Design: {0}</value></data>
+  <data name="Services.ThemeLines" xml:space="preserve"><value>Design „{0}“, höchstens {1} Zeilen pro Folie</value></data>
+  <data name="Services.ThemeMissing" xml:space="preserve"><value>fehlt</value></data>
+  <data name="Services.Time" xml:space="preserve"><value>Zeit</value></data>
+  <data name="Services.Translation" xml:space="preserve"><value>Übersetzung</value></data>
+  <data name="Services.TranslationIs" xml:space="preserve"><value>Übersetzung {0}</value></data>
+  <data name="Services.TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="Services.Unnamed" xml:space="preserve"><value>Gottesdienst ohne Namen</value></data>
+  <data name="Services.Upcoming" xml:space="preserve"><value>Kommende</value></data>
+  <data name="Services.UseDefault" xml:space="preserve"><value>Standard des Gottesdienstes verwenden</value></data>
+  <data name="Services.WasDeleted" xml:space="preserve"><value>Dieser Gottesdienst wurde gelöscht.</value></data>
+  <data name="Services.WasDeletedBy" xml:space="preserve"><value>Dieser Gottesdienst wurde von {0} gelöscht.</value></data>
+  <data name="Services.Who" xml:space="preserve"><value>Wer macht was</value></data>
+</root>

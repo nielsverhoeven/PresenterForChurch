@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Media.Added" xml:space="preserve"><value>{0}: toegevoegd.</value></data>
+  <data name="Media.AddedNotInOrder" xml:space="preserve"><value>{0}: staat in de mediabibliotheek, maar niet in de volgorde.</value></data>
+  <data name="Media.AddedNotShown" xml:space="preserve"><value>{0}: toegevoegd, maar de app toont alleen PNG-, JPG- en WebP-afbeeldingen.</value></data>
+  <data name="Media.Conflict" xml:space="preserve"><value>Niet opgeslagen: iemand anders heeft dit bestand gewijzigd. Annuleer en open het opnieuw.</value></data>
+  <data name="Media.DeleteConflict" xml:space="preserve"><value>Niet verwijderd: iemand anders heeft dit bestand gewijzigd. Bekijk het opnieuw.</value></data>
+  <data name="Media.DeleteQuestion" xml:space="preserve"><value>Dit bestand verwijderen?</value></data>
+  <data name="Media.Download" xml:space="preserve"><value>Downloaden</value></data>
+  <data name="Media.DownloadItem" xml:space="preserve"><value>{0} downloaden</value></data>
+  <data name="Media.Drop" xml:space="preserve"><value>Sleep bestanden hierheen of kies ze</value></data>
+  <data name="Media.DropHint" xml:space="preserve"><value>Afbeeldingen, video en geluid, elk hoogstens {0}.</value></data>
+  <data name="Media.DropPictures" xml:space="preserve"><value>Sleep afbeeldingen hierheen of kies ze</value></data>
+  <data name="Media.DropPicturesHint" xml:space="preserve"><value>Ze komen in de mediabibliotheek en aan het eind van de volgorde. Elk hoogstens {0}.</value></data>
+  <data name="Media.NeedsName" xml:space="preserve"><value>Geef het bestand een naam.</value></data>
+  <data name="Media.NoFolder" xml:space="preserve"><value>Een map kan niet worden toegevoegd. Open de map en sleep de bestanden die erin staan.</value></data>
+  <data name="Media.NoMatch" xml:space="preserve"><value>Geen bestand gevonden.</value></data>
+  <data name="Media.None" xml:space="preserve"><value>Er zijn nog geen mediabestanden.</value></data>
+  <data name="Media.NotAdded" xml:space="preserve"><value>{0}: niet toegevoegd. {1}</value></data>
+  <data name="Media.NotAllowed" xml:space="preserve"><value>Je mag geen bestanden aan de bibliotheek toevoegen.</value></data>
+  <data name="Media.Problem.NotFinished" xml:space="preserve"><value>Het uploaden is niet afgemaakt.</value></data>
+  <data name="Media.Problem.NotStored" xml:space="preserve"><value>De server kon het niet opslaan.</value></data>
+  <data name="Media.Problem.TooLarge" xml:space="preserve"><value>Het bestand is groter dan {0}.</value></data>
+  <data name="Media.Search" xml:space="preserve"><value>Zoek op naam of label</value></data>
+  <data name="Media.StillUsed" xml:space="preserve"><value>Let op, het wordt nog gebruikt door:</value></data>
+  <data name="Media.Tags" xml:space="preserve"><value>Labels: {0}</value></data>
+  <data name="Media.TagsLabel" xml:space="preserve"><value>Labels (gescheiden door komma's)</value></data>
+  <data name="Media.TooMany" xml:space="preserve"><value>Voeg hoogstens {0} bestanden tegelijk toe.</value></data>
+  <data name="Media.Uploading" xml:space="preserve"><value>{0}: uploaden…</value></data>
+  <data name="Media.UsedByService" xml:space="preserve"><value>de dienst "{0}"</value></data>
+  <data name="Media.UsedByTheme" xml:space="preserve"><value>het thema "{0}" als achtergrond</value></data>
+</root>

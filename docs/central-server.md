@@ -5,7 +5,7 @@ PfC Central is a small web server where a church keeps its shared songs, Bibles,
 its services. People use it in a browser; every computer that runs Presenter for Church pulls the library in and
 keeps working without the network. The design is in [`design/08-central-server.md`](../design/08-central-server.md).
 
-Version 0.1 of the server: web pages in four languages (partly still English, see below), one church per server, one instance.
+Version 0.1 of the server: web pages in four languages, one church per server, one instance.
 
 ## What you need
 
@@ -103,7 +103,6 @@ Under **Settings** an admin chooses the preferred language of the church: Englis
 the pages in that language until they choose their own under **My account** (or, before signing in, with the buttons on the
 sign-in page). Connected computers use it after their next sync and a restart of the application, unless a language was
 chosen in the settings of the application itself. Choose "Preferred language of the church" there to follow the server again.
-The pages for songs, Bibles, media and services are still in English; their translation follows.
 
 ### Sign-in through an identity provider (OpenID Connect)
 
@@ -241,6 +240,16 @@ Pictures, for the background and in a block, come from **Media**. A picture that
 Media with the theme. Nothing is stored until **Save**; the computers get the theme at their next sync.
 
 Media files arrive in the folder `central-media` next to the library file.
+
+## Other programs and AI assistants
+
+Under **API keys** everyone can make a key with which another program works with the library in their name, never with
+more rights than their roles. [`api.md`](api.md) describes the API; [`mcp-server.md`](mcp-server.md) is about the MCP server
+that lets AI assistants use it, which you can run yourself. The first start of a version with a new database upgrades the
+database, and older versions then refuse it: make a backup first.
+
+When someone leaves, disable their account under **Users** (or revoke their keys): a key keeps working when its owner only changes
+their password or is only removed at the identity provider.
 
 ## Azure Web App
 

@@ -45,6 +45,7 @@ builder.Services.AddAntiforgery();
 // Secure over HTTPS. "Always" would make every page fail on the plain-HTTP requests that are allowed (from the machine itself).
 builder.Services.Configure<AntiforgeryOptions>(antiforgery => antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddLibraryApiDocument();
 builder.Services.AddRateLimiter(limiter =>
 {
     limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -52,7 +53,7 @@ builder.Services.AddRateLimiter(limiter =>
     {
         HttpContext context = rejected.HttpContext;
         const string TextKey = "Account.TooMany";
-        if (context.Request.Path.StartsWithSegments(SyncProtocol.BasePath))
+        if (context.Request.Path.StartsWithSegments("/api"))
         {
             await ApiResults.Error(ErrorCodes.RateLimited, UiStrings.Get(TextKey, UiLanguages.Default)).ExecuteAsync(context);
         }
@@ -65,6 +66,7 @@ builder.Services.AddRateLimiter(limiter =>
         }
     };
     PerAddress(limiter, SyncApi.EnrolRateLimit);
+    PerAddress(limiter, LibraryEndpoints.RateLimit, 600);
     PerAddress(limiter, AccountEndpoints.SignInRateLimit);
     PerAddress(limiter, AccountEndpoints.PhotoRateLimit);
 });
@@ -119,6 +121,7 @@ app.MapGet("/healthz", async (IDbContextFactory<CentralDbContext> contexts, Canc
     }
 }).AllowAnonymous();
 app.MapSyncApi();
+app.MapLibraryApi();
 app.MapAccountEndpoints();
 app.MapBlobEndpoints();
 app.MapStaticAssets();
@@ -127,10 +130,10 @@ app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 await app.RunAsync();
 return 0;
 
-static void PerAddress(RateLimiterOptions limiter, string policy) => limiter.AddPolicy(policy, context =>
+static void PerAddress(RateLimiterOptions limiter, string policy, int perMinute = 10) => limiter.AddPolicy(policy, context =>
     RateLimitPartition.GetFixedWindowLimiter(
         string.Create(CultureInfo.InvariantCulture, $"{policy}:{Client(context.Connection.RemoteIpAddress)}"),
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
 // One IPv6 client has a whole /64 of addresses to choose from: count them as one.
 static IPAddress? Client(IPAddress? address)

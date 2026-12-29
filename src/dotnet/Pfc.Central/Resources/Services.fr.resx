@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Services.AddMedia" xml:space="preserve"><value>+ Média de la bibliothèque</value></data>
+  <data name="Services.AddMediaButton" xml:space="preserve"><value>+ Média</value></data>
+  <data name="Services.AddPerson" xml:space="preserve"><value>+ Personne</value></data>
+  <data name="Services.AddReading" xml:space="preserve"><value>Ajouter une lecture</value></data>
+  <data name="Services.AddReadingButton" xml:space="preserve"><value>+ Lecture</value></data>
+  <data name="Services.AddSlide" xml:space="preserve"><value>+ Diapo</value></data>
+  <data name="Services.AddSong" xml:space="preserve"><value>Ajouter un chant</value></data>
+  <data name="Services.AddSongButton" xml:space="preserve"><value>+ Chant</value></data>
+  <data name="Services.AddText" xml:space="preserve"><value>Ajouter des diapos de texte</value></data>
+  <data name="Services.AddTextButton" xml:space="preserve"><value>+ Texte</value></data>
+  <data name="Services.AddToOrder" xml:space="preserve"><value>Ajouter au déroulement</value></data>
+  <data name="Services.All" xml:space="preserve"><value>← Tous les cultes</value></data>
+  <data name="Services.Arrangement" xml:space="preserve"><value>Ordre du chant</value></data>
+  <data name="Services.Back" xml:space="preserve"><value>Retour aux cultes</value></data>
+  <data name="Services.BuiltInTheme" xml:space="preserve"><value>L’aperçu montre le thème intégré ; chaque ordinateur utilise son propre thème par défaut.</value></data>
+  <data name="Services.CcliNumber" xml:space="preserve"><value>Numéro CCLI</value></data>
+  <data name="Services.Changed" xml:space="preserve"><value>Modifié par {0} ; vous voyez maintenant la dernière version. Votre dernière modification n’a pas été enregistrée.</value></data>
+  <data name="Services.ChangedBy" xml:space="preserve"><value>Modifié par {0}, {1} UTC</value></data>
+  <data name="Services.ChangedNotDeleted" xml:space="preserve"><value>Modifié par {0} ; vous voyez maintenant la dernière version. Le culte n’a pas été supprimé.</value></data>
+  <data name="Services.Check.Arrangement" xml:space="preserve"><value>l’ordre du chant choisi n’existe plus ; celui par défaut est utilisé.</value></data>
+  <data name="Services.Check.DefaultTheme" xml:space="preserve"><value>Le thème par défaut du culte n’est plus sur le serveur.</value></data>
+  <data name="Services.Check.Empty" xml:space="preserve"><value>Le culte est vide.</value></data>
+  <data name="Services.Check.ImageType" xml:space="preserve"><value>l’application n’affiche que les images PNG, JPG et WebP.</value></data>
+  <data name="Services.Check.Item" xml:space="preserve"><value>Élément {0} ({1}) : {2}</value></data>
+  <data name="Services.Check.Media" xml:space="preserve"><value>le fichier média est supprimé ou manquant.</value></data>
+  <data name="Services.Check.NoCcli" xml:space="preserve"><value>ni numéro CCLI ni mention de copyright.</value></data>
+  <data name="Services.Check.NotImage" xml:space="preserve"><value>ce n’est pas une image ; l’application n’affiche que des images.</value></data>
+  <data name="Services.Check.Nothing" xml:space="preserve"><value>Il ne manque rien.</value></data>
+  <data name="Services.Check.Past" xml:space="preserve"><value>La date est passée.</value></data>
+  <data name="Services.Check.Reference" xml:space="preserve"><value>la référence est illisible.</value></data>
+  <data name="Services.Check.Song" xml:space="preserve"><value>le chant est supprimé ou manquant.</value></data>
+  <data name="Services.Check.Theme" xml:space="preserve"><value>son thème n’est plus sur le serveur.</value></data>
+  <data name="Services.Check.Translation" xml:space="preserve"><value>la traduction « {0} » n’est pas sur le serveur.</value></data>
+  <data name="Services.ComputerTheme" xml:space="preserve"><value>Thème par défaut de l’ordinateur</value></data>
+  <data name="Services.Default" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="Services.DefaultIs" xml:space="preserve"><value>Par défaut ({0})</value></data>
+  <data name="Services.DefaultTheme" xml:space="preserve"><value>Thème par défaut de ce culte</value></data>
+  <data name="Services.DeleteQuestion" xml:space="preserve"><value>Supprimer « {0} » du {1} pour tous ?</value></data>
+  <data name="Services.DeleteService" xml:space="preserve"><value>Supprimer le culte</value></data>
+  <data name="Services.Dismiss" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Services.Done" xml:space="preserve"><value>Terminé</value></data>
+  <data name="Services.Drag" xml:space="preserve"><value>Glisser pour déplacer</value></data>
+  <data name="Services.Duplicate" xml:space="preserve"><value>Dupliquer</value></data>
+  <data name="Services.DuplicateOf" xml:space="preserve"><value>Dupliquer {0} du {1}</value></data>
+  <data name="Services.EditText" xml:space="preserve"><value>Modifier le texte</value></data>
+  <data name="Services.FirstVerses" xml:space="preserve"><value>Les {0} premiers versets sur {1} sont affichés.</value></data>
+  <data name="Services.GiveName" xml:space="preserve"><value>Donnez un nom au culte.</value></data>
+  <data name="Services.InTranslation" xml:space="preserve"><value>traduction {0}</value></data>
+  <data name="Services.KeepDraft" xml:space="preserve"><value>Garder en brouillon</value></data>
+  <data name="Services.Kind.Bible" xml:space="preserve"><value>Lecture</value></data>
+  <data name="Services.Kind.Media" xml:space="preserve"><value>Média</value></data>
+  <data name="Services.Kind.Song" xml:space="preserve"><value>Chant</value></data>
+  <data name="Services.Kind.Text" xml:space="preserve"><value>Texte</value></data>
+  <data name="Services.Licence" xml:space="preserve"><value>Chants pour la déclaration de licence</value></data>
+  <data name="Services.MakeReady" xml:space="preserve"><value>Marquer comme prêt</value></data>
+  <data name="Services.MayNotChange" xml:space="preserve"><value>Vous ne pouvez pas modifier les cultes.</value></data>
+  <data name="Services.MissingMedia" xml:space="preserve"><value>Média manquant</value></data>
+  <data name="Services.MissingSong" xml:space="preserve"><value>Chant manquant</value></data>
+  <data name="Services.MissingTheme" xml:space="preserve"><value>Thème manquant</value></data>
+  <data name="Services.New" xml:space="preserve"><value>Nouveau culte</value></data>
+  <data name="Services.NewName" xml:space="preserve"><value>Nom du nouveau culte</value></data>
+  <data name="Services.NoBibles" xml:space="preserve"><value>Il n’y a pas encore de bible sur le serveur. Ajoutez-en une sur la page</value></data>
+  <data name="Services.NoMatch" xml:space="preserve"><value>Aucun culte ne correspond.</value></data>
+  <data name="Services.NoMedia" xml:space="preserve"><value>Aucun média dans ce culte.</value></data>
+  <data name="Services.NoMediaFound" xml:space="preserve"><value>Aucun média trouvé.</value></data>
+  <data name="Services.NoOwnThemes" xml:space="preserve"><value>Tous les éléments suivent le thème du culte.</value></data>
+  <data name="Services.NoReadings" xml:space="preserve"><value>Aucune lecture dans ce culte.</value></data>
+  <data name="Services.NoReference" xml:space="preserve"><value>Pas de référence</value></data>
+  <data name="Services.NoSongs" xml:space="preserve"><value>Aucun chant.</value></data>
+  <data name="Services.NoSongsFound" xml:space="preserve"><value>Aucun chant trouvé.</value></data>
+  <data name="Services.NoSongsHere" xml:space="preserve"><value>Aucun chant dans ce culte.</value></data>
+  <data name="Services.NoTranslation" xml:space="preserve"><value>pas de traduction</value></data>
+  <data name="Services.Nobody" xml:space="preserve"><value>Encore personne.</value></data>
+  <data name="Services.None" xml:space="preserve"><value>Pas encore de cultes.</value></data>
+  <data name="Services.NotFound" xml:space="preserve"><value>Culte introuvable</value></data>
+  <data name="Services.NotFoundText" xml:space="preserve"><value>Ce culte n’existe pas ou a été supprimé.</value></data>
+  <data name="Services.NotInLibrary" xml:space="preserve"><value>plus dans la bibliothèque</value></data>
+  <data name="Services.NotOnServer" xml:space="preserve"><value>{0} (pas sur le serveur)</value></data>
+  <data name="Services.NoteIs" xml:space="preserve"><value>Note : {0}</value></data>
+  <data name="Services.Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Services.NothingYet" xml:space="preserve"><value>Le déroulement est encore vide.</value></data>
+  <data name="Services.One" xml:space="preserve"><value>Culte</value></data>
+  <data name="Services.OpenSong" xml:space="preserve"><value>Ouvrir le chant</value></data>
+  <data name="Services.OperatorNote" xml:space="preserve"><value>Note pour l’opérateur</value></data>
+  <data name="Services.OwnThemes" xml:space="preserve"><value>Éléments avec leur propre thème</value></data>
+  <data name="Services.Parts" xml:space="preserve"><value>Parties du culte</value></data>
+  <data name="Services.Passage.BadReference" xml:space="preserve"><value>La référence est illisible.</value></data>
+  <data name="Services.Passage.NoBible" xml:space="preserve"><value>Cette traduction n’est pas sur le serveur, les versets ne peuvent donc pas être affichés.</value></data>
+  <data name="Services.Passage.NoVerses" xml:space="preserve"><value>Cette traduction n’a aucun verset pour cette référence.</value></data>
+  <data name="Services.Past" xml:space="preserve"><value>Passés</value></data>
+  <data name="Services.PersonDown" xml:space="preserve"><value>Descendre la personne {0}</value></data>
+  <data name="Services.PersonRemove" xml:space="preserve"><value>Retirer la personne {0}</value></data>
+  <data name="Services.PersonRole" xml:space="preserve"><value>Rôle</value></data>
+  <data name="Services.PersonUp" xml:space="preserve"><value>Monter la personne {0}</value></data>
+  <data name="Services.PickMedia" xml:space="preserve"><value>Ajouter un média de la bibliothèque</value></data>
+  <data name="Services.ReadOnly" xml:space="preserve"><value>Vous pouvez lire ce culte, mais pas le modifier.</value></data>
+  <data name="Services.ReadyAnyway" xml:space="preserve"><value>{0} : marquer comme prêt quand même ?</value></data>
+  <data name="Services.ReadyWith" xml:space="preserve"><value>Prêt, avec {0} : voir l’onglet Vérification.</value></data>
+  <data name="Services.Reference" xml:space="preserve"><value>Référence</value></data>
+  <data name="Services.ReferenceBad" xml:space="preserve"><value>Cette référence est illisible. Écrivez-la comme Jean 3:16-21 ou Psaume 23.</value></data>
+  <data name="Services.ReferenceExample" xml:space="preserve"><value>Référence, par exemple Jean 3:16-21</value></data>
+  <data name="Services.ReferenceNotSaved" xml:space="preserve"><value>Cette référence est illisible et n’est pas enregistrée. Écrivez-la comme Jean 3:16-21 ou Psaume 23.</value></data>
+  <data name="Services.RemoveSlide" xml:space="preserve"><value>Retirer la diapo {0}</value></data>
+  <data name="Services.SampleOne" xml:space="preserve"><value>Exemple de ligne d’une diapo</value></data>
+  <data name="Services.SampleTwo" xml:space="preserve"><value>et une deuxième ligne</value></data>
+  <data name="Services.SaveFailed" xml:space="preserve"><value>Enregistrement impossible : {0}</value></data>
+  <data name="Services.Saved" xml:space="preserve"><value>Enregistré</value></data>
+  <data name="Services.Saving" xml:space="preserve"><value>Enregistrement…</value></data>
+  <data name="Services.Search" xml:space="preserve"><value>Rechercher par nom</value></data>
+  <data name="Services.SearchMedia" xml:space="preserve"><value>Rechercher par nom de fichier ou étiquette</value></data>
+  <data name="Services.SearchSong" xml:space="preserve"><value>Rechercher par titre, première ligne ou numéro de recueil</value></data>
+  <data name="Services.ServiceDefault" xml:space="preserve"><value>Thème du culte</value></data>
+  <data name="Services.Severity.Info" xml:space="preserve"><value>Info</value></data>
+  <data name="Services.Severity.Problem" xml:space="preserve"><value>Problème</value></data>
+  <data name="Services.Severity.Warning" xml:space="preserve"><value>Avertissement</value></data>
+  <data name="Services.ShowCheck" xml:space="preserve"><value>Afficher la vérification</value></data>
+  <data name="Services.Shown" xml:space="preserve"><value>{0} sur {1} affichés ; affinez la recherche.</value></data>
+  <data name="Services.Slide" xml:space="preserve"><value>Diapo {0}</value></data>
+  <data name="Services.Slides" xml:space="preserve"><value>Diapos</value></data>
+  <data name="Services.SongGone" xml:space="preserve"><value>Ce chant n’est plus dans la bibliothèque. Retirez-le dans l’onglet Déroulement.</value></data>
+  <data name="Services.StartTime" xml:space="preserve"><value>Heure de début</value></data>
+  <data name="Services.Status.Draft" xml:space="preserve"><value>Brouillon</value></data>
+  <data name="Services.Status.Ready" xml:space="preserve"><value>Prêt</value></data>
+  <data name="Services.StoreFailed" xml:space="preserve"><value>Le serveur n’a pas pu enregistrer la modification.</value></data>
+  <data name="Services.Tab.check" xml:space="preserve"><value>Vérification</value></data>
+  <data name="Services.Tab.look" xml:space="preserve"><value>Apparence</value></data>
+  <data name="Services.Tab.media" xml:space="preserve"><value>Médias</value></data>
+  <data name="Services.Tab.order" xml:space="preserve"><value>Déroulement</value></data>
+  <data name="Services.Tab.people" xml:space="preserve"><value>Personnes et notes</value></data>
+  <data name="Services.Tab.readings" xml:space="preserve"><value>Lectures</value></data>
+  <data name="Services.Tab.songs" xml:space="preserve"><value>Chants</value></data>
+  <data name="Services.TeamNotes" xml:space="preserve"><value>Notes pour l’équipe</value></data>
+  <data name="Services.Theme" xml:space="preserve"><value>Thème</value></data>
+  <data name="Services.ThemeAnyLines" xml:space="preserve"><value>Thème « {0} », nombre de lignes libre par diapo</value></data>
+  <data name="Services.ThemeDefault" xml:space="preserve"><value>thème du culte</value></data>
+  <data name="Services.ThemeIs" xml:space="preserve"><value>Thème : {0}</value></data>
+  <data name="Services.ThemeLines" xml:space="preserve"><value>Thème « {0} », {1} lignes au plus par diapo</value></data>
+  <data name="Services.ThemeMissing" xml:space="preserve"><value>manquant</value></data>
+  <data name="Services.Time" xml:space="preserve"><value>Heure</value></data>
+  <data name="Services.Translation" xml:space="preserve"><value>Traduction</value></data>
+  <data name="Services.TranslationIs" xml:space="preserve"><value>Traduction {0}</value></data>
+  <data name="Services.TryAgain" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Services.Unnamed" xml:space="preserve"><value>Culte sans nom</value></data>
+  <data name="Services.Upcoming" xml:space="preserve"><value>À venir</value></data>
+  <data name="Services.UseDefault" xml:space="preserve"><value>Utiliser le thème du culte</value></data>
+  <data name="Services.WasDeleted" xml:space="preserve"><value>Ce culte a été supprimé.</value></data>
+  <data name="Services.WasDeletedBy" xml:space="preserve"><value>Ce culte a été supprimé par {0}.</value></data>
+  <data name="Services.Who" xml:space="preserve"><value>Qui fait quoi</value></data>
+</root>

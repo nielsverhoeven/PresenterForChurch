@@ -23,7 +23,7 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
     /// <summary>Key of the preferred language of the church.</summary>
     public const string LanguageKey = "language";
 
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
 
     private const string CreatePhotosSqlite =
         "CREATE TABLE user_photos (\"UserId\" TEXT NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" BLOB NOT NULL, "
@@ -32,6 +32,18 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
     private const string CreatePhotosPostgres =
         "CREATE TABLE user_photos (\"UserId\" uuid NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" bytea NOT NULL, "
         + "CONSTRAINT \"FK_user_photos_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private const string ApiKeysTable =
+        "CREATE TABLE api_keys (\"Id\" TEXT NOT NULL CONSTRAINT \"PK_api_keys\" PRIMARY KEY, \"UserId\" {uuid} NOT NULL, \"Name\" TEXT NOT NULL, "
+        + "\"KeyHash\" TEXT NOT NULL, \"Start\" TEXT NOT NULL, \"CanWrite\" {bool} NOT NULL, \"CreatedAt\" {long} NOT NULL, \"ExpiresAt\" {long} NULL, "
+        + "\"LastUsedAt\" {long} NULL, "
+        + "CONSTRAINT \"FK_api_keys_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private static readonly string CreateApiKeysSqlite = ApiKeysTable.Replace("{uuid}", "TEXT", StringComparison.Ordinal)
+        .Replace("{bool}", "INTEGER", StringComparison.Ordinal).Replace("{long}", "INTEGER", StringComparison.Ordinal);
+
+    private static readonly string CreateApiKeysPostgres = ApiKeysTable.Replace("{uuid}", "uuid", StringComparison.Ordinal)
+        .Replace("{bool}", "boolean", StringComparison.Ordinal).Replace("{long}", "bigint", StringComparison.Ordinal);
 
     private static readonly string Latest = SchemaVersion.ToString(CultureInfo.InvariantCulture);
 
@@ -75,6 +87,14 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
             {
                 // 4: the own language of a person. The church's language is a server_state row and needs no step.
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"Language\" text NULL", cancellationToken);
+            }
+
+            if (version < 5)
+            {
+                // 5: API keys.
+                await db.Database.ExecuteSqlRawAsync(db.Database.IsNpgsql() ? CreateApiKeysPostgres : CreateApiKeysSqlite, cancellationToken);
+                await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX \"IX_api_keys_KeyHash\" ON api_keys (\"KeyHash\")", cancellationToken);
+                await db.Database.ExecuteSqlRawAsync("CREATE INDEX \"IX_api_keys_UserId\" ON api_keys (\"UserId\")", cancellationToken);
             }
 
             schema.Value = Latest;

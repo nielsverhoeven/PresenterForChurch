@@ -8,44 +8,44 @@
 @inject IAuthorizationService Authorization
 @inject AuthenticationStateProvider Users
 
-<PageTitle>@(_session is { Exists: true } ? _session.State.Name : "Service")</PageTitle>
+<PageTitle>@(_session is { Exists: true } ? _session.State.Name : T["Services.One"])</PageTitle>
 
 @if (_session is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (!_session.Exists)
 {
     <div class="svc">
-        <h1>Service not found</h1>
+        <h1>@T["Services.NotFound"]</h1>
         @if (_session.Notice is not null)
         {
             <p role="alert">@_session.Notice</p>
         }
-        <p>This service does not exist or has been deleted. <a href="services">Back to the services</a></p>
+        <p>@T["Services.NotFoundText"] <a href="services">@T["Services.Back"]</a></p>
     </div>
 }
 else
 {
     ServiceEditState state = _session.State;
-    IReadOnlyList<ServiceIssue> issues = ServiceChecker.Check(state.ToPayload(), _session.References, Today);
+    IReadOnlyList<ServiceIssue> issues = ServiceChecker.Check(state.ToPayload(), _session.References, Today, T);
     int problems = issues.Count(i => i.Severity == IssueSeverity.Problem);
     <div class="svc" data-interactive="@(RendererInfo.IsInteractive ? "true" : null)">
-        <p class="svc-back"><a href="services">← All services</a></p>
+        <p class="svc-back"><a href="services">@T["Services.All"]</a></p>
         <header class="svc-header">
-            <h1>@(state.Name.Length > 0 ? state.Name : "Unnamed service") <span class="svc-muted">· @ServiceText.Date(state.Date) @ServiceText.Time(state.StartTime)</span></h1>
+            <h1>@(state.Name.Length > 0 ? state.Name : T["Services.Unnamed"]) <span class="svc-muted">· @ServiceText.Date(state.Date, T) @ServiceText.Time(state.StartTime)</span></h1>
             <p class="svc-save" role="status" aria-live="polite">
                 @switch (_session.Save)
                 {
                     case SaveState.Saving:
-                        <span>Saving…</span>
+                        <span>@T["Services.Saving"]</span>
                         break;
                     case SaveState.Saved:
-                        <span>Saved</span>
+                        <span>@T["Services.Saved"]</span>
                         break;
                     case SaveState.Failed:
-                        <span class="error">Could not save: @_session.SaveError</span>
-                        <button type="button" @onclick="() => _session.FlushAsync()">Try again</button>
+                        <span class="error">@T["Services.SaveFailed", _session.SaveError]</span>
+                        <button type="button" @onclick="() => _session.FlushAsync()">@T["Services.TryAgain"]</button>
                         break;
                 }
             </p>
@@ -55,7 +55,7 @@ else
         {
             <div class="svc-notice" role="alert">
                 <span>@_session.Notice</span>
-                <button type="button" @onclick="_session.DismissNotice">Dismiss</button>
+                <button type="button" @onclick="_session.DismissNotice">@T["Services.Dismiss"]</button>
             </div>
         }
 
@@ -63,32 +63,32 @@ else
             <AuthorizeView Policy="@Policies.ServicesWrite">
                 <Authorized>
                     <label class="svc-field svc-grow">
-                        <span>Name</span>
+                        <span>@T["Common.Name"]</span>
                         <input @bind:get="state.Name" @bind:set="v => ChangeAsync(s => s.Name = v ?? string.Empty, false)" @bind:event="oninput" />
                     </label>
                     <label class="svc-field">
-                        <span>Date</span>
+                        <span>@T["Common.Date"]</span>
                         <input type="date" value="@state.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="DateAsync" />
                     </label>
                     <label class="svc-field">
-                        <span>Start time</span>
+                        <span>@T["Services.StartTime"]</span>
                         <input type="time" value="@ServiceText.Time(state.StartTime)" @onchange="TimeAsync" />
                     </label>
                     <label class="svc-field">
-                        <span>Status</span>
+                        <span>@T["Common.Status"]</span>
                         <select value="@(_confirmReady ? nameof(ServiceStatus.Ready) : state.Status.ToString())" @onchange="e => StatusAsync(e, problems)">
-                            <option value="@nameof(ServiceStatus.Draft)">Draft</option>
-                            <option value="@nameof(ServiceStatus.Ready)">Ready</option>
+                            <option value="@nameof(ServiceStatus.Draft)">@T["Services.Status.Draft"]</option>
+                            <option value="@nameof(ServiceStatus.Ready)">@T["Services.Status.Ready"]</option>
                         </select>
                     </label>
                     <div class="svc-head-buttons">
-                        <button type="button" @onclick="DuplicateAsync">Duplicate</button>
-                        <button type="button" class="svc-danger" @onclick="() => _confirmDelete = true">Delete</button>
+                        <button type="button" @onclick="DuplicateAsync">@T["Services.Duplicate"]</button>
+                        <button type="button" class="svc-danger" @onclick="() => _confirmDelete = true">@T["Common.Delete"]</button>
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <span class="svc-badge svc-badge-@state.Status.ToString().ToLowerInvariant()">@state.Status</span>
-                    <span class="svc-muted">You can read this service but not change it.</span>
+                    <span class="svc-badge svc-badge-@state.Status.ToString().ToLowerInvariant()">@T["Services.Status." + state.Status]</span>
+                    <span class="svc-muted">@T["Services.ReadOnly"]</span>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -96,35 +96,35 @@ else
         @if (_confirmReady)
         {
             <div class="svc-notice" role="alert">
-                <span>@ServiceText.Plural(problems, "problem"): make ready anyway?</span>
-                <button type="button" @onclick="MakeReadyAsync">Make ready</button>
-                <button type="button" @onclick="() => _confirmReady = false">Keep draft</button>
-                <button type="button" @onclick="ShowCheckAsync">Show the check</button>
+                <span>@T["Services.ReadyAnyway", T.Count("Common.Count.Problem", problems)]</span>
+                <button type="button" @onclick="MakeReadyAsync">@T["Services.MakeReady"]</button>
+                <button type="button" @onclick="() => _confirmReady = false">@T["Services.KeepDraft"]</button>
+                <button type="button" @onclick="ShowCheckAsync">@T["Services.ShowCheck"]</button>
             </div>
         }
         else if (state.Status == ServiceStatus.Ready && problems > 0)
         {
-            <p class="svc-warn">Ready, with @ServiceText.Plural(problems, "problem"): see the Check tab.</p>
+            <p class="svc-warn">@T["Services.ReadyWith", T.Count("Common.Count.Problem", problems)]</p>
         }
 
         @if (_confirmDelete)
         {
             <div class="svc-notice" role="alert">
-                <span>Delete "@state.Name" of @ServiceText.Date(state.Date) for everyone?</span>
-                <button type="button" class="svc-danger" @onclick="DeleteAsync">Delete the service</button>
-                <button type="button" @onclick="() => _confirmDelete = false">Cancel</button>
+                <span>@T["Services.DeleteQuestion", state.Name, ServiceText.Date(state.Date, T)]</span>
+                <button type="button" class="svc-danger" @onclick="DeleteAsync">@T["Services.DeleteService"]</button>
+                <button type="button" @onclick="() => _confirmDelete = false">@T["Common.Cancel"]</button>
             </div>
         }
 
-        <div class="svc-tabs" role="tablist" aria-label="Parts of the service">
+        <div class="svc-tabs" role="tablist" aria-label="@T["Services.Parts"]">
             @for (int i = 0; i < Tabs.Length; i++)
             {
-                (string key, string label) = Tabs[i];
+                string key = Tabs[i];
                 int index = i;
                 bool active = _tab == key;
                 <button type="button" role="tab" id="svc-tab-@key" aria-selected="@(active ? "true" : "false")" aria-controls="svc-panel"
                         tabindex="@(active ? 0 : -1)" @ref="_tabButtons[index]" @onclick="() => _tab = key" @onkeydown="e => TabKeyAsync(e, index)">
-                    @label@(key == "check" && issues.Count(x => x.Severity != IssueSeverity.Info) is > 0 and int n ? $" ({n})" : "")
+                    @T["Services.Tab." + key]@(key == "check" && issues.Count(x => x.Severity != IssueSeverity.Info) is > 0 and int n ? $" ({n})" : "")
                 </button>
             }
         </div>
@@ -164,10 +164,9 @@ else
 }
 
 @code {
-    private static readonly (string Key, string Label)[] Tabs =
+    private static readonly string[] Tabs =
     [
-        ("order", "Order"), ("songs", "Songs"), ("readings", "Readings"), ("look", "Look"),
-        ("media", "Media"), ("people", "People & notes"), ("check", "Check"),
+        "order", "songs", "readings", "look", "media", "people", "check",
     ];
 
     private readonly ElementReference[] _tabButtons = new ElementReference[Tabs.Length];
@@ -196,13 +195,13 @@ else
         }
 
         await CloseSessionAsync();
-        _tab = Tabs.Any(t => t.Key == Tab) ? Tab! : "order";
+        _tab = Tabs.Contains(Tab) ? Tab! : "order";
         _confirmReady = _confirmDelete = false;
         var user = (await Users.GetAuthenticationStateAsync()).User;
         _actor = user.Identity?.Name ?? string.Empty;
         bool canWrite = (await Authorization.AuthorizeAsync(user, Policies.ServicesWrite)).Succeeded;
         bool canUpload = canWrite && (await Authorization.AuthorizeAsync(user, Policies.LibraryWrite)).Succeeded;
-        var session = new ServiceEditSession(Store, Id, _actor);
+        var session = new ServiceEditSession(Store, Id, _actor, T);
         await session.LoadAsync();
         session.Updated += OnUpdated;
         _context = new EditorContext(session, canWrite, canUpload, ChangeAsync);
@@ -323,7 +322,7 @@ else
         };
         if (next is { } to)
         {
-            _tab = Tabs[to].Key;
+            _tab = Tabs[to];
             await _tabButtons[to].FocusAsync();
         }
     }

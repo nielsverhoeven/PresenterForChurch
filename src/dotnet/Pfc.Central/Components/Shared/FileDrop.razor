@@ -15,7 +15,7 @@
         }
         <InputFile @key="_inputKey" id="@InputId" multiple="@Multiple" accept="@Accept" disabled="@(Disabled || _busy)" OnChange="ChangeAsync" />
     </label>
-    <p class="filedrop-folder-note" role="alert">A folder cannot be added. Open it and drop the files that are in it.</p>
+    <p class="filedrop-folder-note" role="alert">@T["Media.NoFolder"]</p>
 </div>
 
 @code {

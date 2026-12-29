@@ -73,6 +73,9 @@ public static class ErrorCodes
     public const string KindNotAllowed = "kind_not_allowed";
     public const string InvalidPayload = "invalid_payload";
     public const string BlobMissing = "blob_missing";
+    public const string Conflict = "conflict";
+    public const string RevisionRequired = "revision_required";
+    public const string InUse = "in_use";
 #pragma warning restore CS1591
 }
 

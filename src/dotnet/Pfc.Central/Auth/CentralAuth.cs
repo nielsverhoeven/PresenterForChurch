@@ -37,6 +37,9 @@ public static class Policies
     public const string ManageSettings = nameof(ManageSettings);
     public const string Device = nameof(Device);
     public const string DeviceWrite = nameof(DeviceWrite);
+
+    /// <summary>Name of the policy that gives <paramref name="right"/> to an API key: its owner has the role and, for changes, the key may write.</summary>
+    public static string ForApiKey(string right) => "ApiKey:" + right;
 }
 
 /// <summary>Claims of people and devices.</summary>
@@ -45,6 +48,7 @@ public static class CentralClaims
     public const string Stamp = "pfc_stamp";
     public const string DeviceId = "device_id";
     public const string CanWrite = "can_write";
+    public const string ApiKeyName = "api_key";
 
     /// <summary>Present when this sign-in came through the identity provider; sign-out then ends that session too.</summary>
     public const string ViaProvider = "pfc_sso";
@@ -119,7 +123,8 @@ internal static class CentralAuthSetup
         const string Cookies = CookieAuthenticationDefaults.AuthenticationScheme;
         AuthenticationBuilder authentication = services.AddAuthentication(Cookies)
             .AddCookie()
-            .AddScheme<AuthenticationSchemeOptions, DeviceAuthenticationHandler>(DeviceAuthenticationHandler.SchemeName, null);
+            .AddScheme<AuthenticationSchemeOptions, DeviceAuthenticationHandler>(DeviceAuthenticationHandler.SchemeName, null)
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
         services.AddSingleton<ExternalSignIn>();
         services.AddSingleton<SessionRegistry>();
         services.AddOidcSignIn(authentication, configuration);
@@ -158,6 +163,19 @@ internal static class CentralAuthSetup
         foreach ((string policy, UserRoles roles) in RolePermissions.Table)
         {
             authorization.AddPolicy(policy, p => p.AddAuthenticationSchemes(Cookies).RequireRole(RolePermissions.Names(roles)));
+        }
+
+        // The API reaches the library and the services only: no accounts, devices, keys or audit trail.
+        foreach (string right in new[] { Policies.LibraryRead, Policies.LibraryWrite, Policies.ServicesWrite })
+        {
+            authorization.AddPolicy(Policies.ForApiKey(right), p =>
+            {
+                p.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.SchemeName).RequireRole(RolePermissions.Names(RolePermissions.Table[right]));
+                if (right != Policies.LibraryRead)
+                {
+                    p.RequireClaim(CentralClaims.CanWrite, "true");
+                }
+            });
         }
 
         services.AddCascadingAuthenticationState();

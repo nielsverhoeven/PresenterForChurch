@@ -3,7 +3,7 @@
     <div class="svc-dialog" role="dialog" aria-modal="true" aria-label="@Title">
         <header>
             <h2 tabindex="-1" @ref="_heading">@Title</h2>
-            <button type="button" @onclick="OnClose">Close</button>
+            <button type="button" @onclick="OnClose">@T["Common.Close"]</button>
         </header>
         <div class="svc-dialog-body">@ChildContent</div>
     </div>

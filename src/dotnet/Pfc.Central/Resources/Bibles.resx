@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Bibles.Add" xml:space="preserve"><value>Add a Bible (Zefania XML file, at most {0})</value></data>
+  <data name="Bibles.Conflict" xml:space="preserve"><value>Not saved: this Bible was changed by someone else. Cancel and open it again.</value></data>
+  <data name="Bibles.DeleteConflict" xml:space="preserve"><value>Not deleted: this Bible was changed by someone else. Look at it again.</value></data>
+  <data name="Bibles.DeleteQuestion" xml:space="preserve"><value>Delete this Bible?</value></data>
+  <data name="Bibles.DeleteResult" xml:space="preserve"><value>Readings that use it can no longer be shown.</value></data>
+  <data name="Bibles.Download.Added.Many" xml:space="preserve"><value>{0} translations added to the library.</value></data>
+  <data name="Bibles.Download.Added.One" xml:space="preserve"><value>{0} translation added to the library.</value></data>
+  <data name="Bibles.Download.All" xml:space="preserve"><value>All Bibles</value></data>
+  <data name="Bibles.Download.Button" xml:space="preserve"><value>Download</value></data>
+  <data name="Bibles.Download.ButtonFor.Many" xml:space="preserve"><value>Download {0} translations</value></data>
+  <data name="Bibles.Download.ButtonFor.One" xml:space="preserve"><value>Download {0} translation</value></data>
+  <data name="Bibles.Download.Checked" xml:space="preserve"><value>Licences checked on {0}. Other translations need a licence from the publisher: upload the file you receive on the page Bibles.</value></data>
+  <data name="Bibles.Download.Choose" xml:space="preserve"><value>Choose</value></data>
+  <data name="Bibles.Download.ChooseItem" xml:space="preserve"><value>Choose {0}</value></data>
+  <data name="Bibles.Download.Contains" xml:space="preserve"><value>Contains</value></data>
+  <data name="Bibles.Download.Downloading" xml:space="preserve"><value>Downloading</value></data>
+  <data name="Bibles.Download.Fetching" xml:space="preserve"><value>Fetching the list…</value></data>
+  <data name="Bibles.Download.Importing" xml:space="preserve"><value>Putting it in the library</value></data>
+  <data name="Bibles.Download.InLibrary" xml:space="preserve"><value>In the library</value></data>
+  <data name="Bibles.Download.InLibraryCount" xml:space="preserve"><value>{0} of {1} are in the library.</value></data>
+  <data name="Bibles.Download.Intro" xml:space="preserve"><value>These translations are in the public domain or under a Creative Commons licence that allows free use, also on a screen and in a stream. The server fetches the files itself, checks them and puts them in the library; the computers get them at their next synchronisation. Choose what the church uses rather than everything: each one is a few megabytes on every computer.</value></data>
+  <data name="Bibles.Download.KeepOpen" xml:space="preserve"><value>Keep this page open while it downloads.</value></data>
+  <data name="Bibles.Download.Licence" xml:space="preserve"><value>Licence</value></data>
+  <data name="Bibles.Download.LiveNote" xml:space="preserve"><value>This is the list of today. It states the public domain for the United States: in another country a text can still be protected if its translators died less than 70 years ago. Other translations need a licence from the publisher: upload the file you receive on the page Bibles.</value></data>
+  <data name="Bibles.Download.NoMatch" xml:space="preserve"><value>No translation matches the search.</value></data>
+  <data name="Bibles.Download.NoRight" xml:space="preserve"><value>Stopped: you may no longer change the library.</value></data>
+  <data name="Bibles.Download.NotDone.Many" xml:space="preserve"><value>{0} translations could not be downloaded; see the list.</value></data>
+  <data name="Bibles.Download.NotDone.One" xml:space="preserve"><value>{0} translation could not be downloaded; see the list.</value></data>
+  <data name="Bibles.Download.ProgressOf" xml:space="preserve"><value>Progress of {0}</value></data>
+  <data name="Bibles.Download.Search" xml:space="preserve"><value>Search language, name or translation id</value></data>
+  <data name="Bibles.Download.Source" xml:space="preserve"><value>Source:</value></data>
+  <data name="Bibles.Download.SourceBuiltIn" xml:space="preserve"><value>Built-in list</value></data>
+  <data name="Bibles.Download.SourceLabel" xml:space="preserve"><value>Source</value></data>
+  <data name="Bibles.Download.SourceLive" xml:space="preserve"><value>{0} (large list)</value></data>
+  <data name="Bibles.Download.Stopped" xml:space="preserve"><value>Stopped.</value></data>
+  <data name="Bibles.Download.Title" xml:space="preserve"><value>Download free Bibles</value></data>
+  <data name="Bibles.Download.Translation" xml:space="preserve"><value>Translation</value></data>
+  <data name="Bibles.Download.Verifying" xml:space="preserve"><value>Checking the file</value></data>
+  <data name="Bibles.Download.Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Bibles.Error.Conversion" xml:space="preserve"><value>The file of {0} could not be converted: {1}</value></data>
+  <data name="Bibles.Error.Licence" xml:space="preserve"><value>{0} was not stored: its file does not state the licence that the list gives.</value></data>
+  <data name="Bibles.Error.Mismatch" xml:space="preserve"><value>Downloading {0} failed: the file does not match the catalogue (size or checksum).</value></data>
+  <data name="Bibles.Error.NotHttps" xml:space="preserve"><value>{0}: only HTTPS downloads are allowed.</value></data>
+  <data name="Bibles.Error.NotStored" xml:space="preserve"><value>{0} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.</value></data>
+  <data name="Bibles.Error.Redirected" xml:space="preserve"><value>Downloading {0} failed: redirected to another server.</value></data>
+  <data name="Bibles.Error.ServerStatus" xml:space="preserve"><value>Downloading {0} failed: the server answered {1}.</value></data>
+  <data name="Bibles.Error.Stalled" xml:space="preserve"><value>Downloading {0} failed: the server stopped sending data.</value></data>
+  <data name="Bibles.Error.TooLarge" xml:space="preserve"><value>Downloading {0} failed: the file is larger than the catalogue says.</value></data>
+  <data name="Bibles.Error.Unreachable" xml:space="preserve"><value>The server could not reach {0}. Check that the server itself has access to the internet. ({1})</value></data>
+  <data name="Bibles.IdFixed" xml:space="preserve"><value>Services refer to the translation id, so it cannot be changed. To change it, delete the Bible and upload it again.</value></data>
+  <data name="Bibles.InFile.Many" xml:space="preserve"><value>{0} verses in the file.</value></data>
+  <data name="Bibles.InFile.One" xml:space="preserve"><value>{0} verse in the file.</value></data>
+  <data name="Bibles.Language.chr" xml:space="preserve"><value>Cherokee</value></data>
+  <data name="Bibles.Language.cs" xml:space="preserve"><value>Czech</value></data>
+  <data name="Bibles.Language.da" xml:space="preserve"><value>Danish</value></data>
+  <data name="Bibles.Language.de" xml:space="preserve"><value>German</value></data>
+  <data name="Bibles.Language.en" xml:space="preserve"><value>English</value></data>
+  <data name="Bibles.Language.es" xml:space="preserve"><value>Spanish</value></data>
+  <data name="Bibles.Language.fi" xml:space="preserve"><value>Finnish</value></data>
+  <data name="Bibles.Language.hu" xml:space="preserve"><value>Hungarian</value></data>
+  <data name="Bibles.Language.it" xml:space="preserve"><value>Italian</value></data>
+  <data name="Bibles.Language.ja" xml:space="preserve"><value>Japanese</value></data>
+  <data name="Bibles.Language.ko" xml:space="preserve"><value>Korean</value></data>
+  <data name="Bibles.Language.la" xml:space="preserve"><value>Latin</value></data>
+  <data name="Bibles.Language.nl" xml:space="preserve"><value>Dutch</value></data>
+  <data name="Bibles.Language.no" xml:space="preserve"><value>Norwegian</value></data>
+  <data name="Bibles.Language.pl" xml:space="preserve"><value>Polish</value></data>
+  <data name="Bibles.Language.pt" xml:space="preserve"><value>Portuguese</value></data>
+  <data name="Bibles.Language.pt-BR" xml:space="preserve"><value>Portuguese (Brazil)</value></data>
+  <data name="Bibles.Language.ru" xml:space="preserve"><value>Russian</value></data>
+  <data name="Bibles.Language.sv" xml:space="preserve"><value>Swedish</value></data>
+  <data name="Bibles.Language.sw" xml:space="preserve"><value>Swahili</value></data>
+  <data name="Bibles.Language.tl" xml:space="preserve"><value>Tagalog</value></data>
+  <data name="Bibles.Language.vi" xml:space="preserve"><value>Vietnamese</value></data>
+  <data name="Bibles.Language.zh-Hans" xml:space="preserve"><value>Chinese (Simplified)</value></data>
+  <data name="Bibles.Language.zh-Hant" xml:space="preserve"><value>Chinese (Traditional)</value></data>
+  <data name="Bibles.LanguageCode" xml:space="preserve"><value>Language code</value></data>
+  <data name="Bibles.LanguageColumn" xml:space="preserve"><value>Language</value></data>
+  <data name="Bibles.Licence.PublicDomain" xml:space="preserve"><value>Public domain</value></data>
+  <data name="Bibles.LicenceDuty" xml:space="preserve"><value>The church is responsible for the licence of every translation it puts here. Upload only translations you may use, and write the licence or copyright terms in the licence note.</value></data>
+  <data name="Bibles.LicenceNote" xml:space="preserve"><value>Licence note</value></data>
+  <data name="Bibles.New" xml:space="preserve"><value>New Bible</value></data>
+  <data name="Bibles.NoLicenceNote" xml:space="preserve"><value>none</value></data>
+  <data name="Bibles.NoMatch" xml:space="preserve"><value>No Bible matches the search.</value></data>
+  <data name="Bibles.None" xml:space="preserve"><value>There are no Bibles yet.</value></data>
+  <data name="Bibles.Note.ARC1911" xml:space="preserve"><value>Historical spelling.</value></data>
+  <data name="Bibles.Note.ASV" xml:space="preserve"><value>In the source file the last verse of each psalm ends with the heading of the next psalm.</value></data>
+  <data name="Bibles.Note.BDL" xml:space="preserve"><value>A few verses that the translation omits are stored as a single full stop.</value></data>
+  <data name="Bibles.Note.BPM" xml:space="preserve"><value>The source marks this text as a draft.</value></data>
+  <data name="Bibles.Note.BSB" xml:space="preserve"><value>Dedicated to the public domain by its publisher.</value></data>
+  <data name="Bibles.Note.DARBY" xml:space="preserve"><value>Emphasis is marked with asterisks in the text.</value></data>
+  <data name="Bibles.Note.DRA" xml:space="preserve"><value>Vulgate chapter and verse numbering (Psalms differ from most other translations).</value></data>
+  <data name="Bibles.Note.KAROLI" xml:space="preserve"><value>The source file has õ and û where Hungarian writes ő and ű.</value></data>
+  <data name="Bibles.Note.KJV" xml:space="preserve"><value>Public domain outside the United Kingdom.</value></data>
+  <data name="Bibles.Note.NOR1930" xml:space="preserve"><value>The source file carries translators' notes inside some verses, marked with an asterisk.</value></data>
+  <data name="Bibles.Note.OEBCW" xml:space="preserve"><value>Work in progress: not every book is present.</value></data>
+  <data name="Bibles.Note.OEBUS" xml:space="preserve"><value>Work in progress: not every book is present.</value></data>
+  <data name="Bibles.Note.PBG" xml:space="preserve"><value>In the source file about 1,300 verses also hold the next verse, with its number written in the text.</value></data>
+  <data name="Bibles.Note.SPAPDT" xml:space="preserve"><value>A few verses hold only bracket marks.</value></data>
+  <data name="Bibles.Note.SWAHILI" xml:space="preserve"><value>The source file carries footnote markers inside some verses. Philippians is missing.</value></data>
+  <data name="Bibles.Note.SYNODAL" xml:space="preserve"><value>Synodal chapter and verse numbering (Psalms differ from most other translations).</value></data>
+  <data name="Bibles.Note.TFTP" xml:space="preserve"><value>Some verses are combined into ranges and stored under the first verse number. Translators' codes in square brackets and alternatives in braces are part of the text.</value></data>
+  <data name="Bibles.Note.VULCLEM" xml:space="preserve"><value>Vulgate chapter and verse numbering (Psalms differ from most other translations).</value></data>
+  <data name="Bibles.Problem.Id" xml:space="preserve"><value>Give a translation id of 1 to 32 letters, digits or dashes.</value></data>
+  <data name="Bibles.Problem.IdTaken" xml:space="preserve"><value>There is already a Bible with the translation id {0}.</value></data>
+  <data name="Bibles.Problem.Language" xml:space="preserve"><value>Give the language, for example en.</value></data>
+  <data name="Bibles.Problem.Name" xml:space="preserve"><value>Give the Bible a name.</value></data>
+  <data name="Bibles.Reading" xml:space="preserve"><value>Uploading and reading {0}…</value></data>
+  <data name="Bibles.Scope.Bible" xml:space="preserve"><value>Whole Bible</value></data>
+  <data name="Bibles.Scope.NewTestament" xml:space="preserve"><value>New Testament</value></data>
+  <data name="Bibles.Scope.Part" xml:space="preserve"><value>Part of the Bible</value></data>
+  <data name="Bibles.Search" xml:space="preserve"><value>Search name, translation id or language</value></data>
+  <data name="Bibles.TooLarge" xml:space="preserve"><value>The file is larger than {0}.</value></data>
+  <data name="Bibles.TranslationId" xml:space="preserve"><value>Translation id</value></data>
+  <data name="Bibles.TranslationIdHelp" xml:space="preserve"><value>Translation id (letters, digits, dash)</value></data>
+  <data name="Bibles.UploadFailed" xml:space="preserve"><value>The file could not be uploaded. Try again.</value></data>
+  <data name="Bibles.Verses" xml:space="preserve"><value>Verses</value></data>
+</root>

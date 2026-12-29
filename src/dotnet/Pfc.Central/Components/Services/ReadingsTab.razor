@@ -6,17 +6,17 @@
 }
 @if (readings.Count == 0)
 {
-    <p>No readings in this service.</p>
+    <p>@T["Services.NoReadings"]</p>
 }
 @foreach (ServiceEntry entry in readings)
 {
     <section class="svc-card" @key="entry.Id">
-        <h2>@ServiceText.Describe(entry, Context.References).Title</h2>
+        <h2>@ServiceText.Describe(entry, Context.References, T).Title</h2>
         @if (Context.CanWrite)
         {
             <div class="svc-row-fields">
                 <label class="svc-field">
-                    <span>Translation</span>
+                    <span>@T["Services.Translation"]</span>
                     <select value="@Translation(entry)"
                             @onchange="e => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { TranslationId = e.Value?.ToString() }))">
                         @foreach (BibleRef bible in Context.References.Bibles.Values.OrderBy(b => b.Payload.Name, StringComparer.OrdinalIgnoreCase))
@@ -25,23 +25,23 @@
                         }
                         @if (string.IsNullOrEmpty(entry.TranslationId) || !Context.References.Bibles.ContainsKey(entry.TranslationId))
                         {
-                            <option value="@Translation(entry)">@entry.TranslationId (not on the server)</option>
+                            <option value="@Translation(entry)">@T["Services.NotOnServer", entry.TranslationId]</option>
                         }
                     </select>
                 </label>
                 <label class="svc-field svc-grow">
-                    <span>Reference</span>
-                    <input value="@(_typed.GetValueOrDefault(entry.Id) ?? entry.Reference)" @onchange="e => ReferenceAsync(entry, e)" autocomplete="off" />
+                    <span>@T["Services.Reference"]</span>
+                    <input value="@(_typed.GetValueOrDefault(entry.Id) ?? ServiceText.Reference(entry.Reference, T))" @onchange="e => ReferenceAsync(entry, e)" autocomplete="off" />
                 </label>
             </div>
             @if (_typed.ContainsKey(entry.Id))
             {
-                <p class="error" role="alert">This reference cannot be read and is not saved. Write it like John 3:16-21 or Psalm 23.</p>
+                <p class="error" role="alert">@T["Services.ReferenceNotSaved"]</p>
             }
         }
         else
         {
-            <p class="svc-muted">Translation @entry.TranslationId</p>
+            <p class="svc-muted">@T["Services.TranslationIs", entry.TranslationId]</p>
         }
 
         @if (_passages.TryGetValue(entry.Id, out Passage? passage))
@@ -60,7 +60,7 @@
                 </div>
                 @if (passage.Verses.Count > MaxVerses)
                 {
-                    <p class="svc-muted">The first @MaxVerses of @passage.Verses.Count verses are shown.</p>
+                    <p class="svc-muted">@T["Services.FirstVerses", MaxVerses, passage.Verses.Count]</p>
                 }
             }
         }
@@ -95,18 +95,18 @@
     {
         if (!BibleReference.TryParse(text, out BibleReference? reference))
         {
-            return new Passage(key, [], "The reference cannot be read.");
+            return new Passage(key, [], T["Services.Passage.BadReference"]);
         }
 
         if (bible?.BlobHash is not { } hash)
         {
-            return new Passage(key, [], "This translation is not on the server, so the verses cannot be shown.");
+            return new Passage(key, [], T["Services.Passage.NoBible"]);
         }
 
         try
         {
             IReadOnlyList<BibleVerse> verses = await Reader.ReadPassageAsync(hash, reference);
-            return new Passage(key, verses, verses.Count == 0 ? "This translation has no verses for the reference." : null);
+            return new Passage(key, verses, verses.Count == 0 ? T["Services.Passage.NoVerses"] : null);
         }
         catch (CentralException ex)
         {

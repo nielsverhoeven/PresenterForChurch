@@ -147,7 +147,7 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
                 {
                     if (++verses > MaxVerses)
                     {
-                        throw Refused($"The file has more than {MaxVerses} verses.");
+                        throw Refused("Errors.TooManyVerses", MaxVerses);
                     }
 
                     int verse = Number(reader.GetAttribute("vnumber")) ?? 0;
@@ -163,7 +163,7 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
             }
             catch (XmlException ex)
             {
-                throw Refused($"The file is not a readable XML Bible (line {ex.LineNumber}).");
+                throw Refused("Errors.NotXmlBible", ex.LineNumber);
             }
 
             if (found is not null)
@@ -178,7 +178,7 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         if (await reader.ReadAsync() && reader.Depth > MaxDepth)
         {
-            throw Refused($"The file nests elements more than {MaxDepth} deep; it is not a Zefania XML Bible.");
+            throw Refused("Errors.TooDeep", MaxDepth);
         }
     }
 
@@ -278,11 +278,11 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
     {
         if (text.Length > MaxVerseLength)
         {
-            throw Refused($"A verse or field of the file is longer than {MaxVerseLength} characters.");
+            throw Refused("Errors.VerseTooLong", MaxVerseLength);
         }
     }
 
-    private static CentralException Refused(string message) => new(ErrorCodes.InvalidPayload, message);
+    private static CentralException Refused(string textKey, object argument) => CentralException.Refused(ErrorCodes.InvalidPayload, textKey, argument);
 
     private static int? Number(string? value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
 

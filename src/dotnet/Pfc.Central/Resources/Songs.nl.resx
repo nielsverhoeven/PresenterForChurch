@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Songs.Add" xml:space="preserve"><value>Toevoegen:</value></data>
+  <data name="Songs.AddArrangement" xml:space="preserve"><value>+ Liedvolgorde</value></data>
+  <data name="Songs.AddOther" xml:space="preserve"><value>+ Andere sectie</value></data>
+  <data name="Songs.AddTo" xml:space="preserve"><value>{0} toevoegen aan {1}</value></data>
+  <data name="Songs.All" xml:space="preserve"><value>← Alle liederen</value></data>
+  <data name="Songs.Arrangement" xml:space="preserve"><value>Liedvolgorde {0}</value></data>
+  <data name="Songs.Arrangements" xml:space="preserve"><value>Liedvolgordes</value></data>
+  <data name="Songs.ArrangementsHelp" xml:space="preserve"><value>Een liedvolgorde is een volgorde waarin secties gezongen worden; een sectie mag terugkomen.</value></data>
+  <data name="Songs.AuthorsPerLine" xml:space="preserve"><value>Auteurs (een per regel)</value></data>
+  <data name="Songs.CcliNumber" xml:space="preserve"><value>CCLI-liednummer</value></data>
+  <data name="Songs.ChangedElsewhere" xml:space="preserve"><value>Iemand anders heeft dit lied gewijzigd terwijl je het open had.</value></data>
+  <data name="Songs.Conflict" xml:space="preserve"><value>Niet opgeslagen: iemand anders heeft dit lied gewijzigd nadat je het opende.</value></data>
+  <data name="Songs.DefaultArrangement" xml:space="preserve"><value>Standaardvolgorde</value></data>
+  <data name="Songs.DeleteQuestion" xml:space="preserve"><value>Dit lied verwijderen?</value></data>
+  <data name="Songs.Deleted" xml:space="preserve"><value>Het lied is verwijderd.</value></data>
+  <data name="Songs.Edit" xml:space="preserve"><value>Lied bewerken</value></data>
+  <data name="Songs.FirstLine" xml:space="preserve"><value>Eerste regel</value></data>
+  <data name="Songs.Import" xml:space="preserve"><value>Importeren uit SongSelect</value></data>
+  <data name="Songs.Kind" xml:space="preserve"><value>Soort</value></data>
+  <data name="Songs.Kind.Bridge" xml:space="preserve"><value>Brug</value></data>
+  <data name="Songs.Kind.Chorus" xml:space="preserve"><value>Refrein</value></data>
+  <data name="Songs.Kind.Ending" xml:space="preserve"><value>Slot</value></data>
+  <data name="Songs.Kind.Intro" xml:space="preserve"><value>Intro</value></data>
+  <data name="Songs.Kind.Other" xml:space="preserve"><value>Overig</value></data>
+  <data name="Songs.Kind.PreChorus" xml:space="preserve"><value>Pre-refrein</value></data>
+  <data name="Songs.Kind.Verse" xml:space="preserve"><value>Couplet</value></data>
+  <data name="Songs.LanguageCode" xml:space="preserve"><value>Taalcode</value></data>
+  <data name="Songs.Missing" xml:space="preserve"><value>Dit lied bestaat niet (meer).</value></data>
+  <data name="Songs.New" xml:space="preserve"><value>Nieuw lied</value></data>
+  <data name="Songs.NoMatch" xml:space="preserve"><value>Er is geen lied gevonden.</value></data>
+  <data name="Songs.None" xml:space="preserve"><value>Er zijn nog geen liederen.</value></data>
+  <data name="Songs.NotDeleted" xml:space="preserve"><value>Niet verwijderd: iemand anders heeft dit lied gewijzigd. Laad het eerst opnieuw.</value></data>
+  <data name="Songs.Number" xml:space="preserve"><value>Nummer</value></data>
+  <data name="Songs.OwnName" xml:space="preserve"><value>Eigen naam</value></data>
+  <data name="Songs.OwnOrder" xml:space="preserve"><value>Secties in hun eigen volgorde</value></data>
+  <data name="Songs.PartEarlier" xml:space="preserve"><value>{0} op plaats {1} naar voren</value></data>
+  <data name="Songs.PartLater" xml:space="preserve"><value>{0} op plaats {1} naar achteren</value></data>
+  <data name="Songs.PartRemove" xml:space="preserve"><value>{0} op plaats {1} weghalen</value></data>
+  <data name="Songs.Problem.ArrangementName" xml:space="preserve"><value>Geef elke liedvolgorde een naam.</value></data>
+  <data name="Songs.Problem.EmptyArrangement" xml:space="preserve"><value>De liedvolgorde "{0}" heeft geen secties.</value></data>
+  <data name="Songs.Problem.Number" xml:space="preserve"><value>Het nummer in de bundel moet een geheel getal zijn.</value></data>
+  <data name="Songs.Problem.SameArrangement" xml:space="preserve"><value>Meer dan één liedvolgorde heet "{0}".</value></data>
+  <data name="Songs.Problem.SameLabel" xml:space="preserve"><value>Meer dan één sectie heeft het label {0}. Geef elke sectie een eigen nummer of naam.</value></data>
+  <data name="Songs.Problem.SectionNumber" xml:space="preserve"><value>Nummers van secties liggen tussen 1 en 999.</value></data>
+  <data name="Songs.Problem.Title" xml:space="preserve"><value>Geef het lied een titel.</value></data>
+  <data name="Songs.RemoveArrangement" xml:space="preserve"><value>Liedvolgorde weghalen</value></data>
+  <data name="Songs.Search" xml:space="preserve"><value>Zoek op titel, eerste regel, bundel, nummer of auteur</value></data>
+  <data name="Songs.Section" xml:space="preserve"><value>Sectie {0}</value></data>
+  <data name="Songs.Sections" xml:space="preserve"><value>Secties</value></data>
+  <data name="Songs.Songbook" xml:space="preserve"><value>Bundel</value></data>
+  <data name="Songs.SongbookNumber" xml:space="preserve"><value>Nummer in de bundel</value></data>
+  <data name="Songs.TextOf" xml:space="preserve"><value>Tekst van {0}</value></data>
+</root>

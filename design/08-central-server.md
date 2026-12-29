@@ -29,6 +29,8 @@ library file and only talks to Central when it synchronises (never on the cue pa
 | CS5 | **One instance.** Writes are serialised in the process and get one increasing revision number | Keeps the change feed gap-free with little machinery. Scale-out is not needed for one church and is refused in the deployment notes |
 | CS7 | **Services are prepared on the server and run in the application.** A service marked *Ready* is pulled into the application as a normal service; the application does not send services up | The model of a local service is smaller than the central one (no notes, times or people), so a round trip would lose data; preparing at home and running in church is the use that was asked for |
 | CS6 | **Conflicts never lose text.** When a device sends a change to an item that changed on the server in the meantime, the server version wins and the device keeps its own version as a separate local copy, named in the sync report | Simple to explain; nobody has to resolve a merge during a rehearsal |
+| CS8 | **A library API next to the sync protocol** (`/api/v1`, `docs/api.md`), opened with personal API keys that follow the roles of their owner. Changing an item needs the revision that was read | The sync protocol is for whole libraries on enrolled computers; other programs want one song or one service, in the name of a person. The revision keeps two editors from overwriting each other unseen |
+| CS9 | **The MCP server is a separate program** (`Pfc.Central.Mcp`, `docs/mcp-server.md`) that only uses the library API. It runs on someone's own computer (standard input and output) or as a server (HTTP), where every client sends its own key | Anyone can host it, also when the central server is run by someone else; the central server gets no extra code to expose. No accounts, uploads or theme editing through it |
 
 Not in this version: sending services made in the application up to the server, Azure Blob
 Storage for media, a media browser in the desktop application (media arrives in a local folder; the media building
@@ -181,8 +183,8 @@ instead of overwriting each other silently (the revision is checked on save).
 An administrator sets the **preferred language of the church** (English, Dutch, German or French) at first setup or on
 the Settings page. It is only a default: every person can choose another one.
 
-- **Web pages** (those for songs, Bibles, media and services are still English). The own choice under "My account" goes first, else the church's language. Before signing in, the choice
-  made with the buttons on the sign-in page goes first (a cookie). Someone who follows the church follows a later change too.
+- **Web pages.** The own choice under "My account" goes first, else the church's language. Before signing in, the choice made with the buttons on the sign-in page goes first (a cookie).
+  Someone who follows the church follows a later change too.
 - **Application.** The server gives the language with `info`; the application keeps it with the other sync settings. A
   language chosen in the application's own settings goes first, else the church's language, else English. A change
   shows at the next start of the application. After *Disconnect* the church's language no longer counts. A computer where a
@@ -226,6 +228,11 @@ the Settings page. It is only a default: every person can choose another one.
 - **Profile photo.** Everyone sets their own under **My account**: a JPEG of 256 x 256 that the browser cuts out, in the
   database table `user_photos` (not in the blob folder, which belongs to the library). Only the person and
   administrators can fetch it. It is not taken from the identity provider and not sent to applications.
+- **API keys.** 256 random bits behind the prefix `pfc_`, shown once, stored as SHA-256; at most 20 per person, optionally
+  read only and with an end date. Roles are looked up at every call. Keys open only `/api/v1`, where neither the cookie nor a device
+  token counts, so another site cannot use someone's browser. 600 calls a minute per client address.
+- **MCP server.** Over HTTP it refuses to start with a key of its own unless an identity provider stands in front of it. The key goes
+  only to the configured address (HTTPS, no redirects) and never into messages or logs.
 - **Licensed content.** Bible translations and song texts are usually under licence. The server only gives them to
   signed-in people and enrolled devices of the same church; it has no public pages. The church stays responsible
   for its licences, as with the application itself.

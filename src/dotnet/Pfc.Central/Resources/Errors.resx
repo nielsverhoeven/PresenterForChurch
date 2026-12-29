@@ -34,15 +34,28 @@
   <data name="Errors.FileNotUploaded" xml:space="preserve"><value>The file of this item has not been uploaded.</value></data>
   <data name="Errors.FileTooLarge" xml:space="preserve"><value>The file is larger than {0} bytes.</value></data>
   <data name="Errors.ItemTooLarge" xml:space="preserve"><value>The item is too large.</value></data>
+  <data name="Errors.KeyDays" xml:space="preserve"><value>A key is valid for 1 to {0} days, or without an end.</value></data>
+  <data name="Errors.KeyName" xml:space="preserve"><value>Give the key a name of at most 100 characters.</value></data>
   <data name="Errors.Language" xml:space="preserve"><value>This is not a language of the pages.</value></data>
   <data name="Errors.LastAdmin" xml:space="preserve"><value>This is the last enabled administrator; make another one first.</value></data>
   <data name="Errors.LastAdminWithPassword" xml:space="preserve"><value>This is the last enabled administrator with a password, the way back in when the identity provider fails; give another one a password first.</value></data>
   <data name="Errors.Name" xml:space="preserve"><value>Give a name of at most 100 characters.</value></data>
+  <data name="Errors.Needs.Bible" xml:space="preserve"><value>A Bible needs a name.</value></data>
+  <data name="Errors.Needs.File" xml:space="preserve"><value>A media file needs a file name.</value></data>
+  <data name="Errors.Needs.Service" xml:space="preserve"><value>A service needs a name.</value></data>
+  <data name="Errors.Needs.Song" xml:space="preserve"><value>A song needs a title.</value></data>
+  <data name="Errors.Needs.Theme" xml:space="preserve"><value>A theme needs a name.</value></data>
   <data name="Errors.NoAccount" xml:space="preserve"><value>There is no such account.</value></data>
   <data name="Errors.NoDevice" xml:space="preserve"><value>There is no such device.</value></data>
+  <data name="Errors.NoKey" xml:space="preserve"><value>There is no such key.</value></data>
   <data name="Errors.NoPassword" xml:space="preserve"><value>This account signs in through the identity provider and has no password.</value></data>
   <data name="Errors.NoVerses" xml:space="preserve"><value>The file contains no verses; it is not a Zefania XML Bible.</value></data>
+  <data name="Errors.NotXmlBible" xml:space="preserve"><value>The file is not a readable XML Bible (line {0}).</value></data>
   <data name="Errors.PasswordLength" xml:space="preserve"><value>A password has at least {0} and at most {1} characters.</value></data>
   <data name="Errors.SongChanged" xml:space="preserve"><value>The song was changed by someone else during the import. Try again.</value></data>
+  <data name="Errors.TooDeep" xml:space="preserve"><value>The file nests elements more than {0} deep; it is not a Zefania XML Bible.</value></data>
+  <data name="Errors.TooManyKeys" xml:space="preserve"><value>You have {0} keys. Remove one that is not used any more first.</value></data>
+  <data name="Errors.TooManyVerses" xml:space="preserve"><value>The file has more than {0} verses.</value></data>
   <data name="Errors.UnknownRole" xml:space="preserve"><value>Unknown role.</value></data>
+  <data name="Errors.VerseTooLong" xml:space="preserve"><value>A verse or field of the file is longer than {0} characters.</value></data>
 </root>

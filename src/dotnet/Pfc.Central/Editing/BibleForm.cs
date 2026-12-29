@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Text.RegularExpressions;
+using Pfc.Central.Resources;
 
 namespace Pfc.Central.Editing;
 
@@ -12,27 +13,28 @@ public sealed partial class BibleForm
     public string LicenceNote { get; set; } = string.Empty;
 
     /// <summary>What stops the form from being saved. <paramref name="takenIds"/> are the ids of the other Bibles.</summary>
-    public IReadOnlyList<string> Validate(IEnumerable<string> takenIds)
+    public IReadOnlyList<string> Validate(IEnumerable<string> takenIds, UiText text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var problems = new List<string>();
         string id = TranslationId.Trim();
         if (!IdRegex().IsMatch(id))
         {
-            problems.Add("Give a translation id of 1 to 32 letters, digits or dashes.");
+            problems.Add(text["Bibles.Problem.Id"]);
         }
         else if (takenIds.Contains(id, StringComparer.OrdinalIgnoreCase))
         {
-            problems.Add($"There is already a Bible with the translation id {id}.");
+            problems.Add(text["Bibles.Problem.IdTaken", id]);
         }
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            problems.Add("Give the Bible a name.");
+            problems.Add(text["Bibles.Problem.Name"]);
         }
 
         if (string.IsNullOrWhiteSpace(Language))
         {
-            problems.Add("Give the language, for example en.");
+            problems.Add(text["Bibles.Problem.Language"]);
         }
 
         return problems;

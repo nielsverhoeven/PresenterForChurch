@@ -4,7 +4,7 @@
 }
 @if (entries.Count == 0)
 {
-    <p>No media in this service.</p>
+    <p>@T["Services.NoMedia"]</p>
 }
 else
 {
@@ -12,13 +12,13 @@ else
         @foreach (ServiceEntry entry in entries)
         {
             MediaRef? media = entry.MediaId is { } id ? Context.References.Media.GetValueOrDefault(id) : null;
-            (string title, string summary) = ServiceText.Describe(entry, Context.References);
+            (string title, string summary) = ServiceText.Describe(entry, Context.References, T);
             <li @key="entry.Id">
                 <Thumbnail Media="media" />
                 <span class="svc-grow"><strong>@title</strong> <span class="svc-muted">@summary</span></span>
                 @if (Context.CanWrite)
                 {
-                    <button type="button" aria-label="@($"Remove {title}")" @onclick="() => Context.ChangeAsync(s => s.Remove(entry.Id))">Remove</button>
+                    <button type="button" aria-label="@T["Common.RemoveItem", title]" @onclick="() => Context.ChangeAsync(s => s.Remove(entry.Id))">@T["Common.Remove"]</button>
                 }
             </li>
         }
@@ -28,7 +28,7 @@ else
 @if (Context.CanWrite)
 {
     <div class="svc-add">
-        <button type="button" @onclick="() => _picking = true">+ Media from the library</button>
+        <button type="button" @onclick="() => _picking = true">@T["Services.AddMedia"]</button>
     </div>
     @if (_picking)
     {

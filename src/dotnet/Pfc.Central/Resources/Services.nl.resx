@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Services.AddMedia" xml:space="preserve"><value>+ Media uit de bibliotheek</value></data>
+  <data name="Services.AddMediaButton" xml:space="preserve"><value>+ Media</value></data>
+  <data name="Services.AddPerson" xml:space="preserve"><value>+ Persoon</value></data>
+  <data name="Services.AddReading" xml:space="preserve"><value>Lezing toevoegen</value></data>
+  <data name="Services.AddReadingButton" xml:space="preserve"><value>+ Lezing</value></data>
+  <data name="Services.AddSlide" xml:space="preserve"><value>+ Dia</value></data>
+  <data name="Services.AddSong" xml:space="preserve"><value>Lied toevoegen</value></data>
+  <data name="Services.AddSongButton" xml:space="preserve"><value>+ Lied</value></data>
+  <data name="Services.AddText" xml:space="preserve"><value>Tekstdia's toevoegen</value></data>
+  <data name="Services.AddTextButton" xml:space="preserve"><value>+ Tekst</value></data>
+  <data name="Services.AddToOrder" xml:space="preserve"><value>Aan de volgorde toevoegen</value></data>
+  <data name="Services.All" xml:space="preserve"><value>← Alle diensten</value></data>
+  <data name="Services.Arrangement" xml:space="preserve"><value>Liedvolgorde</value></data>
+  <data name="Services.Back" xml:space="preserve"><value>Terug naar de diensten</value></data>
+  <data name="Services.BuiltInTheme" xml:space="preserve"><value>Het voorbeeld toont het ingebouwde thema; elke computer gebruikt zijn eigen standaardthema.</value></data>
+  <data name="Services.CcliNumber" xml:space="preserve"><value>CCLI-nummer</value></data>
+  <data name="Services.Changed" xml:space="preserve"><value>Gewijzigd door {0}; je ziet nu de nieuwste versie. Je laatste wijziging is niet opgeslagen.</value></data>
+  <data name="Services.ChangedBy" xml:space="preserve"><value>Gewijzigd door {0}, {1} UTC</value></data>
+  <data name="Services.ChangedNotDeleted" xml:space="preserve"><value>Gewijzigd door {0}; je ziet nu de nieuwste versie. De dienst is niet verwijderd.</value></data>
+  <data name="Services.Check.Arrangement" xml:space="preserve"><value>de gekozen liedvolgorde bestaat niet meer; de standaardvolgorde wordt gebruikt.</value></data>
+  <data name="Services.Check.DefaultTheme" xml:space="preserve"><value>Het standaardthema van de dienst staat niet meer op de server.</value></data>
+  <data name="Services.Check.Empty" xml:space="preserve"><value>De dienst is leeg.</value></data>
+  <data name="Services.Check.ImageType" xml:space="preserve"><value>de app toont alleen PNG-, JPG- en WebP-afbeeldingen.</value></data>
+  <data name="Services.Check.Item" xml:space="preserve"><value>Onderdeel {0} ({1}): {2}</value></data>
+  <data name="Services.Check.Media" xml:space="preserve"><value>het mediabestand is verwijderd of ontbreekt.</value></data>
+  <data name="Services.Check.NoCcli" xml:space="preserve"><value>geen CCLI-nummer en geen copyrightregel.</value></data>
+  <data name="Services.Check.NotImage" xml:space="preserve"><value>geen afbeelding; de app toont alleen afbeeldingen.</value></data>
+  <data name="Services.Check.Nothing" xml:space="preserve"><value>Er ontbreekt niets.</value></data>
+  <data name="Services.Check.Past" xml:space="preserve"><value>De datum ligt in het verleden.</value></data>
+  <data name="Services.Check.Reference" xml:space="preserve"><value>de verwijzing kan niet gelezen worden.</value></data>
+  <data name="Services.Check.Song" xml:space="preserve"><value>het lied is verwijderd of ontbreekt.</value></data>
+  <data name="Services.Check.Theme" xml:space="preserve"><value>het thema staat niet meer op de server.</value></data>
+  <data name="Services.Check.Translation" xml:space="preserve"><value>de vertaling "{0}" staat niet op de server.</value></data>
+  <data name="Services.ComputerTheme" xml:space="preserve"><value>Standaardthema van de computer</value></data>
+  <data name="Services.Default" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Services.DefaultIs" xml:space="preserve"><value>Standaard ({0})</value></data>
+  <data name="Services.DefaultTheme" xml:space="preserve"><value>Standaardthema van deze dienst</value></data>
+  <data name="Services.DeleteQuestion" xml:space="preserve"><value>"{0}" van {1} voor iedereen verwijderen?</value></data>
+  <data name="Services.DeleteService" xml:space="preserve"><value>Dienst verwijderen</value></data>
+  <data name="Services.Dismiss" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Services.Done" xml:space="preserve"><value>Klaar</value></data>
+  <data name="Services.Drag" xml:space="preserve"><value>Sleep om te verplaatsen</value></data>
+  <data name="Services.Duplicate" xml:space="preserve"><value>Dupliceren</value></data>
+  <data name="Services.DuplicateOf" xml:space="preserve"><value>{0} van {1} dupliceren</value></data>
+  <data name="Services.EditText" xml:space="preserve"><value>Tekst bewerken</value></data>
+  <data name="Services.FirstVerses" xml:space="preserve"><value>De eerste {0} van {1} verzen worden getoond.</value></data>
+  <data name="Services.GiveName" xml:space="preserve"><value>Geef de dienst een naam.</value></data>
+  <data name="Services.InTranslation" xml:space="preserve"><value>vertaling {0}</value></data>
+  <data name="Services.KeepDraft" xml:space="preserve"><value>Concept houden</value></data>
+  <data name="Services.Kind.Bible" xml:space="preserve"><value>Lezing</value></data>
+  <data name="Services.Kind.Media" xml:space="preserve"><value>Media</value></data>
+  <data name="Services.Kind.Song" xml:space="preserve"><value>Lied</value></data>
+  <data name="Services.Kind.Text" xml:space="preserve"><value>Tekst</value></data>
+  <data name="Services.Licence" xml:space="preserve"><value>Liederen voor de licentieopgave</value></data>
+  <data name="Services.MakeReady" xml:space="preserve"><value>Klaarzetten</value></data>
+  <data name="Services.MayNotChange" xml:space="preserve"><value>Je mag diensten niet wijzigen.</value></data>
+  <data name="Services.MissingMedia" xml:space="preserve"><value>Mediabestand ontbreekt</value></data>
+  <data name="Services.MissingSong" xml:space="preserve"><value>Lied ontbreekt</value></data>
+  <data name="Services.MissingTheme" xml:space="preserve"><value>Thema ontbreekt</value></data>
+  <data name="Services.New" xml:space="preserve"><value>Nieuwe dienst</value></data>
+  <data name="Services.NewName" xml:space="preserve"><value>Naam van de nieuwe dienst</value></data>
+  <data name="Services.NoBibles" xml:space="preserve"><value>Er staan nog geen bijbels op de server. Voeg er een toe op de pagina</value></data>
+  <data name="Services.NoMatch" xml:space="preserve"><value>Geen dienst gevonden.</value></data>
+  <data name="Services.NoMedia" xml:space="preserve"><value>Geen media in deze dienst.</value></data>
+  <data name="Services.NoMediaFound" xml:space="preserve"><value>Geen media gevonden.</value></data>
+  <data name="Services.NoOwnThemes" xml:space="preserve"><value>Alle onderdelen volgen het thema van de dienst.</value></data>
+  <data name="Services.NoReadings" xml:space="preserve"><value>Geen lezingen in deze dienst.</value></data>
+  <data name="Services.NoReference" xml:space="preserve"><value>Geen verwijzing</value></data>
+  <data name="Services.NoSongs" xml:space="preserve"><value>Geen liederen.</value></data>
+  <data name="Services.NoSongsFound" xml:space="preserve"><value>Geen liederen gevonden.</value></data>
+  <data name="Services.NoSongsHere" xml:space="preserve"><value>Geen liederen in deze dienst.</value></data>
+  <data name="Services.NoTranslation" xml:space="preserve"><value>geen vertaling</value></data>
+  <data name="Services.Nobody" xml:space="preserve"><value>Nog niemand.</value></data>
+  <data name="Services.None" xml:space="preserve"><value>Nog geen diensten.</value></data>
+  <data name="Services.NotFound" xml:space="preserve"><value>Dienst niet gevonden</value></data>
+  <data name="Services.NotFoundText" xml:space="preserve"><value>Deze dienst bestaat niet of is verwijderd.</value></data>
+  <data name="Services.NotInLibrary" xml:space="preserve"><value>staat niet meer in de bibliotheek</value></data>
+  <data name="Services.NotOnServer" xml:space="preserve"><value>{0} (niet op de server)</value></data>
+  <data name="Services.NoteIs" xml:space="preserve"><value>Notitie: {0}</value></data>
+  <data name="Services.Notes" xml:space="preserve"><value>Notities</value></data>
+  <data name="Services.NothingYet" xml:space="preserve"><value>Er staat nog niets in de volgorde van de dienst.</value></data>
+  <data name="Services.One" xml:space="preserve"><value>Dienst</value></data>
+  <data name="Services.OpenSong" xml:space="preserve"><value>Lied openen</value></data>
+  <data name="Services.OperatorNote" xml:space="preserve"><value>Notitie voor de bediener</value></data>
+  <data name="Services.OwnThemes" xml:space="preserve"><value>Onderdelen met een eigen thema</value></data>
+  <data name="Services.Parts" xml:space="preserve"><value>Onderdelen van de dienst</value></data>
+  <data name="Services.Passage.BadReference" xml:space="preserve"><value>De verwijzing kan niet gelezen worden.</value></data>
+  <data name="Services.Passage.NoBible" xml:space="preserve"><value>Deze vertaling staat niet op de server, dus de verzen kunnen niet getoond worden.</value></data>
+  <data name="Services.Passage.NoVerses" xml:space="preserve"><value>Deze vertaling heeft geen verzen voor deze verwijzing.</value></data>
+  <data name="Services.Past" xml:space="preserve"><value>Voorbij</value></data>
+  <data name="Services.PersonDown" xml:space="preserve"><value>Persoon {0} omlaag</value></data>
+  <data name="Services.PersonRemove" xml:space="preserve"><value>Persoon {0} weghalen</value></data>
+  <data name="Services.PersonRole" xml:space="preserve"><value>Taak</value></data>
+  <data name="Services.PersonUp" xml:space="preserve"><value>Persoon {0} omhoog</value></data>
+  <data name="Services.PickMedia" xml:space="preserve"><value>Media uit de bibliotheek toevoegen</value></data>
+  <data name="Services.ReadOnly" xml:space="preserve"><value>Je kunt deze dienst lezen, maar niet wijzigen.</value></data>
+  <data name="Services.ReadyAnyway" xml:space="preserve"><value>{0}: toch klaarzetten?</value></data>
+  <data name="Services.ReadyWith" xml:space="preserve"><value>Klaar, met {0}: zie het tabblad Controle.</value></data>
+  <data name="Services.Reference" xml:space="preserve"><value>Verwijzing</value></data>
+  <data name="Services.ReferenceBad" xml:space="preserve"><value>Deze verwijzing kan niet gelezen worden. Schrijf hem als Johannes 3:16-21 of Psalm 23.</value></data>
+  <data name="Services.ReferenceExample" xml:space="preserve"><value>Verwijzing, bijvoorbeeld Johannes 3:16-21</value></data>
+  <data name="Services.ReferenceNotSaved" xml:space="preserve"><value>Deze verwijzing kan niet gelezen worden en is niet opgeslagen. Schrijf hem als Johannes 3:16-21 of Psalm 23.</value></data>
+  <data name="Services.RemoveSlide" xml:space="preserve"><value>Dia {0} weghalen</value></data>
+  <data name="Services.SampleOne" xml:space="preserve"><value>Voorbeeldregel van een dia</value></data>
+  <data name="Services.SampleTwo" xml:space="preserve"><value>en een tweede regel</value></data>
+  <data name="Services.SaveFailed" xml:space="preserve"><value>Opslaan is niet gelukt: {0}</value></data>
+  <data name="Services.Saved" xml:space="preserve"><value>Opgeslagen</value></data>
+  <data name="Services.Saving" xml:space="preserve"><value>Opslaan…</value></data>
+  <data name="Services.Search" xml:space="preserve"><value>Zoeken op naam</value></data>
+  <data name="Services.SearchMedia" xml:space="preserve"><value>Zoeken op bestandsnaam of label</value></data>
+  <data name="Services.SearchSong" xml:space="preserve"><value>Zoeken op titel, eerste regel of bundelnummer</value></data>
+  <data name="Services.ServiceDefault" xml:space="preserve"><value>Standaard van de dienst</value></data>
+  <data name="Services.Severity.Info" xml:space="preserve"><value>Info</value></data>
+  <data name="Services.Severity.Problem" xml:space="preserve"><value>Probleem</value></data>
+  <data name="Services.Severity.Warning" xml:space="preserve"><value>Waarschuwing</value></data>
+  <data name="Services.ShowCheck" xml:space="preserve"><value>Controle tonen</value></data>
+  <data name="Services.Shown" xml:space="preserve"><value>{0} van {1} getoond; zoek om de lijst te beperken.</value></data>
+  <data name="Services.Slide" xml:space="preserve"><value>Dia {0}</value></data>
+  <data name="Services.Slides" xml:space="preserve"><value>Dia's</value></data>
+  <data name="Services.SongGone" xml:space="preserve"><value>Dit lied staat niet meer in de bibliotheek. Haal het weg op het tabblad Volgorde.</value></data>
+  <data name="Services.StartTime" xml:space="preserve"><value>Begintijd</value></data>
+  <data name="Services.Status.Draft" xml:space="preserve"><value>Concept</value></data>
+  <data name="Services.Status.Ready" xml:space="preserve"><value>Klaar</value></data>
+  <data name="Services.StoreFailed" xml:space="preserve"><value>De server kon de wijziging niet opslaan.</value></data>
+  <data name="Services.Tab.check" xml:space="preserve"><value>Controle</value></data>
+  <data name="Services.Tab.look" xml:space="preserve"><value>Uiterlijk</value></data>
+  <data name="Services.Tab.media" xml:space="preserve"><value>Media</value></data>
+  <data name="Services.Tab.order" xml:space="preserve"><value>Volgorde</value></data>
+  <data name="Services.Tab.people" xml:space="preserve"><value>Mensen en notities</value></data>
+  <data name="Services.Tab.readings" xml:space="preserve"><value>Lezingen</value></data>
+  <data name="Services.Tab.songs" xml:space="preserve"><value>Liederen</value></data>
+  <data name="Services.TeamNotes" xml:space="preserve"><value>Notities voor het team</value></data>
+  <data name="Services.Theme" xml:space="preserve"><value>Thema</value></data>
+  <data name="Services.ThemeAnyLines" xml:space="preserve"><value>Thema "{0}", geen maximum aan regels per dia</value></data>
+  <data name="Services.ThemeDefault" xml:space="preserve"><value>standaard van de dienst</value></data>
+  <data name="Services.ThemeIs" xml:space="preserve"><value>Thema: {0}</value></data>
+  <data name="Services.ThemeLines" xml:space="preserve"><value>Thema "{0}", hoogstens {1} regels per dia</value></data>
+  <data name="Services.ThemeMissing" xml:space="preserve"><value>ontbreekt</value></data>
+  <data name="Services.Time" xml:space="preserve"><value>Tijd</value></data>
+  <data name="Services.Translation" xml:space="preserve"><value>Vertaling</value></data>
+  <data name="Services.TranslationIs" xml:space="preserve"><value>Vertaling {0}</value></data>
+  <data name="Services.TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Services.Unnamed" xml:space="preserve"><value>Dienst zonder naam</value></data>
+  <data name="Services.Upcoming" xml:space="preserve"><value>Komend</value></data>
+  <data name="Services.UseDefault" xml:space="preserve"><value>Standaard van de dienst gebruiken</value></data>
+  <data name="Services.WasDeleted" xml:space="preserve"><value>Deze dienst is verwijderd.</value></data>
+  <data name="Services.WasDeletedBy" xml:space="preserve"><value>Deze dienst is verwijderd door {0}.</value></data>
+  <data name="Services.Who" xml:space="preserve"><value>Wie doet wat</value></data>
+</root>

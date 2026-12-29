@@ -34,15 +34,28 @@
   <data name="Errors.FileNotUploaded" xml:space="preserve"><value>Het bestand van dit onderdeel is niet geüpload.</value></data>
   <data name="Errors.FileTooLarge" xml:space="preserve"><value>Het bestand is groter dan {0} bytes.</value></data>
   <data name="Errors.ItemTooLarge" xml:space="preserve"><value>Het onderdeel is te groot.</value></data>
+  <data name="Errors.KeyDays" xml:space="preserve"><value>Een sleutel is 1 tot {0} dagen geldig, of zonder einde.</value></data>
+  <data name="Errors.KeyName" xml:space="preserve"><value>Geef de sleutel een naam van hooguit 100 tekens.</value></data>
   <data name="Errors.Language" xml:space="preserve"><value>Dit is geen taal van de pagina's.</value></data>
   <data name="Errors.LastAdmin" xml:space="preserve"><value>Dit is de laatste actieve beheerder; maak eerst een andere aan.</value></data>
   <data name="Errors.LastAdminWithPassword" xml:space="preserve"><value>Dit is de laatste actieve beheerder met een wachtwoord, nodig om binnen te komen als de identiteitsprovider uitvalt; geef eerst een andere beheerder een wachtwoord.</value></data>
   <data name="Errors.Name" xml:space="preserve"><value>Geef een naam van hoogstens 100 tekens.</value></data>
+  <data name="Errors.Needs.Bible" xml:space="preserve"><value>Een bijbel heeft een naam nodig.</value></data>
+  <data name="Errors.Needs.File" xml:space="preserve"><value>Een mediabestand heeft een bestandsnaam nodig.</value></data>
+  <data name="Errors.Needs.Service" xml:space="preserve"><value>Een dienst heeft een naam nodig.</value></data>
+  <data name="Errors.Needs.Song" xml:space="preserve"><value>Een lied heeft een titel nodig.</value></data>
+  <data name="Errors.Needs.Theme" xml:space="preserve"><value>Een thema heeft een naam nodig.</value></data>
   <data name="Errors.NoAccount" xml:space="preserve"><value>Dit account bestaat niet.</value></data>
   <data name="Errors.NoDevice" xml:space="preserve"><value>Dit apparaat bestaat niet.</value></data>
+  <data name="Errors.NoKey" xml:space="preserve"><value>Deze sleutel bestaat niet.</value></data>
   <data name="Errors.NoPassword" xml:space="preserve"><value>Dit account meldt zich aan via de identiteitsprovider en heeft geen wachtwoord.</value></data>
   <data name="Errors.NoVerses" xml:space="preserve"><value>Het bestand bevat geen verzen; het is geen Zefania XML-bijbel.</value></data>
+  <data name="Errors.NotXmlBible" xml:space="preserve"><value>Het bestand is geen leesbare XML-bijbel (regel {0}).</value></data>
   <data name="Errors.PasswordLength" xml:space="preserve"><value>Een wachtwoord heeft minstens {0} en hoogstens {1} tekens.</value></data>
   <data name="Errors.SongChanged" xml:space="preserve"><value>Iemand anders heeft het lied tijdens de import gewijzigd. Probeer het opnieuw.</value></data>
+  <data name="Errors.TooDeep" xml:space="preserve"><value>Het bestand nest elementen meer dan {0} diep; het is geen Zefania XML-bijbel.</value></data>
+  <data name="Errors.TooManyKeys" xml:space="preserve"><value>Je hebt {0} sleutels. Verwijder eerst een sleutel die niet meer wordt gebruikt.</value></data>
+  <data name="Errors.TooManyVerses" xml:space="preserve"><value>Het bestand heeft meer dan {0} verzen.</value></data>
   <data name="Errors.UnknownRole" xml:space="preserve"><value>Onbekende rol.</value></data>
+  <data name="Errors.VerseTooLong" xml:space="preserve"><value>Een vers of veld in het bestand is langer dan {0} tekens.</value></data>
 </root>
