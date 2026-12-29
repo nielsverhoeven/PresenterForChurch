@@ -5,7 +5,7 @@ using Pfc.Central.Services;
 namespace Pfc.Central.Editing;
 
 /// <summary>Keeps translation ids unique among the Bibles that people save here.</summary>
-public static class BibleCatalog
+public static class BibleIds
 {
     // One server instance (design CS5), so one lock for the process is enough.
     private static readonly SemaphoreSlim Lock = new(1, 1);

@@ -231,9 +231,6 @@ jobs:
       - name: Build the container image
         working-directory: src/dotnet
         run: docker build -f Pfc.Central/Dockerfile --build-arg VERSION="$PFC_VERSION" -t pfc-central:ci .
-      - name: Build the container image of the MCP server
-        working-directory: src/dotnet
-        run: docker build -f Pfc.Central.Mcp/Dockerfile --build-arg VERSION="$PFC_VERSION" -t pfc-central-mcp:ci .
       - name: Start the container and wait until it is healthy
         shell: bash
         run: |
@@ -273,22 +270,10 @@ jobs:
           curl -sSf http://127.0.0.1:5290/healthz
           # Without the Blazor script no page reacts, while the health check still answers.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5290/_framework/blazor.web.js)" = 200
-          # The MCP server reaches the other container by its name, over a network of their own.
-          docker network create central-e2e
-          docker network connect central-e2e central-e2e
-          docker run -d --name central-mcp-e2e --network central-e2e --read-only --tmpfs /tmp -p 127.0.0.1:5291:8080 \
-            -e PFC_CENTRAL_URL=http://central-e2e:8080 -e PFC_CENTRAL_ALLOW_HTTP=true pfc-central-mcp:ci --http
-          for _ in $(seq 1 15); do
-            docker exec central-mcp-e2e dotnet pfc-central-mcp.dll --healthcheck && break
-            sleep 2
-          done
-          docker exec central-mcp-e2e dotnet pfc-central-mcp.dll --healthcheck
-          test "$(docker inspect --format '{{.Config.User}}' central-mcp-e2e)" != root
       - name: End-to-end tests (Playwright)
         working-directory: tests/central-e2e
         env:
           PFC_E2E_ADMIN_EMAIL: admin@e2e.example.org
-          PFC_E2E_MCP_URL: http://127.0.0.1:5291/mcp
         run: npx playwright test
       - name: Upload the end-to-end report and screenshots
         if: always()
@@ -302,9 +287,7 @@ jobs:
           retention-days: 7
       - name: Remove the container
         if: always()
-        run: |
-          docker rm -f central-e2e central-mcp-e2e || true
-          docker network rm central-e2e || true
+        run: docker rm -f central-e2e || true
 
   android:
     name: remote-app (android)

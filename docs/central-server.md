@@ -199,6 +199,18 @@ the media library and to the end of the order. Stay on the page until every file
 time; folders are refused. The application shows only PNG, JPG and WebP pictures; the **Check** tab names other files in a
 service.
 
+## Download free Bibles
+
+On the Bibles page, **Download free Bibles** shows the same catalogue as the application: translations in the public
+domain or under a free Creative Commons licence ([the list](bible-downloads.md)). Tick what the church uses and press
+**Download**. The server fetches each file itself, compares size and SHA-256 with the catalogue and puts the translation
+in the library with its licence note; the computers get it at their next synchronisation. Keep the page open while it
+downloads: leaving it stops the rest, and what was added stays. A translation id that is in the library already is never
+overwritten.
+
+The server needs to reach `raw.githubusercontent.com` over HTTPS for this. The usual `HTTPS_PROXY` variable is honoured.
+Without that access everything else keeps working, and the page says that the server has no connection.
+
 ## Connect the application
 
 1. In the web pages: **Devices → Enrol a device**, choose whether that computer may send its own songs and themes,

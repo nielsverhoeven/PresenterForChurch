@@ -175,3 +175,9 @@ label.filedrop-box, .block label.filedrop-box {
 .filedrop-over { outline: 2px solid var(--accent); outline-offset: -4px; }
 .filedrop-folder-note { display: none; color: var(--warn); }
 .filedrop-folder .filedrop-folder-note { display: block; }
+
+/* Download free Bibles: the button stays in view above the long list. */
+.download-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: .6rem 0; background: var(--bg); }
+table.rows tr.group th { padding-top: 1rem; text-align: left; color: var(--accent); }
+table.rows progress { width: 100%; max-width: 12rem; accent-color: var(--accent); }
+@media (min-width: 48.01rem) { table.catalogue td:last-child { width: 13rem; } }

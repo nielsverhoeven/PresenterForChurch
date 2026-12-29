@@ -47,6 +47,7 @@ public static class CentralServices
         services.AddSingleton<MediaUploadService>();
         services.AddSingleton<SongSelectImportService>();
         services.AddSingleton<BibleFileReader>();
+        services.AddSingleton<BibleDownloadService>();
         services.AddSingleton<UserService>();
         services.AddSingleton<DeviceService>();
         services.AddSingleton<LanguageService>();
