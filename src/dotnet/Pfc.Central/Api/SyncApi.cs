@@ -2,7 +2,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Pfc.Central.Auth;
@@ -34,7 +33,7 @@ internal static partial class SyncApi
 
     private static async Task<IResult> EnrolAsync(HttpContext context, DeviceService devices, LibraryStore store, IOptions<CentralOptions> options)
     {
-        (EnrolRequest? request, IResult? error) = await ReadAsync<EnrolRequest>(context, MaxEnrolBytes);
+        (EnrolRequest? request, IResult? error) = await ApiBody.ReadAsync<EnrolRequest>(context, MaxEnrolBytes);
         if (request is null)
         {
             return error!;
@@ -106,7 +105,7 @@ internal static partial class SyncApi
         }
 
         // One byte more than the limit, so that the store is the one that says "too large".
-        SetBodyLimit(context, blobs.MaxBytes + 1);
+        ApiBody.SetLimit(context, blobs.MaxBytes + 1);
         string contentType = MediaTypeHeaderValue.TryParse(context.Request.ContentType, out MediaTypeHeaderValue? parsed) && parsed.MediaType.Length <= 100
             ? parsed.MediaType.ToString()
             : "application/octet-stream";
@@ -127,7 +126,7 @@ internal static partial class SyncApi
 
     private static async Task<IResult> PushAsync(HttpContext context, LibraryStore store, ILoggerFactory loggers)
     {
-        (JsonDocument? body, IResult? error) = await ReadAsync<JsonDocument>(context, MaxPushBytes);
+        (JsonDocument? body, IResult? error) = await ApiBody.ReadAsync<JsonDocument>(context, MaxPushBytes);
         if (body is null)
         {
             return error!;
@@ -231,39 +230,6 @@ internal static partial class SyncApi
     }
 
     private static PushResult Rejected(Guid id, string code, string message) => new(id, PushStatus.Rejected, 0, code, message);
-
-    private static void SetBodyLimit(HttpContext context, long bytes)
-    {
-        if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } feature)
-        {
-            feature.MaxRequestBodySize = bytes;
-        }
-    }
-
-    private static async Task<(T? Value, IResult? Error)> ReadAsync<T>(HttpContext context, long maxBytes)
-        where T : class
-    {
-        IResult tooLarge = ApiResults.Error(ErrorCodes.TooLarge, "The request is too large.");
-        if (context.Request.ContentLength > maxBytes)
-        {
-            return (null, tooLarge);
-        }
-
-        SetBodyLimit(context, maxBytes);
-        try
-        {
-            T? value = await JsonSerializer.DeserializeAsync<T>(context.Request.Body, CentralJson.Options, context.RequestAborted);
-            return value is null ? (null, ApiResults.Error(ErrorCodes.BadRequest, "The body is empty.")) : (value, null);
-        }
-        catch (JsonException)
-        {
-            return (null, ApiResults.Error(ErrorCodes.BadRequest, "The body is not valid JSON of this call."));
-        }
-        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
-        {
-            return (null, tooLarge);
-        }
-    }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A pushed item {Id} could not be stored.")]
     private static partial void LogPushFailed(ILogger logger, Exception exception, Guid id);

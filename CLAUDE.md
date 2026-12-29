@@ -33,6 +33,7 @@ calendars, P90 estimates, stop rules or capacity questions. Do present technical
 | `START-HERE.md` | Setting the project up on another device |
 | `src/`, `schema/`, `tests/`, `tools/`, `docs/` | The code (engine, .NET apps, remote app), contracts, golden frames, scripts, user guide |
 | `docs/central-server.md`, `deploy/central/` | The central library server (PfC Central): running it, settings, sign-in, sync |
+| `docs/api.md`, `docs/mcp-server.md` | The library API of PfC Central and the MCP server for AI assistants |
 | `docs/ai-tools.md` | Claude and other AI tools that operate the desktop application (MCP) |
 | `CONTRIBUTING.md` | Pull request rules, commit convention, versions and releases, build layout for CI |
 

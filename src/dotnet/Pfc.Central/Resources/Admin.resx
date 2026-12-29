@@ -47,6 +47,36 @@
   <data name="Admin.Action.updated" xml:space="preserve"><value>updated</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>warning: kept the last administrator role</value></data>
   <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Admin.ApiKeys.Access" xml:space="preserve"><value>Access</value></data>
+  <data name="Admin.ApiKeys.Address" xml:space="preserve"><value>Address of the API:</value></data>
+  <data name="Admin.ApiKeys.Create" xml:space="preserve"><value>Make key</value></data>
+  <data name="Admin.ApiKeys.Days" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Admin.ApiKeys.Description" xml:space="preserve"><value>OpenAPI description</value></data>
+  <data name="Admin.ApiKeys.Ended" xml:space="preserve"><value>Ended {0}</value></data>
+  <data name="Admin.ApiKeys.Everybody" xml:space="preserve"><value>Show the keys of everybody</value></data>
+  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>With an API key another program, or an AI assistant through the MCP server, works with the library and the services in your name. A key never allows more than your own roles do. Treat it like a password.</value></data>
+  <data name="Admin.ApiKeys.Hide" xml:space="preserve"><value>Hide the key</value></data>
+  <data name="Admin.ApiKeys.LastUsed" xml:space="preserve"><value>Last used</value></data>
+  <data name="Admin.ApiKeys.Made" xml:space="preserve"><value>Made</value></data>
+  <data name="Admin.ApiKeys.New" xml:space="preserve"><value>Make a key</value></data>
+  <data name="Admin.ApiKeys.NoEnd" xml:space="preserve"><value>no end date</value></data>
+  <data name="Admin.ApiKeys.None" xml:space="preserve"><value>There are no keys yet.</value></data>
+  <data name="Admin.ApiKeys.Of" xml:space="preserve"><value>Of</value></data>
+  <data name="Admin.ApiKeys.Purpose" xml:space="preserve"><value>What is it for?</value></data>
+  <data name="Admin.ApiKeys.PurposeExample" xml:space="preserve"><value>For example: assistant on my laptop</value></data>
+  <data name="Admin.ApiKeys.ReadOnly" xml:space="preserve"><value>Read only</value></data>
+  <data name="Admin.ApiKeys.ReadWrite" xml:space="preserve"><value>Read and write</value></data>
+  <data name="Admin.ApiKeys.ReadWriteHelp" xml:space="preserve"><value>Read and write: also change and delete what your roles allow</value></data>
+  <data name="Admin.ApiKeys.Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Admin.ApiKeys.RevokeHelp" xml:space="preserve"><value>Programs that use "{0}" stop working at once. This cannot be undone.</value></data>
+  <data name="Admin.ApiKeys.RevokeItem" xml:space="preserve"><value>Revoke {0}</value></data>
+  <data name="Admin.ApiKeys.RevokeQuestion" xml:space="preserve"><value>Revoke this key?</value></data>
+  <data name="Admin.ApiKeys.Shown" xml:space="preserve"><value>The key "{0}", shown only now. Copy it to where you need it:</value></data>
+  <data name="Admin.ApiKeys.Start" xml:space="preserve"><value>Starts with</value></data>
+  <data name="Admin.ApiKeys.Until" xml:space="preserve"><value>Valid until</value></data>
+  <data name="Admin.ApiKeys.ValidFor" xml:space="preserve"><value>Valid for</value></data>
+  <data name="Admin.ApiKeys.What" xml:space="preserve"><value>What may the key do?</value></data>
+  <data name="Admin.ApiKeys.Year" xml:space="preserve"><value>1 year</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Access</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Enrolment code (read only), shown only now:</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Enrolment code (read and write), shown only now:</value></data>
@@ -79,6 +109,7 @@
   <data name="Admin.Item" xml:space="preserve"><value>Item</value></data>
   <data name="Admin.Kind.bible" xml:space="preserve"><value>bible</value></data>
   <data name="Admin.Kind.device" xml:space="preserve"><value>device</value></data>
+  <data name="Admin.Kind.key" xml:space="preserve"><value>API key</value></data>
   <data name="Admin.Kind.media" xml:space="preserve"><value>media</value></data>
   <data name="Admin.Kind.service" xml:space="preserve"><value>service</value></data>
   <data name="Admin.Kind.settings" xml:space="preserve"><value>settings</value></data>

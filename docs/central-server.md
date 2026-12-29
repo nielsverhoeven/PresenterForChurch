@@ -241,6 +241,16 @@ Media with the theme. Nothing is stored until **Save**; the computers get the th
 
 Media files arrive in the folder `central-media` next to the library file.
 
+## Other programs and AI assistants
+
+Under **API keys** everyone can make a key with which another program works with the library in their name, never with
+more rights than their roles. [`api.md`](api.md) describes the API; [`mcp-server.md`](mcp-server.md) is about the MCP server
+that lets AI assistants use it, which you can run yourself. The first start of a version with a new database upgrades the
+database, and older versions then refuse it: make a backup first.
+
+When someone leaves, disable their account under **Users** (or revoke their keys): a key keeps working when its owner only changes
+their password or is only removed at the identity provider.
+
 ## Azure Web App
 
 `deploy/central/azure/main.bicep` creates a Linux App Service plan, a Web App for Containers (HTTPS only,

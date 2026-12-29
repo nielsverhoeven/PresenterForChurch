@@ -47,6 +47,36 @@
   <data name="Admin.Action.updated" xml:space="preserve"><value>geändert</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>Achtung: letzte Administratorrolle behalten</value></data>
   <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Admin.ApiKeys.Access" xml:space="preserve"><value>Zugriff</value></data>
+  <data name="Admin.ApiKeys.Address" xml:space="preserve"><value>Adresse der API:</value></data>
+  <data name="Admin.ApiKeys.Create" xml:space="preserve"><value>Schlüssel erstellen</value></data>
+  <data name="Admin.ApiKeys.Days" xml:space="preserve"><value>{0} Tage</value></data>
+  <data name="Admin.ApiKeys.Description" xml:space="preserve"><value>OpenAPI-Beschreibung</value></data>
+  <data name="Admin.ApiKeys.Ended" xml:space="preserve"><value>Abgelaufen {0}</value></data>
+  <data name="Admin.ApiKeys.Everybody" xml:space="preserve"><value>Schlüssel von allen anzeigen</value></data>
+  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>Mit einem API-Schlüssel arbeitet ein anderes Programm oder ein KI-Assistent über den MCP-Server in Ihrem Namen mit der Bibliothek und den Gottesdiensten. Ein Schlüssel erlaubt nie mehr als Ihre eigenen Rollen. Behandeln Sie ihn wie ein Passwort.</value></data>
+  <data name="Admin.ApiKeys.Hide" xml:space="preserve"><value>Schlüssel ausblenden</value></data>
+  <data name="Admin.ApiKeys.LastUsed" xml:space="preserve"><value>Zuletzt verwendet</value></data>
+  <data name="Admin.ApiKeys.Made" xml:space="preserve"><value>Erstellt</value></data>
+  <data name="Admin.ApiKeys.New" xml:space="preserve"><value>Einen Schlüssel erstellen</value></data>
+  <data name="Admin.ApiKeys.NoEnd" xml:space="preserve"><value>kein Enddatum</value></data>
+  <data name="Admin.ApiKeys.None" xml:space="preserve"><value>Es gibt noch keine Schlüssel.</value></data>
+  <data name="Admin.ApiKeys.Of" xml:space="preserve"><value>Von</value></data>
+  <data name="Admin.ApiKeys.Purpose" xml:space="preserve"><value>Wofür ist der Schlüssel?</value></data>
+  <data name="Admin.ApiKeys.PurposeExample" xml:space="preserve"><value>Zum Beispiel: Assistent auf meinem Laptop</value></data>
+  <data name="Admin.ApiKeys.ReadOnly" xml:space="preserve"><value>Nur lesen</value></data>
+  <data name="Admin.ApiKeys.ReadWrite" xml:space="preserve"><value>Lesen und schreiben</value></data>
+  <data name="Admin.ApiKeys.ReadWriteHelp" xml:space="preserve"><value>Lesen und schreiben: auch ändern und löschen, was Ihre Rollen erlauben</value></data>
+  <data name="Admin.ApiKeys.Revoke" xml:space="preserve"><value>Widerrufen</value></data>
+  <data name="Admin.ApiKeys.RevokeHelp" xml:space="preserve"><value>Programme, die "{0}" verwenden, funktionieren sofort nicht mehr. Das kann nicht rückgängig gemacht werden.</value></data>
+  <data name="Admin.ApiKeys.RevokeItem" xml:space="preserve"><value>{0} widerrufen</value></data>
+  <data name="Admin.ApiKeys.RevokeQuestion" xml:space="preserve"><value>Diesen Schlüssel widerrufen?</value></data>
+  <data name="Admin.ApiKeys.Shown" xml:space="preserve"><value>Der Schlüssel "{0}", nur jetzt sichtbar. Kopieren Sie ihn dorthin, wo Sie ihn brauchen:</value></data>
+  <data name="Admin.ApiKeys.Start" xml:space="preserve"><value>Beginnt mit</value></data>
+  <data name="Admin.ApiKeys.Until" xml:space="preserve"><value>Gültig bis</value></data>
+  <data name="Admin.ApiKeys.ValidFor" xml:space="preserve"><value>Gültig für</value></data>
+  <data name="Admin.ApiKeys.What" xml:space="preserve"><value>Was darf der Schlüssel?</value></data>
+  <data name="Admin.ApiKeys.Year" xml:space="preserve"><value>1 Jahr</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Zugriff</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Registrierungscode (nur lesen), nur jetzt sichtbar:</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Registrierungscode (lesen und schreiben), nur jetzt sichtbar:</value></data>
@@ -79,6 +109,7 @@
   <data name="Admin.Item" xml:space="preserve"><value>Eintrag</value></data>
   <data name="Admin.Kind.bible" xml:space="preserve"><value>Bibel</value></data>
   <data name="Admin.Kind.device" xml:space="preserve"><value>Gerät</value></data>
+  <data name="Admin.Kind.key" xml:space="preserve"><value>API-Schlüssel</value></data>
   <data name="Admin.Kind.media" xml:space="preserve"><value>Medien</value></data>
   <data name="Admin.Kind.service" xml:space="preserve"><value>Gottesdienst</value></data>
   <data name="Admin.Kind.settings" xml:space="preserve"><value>Einstellungen</value></data>

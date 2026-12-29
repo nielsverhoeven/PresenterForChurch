@@ -113,6 +113,23 @@ public sealed class EnrolmentCode
     public DateTimeOffset? UsedAt { get; set; }
 }
 
+/// <summary>A key with which a program uses the library API for a person (hash only). It never allows more than the person's roles.</summary>
+public sealed class ApiKey
+{
+    public string Id { get; set; } = string.Empty;
+    public Guid UserId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string KeyHash { get; set; } = string.Empty;
+
+    /// <summary>The first characters, to tell keys apart in the list.</summary>
+    public string Start { get; set; } = string.Empty;
+
+    public bool CanWrite { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ExpiresAt { get; set; }
+    public DateTimeOffset? LastUsedAt { get; set; }
+}
+
 /// <summary>Who did what, when. Never content.</summary>
 public sealed class AuditEntry
 {

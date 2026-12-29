@@ -47,6 +47,36 @@
   <data name="Admin.Action.updated" xml:space="preserve"><value>gewijzigd</value></data>
   <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>let op: laatste beheerdersrol behouden</value></data>
   <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Admin.ApiKeys.Access" xml:space="preserve"><value>Toegang</value></data>
+  <data name="Admin.ApiKeys.Address" xml:space="preserve"><value>Adres van de API:</value></data>
+  <data name="Admin.ApiKeys.Create" xml:space="preserve"><value>Sleutel maken</value></data>
+  <data name="Admin.ApiKeys.Days" xml:space="preserve"><value>{0} dagen</value></data>
+  <data name="Admin.ApiKeys.Description" xml:space="preserve"><value>OpenAPI-beschrijving</value></data>
+  <data name="Admin.ApiKeys.Ended" xml:space="preserve"><value>Verlopen {0}</value></data>
+  <data name="Admin.ApiKeys.Everybody" xml:space="preserve"><value>Toon de sleutels van iedereen</value></data>
+  <data name="Admin.ApiKeys.Help" xml:space="preserve"><value>Met een API-sleutel werkt een ander programma, of een AI-assistent via de MCP-server, uit jouw naam met de bibliotheek en de diensten. Een sleutel mag nooit meer dan je eigen rollen toestaan. Ga ermee om als met een wachtwoord.</value></data>
+  <data name="Admin.ApiKeys.Hide" xml:space="preserve"><value>Sleutel verbergen</value></data>
+  <data name="Admin.ApiKeys.LastUsed" xml:space="preserve"><value>Laatst gebruikt</value></data>
+  <data name="Admin.ApiKeys.Made" xml:space="preserve"><value>Gemaakt</value></data>
+  <data name="Admin.ApiKeys.New" xml:space="preserve"><value>Een sleutel maken</value></data>
+  <data name="Admin.ApiKeys.NoEnd" xml:space="preserve"><value>geen einddatum</value></data>
+  <data name="Admin.ApiKeys.None" xml:space="preserve"><value>Er zijn nog geen sleutels.</value></data>
+  <data name="Admin.ApiKeys.Of" xml:space="preserve"><value>Van</value></data>
+  <data name="Admin.ApiKeys.Purpose" xml:space="preserve"><value>Waar is de sleutel voor?</value></data>
+  <data name="Admin.ApiKeys.PurposeExample" xml:space="preserve"><value>Bijvoorbeeld: assistent op mijn laptop</value></data>
+  <data name="Admin.ApiKeys.ReadOnly" xml:space="preserve"><value>Alleen lezen</value></data>
+  <data name="Admin.ApiKeys.ReadWrite" xml:space="preserve"><value>Lezen en schrijven</value></data>
+  <data name="Admin.ApiKeys.ReadWriteHelp" xml:space="preserve"><value>Lezen en schrijven: ook wijzigen en verwijderen wat je rollen toestaan</value></data>
+  <data name="Admin.ApiKeys.Revoke" xml:space="preserve"><value>Intrekken</value></data>
+  <data name="Admin.ApiKeys.RevokeHelp" xml:space="preserve"><value>Programma's die "{0}" gebruiken, werken meteen niet meer. Dit kan niet ongedaan worden gemaakt.</value></data>
+  <data name="Admin.ApiKeys.RevokeItem" xml:space="preserve"><value>{0} intrekken</value></data>
+  <data name="Admin.ApiKeys.RevokeQuestion" xml:space="preserve"><value>Deze sleutel intrekken?</value></data>
+  <data name="Admin.ApiKeys.Shown" xml:space="preserve"><value>De sleutel "{0}", alleen nu zichtbaar. Kopieer hem naar waar je hem nodig hebt:</value></data>
+  <data name="Admin.ApiKeys.Start" xml:space="preserve"><value>Begint met</value></data>
+  <data name="Admin.ApiKeys.Until" xml:space="preserve"><value>Geldig tot</value></data>
+  <data name="Admin.ApiKeys.ValidFor" xml:space="preserve"><value>Geldig voor</value></data>
+  <data name="Admin.ApiKeys.What" xml:space="preserve"><value>Wat mag de sleutel?</value></data>
+  <data name="Admin.ApiKeys.Year" xml:space="preserve"><value>1 jaar</value></data>
   <data name="Admin.Devices.Access" xml:space="preserve"><value>Toegang</value></data>
   <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Aanmeldcode (alleen lezen), alleen nu zichtbaar:</value></data>
   <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Aanmeldcode (lezen en schrijven), alleen nu zichtbaar:</value></data>
@@ -79,6 +109,7 @@
   <data name="Admin.Item" xml:space="preserve"><value>Onderdeel</value></data>
   <data name="Admin.Kind.bible" xml:space="preserve"><value>bijbel</value></data>
   <data name="Admin.Kind.device" xml:space="preserve"><value>apparaat</value></data>
+  <data name="Admin.Kind.key" xml:space="preserve"><value>API-sleutel</value></data>
   <data name="Admin.Kind.media" xml:space="preserve"><value>media</value></data>
   <data name="Admin.Kind.service" xml:space="preserve"><value>dienst</value></data>
   <data name="Admin.Kind.settings" xml:space="preserve"><value>instellingen</value></data>
