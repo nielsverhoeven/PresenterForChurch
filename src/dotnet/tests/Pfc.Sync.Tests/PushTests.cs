@@ -151,6 +151,38 @@ public class PushTests
     }
 
     [Fact]
+    public async Task A_picture_in_a_block_is_uploaded_as_media()
+    {
+        var server = new FakeCentralServer();
+        await using TestDevice d = await CreateAsync(server, push: true);
+        string picture = Path.Combine(d.Folder, "logo.png");
+        await File.WriteAllBytesAsync(picture, Bytes("logo"));
+        Theme template = ThemeTemplates.For(ThemeKind.Song)[0].Theme;
+        ThemeBlock Block(string id) => ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { Id = id };
+        await d.Db.Themes.SaveAsync(template with { Name = "Logo", Blocks = [.. template.Blocks!, Block("a"), Block("b")] });
+        await d.SyncAsync();
+
+        // Chosen later on, in a theme the server knows already; two blocks with one file are one media item.
+        await d.Db.Themes.SaveAsync(ThemeLayout.MapPictures(await d.ThemeAsync("Logo"), _ => picture));
+        await d.SyncAsync();
+        SyncItem media = Assert.Single(server.OfKind(ItemKinds.Media));
+        Theme sent = CentralJson.Read<ThemePayload>(server.OfKind(ItemKinds.Theme).Single(t => t.Name == "Logo").Payload)!.Theme;
+        Assert.All(sent.Blocks!.TakeLast(2), b => Assert.Equal((media.Id, null), (b.MediaId, b.ImagePath)));
+
+        server.Pushed.Clear();
+        SyncReport again = await d.SyncAsync();
+        Assert.Empty(server.Pushed);
+        Assert.Empty(again.Conflicts);
+        await using TestDevice other = await CreateAsync(server);
+        await other.SyncAsync();
+        Assert.True(File.Exists((await other.ThemeAsync("Logo")).Blocks![^1].ImagePath));
+
+        // A file that is gone is reported; the theme goes without it.
+        await d.Db.Themes.SaveAsync(ThemeLayout.MapBlocks(await d.ThemeAsync("Logo"), b => b.Id == "a" ? b with { ImagePath = picture + ".gone", MediaId = null } : b));
+        Assert.Contains((await d.SyncAsync()).Skipped, i => i.Reason.Contains("block", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_theme_waiting_for_its_background_keeps_the_reference_when_sent()
     {
         var server = new FakeCentralServer();

@@ -121,7 +121,7 @@ test('Look, Media and People & notes', async ({ page }) => {
   await openService(page, url);
   await tab(page, 'Look');
   await defaultTheme(page).selectOption({ label: fixtureTheme });
-  await expect(page.getByRole('img', { name: `Preview of theme ${fixtureTheme}` })).toBeVisible();
+  await expect(page.getByRole('img', { name: `Preview of the theme ${fixtureTheme}` })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: fixtureSong })).toContainText(fixtureTheme);
   await evidence(page, 'service-look-tab');
 

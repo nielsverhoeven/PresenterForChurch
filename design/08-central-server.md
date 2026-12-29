@@ -119,8 +119,9 @@ One sync run, off the UI thread and never while it would block a cue:
 
 An edit never overwrites what a sync changed underneath: the service, song and theme editors save it as
 "*name* (local copy)" and say so.
-The picture of a picture block stays on its computer: a theme that comes in keeps the pictures chosen there, by block. An item the disk or library fails on in three runs in a row is set aside (reported at
-every run) so that it does not block the others. File transfers are given up after 60 seconds without a byte.
+The pictures of a theme, the background and those in blocks, are `media` items: a push uploads the ones that are only on
+the computer, a pull downloads them.
+An item the disk or library fails on in three runs in a row is set aside (reported at every run) so that it does not block the others. File transfers are given up after 60 seconds without a byte.
 
 The device token is stored in the library settings next to the other application settings; the library file is
 the operator's own. The application refuses `http://` addresses except for `localhost`.
@@ -135,6 +136,14 @@ phone) with **Services, Songs, Bibles, Themes, Media** and, for admins, **Device
 **My account**. Every list has
 a search box, shows who changed a row last, and opens an editor on the same page. Colours follow the application's
 dark theme with one accent colour; nothing depends on colour alone.
+
+### Making a theme
+
+The theme editor works like the one in the application (`design/02-operator-ui.md`, "Theme editor"): the slide with the
+blocks, the list of blocks, and an inspector with the pages *Block* and *Theme*. A new theme starts from a template for
+songs, Bible texts, presentations or general use. Both editors work on the same `Pfc.Domain.ThemeEditing.ThemeDraft`, so
+undo, limits and guides are equal. A drag is drawn in the browser and sent to the server when it ends, so a slow connection does
+not make it stutter. The slide is an approximation: the browser breaks lines with its own fonts, the engine decides.
 
 ### Managing a service
 

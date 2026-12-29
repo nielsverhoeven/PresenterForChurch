@@ -16,4 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Pfc.Domain\Pfc.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../../../../tests/theme-geometry-cases.json" Link="theme-geometry-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

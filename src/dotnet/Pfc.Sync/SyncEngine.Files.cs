@@ -67,6 +67,10 @@ public sealed partial class SyncEngine
             foreach (Theme theme in s.ListThemes())
             {
                 Shows(theme.BackgroundImagePath);
+                foreach (ThemeBlock block in ThemeLayout.AllBlocks(theme))
+                {
+                    Shows(block.ImagePath);
+                }
             }
 
             foreach (ImageItem image in s.ListServices().SelectMany(x => x.Items.OfType<ImageItem>()))
@@ -134,14 +138,20 @@ public sealed partial class SyncEngine
             int count = 0;
             foreach (Theme theme in s.ListThemes())
             {
-                if (Moved(theme.BackgroundImagePath) is not { } target)
+                Theme moved = ThemeLayout.MapBlocks(theme, b => Moved(b.ImagePath) is { } file ? b with { ImagePath = file } : b);
+                if (Moved(theme.BackgroundImagePath) is { } target)
+                {
+                    moved = moved with { BackgroundImagePath = target };
+                }
+
+                if (ReferenceEquals(moved, theme))
                 {
                     continue;
                 }
 
                 string key = LocalContent.Id(theme.Id);
                 bool localOnly = s.GetLocalOnly(ItemKinds.Theme, key) == LocalContent.ThemeHash(s, _media, theme, null);
-                s.SaveTheme(theme with { BackgroundImagePath = target });
+                s.SaveTheme(moved);
                 if (localOnly)
                 {
                     s.SetLocalOnly(ItemKinds.Theme, key, LocalContent.ThemeHash(s, _media, s.GetTheme(theme.Id)!, null));

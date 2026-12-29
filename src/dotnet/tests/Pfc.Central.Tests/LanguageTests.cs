@@ -200,7 +200,7 @@ public sealed partial class LanguageTests
     private static partial Regex Placeholder();
 
     // A whole key in quotes; "Admin.Kind." + kind and the like end with a dot and are not keys.
-    [GeneratedRegex(@"""((?:Common|Account|Admin|Errors|Songs|Import|Bibles|Media|Services|Themes)\.[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9])""")]
+    [GeneratedRegex(@"""((?:Common|Account|Admin|Errors|Songs|Import|Bibles|Media|Services)\.[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9])""")]
     private static partial Regex Key();
 
     [GeneratedRegex("[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}")]

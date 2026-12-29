@@ -1,0 +1,188 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<section class="theme-inspector" aria-label="@(Text(ShowBlock ? "Themes.BlockPage" : "Themes.ThemePage"))">
+    <div class="segments">
+        <button type="button" id="inspect-block" aria-pressed="@Pressed(ShowBlock)" @onclick="() => ShowBlockChanged.InvokeAsync(true)">@Text("Themes.BlockPage")</button>
+        <button type="button" id="inspect-theme" aria-pressed="@Pressed(!ShowBlock)" @onclick="() => ShowBlockChanged.InvokeAsync(false)">@Text("Themes.ThemePage")</button>
+    </div>
+    <fieldset class="plain" disabled="@Disabled">
+        @if (!ShowBlock)
+        {
+            <div class="form-grid">
+                <label class="wide">@Text("Themes.KindLabel")
+                    <select id="theme-kind" @bind="Draft.Kind">
+                        @foreach (ThemeKind kind in Enum.GetValues<ThemeKind>())
+                        {
+                            <option value="@kind">@ThemeTexts.Kind(kind)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <p class="muted">@Text("Themes.KindNote")</p>
+
+            <h2>@Text("Themes.BackgroundSection")</h2>
+            <div class="form-grid">
+                <ThemeColorField Draft="Draft" Color="ThemeColor.Background" />
+                <MediaSelect Id="theme-image" Label="Themes.BackgroundPicture" GoneText="Themes.BackgroundDeleted" Images="Images" @bind-Value="Model.BackgroundMediaId" />
+            </div>
+
+            @if (Draft.HasLineLimit || Draft.CanHaveTitleLayout)
+            {
+                <h2>@Text("Themes.SlidesSection")</h2>
+            }
+            @if (Draft.HasLineLimit)
+            {
+                <div class="form-grid"><NumberField Id="theme-lines" Label="Themes.MaxLines" Max="20" Step="1" @bind-Value="Draft.MaxLines" /></div>
+            }
+            @if (Draft.HasVerseOptions)
+            {
+                <label class="check"><input type="checkbox" @bind="Draft.ShowVerseNumbers" /> @Text("Themes.VerseNumbers")</label>
+                <label class="check"><input type="checkbox" @bind="Draft.VersesOnNewLines" /> @Text("Themes.VerseLines")</label>
+            }
+            @if (Draft.CanHaveTitleLayout)
+            {
+                <label class="check"><input type="checkbox" id="theme-title-layout" @bind="Draft.HasTitleLayout" /> @Text("Themes.TitleLayout")</label>
+                <p class="muted">@Text("Themes.TitleNote")</p>
+            }
+        }
+        else if (Draft.SelectedBlock is not { } block)
+        {
+            <p>@Text("Themes.NoBlock")</p>
+        }
+        else
+        {
+            <h2 id="block-name">@ThemeTexts.Content(block.Content)</h2>
+            @if (block.Content == ThemeBlockContent.FixedText)
+            {
+                <label class="stacked">@Text("Themes.OwnText") <textarea id="block-text" rows="3" maxlength="2000" @bind="Draft.FixedText"></textarea></label>
+            }
+            else if (block.Content == ThemeBlockContent.Picture)
+            {
+                <div class="form-grid">
+                    <MediaSelect Id="block-picture" Label="Themes.PictureLabel" GoneText="Themes.PictureDeleted" Images="Images" @bind-Value="Draft.PictureMediaId" />
+                    <label class="wide">@Text("Themes.FitLabel")
+                        <select id="block-fit" @bind="Draft.Fit">
+                            @foreach (PictureFit fit in Enum.GetValues<PictureFit>())
+                            {
+                                <option value="@fit">@Text("Themes.Fit." + fit)</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            }
+
+            <h2>@Text("Themes.PlaceSection") <span class="muted">(@Text("Themes.PlaceNote"))</span></h2>
+            <div class="form-grid pairs">
+                <NumberField Id="block-x" Label="Themes.X" Min="-3840" Max="1920" @bind-Value="Draft.X" />
+                <NumberField Id="block-y" Label="Themes.Y" Min="-2160" Max="1080" @bind-Value="Draft.Y" />
+                <NumberField Id="block-width" Label="Themes.Width" Min="4" Max="3840" @bind-Value="Draft.Width" />
+                <NumberField Id="block-height" Label="Themes.Height" Min="4" Max="2160" @bind-Value="Draft.Height" />
+            </div>
+            <div class="icon-buttons">
+                @foreach (BlockPlace place in Enum.GetValues<BlockPlace>())
+                {
+                    <button type="button" title="@Text("Themes.Place." + place)" aria-label="@Text("Themes.Place." + place)" @onclick="() => Draft.PlaceBlock(place)"><ThemeIcon Name="@place.ToString()" /></button>
+                }
+            </div>
+
+            @if (block.IsText)
+            {
+                <h2>@Text("Themes.TextSection")</h2>
+                <div class="form-grid pairs">
+                    <label class="wide">@Text("Themes.Font") <input id="block-font" list="theme-fonts" maxlength="60" @bind="Draft.FontFamily" /></label>
+                    <NumberField Id="block-size" Label="Themes.Size" Min="8" Max="400" @bind-Value="Draft.FontSize" />
+                    <NumberField Label="Themes.LineSpacing" Min="0.7" Max="3" Step="0.05" @bind-Value="Draft.LineSpacing" />
+                    <div class="wide"><ThemeColorField Draft="Draft" Color="ThemeColor.Text" /></div>
+                    <label>@Text("Themes.Alignment")
+                        <select id="block-align" @bind="Draft.Alignment">
+                            @foreach (TextAlignment alignment in Enum.GetValues<TextAlignment>())
+                            {
+                                <option value="@alignment">@Text("Themes.Alignment." + alignment)</option>
+                            }
+                        </select>
+                    </label>
+                    <label>@Text("Themes.Vertical")
+                        <select id="block-vertical" @bind="Draft.VerticalAlignment">
+                            @foreach (VerticalAlignment alignment in Enum.GetValues<VerticalAlignment>())
+                            {
+                                <option value="@alignment">@Text("Themes.Vertical." + alignment)</option>
+                            }
+                        </select>
+                    </label>
+                    <NumberField Label="Themes.Padding" Max="400" @bind-Value="Draft.Padding" />
+                </div>
+                <label class="check"><input type="checkbox" @bind="Draft.Bold" /> @Text("Themes.Bold")</label>
+                <label class="check"><input type="checkbox" @bind="Draft.Italic" /> @Text("Themes.Italic")</label>
+                <label class="check"><input type="checkbox" @bind="Draft.Uppercase" /> @Text("Themes.Uppercase")</label>
+                <label class="check"><input type="checkbox" @bind="Draft.ShrinkToFit" /> @Text("Themes.Shrink")</label>
+                <label class="check"><input type="checkbox" @bind="Draft.HasShadow" /> @Text("Themes.Shadow")</label>
+                @if (Draft.HasShadow)
+                {
+                    <div class="form-grid pairs">
+                        <NumberField Label="Themes.ShadowDistance" Max="50" @bind-Value="Draft.ShadowDistance" />
+                        <NumberField Label="Themes.ShadowBlur" Max="60" @bind-Value="Draft.ShadowBlur" />
+                        <div class="wide"><ThemeColorField Draft="Draft" Color="ThemeColor.Shadow" /></div>
+                    </div>
+                }
+                <div class="form-grid pairs">
+                    <NumberField Label="Themes.OutlineWidth" Max="20" @bind-Value="Draft.OutlineWidth" />
+                    @if (Draft.Style.Outline is not null)
+                    {
+                        <div class="wide"><ThemeColorField Draft="Draft" Color="ThemeColor.Outline" /></div>
+                    }
+                </div>
+            }
+
+            <h2>@Text("Themes.BoxSection")</h2>
+            <label class="check"><input type="checkbox" id="block-fill" @bind="Draft.HasFill" /> @Text("Themes.Fill")</label>
+            <div class="form-grid pairs">
+                @if (Draft.HasFill)
+                {
+                    <div class="wide"><ThemeColorField Draft="Draft" Color="ThemeColor.Fill" /></div>
+                }
+                <NumberField Label="Themes.BorderWidth" Max="100" @bind-Value="Draft.BorderWidth" />
+                <NumberField Label="Themes.Corner" Max="540" @bind-Value="Draft.CornerRadius" />
+                @if (Draft.BorderWidth > 0)
+                {
+                    <div class="wide"><ThemeColorField Draft="Draft" Color="ThemeColor.Border" /></div>
+                }
+                <NumberField Label="Themes.Opacity" Max="100" @bind-Value="Draft.OpacityPercent" />
+            </div>
+            <label class="check"><input type="checkbox" @bind="Draft.AudienceOnly" /> @Text("Themes.AudienceOnly")</label>
+        }
+    </fieldset>
+    <datalist id="theme-fonts">
+        @foreach (string font in Fonts)
+        {
+            <option value="@font"></option>
+        }
+    </datalist>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public ThemeEditModel Model { get; set; } = default!;
+
+    /// <summary>The pictures of the library.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LibraryEntry> Images { get; set; } = [];
+
+    /// <summary>The fonts to suggest.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Fonts { get; set; } = [];
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>The page with the properties of the block instead of those of the theme.</summary>
+    [Parameter]
+    public bool ShowBlock { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> ShowBlockChanged { get; set; }
+
+    private ThemeDraft Draft => Model.Draft;
+
+    private static string Text(string key) => ThemeTexts.Get(key);
+
+    private static string Pressed(bool value) => value ? "true" : "false";
+}

@@ -8,6 +8,7 @@ using Microsoft.Net.Http.Headers;
 using Pfc.Central.Auth;
 using Pfc.Central.Contracts;
 using Pfc.Central.Services;
+using Pfc.Domain;
 
 namespace Pfc.Central.Api;
 
@@ -146,6 +147,7 @@ internal static partial class SyncApi
                 return ApiResults.Error(ErrorCodes.TooLarge, $"At most {SyncProtocol.MaxPushItems} items per call.");
             }
 
+            bool knowsPictures = body.RootElement.TryGetProperty("knowsBlockPictures", out JsonElement knows) && knows.ValueKind == JsonValueKind.True;
             string actor = "device:" + context.User.FindFirstValue(ClaimTypes.Name);
             var results = new List<PushResult>(items.GetArrayLength());
             foreach (JsonElement element in items.EnumerateArray())
@@ -162,7 +164,7 @@ internal static partial class SyncApi
 
                 try
                 {
-                    results.Add(await PushOneAsync(store, item, actor, context.RequestAborted));
+                    results.Add(await PushOneAsync(store, item, knowsPictures, actor, context.RequestAborted));
                 }
                 catch (CentralException ex)
                 {
@@ -179,7 +181,7 @@ internal static partial class SyncApi
         }
     }
 
-    private static async Task<PushResult> PushOneAsync(LibraryStore store, PushItem item, string actor, CancellationToken cancellationToken)
+    private static async Task<PushResult> PushOneAsync(LibraryStore store, PushItem item, bool knowsPictures, string actor, CancellationToken cancellationToken)
     {
         if (!ItemKinds.IsPushable(item.Kind))
         {
@@ -197,11 +199,17 @@ internal static partial class SyncApi
         }
 
         object payload = Payloads.Parse(item.Kind, item.Payload);
-        if (payload is ThemePayload { Theme.Blocks: null } && await store.GetAsync(item.Id, cancellationToken) is { Kind: ItemKinds.Theme, Deleted: false } stored
-            && stored.Payload<ThemePayload>() is { Theme.Blocks: not null })
+        if (payload is ThemePayload sent && !(knowsPictures && sent.Theme.Blocks is not null)
+            && await store.GetAsync(item.Id, cancellationToken) is { Kind: ItemKinds.Theme, Deleted: false } stored
+            && stored.Payload<ThemePayload>() is { Theme.Blocks: not null } known)
         {
-            // Only a version from before the blocks sends this: it dropped the layout when it received the theme.
-            return Rejected(item.Id, ErrorCodes.InvalidPayload, "This theme has a layout with blocks. Update the application on this computer to change it.");
+            if (sent.Theme.Blocks is null)
+            {
+                // Only a version from before the blocks sends this: it dropped the layout when it received the theme.
+                return Rejected(item.Id, ErrorCodes.InvalidPayload, "This theme has a layout with blocks. Update the application on this computer to change it.");
+            }
+
+            payload = sent with { Theme = WithKnownPictures(sent.Theme, known.Theme) };
         }
 
         UpsertResult result = await store.UpsertAsync(item.Kind, item.Id, payload, item.BlobHash, actor, item.BaseRevision, cancellationToken);
@@ -213,6 +221,13 @@ internal static partial class SyncApi
                 item.Id, PushStatus.Conflict, current.Revision, Current: await store.ToSyncItemAsync(current, cancellationToken)),
             _ => Rejected(item.Id, ErrorCodes.NotFound, "The server does not have this item; send it as new (base revision 0)."),
         };
+    }
+
+    /// <summary>The first version with blocks dropped the media ids of their pictures when it received the theme: they are put back.</summary>
+    private static Theme WithKnownPictures(Theme sent, Theme known)
+    {
+        var pictures = ThemeLayout.AllBlocks(known).Where(b => b.MediaId is not null).DistinctBy(b => b.Id).ToDictionary(b => b.Id, b => b.MediaId);
+        return ThemeLayout.MapBlocks(sent, b => b is { Content: ThemeBlockContent.Picture, MediaId: null } ? b with { MediaId = pictures.GetValueOrDefault(b.Id) } : b);
     }
 
     private static PushResult Rejected(Guid id, string code, string message) => new(id, PushStatus.Rejected, 0, code, message);

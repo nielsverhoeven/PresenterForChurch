@@ -11,6 +11,7 @@ using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
 using Pfc.Desktop.Views;
 using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 
 namespace Pfc.Desktop.Tests;
 

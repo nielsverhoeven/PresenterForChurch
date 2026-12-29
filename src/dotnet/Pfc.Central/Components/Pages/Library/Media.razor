@@ -255,9 +255,15 @@ else
         var uses = new List<string>();
         foreach (LibraryEntry theme in (await Store.ListAsync(ItemKinds.Theme, pageSize: int.MaxValue)).Items)
         {
-            if (theme.Payload<ThemePayload>()?.BackgroundMediaId == entry.Id)
+            ThemePayload? payload = theme.Payload<ThemePayload>();
+            if (payload?.BackgroundMediaId == entry.Id)
             {
                 uses.Add($"the theme \"{theme.Name}\" as its background");
+            }
+
+            if (payload is not null && ThemeLayout.AllBlocks(payload.Theme).Any(b => b.MediaId == entry.Id))
+            {
+                uses.Add($"the theme \"{theme.Name}\" in a block");
             }
         }
 

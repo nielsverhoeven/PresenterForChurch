@@ -572,10 +572,10 @@ iframe as an idea.
   this one refuses the upgraded database.
 
 
-## 2026-12-29 (session 27: preferred language of the church)
+## 2026-12-29 (session 30: preferred language of the church)
 
 - Ask from Niels: set one language for a church. Made precise by him: for the web pages and the application, the
-  administrator chooses only the preferred language, and every user can choose another (D20).
+  administrator chooses only the preferred language, and every user can choose another (D22).
 - Built: a Settings page on the central server, the own language under "My account" and on the sign-in page, the language in
   the sync's `info`, and "Preferred language of the church" as the first choice in the application's settings.
 - The web pages were English only. The shell, the sign-in, setup, account, users, devices, activity and settings pages and all
@@ -597,3 +597,18 @@ iframe as an idea.
 - Verified: unit tests; headless window tests with Avalonia's own drag events; end-to-end tests in which Chromium gets the
   drag from its debugging interface with real files on disk.
 - Not verified: a real drag from Explorer or Finder into the desktop application, and the deployed server.
+
+
+## 2026-12-29 (session 28: theme editor in the web pages)
+
+- Ask from Niels: the theme editor with movable blocks in the web pages of the central server as well (D20).
+- Built: the editing logic moved from the desktop application to `Pfc.Domain.ThemeEditing`, so both editors behave the same; the
+  web editor with templates per kind, dragging, resizing, guides, keys, undo, the list of blocks, a separate title slide
+  and pictures from Media in blocks. The sync takes pictures in blocks along, both ways. No change of the database.
+- Verified: all .NET tests, 110 shared cases for the arithmetic of a drag in C# and JavaScript, and end-to-end tests in Chromium
+  on a laptop and a phone size.
+- Found by an independent review and fixed: Backspace in the name of the theme deleted a block; themes with a picture in a
+  block were doubled by a second computer with the same library, or became a local copy in an open editor; a picture that
+  the server refused once was never offered again; quick drags over a slow connection undid each other.
+- The server keeps the pictures in blocks when an older version of the application sends a theme without them.
+- Open: the deployed server must be updated, before the computers; not tried on a real phone, in Safari or in Firefox.

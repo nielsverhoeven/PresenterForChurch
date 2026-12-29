@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using Pfc.Domain;
-
-namespace Pfc.Desktop.ViewModels;
+namespace Pfc.Domain.ThemeEditing;
 
 /// <summary>Position and size of a block on the 1920×1080 reference canvas.</summary>
 public readonly record struct BlockRect(double X, double Y, double Width, double Height)

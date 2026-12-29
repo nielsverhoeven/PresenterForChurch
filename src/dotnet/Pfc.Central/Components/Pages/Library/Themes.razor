@@ -4,30 +4,33 @@
 @attribute [Authorize(Policy = Policies.LibraryRead)]
 @inherits LibraryPageBase
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@using Pfc.Central.Components.Themes
+@using Pfc.Domain.ThemeEditing
 
-<PageTitle>Themes</PageTitle>
+<PageTitle>@Text("Themes.Title")</PageTitle>
 
 @if (Id is null)
 {
     <div class="page-head">
-        <h1>Themes</h1>
+        <h1>@Text("Themes.Title")</h1>
         @if (CanWrite)
         {
-            <a class="button primary" href="/themes/new">New theme</a>
+            <a class="button primary" href="/themes/new">@Text("Themes.New")</a>
         }
     </div>
     @if (_deletedNotice is not null)
     {
         <Notice Kind="success">@_deletedNotice</Notice>
     }
-    <SearchBox Label="Search themes by name" Value="@_search" ValueChanged="SearchAsync" />
+    <SearchBox Label="@Text("Themes.Search")" Value="@_search" ValueChanged="SearchAsync" />
     @if (_list is null)
     {
-        <p>Loading…</p>
+        <p>@Text("Themes.Loading")</p>
     }
     else if (_list.Total == 0)
     {
-        <p>@(_search.Length == 0 ? "There are no themes yet." : "No theme matches the search.")</p>
+        <p>@Text(_search.Length == 0 ? "Themes.None" : "Themes.NoMatch")</p>
     }
     else
     {
@@ -38,13 +41,17 @@
                 <li class="tile" @key="entry.Id">
                     @if (theme is not null)
                     {
-                        <ThemePreview Payload="theme" BackgroundHash="@HashOf(theme.BackgroundMediaId)" />
+                        <ThemePreview Payload="theme" Hashes="HashOf" />
                     }
                     <a class="tile-name" href="/themes/@entry.Id">@entry.Name</a>
+                    @if (theme is not null)
+                    {
+                        <span class="theme-kind">@ThemeTexts.Kind(theme.Theme.Kind)</span>
+                    }
                     <span class="muted">@entry.UpdatedBy · @Format.When(entry.UpdatedAt)</span>
                     @if (CanWrite)
                     {
-                        <a class="button" href="/themes/new?from=@entry.Id" aria-label="@("Duplicate " + entry.Name)">Duplicate</a>
+                        <a class="button" href="/themes/new?from=@entry.Id" aria-label="@ThemeTexts.Format("Themes.DuplicateNamed", entry.Name)">@Text("Themes.Duplicate")</a>
                     }
                 </li>
             }
@@ -54,12 +61,35 @@
 }
 else
 {
-    <p><a href="/themes">← All themes</a></p>
-    <h1>@(_revision == 0 ? "New theme" : "Edit theme")</h1>
+    <p><a href="/themes">← @Text("Themes.All")</a></p>
+    <h1>@Text(_revision == 0 ? "Themes.New" : "Themes.Edit")</h1>
 
-    @if (_model is null)
+    @if (_missing)
     {
-        <p>@(_missing ? "This theme does not exist (any more)." : "Loading…")</p>
+        <p>@Text("Themes.Missing")</p>
+    }
+    else if (_choosing)
+    {
+        <p>@Text("Themes.Choose")</p>
+        @foreach (ThemeKind kind in KindOrder)
+        {
+            <section aria-label="@ThemeTexts.Kind(kind)">
+                <h2>@ThemeTexts.Kind(kind)</h2>
+                <ul class="tiles">
+                    @foreach (ThemeTemplate template in ThemeTemplates.For(kind))
+                    {
+                        <li class="tile" @key="template.Key">
+                            <ThemePreview Payload="new ThemePayload(template.Theme with { Name = ThemeTexts.Template(template.Key) })" Hashes="HashOf" />
+                            <a class="tile-name" href="/themes/new?template=@template.Key">@ThemeTexts.Template(template.Key)</a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    }
+    else if (_model is null)
+    {
+        <p>@Text("Themes.Loading")</p>
     }
     else
     {
@@ -67,107 +97,11 @@ else
         @if (_changedElsewhere && !_conflict)
         {
             <Notice Kind="warning">
-                This theme was changed by someone else while you had it open.
-                <button type="button" @onclick="LoadThemeAsync">Reload</button>
+                @Text("Themes.ChangedElsewhere")
+                <button type="button" @onclick="LoadThemeAsync">@Text("Themes.Reload")</button>
             </Notice>
         }
-        <div class="theme-editor">
-            <div class="theme-preview">
-                <ThemePreview Payload="_model.ToPayload()" BackgroundHash="@HashOf(_model.BackgroundMediaId)" />
-                <p class="muted">The preview is an approximation at 16:9. The fonts of this browser are used.</p>
-            </div>
-            <fieldset class="plain" disabled="@(!CanWrite || _busy)">
-                <div class="form-grid">
-                    <label class="wide">Name <input id="theme-name" @bind="_model.Name" maxlength="100" /></label>
-                </div>
-
-                @if (_model.HasBlocks)
-                {
-                    <p>The layout of this theme is made with blocks. Change the blocks in the application on a computer; here you can change the name, the background and the lines per slide.</p>
-                    <div class="form-grid">
-                        <label>Lines per slide (0 = no limit) <input type="number" min="0" max="50" @bind="_model.MaxLinesPerSlide" /></label>
-                    </div>
-                }
-                else
-                {
-                    <h2>Text</h2>
-                    @StyleFields("Text", _model.Text)
-                    <div class="form-grid">
-                        <label>Vertical placement
-                            <select @bind="_model.VerticalAlignment">
-                                <option value="@VerticalAlignment.Top">Top</option>
-                                <option value="@VerticalAlignment.Middle">Middle</option>
-                                <option value="@VerticalAlignment.Bottom">Bottom</option>
-                            </select>
-                        </label>
-                        <label>Lines per slide (0 = no limit) <input type="number" min="0" max="50" @bind="_model.MaxLinesPerSlide" /></label>
-                        <label>Characters per line (for readings) <input type="number" min="10" max="200" @bind="_model.ApproxCharsPerLine" /></label>
-                    </div>
-
-                    <details>
-                        <summary>Shadow and outline</summary>
-                        <label class="check"><input type="checkbox" @bind="_model.Text.HasShadow" /> Shadow</label>
-                        @if (_model.Text.HasShadow)
-                        {
-                            <div class="form-grid">
-                                <label>Shadow to the right <input type="number" step="any" @bind="_model.Text.ShadowX" /></label>
-                                <label>Shadow down <input type="number" step="any" @bind="_model.Text.ShadowY" /></label>
-                                <label>Shadow blur <input type="number" step="any" min="0" @bind="_model.Text.ShadowBlur" /></label>
-                                @ColorField("Shadow colour", _model.Text.ShadowColor, v => _model.Text.ShadowColor = v)
-                            </div>
-                        }
-                        <label class="check"><input type="checkbox" @bind="_model.Text.HasOutline" /> Outline</label>
-                        @if (_model.Text.HasOutline)
-                        {
-                            <div class="form-grid">
-                                <label>Outline width <input type="number" step="any" min="0" @bind="_model.Text.OutlineWidth" /></label>
-                                @ColorField("Outline colour", _model.Text.OutlineColor, v => _model.Text.OutlineColor = v)
-                            </div>
-                        }
-                    </details>
-
-                    <h2>Margins <span class="muted">(pixels on 1920 × 1080)</span></h2>
-                    <div class="form-grid four">
-                        <label>Left <input type="number" step="any" min="0" @bind="_model.MarginLeft" /></label>
-                        <label>Top <input type="number" step="any" min="0" @bind="_model.MarginTop" /></label>
-                        <label>Right <input type="number" step="any" min="0" @bind="_model.MarginRight" /></label>
-                        <label>Bottom <input type="number" step="any" min="0" @bind="_model.MarginBottom" /></label>
-                    </div>
-                }
-
-                <h2>Background</h2>
-                <div class="form-grid">
-                    @ColorField("Background colour", _model.BackgroundColor, v => _model.BackgroundColor = v)
-                    <label class="wide">Background picture (from Media)
-                        <select id="theme-image" value="@_model.BackgroundMediaId?.ToString()" @onchange="SetImage">
-                            <option value="">None</option>
-                            @foreach (LibraryEntry image in _images)
-                            {
-                                <option value="@image.Id.ToString()">@image.Name</option>
-                            }
-                            @if (ImageMissing())
-                            {
-                                <option value="@_model.BackgroundMediaId.ToString()">(a picture that was deleted)</option>
-                            }
-                        </select>
-                    </label>
-                </div>
-                @if (ImageMissing())
-                {
-                    <Notice Kind="warning">The background picture of this theme was deleted. Choose another one or none.</Notice>
-                }
-
-                @if (!_model.HasBlocks)
-                {
-                    <h2>Footer</h2>
-                    <label class="check"><input type="checkbox" @bind="_model.FooterEnabled" /> Show the footer (copyright, licence number or reference)</label>
-                    @if (_model.FooterEnabled)
-                    {
-                        @StyleFields("Footer", _model.Footer)
-                    }
-                }
-            </fieldset>
-        </div>
+        <ThemeEditor @key="_model" Model="_model" Images="_images" Hashes="HashOf" Fonts="_fonts" CanWrite="CanWrite" Busy="_busy" OnSave="() => SaveAsync(overwrite: false)" />
 
         <div class="editor-foot">
             @if (_problems.Count > 0)
@@ -184,9 +118,9 @@ else
             @if (_conflict)
             {
                 <Notice Kind="warning">
-                    <p>Not saved: this theme was changed by someone else after you opened it.</p>
-                    <button type="button" @onclick="LoadThemeAsync">Reload their version</button>
-                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">Overwrite with mine</button>
+                    <p>@Text("Themes.Conflict")</p>
+                    <button type="button" @onclick="LoadThemeAsync">@Text("Themes.ReloadTheirs")</button>
+                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">@Text("Themes.OverwriteMine")</button>
                 </Notice>
             }
             @if (_message is not null)
@@ -197,19 +131,19 @@ else
             @if (CanWrite)
             {
                 <div class="actions">
-                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">Save</button>
+                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">@Text("Themes.Save")</button>
                     @if (_revision != 0)
                     {
-                        <a class="button" href="/themes/new?from=@_themeId">Duplicate</a>
-                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">Delete</button>
+                        <a class="button" href="/themes/new?from=@_themeId">@Text("Themes.Duplicate")</a>
+                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">@Text("Themes.Delete")</button>
                     }
                 </div>
             }
         </div>
         @if (_confirmDelete)
         {
-            <ConfirmDialog Title="Delete this theme?" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
-                <p>"@_model.Name" is removed for the whole church.</p>
+            <ConfirmDialog Title="@Text("Themes.DeleteTitle")" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
+                <p>@ThemeTexts.Format("Themes.DeleteText", _model.Draft.Name)</p>
             </ConfirmDialog>
         }
     }
@@ -217,6 +151,11 @@ else
 
 @code {
     private const int PageSize = 24;
+
+    private static readonly ThemeKind[] KindOrder = [ThemeKind.Song, ThemeKind.Bible, ThemeKind.Presentation, ThemeKind.General];
+
+    /// <summary>Fonts that most computers have; those of the themes in the library come first.</summary>
+    private static readonly string[] CommonFonts = ["Inter", "Arial", "Calibri", "Georgia", "Segoe UI", "Times New Roman", "Verdana"];
 
     private PagedList<LibraryEntry>? _list;
     private string _search = string.Empty;
@@ -229,7 +168,11 @@ else
     private string? _loaded;
     private Guid? _themeId;
     private long _revision;
-    private string _baseline = string.Empty;
+    private bool _isCopy;
+    private bool _choosing;
+    private IReadOnlyList<string> _fonts = CommonFonts;
+    private bool _fitPreviews;
+    private IJSObjectReference? _module;
     private IReadOnlyList<string> _problems = [];
     private string? _message;
     private string? _deletedNotice;
@@ -245,6 +188,14 @@ else
     [SupplyParameterFromQuery]
     private string? From { get; set; }
 
+    /// <summary>The built-in template a new theme starts from.</summary>
+    [SupplyParameterFromQuery]
+    private string? Template { get; set; }
+
+    private string Address => $"{Id}|{From}|{Template}";
+
+    private static string Text(string key) => ThemeTexts.Get(key);
+
     protected override async Task OnParametersSetAsync()
     {
         await LoadImagesAsync();
@@ -254,7 +205,7 @@ else
             _model = null;
             await LoadListAsync();
         }
-        else if (Id + From != _loaded)
+        else if (Address != _loaded)
         {
             (_message, _deletedNotice) = (null, null);
             await LoadThemeAsync();
@@ -288,12 +239,15 @@ else
         _hashes = _images.ToDictionary(m => m.Id, m => m.BlobHash);
     }
 
-    private string? HashOf(Guid? mediaId) => mediaId is { } id ? _hashes.GetValueOrDefault(id) : null;
+    private string? HashOf(Guid mediaId) => _hashes.GetValueOrDefault(mediaId);
 
-    private bool ImageMissing() => _model?.BackgroundMediaId is { } id && !_hashes.ContainsKey(id);
-
-    private void SetImage(ChangeEventArgs e) =>
-        _model!.BackgroundMediaId = Guid.TryParse(e.Value?.ToString(), out Guid id) ? id : null;
+    private async Task LoadFontsAsync()
+    {
+        PagedList<LibraryEntry> themes = await Store.ListAsync(ItemKinds.Theme, pageSize: int.MaxValue);
+        IEnumerable<string> used = themes.Items.Select(t => t.Payload<ThemePayload>()?.Theme).OfType<Theme>()
+            .SelectMany(t => ThemeLayout.BlocksOf(t).Concat(t.TitleBlocks ?? [])).Select(b => b.Style?.FontFamily).OfType<string>();
+        _fonts = [.. used.Concat(CommonFonts).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+    }
 
     private async Task LoadListAsync()
     {
@@ -303,6 +257,8 @@ else
             _page = (_list.Total - 1) / PageSize;
             _list = await Store.ListAsync(ItemKinds.Theme, _search, _page, PageSize);
         }
+
+        _fitPreviews = true;
     }
 
     private Task SearchAsync(string value)
@@ -319,12 +275,13 @@ else
 
     private async Task LoadThemeAsync()
     {
-        _loaded = Id + From;
+        _loaded = Address;
         _model = null;
         _themeId = null;
         _revision = 0;
         _problems = [];
-        _conflict = _changedElsewhere = _confirmDelete = _missing = false;
+        _message = null;
+        _conflict = _changedElsewhere = _confirmDelete = _missing = _choosing = _isCopy = false;
         bool isNew = Id == "new";
         if (isNew && !CanWrite)
         {
@@ -334,8 +291,14 @@ else
 
         if (isNew && From is null)
         {
-            _model = ThemeEditModel.New();
-            _baseline = Snapshot();
+            _choosing = Template is null;
+            _fitPreviews = true;
+            if (!_choosing)
+            {
+                await LoadFontsAsync();
+                _model = ThemeEditModel.FromTemplate(Template);
+            }
+
             return;
         }
 
@@ -347,25 +310,24 @@ else
             return;
         }
 
-        _model = ThemeEditModel.From(theme);
+        await LoadFontsAsync();
         if (isNew)
         {
-            _model.Name += " (copy)";
-
-            // A copy that is not saved yet is worth a warning when left.
-            _baseline = string.Empty;
+            string name = ThemeTexts.Format("Themes.CopyName", theme.Theme.Name);
+            theme = theme with { Theme = theme.Theme with { Name = name[..Math.Min(name.Length, ThemeEditModel.MaxNameLength)] } };
         }
         else
         {
             _themeId = entry!.Id;
             _revision = entry.Revision;
-            _baseline = Snapshot();
         }
+
+        // A copy that is not saved yet is worth a warning when left.
+        _isCopy = isNew;
+        _model = ThemeEditModel.From(theme);
     }
 
-    private string Snapshot() => _model is null ? string.Empty : CentralJson.ToElement(_model.ToPayload()).GetRawText();
-
-    private bool IsDirty() => CanWrite && _model is not null && Snapshot() != _baseline;
+    private bool IsDirty() => CanWrite && _model is not null && (_isCopy || _model.Draft.IsDirty);
 
     private async Task SaveAsync(bool overwrite)
     {
@@ -375,7 +337,7 @@ else
         }
 
         _message = null;
-        _problems = _model.Validate();
+        _problems = _model.Problems();
         if (_problems.Count > 0)
         {
             return;
@@ -384,9 +346,11 @@ else
         _busy = true;
         try
         {
-            string snapshot = Snapshot();
+            ThemeEditModel model = _model;
+            Theme sent = model.Draft.Theme;
+            ThemePayload payload = model.ToPayload();
             UpsertResult result = await Store.UpsertAsync(
-                ItemKinds.Theme, _themeId, _model.ToPayload(), null, actor, overwrite || _themeId is null ? null : _revision);
+                ItemKinds.Theme, _themeId, payload, null, actor, overwrite || _themeId is null ? null : _revision);
             if (result.Status == UpsertStatus.Conflict)
             {
                 _conflict = true;
@@ -397,12 +361,14 @@ else
             bool wasNew = _themeId is null;
             _themeId = result.Item!.Id;
             _revision = result.Item.Revision;
-            _baseline = snapshot;
-            _message = result.Status == UpsertStatus.Unchanged ? "Nothing had changed." : "Saved.";
+            _isCopy = false;
+            model.Saved(payload, sent);
+            _message = result.Status == UpsertStatus.Unchanged ? Text("Themes.NothingChanged") : Text("Themes.Saved");
             if (wasNew)
             {
-                _loaded = _themeId.Value.ToString();
-                Navigation.NavigateTo("/themes/" + _loaded, replace: true);
+                // The page stays as it is; only the address becomes that of the stored theme.
+                _loaded = $"{_themeId}||";
+                Navigation.NavigateTo("/themes/" + _themeId, replace: true);
             }
         }
         catch (CentralException ex)
@@ -429,13 +395,15 @@ else
             UpsertResult result = await Store.DeleteAsync(id, actor, _revision);
             if (result.Status == UpsertStatus.Conflict)
             {
-                _problems = ["Not deleted: this theme was changed by someone else. Reload it first."];
+                _problems = [Text("Themes.NotDeleted")];
                 _changedElsewhere = true;
                 return;
             }
 
-            _baseline = Snapshot();
-            _deletedNotice = "The theme is deleted.";
+            // What was not saved goes with it.
+            _isCopy = false;
+            _model!.Draft.Load(_model.Draft.Stored);
+            _deletedNotice = Text("Themes.Deleted");
             Navigation.NavigateTo("/themes");
         }
         finally
@@ -444,24 +412,23 @@ else
         }
     }
 
-    private RenderFragment StyleFields(string what, TextStyleEdit style) => @<div class="form-grid">
-        <label>@what font family <input @bind="style.FontFamily" maxlength="60" /></label>
-        <label>@what size <input type="number" step="any" min="8" max="400" @bind="style.FontSize" /></label>
-        @ColorField(what + " colour", style.Color, v => style.Color = v)
-        <label>@what alignment
-            <select @bind="style.Alignment">
-                <option value="@TextAlignment.Left">Left</option>
-                <option value="@TextAlignment.Center">Centre</option>
-                <option value="@TextAlignment.Right">Right</option>
-            </select>
-        </label>
-        <label class="check"><input type="checkbox" @bind="style.Bold" /> @what bold</label>
-        <label class="check"><input type="checkbox" @bind="style.Italic" /> @what italic</label>
-    </div>;
+    // Long text in the small pictures is made to fit in the browser; the editor does that itself.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_fitPreviews || (_list is null && !_choosing))
+        {
+            return;
+        }
 
-    private RenderFragment ColorField(string label, string value, Action<string> set) => @<div class="color-field">
-        <label>@label <input value="@value" maxlength="9" spellcheck="false" @onchange="@(e => set(e.Value?.ToString() ?? string.Empty))" /></label>
-        <input type="color" aria-label="@(label + " picker")" value="@CssGuard.Opaque(value)"
-               @oninput="@(e => set(CssGuard.WithRgb(value, e.Value?.ToString() ?? string.Empty)))" />
-    </div>;
+        _fitPreviews = false;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/themes.js");
+            await _module.InvokeVoidAsync("fitAll");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Only how the pictures look.
+        }
+    }
 }
