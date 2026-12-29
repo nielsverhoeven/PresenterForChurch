@@ -78,4 +78,20 @@ public class BlockGeometryTests
         BlockRect left = Drag(BlockEdges.All, -9000, -9000).Rect;
         Assert.Equal((-160d, -60d), (left.X, left.Y));
     }
+
+    private sealed record Case(BlockRect Start, BlockRect[] Others, BlockEdges Edges, double Dx, double Dy, double Reach, bool Straight, BlockRect Rect, double? GuideX, double? GuideY);
+
+    /// <summary>The web application has the same arithmetic in JavaScript (<c>wwwroot/js/theme-geometry.js</c>), tested with the same file.</summary>
+    [Fact]
+    public void The_shared_cases_give_the_answers_of_the_web_application()
+    {
+        using Stream file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "theme-geometry-cases.json"));
+        Case[] cases = System.Text.Json.JsonSerializer.Deserialize<Case[]>(file, System.Text.Json.JsonSerializerOptions.Web)!;
+        Assert.True(cases.Length > 100);
+        Assert.All(cases, c =>
+        {
+            DragResult result = BlockGeometry.Drag(c.Start, c.Edges, c.Dx, c.Dy, BlockGeometry.LinesX(c.Others), BlockGeometry.LinesY(c.Others), c.Reach, c.Straight);
+            Assert.Equal((c.Rect, c.GuideX, c.GuideY), (result.Rect, result.GuideX, result.GuideY));
+        });
+    }
 }

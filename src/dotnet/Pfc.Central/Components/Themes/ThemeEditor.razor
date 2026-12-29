@@ -1,0 +1,232 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="theme-editor" @ref="_root">
+    <div class="theme-toolbar" data-block-keys>
+        <label class="stacked">@T("Themes.Name") <input id="theme-name" maxlength="@ThemeEditModel.MaxNameLength" disabled="@Disabled" @bind="Draft.Name" /></label>
+        @if (CanWrite)
+        {
+            <select id="add-block" aria-label="@T("Themes.AddBlock")" disabled="@Disabled" @bind:get="_nothing" @bind:set="Add">
+                <option value="">@T("Themes.AddBlock")</option>
+                @foreach (ThemeBlockContent content in ThemeLayout.ContentsFor(Draft.Kind))
+                {
+                    <option value="@content">@ThemeTexts.Content(content)</option>
+                }
+            </select>
+            <div class="icon-buttons">
+                <button type="button" title="@T("Themes.Undo")" aria-label="@T("Themes.Undo")" disabled="@(Disabled || !Draft.CanUndo)" @onclick="Draft.Undo"><ThemeIcon Name="undo" /></button>
+                <button type="button" title="@T("Themes.Redo")" aria-label="@T("Themes.Redo")" disabled="@(Disabled || !Draft.CanRedo)" @onclick="Draft.Redo"><ThemeIcon Name="redo" /></button>
+            </div>
+        }
+        @if (Draft.HasTitleLayout)
+        {
+            <div class="segments" role="group" aria-label="@T("Themes.Layout")">
+                <button type="button" aria-pressed="@Pressed(!Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = false">@T("Themes.Layout.Content")</button>
+                <button type="button" aria-pressed="@Pressed(Draft.EditingTitle)" @onclick="() => Draft.EditingTitle = true">@T("Themes.Layout.Title")</button>
+            </div>
+        }
+        <label class="check"><input type="checkbox" id="long-sample" @bind="_longSample" /> @T("Themes.LongSample")</label>
+    </div>
+
+    <div class="theme-work">
+        <div class="theme-middle">
+            <ThemeCanvas Draft="Draft" Sample="ThemeSample.For(Draft.Theme, ThemeTexts.Sample, Draft.EditingTitle, _longSample)"
+                         BackgroundMediaId="Model.BackgroundMediaId" Hashes="Hashes" CanWrite="CanWrite" />
+            <p class="muted theme-notes">
+                @if (CanWrite)
+                {
+                    <span id="theme-canvas-hint">@T("Themes.CanvasHint")</span><br />
+                }
+                @T("Themes.PreviewNote")
+            </p>
+        </div>
+
+        <section class="theme-blocks" aria-label="@T("Themes.Blocks")" data-block-keys>
+            <h2>@T("Themes.Blocks")</h2>
+            <p class="muted">@T("Themes.BlocksNote")</p>
+            <ol>
+                @foreach (ThemeBlock block in Draft.CurrentBlocks.Reverse())
+                {
+                    string name = ThemeTexts.Block(block);
+                    <li @key="block.Id" class="@(block.Id == Draft.SelectedId ? "selected" : null)">
+                        <button type="button" class="@(block.Hidden ? "name off" : "name")" aria-pressed="@Pressed(block.Id == Draft.SelectedId)" @onclick="() => Draft.SelectBlock(block.Id)">@name</button>
+                        @if (CanWrite)
+                        {
+                            string show = ThemeTexts.Format(block.Hidden ? "Themes.Show" : "Themes.Hide", name);
+                            string hold = ThemeTexts.Format(block.Locked ? "Themes.Unlock" : "Themes.Lock", name);
+                            <button type="button" class="mark" title="@show" aria-label="@show" disabled="@Disabled" @onclick="() => Draft.Mark(block.Id, block.Hidden, block.Locked)"><ThemeIcon Name="@(block.Hidden ? "hidden" : "shown")" /></button>
+                            <button type="button" class="@(block.Locked ? "mark" : "mark quiet")" title="@hold" aria-label="@hold" disabled="@Disabled" @onclick="() => Draft.Mark(block.Id, !block.Hidden, !block.Locked)"><ThemeIcon Name="@(block.Locked ? "locked" : "open")" /></button>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (CanWrite)
+            {
+                bool none = Disabled || Draft.SelectedBlock is null;
+                <div class="icon-buttons">
+                    <button type="button" title="@T("Themes.Forward")" aria-label="@T("Themes.Forward")" disabled="@none" @onclick="() => Draft.Reorder(1)"><ThemeIcon Name="forward" /></button>
+                    <button type="button" title="@T("Themes.Backward")" aria-label="@T("Themes.Backward")" disabled="@none" @onclick="() => Draft.Reorder(-1)"><ThemeIcon Name="backward" /></button>
+                    <button type="button" title="@T("Themes.DuplicateBlock")" aria-label="@T("Themes.DuplicateBlock")" disabled="@none" @onclick="Draft.DuplicateBlock"><ThemeIcon Name="copy" /></button>
+                    <button type="button" title="@T("Themes.DeleteBlock")" aria-label="@T("Themes.DeleteBlock")" disabled="@none" @onclick="Draft.DeleteBlock"><ThemeIcon Name="delete" /></button>
+                </div>
+            }
+        </section>
+    </div>
+
+    <ThemeInspector Model="Model" Images="Images" Fonts="Fonts" Disabled="Disabled" @bind-ShowBlock="_showBlock" />
+</div>
+
+@code {
+    private readonly string _nothing = string.Empty;
+    private ElementReference _root;
+    private ThemeDraft? _listening;
+    private bool _showBlock = true;
+    private bool _longSample;
+    private DotNetObjectReference<ThemeEditor>? _self;
+    private IJSObjectReference? _shortcuts;
+    private bool _disposed;
+
+    [Parameter, EditorRequired]
+    public ThemeEditModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LibraryEntry> Images { get; set; } = [];
+
+    /// <summary>The files of media items, by id.</summary>
+    [Parameter, EditorRequired]
+    public Func<Guid, string?> Hashes { get; set; } = _ => null;
+
+    /// <summary>The fonts to suggest.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Fonts { get; set; } = [];
+
+    [Parameter]
+    public bool CanWrite { get; set; }
+
+    /// <summary>The theme is being saved.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Ctrl+S.</summary>
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    private ThemeDraft Draft => Model.Draft;
+
+    private bool Disabled => !CanWrite || Busy;
+
+    private static string T(string key) => ThemeTexts.Get(key);
+
+    private static string Pressed(bool value) => value ? "true" : "false";
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_listening, Draft))
+        {
+            Listen(null);
+            Listen(Draft);
+        }
+    }
+
+    private void Listen(ThemeDraft? draft)
+    {
+        if (_listening is not null)
+        {
+            _listening.Changed -= OnChanged;
+            _listening.BlockSelected -= OnBlockSelected;
+        }
+
+        _listening = draft;
+        if (draft is not null)
+        {
+            draft.Changed += OnChanged;
+            draft.BlockSelected += OnBlockSelected;
+        }
+    }
+
+    // Everything on the page comes from the draft: after a change all of it is drawn again.
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnBlockSelected() => _showBlock = Draft.SelectedBlock is not null;
+
+    private void Add(string? content)
+    {
+        if (!Disabled && Enum.TryParse(content, out ThemeBlockContent what) && Enum.IsDefined(what))
+        {
+            Draft.AddBlock(what, T("Themes.NewText"));
+        }
+    }
+
+    /// <summary>A key of the editor (called by <c>js/themes.js</c>).</summary>
+    [JSInvokable]
+    public Task ShortcutAsync(string command)
+    {
+        if (Disabled)
+        {
+            return Task.CompletedTask;
+        }
+
+        switch (command)
+        {
+            case "save":
+                return OnSave.InvokeAsync();
+            case "undo":
+                Draft.Undo();
+                break;
+            case "redo":
+                Draft.Redo();
+                break;
+            case "duplicate":
+                Draft.DuplicateBlock();
+                break;
+            case "delete":
+                Draft.DeleteBlock();
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !CanWrite)
+        {
+            return;
+        }
+
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            await using IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/themes.js");
+            if (!_disposed)
+            {
+                _shortcuts = await module.InvokeAsync<IJSObjectReference>("shortcuts", _root, _self);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Without the script everything can still be done with the buttons.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Listen(null);
+        try
+        {
+            if (_shortcuts is not null)
+            {
+                await _shortcuts.InvokeVoidAsync("dispose");
+                await _shortcuts.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The browser is gone.
+        }
+
+        _self?.Dispose();
+    }
+}

@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Pictures of themes, the theme list and the theme editor. */
+
+/* 16:9 slide; sizes inside are in cqw, so that a tile and the editor show the same picture. */
+.preview {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-size: cover;
+    background-position: center;
+}
+
+.preview-block { position: absolute; display: flex; flex-direction: column; overflow: hidden; white-space: pre-line; }
+.preview-block img { display: block; width: 100%; height: 100%; }
+.preview-text { overflow-wrap: break-word; }
+
+.theme-kind { align-self: flex-start; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .85rem; }
+
+.theme-editor {
+    display: grid;
+    grid-template: "bar bar bar" auto "blocks canvas inspector" 1fr / minmax(12rem, 15rem) minmax(0, 1fr) minmax(16rem, 19rem);
+    gap: 1rem;
+    align-items: start;
+    margin-bottom: 1rem;
+}
+
+.theme-toolbar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; }
+.theme-toolbar label.stacked { flex: 1 1 14rem; max-width: 26rem; }
+.theme-toolbar .check { min-height: 2.45rem; }
+label.stacked { display: flex; flex-direction: column; gap: .25rem; }
+label.stacked textarea { resize: vertical; }
+
+.segments { display: flex; }
+.segments button { flex: 1; border-radius: 0; background: var(--bg); white-space: nowrap; }
+.segments button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.segments button:last-child { margin-left: -1px; border-radius: 0 var(--radius) var(--radius) 0; }
+.segments button[aria-pressed="true"] { background: var(--raised); border-color: var(--accent); color: var(--strong); font-weight: 600; z-index: 1; }
+
+.icon-buttons { display: flex; flex-wrap: wrap; gap: .3rem; }
+.icon-buttons button { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; padding: 0; }
+.icon { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The slide and the list of blocks: columns of their own on a wide screen. */
+.theme-work { display: contents; }
+
+/* The room around the slide keeps the handles of a block at its edge within reach. */
+.theme-middle { grid-area: canvas; position: sticky; top: 1rem; min-width: 0; }
+.theme-stage { padding: 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); user-select: none; }
+.theme-canvas { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; outline: 1px solid var(--line); }
+.theme-canvas:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+.theme-canvas .preview { border: 0; border-radius: 0; pointer-events: none; }
+.theme-notes { margin: .5rem 0 0; }
+
+.theme-empty { position: absolute; display: grid; place-items: center; overflow: hidden; border: 1px dashed #dadde0; background: rgba(0, 0, 0, .35); color: #ffffff; font-size: .8rem; pointer-events: none; }
+.theme-guide { position: absolute; pointer-events: none; z-index: 3; }
+.theme-guide.vertical { top: 0; bottom: 0; border-left: 1px solid var(--warn); }
+.theme-guide.horizontal { left: 0; right: 0; border-top: 1px solid var(--warn); }
+
+/* Light on dark: the frame shows on every colour of slide. A finger on it moves the block, not the page. */
+.theme-frame { position: absolute; z-index: 2; box-shadow: 0 0 0 3px #161718, inset 0 0 0 1px #161718; outline: 1.5px solid #ffffff; touch-action: none; }
+.theme-canvas:focus .theme-frame { outline-color: var(--accent); }
+.theme-frame.still { outline-style: dashed; touch-action: auto; }
+.theme-frame span { position: absolute; width: 9px; height: 9px; margin: -4.5px; background: #ffffff; border: 1.5px solid var(--accent-fill); touch-action: none; }
+.theme-frame .nw, .theme-frame .w, .theme-frame .sw { left: 0; }
+.theme-frame .n, .theme-frame .s { left: 50%; }
+.theme-frame .ne, .theme-frame .e, .theme-frame .se { left: 100%; }
+.theme-frame .nw, .theme-frame .n, .theme-frame .ne { top: 0; }
+.theme-frame .w, .theme-frame .e { top: 50%; }
+.theme-frame .sw, .theme-frame .s, .theme-frame .se { top: 100%; }
+
+.theme-blocks { grid-area: blocks; min-width: 0; }
+.theme-blocks h2, .theme-inspector h2:first-child { margin-top: 0; }
+.theme-blocks ol { margin: 0 0 .6rem; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); }
+.theme-blocks li { display: flex; align-items: center; border-left: 3px solid transparent; }
+.theme-blocks li + li { border-top: 1px solid var(--line); }
+.theme-blocks li.selected { background: var(--raised); border-left-color: var(--accent); }
+.theme-blocks li button { background: transparent; border-color: transparent; }
+.theme-blocks li .name { flex: 1; min-width: 0; padding: .45rem .5rem; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.theme-blocks li .name.off { color: var(--muted); text-decoration: line-through; }
+.theme-blocks li .mark { display: grid; place-items: center; padding: .3rem; }
+.theme-blocks li .mark.quiet { opacity: .55; }
+
+.theme-inspector { grid-area: inspector; min-width: 0; }
+.theme-inspector .segments { margin-bottom: 1rem; }
+.theme-inspector .form-grid { grid-template-columns: minmax(0, 1fr); }
+.theme-inspector .form-grid.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.theme-inspector .icon-buttons button { width: 2.2rem; height: 2.2rem; }
+.theme-inspector .notice { margin: 0; }
+.theme-inspector [aria-invalid="true"] { border-color: var(--danger); }
+
+/* A laptop: the blocks go below the slide, which leaves the slide more room. */
+@media (max-width: 1500px) {
+    .theme-editor { grid-template: "bar bar" auto "work inspector" 1fr / minmax(0, 1fr) minmax(16rem, 19rem); }
+    .theme-work { display: block; grid-area: work; position: sticky; top: 1rem; min-width: 0; }
+    .theme-middle { position: static; max-width: calc(52vh * 16 / 9); margin-bottom: 1rem; }
+}
+
+@media (max-width: 1000px) {
+    .theme-editor { grid-template: "bar bar" auto "canvas canvas" auto "blocks inspector" 1fr / minmax(0, 1fr) minmax(0, 1.3fr); }
+    .theme-work { display: contents; }
+    .theme-middle { position: sticky; top: 0; z-index: 4; max-width: calc(55vh * 16 / 9); width: 100%; margin: 0; justify-self: center; background: var(--bg); }
+}
+
+@media (max-width: 700px) {
+    .theme-editor { grid-template: "bar" auto "canvas" auto "blocks" auto "inspector" auto / minmax(0, 1fr); }
+    .theme-notes { display: none; }
+}
+
+@media (max-height: 560px) {
+    /* A phone on its side: a slide that stays in view would leave no room for the rest. */
+    .theme-middle, .theme-work { position: static; }
+}
