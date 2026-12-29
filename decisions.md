@@ -167,3 +167,14 @@ the web pages has no other way to show them on a computer; a new theme starts fr
 Choices made while building, for Niels to review: everything is off until the operator switches it on; changing what is on the
 screens is a second switch; without it a tool also leaves the open service alone while something is on the screens; no tool deletes
 songs or services; the connection is local to the computer and the user (a named pipe, no network port).
+
+## 2026-12-29 (API and MCP server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D23 | API and MCP server | **The web app gets an API, and an MCP server for it that anyone can host** | `docs/api.md`, `docs/mcp-server.md`; CS8 and CS9 in `design/08-central-server.md` |
+
+Choices made while building, for Niels to review: a personal key per program with the rights of its owner; every role can
+make keys; a key lasts a year unless chosen otherwise; no accounts, devices or activity log through the API; the assistant cannot
+upload files or edit themes, and cannot delete a song that a service uses. A key keeps working after a change of password and
+after its owner is removed at the identity provider; disabling the account stops it.

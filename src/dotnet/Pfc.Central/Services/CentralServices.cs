@@ -52,6 +52,8 @@ public static class CentralServices
         services.AddSingleton<DeviceService>();
         services.AddSingleton<LanguageService>();
         services.AddScoped<UiText>();
+        services.AddSingleton<ApiKeyService>();
+        services.AddSingleton<LibraryApiService>();
         services.AddHostedService<StartupService>();
         services.AddHostedService<BlobCleanupService>();
 

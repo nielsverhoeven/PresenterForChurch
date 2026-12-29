@@ -53,7 +53,7 @@ internal static class SecurityMiddleware
 
     /// <summary>Refuses plain-HTTP API calls (after forwarded headers); calls from the machine itself are exempt.</summary>
     public static IApplicationBuilder UseHttpsOnlyApi(this IApplicationBuilder app) => app.Use((context, next) =>
-        !context.Request.IsHttps && context.Request.Path.StartsWithSegments(SyncProtocol.BasePath) && !IsLoopback(context)
+        !context.Request.IsHttps && context.Request.Path.StartsWithSegments("/api") && !IsLoopback(context)
             ? ApiResults.Error(ErrorCodes.HttpsRequired, "Use HTTPS.").ExecuteAsync(context)
             : next(context));
 

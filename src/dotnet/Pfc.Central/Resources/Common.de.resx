@@ -83,6 +83,7 @@
   <data name="Common.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Common.Nav.Account" xml:space="preserve"><value>Mein Konto</value></data>
   <data name="Common.Nav.Activity" xml:space="preserve"><value>Aktivität</value></data>
+  <data name="Common.Nav.ApiKeys" xml:space="preserve"><value>API-Schlüssel</value></data>
   <data name="Common.Nav.Bibles" xml:space="preserve"><value>Bibeln</value></data>
   <data name="Common.Nav.Devices" xml:space="preserve"><value>Geräte</value></data>
   <data name="Common.Nav.Home" xml:space="preserve"><value>Start</value></data>

@@ -13,6 +13,7 @@ public sealed class CentralDbContext(DbContextOptions<CentralDbContext> options)
     public DbSet<UserPhoto> UserPhotos => Set<UserPhoto>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<EnrolmentCode> EnrolmentCodes => Set<EnrolmentCode>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<ServerState> State => Set<ServerState>();
 
@@ -64,6 +65,13 @@ public sealed class CentralDbContext(DbContextOptions<CentralDbContext> options)
             e.ToTable("enrolment_codes");
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.CodeHash);
+        });
+        modelBuilder.Entity<ApiKey>(e =>
+        {
+            e.ToTable("api_keys");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.KeyHash).IsUnique();
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<AuditEntry>(e =>
         {
