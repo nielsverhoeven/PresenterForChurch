@@ -239,7 +239,7 @@ public sealed partial class SyncEngine
         Guid? mediaId = payload.BackgroundMediaId;
         string? path = mediaId is { } m ? MediaPath(s, m) : null;
         string? reference = mediaId is null ? null : (path is null ? LocalContent.PendingPrefix : string.Empty) + mediaId.Value.ToString("D");
-        Theme incoming = WithLocalPictures(payload.Theme, existing) with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
+        Theme incoming = WithLocalPictures(s, payload.Theme, existing) with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
         string hash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(payload.Theme, mediaId));
 
         SyncLink Link(long id, string? blob) => new(ItemKinds.Theme, LocalContent.Id(id), item.Id, item.Revision, hash, blob);
@@ -253,14 +253,15 @@ public sealed partial class SyncEngine
 
             if (link is null && TakeUnlinkedTheme(s, run, ThemeMatchKey(s, payload.Theme, mediaId)) is { } same)
             {
-                // The same theme is here already; it now shows the downloaded background.
-                if (path is not null)
+                // The same theme is here already; it now shows the downloaded pictures.
+                bool pictures = path is not null || ThemeLayout.AllBlocks(payload.Theme).Any(b => b.MediaId is not null);
+                if (pictures)
                 {
-                    s.SaveTheme(WithLocalPictures(incoming, s.GetTheme(same)) with { Id = same });
+                    s.SaveTheme(WithLocalPictures(s, incoming, s.GetTheme(same)) with { Id = same });
                 }
 
                 s.UpsertLink(Link(same, reference));
-                return new Outcome(ItemKinds.Theme, path is null ? Change.None : Change.Updated);
+                return new Outcome(ItemKinds.Theme, pictures ? Change.Updated : Change.None);
             }
 
             s.UpsertLink(Link(s.SaveTheme(incoming), reference));
@@ -317,22 +318,29 @@ public sealed partial class SyncEngine
         }
 
         Theme known = payload.Theme with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false, RunOnVerses = false };
-        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId));
+        // The first version with blocks did not know the central pictures in them.
+        Theme withoutMedia = ThemeLayout.MapBlocks(payload.Theme, b => b with { MediaId = null });
+        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId))
+            || link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(withoutMedia, payload.BackgroundMediaId));
     }
 
-    /// <summary>The pictures in the blocks of a theme are files of this computer: they stay when the theme is replaced, by the id of their block.</summary>
-    private static Theme WithLocalPictures(Theme theme, Theme? local)
+    /// <summary>
+    /// The files of the pictures in the blocks: the downloaded one of central media, else the file that was chosen on this computer for
+    /// the same block. A picture that is still to be downloaded gets its file at the end of the run (<see cref="ShowPicturesAsync"/>).
+    /// </summary>
+    private Theme WithLocalPictures(SyncSession s, Theme theme, Theme? local)
     {
-        var paths = new Dictionary<string, string>(StringComparer.Ordinal);
+        var paths = new Dictionary<(string, Guid?), string>();
         foreach (ThemeBlock block in local is null ? [] : ThemeLayout.AllBlocks(local))
         {
             if (block.ImagePath is { } path)
             {
-                paths.TryAdd(block.Id, path);
+                paths.TryAdd((block.Id, block.MediaId), path);
             }
         }
 
-        return ThemeLayout.MapPictures(theme, b => b.Content == ThemeBlockContent.Picture ? paths.GetValueOrDefault(b.Id) : null);
+        return ThemeLayout.MapPictures(theme, b => b.Content != ThemeBlockContent.Picture ? null
+            : (b.MediaId is { } media ? MediaPath(s, media) : null) ?? paths.GetValueOrDefault((b.Id, b.MediaId)));
     }
 
     // ------------------------------------------------------------------ matching identical items
@@ -354,7 +362,7 @@ public sealed partial class SyncEngine
         if (run.UnlinkedThemes is null)
         {
             var linked = s.ListLinks(ItemKinds.Theme).Select(l => l.LocalKey).ToHashSet(StringComparer.Ordinal);
-            run.UnlinkedThemes = ByContent(s.ListThemes().Where(x => !linked.Contains(LocalContent.Id(x.Id))).Select(x => (ThemeMatchKey(x), x.Id)));
+            run.UnlinkedThemes = ByContent(s.ListThemes().Where(x => !linked.Contains(LocalContent.Id(x.Id))).SelectMany(x => ThemeMatchKeys(x).Select(key => (key, x.Id))));
         }
 
         return Take(run.UnlinkedThemes, key, id => s.GetTheme(id) is not null && s.GetLink(ItemKinds.Theme, LocalContent.Id(id)) is null);
@@ -376,18 +384,29 @@ public sealed partial class SyncEngine
         return null;
     }
 
-    /// <summary>A theme's content with its background picture compared by the bytes of the file, not by where it is.</summary>
-    private static string ThemeMatchKey(Theme theme) =>
-        CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(theme, null)) + "|" + theme.BackgroundImagePath switch
-        {
-            null => string.Empty,
-            { } path when File.Exists(path) => FileHash(path),
-            { } path => "missing:" + path,
-        };
+    /// <summary>
+    /// A theme's content with its pictures compared by the bytes of the files, not by where they are. A server theme that says nothing about
+    /// the pictures in its blocks (an older version sent it) is also the same as one that has them.
+    /// </summary>
+    private static IEnumerable<string> ThemeMatchKeys(Theme theme)
+    {
+        string background = PictureOf(theme.BackgroundImagePath);
+        string plain = ThemeMatchKey(theme, background, _ => string.Empty);
+        string whole = ThemeMatchKey(theme, background, b => PictureOf(b.ImagePath));
+        return plain == whole ? [whole] : [whole, plain];
 
-    private static string ThemeMatchKey(SyncSession s, Theme theme, Guid? mediaId) =>
-        CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(theme, null)) + "|" +
-        (mediaId is { } id ? s.GetLinkByCentralId(id)?.BlobHash ?? "pending:" + id.ToString("D") : string.Empty);
+        static string PictureOf(string? path) => path is null ? string.Empty : File.Exists(path) ? FileHash(path) : "missing:" + path;
+    }
+
+    private static string ThemeMatchKey(SyncSession s, Theme theme, Guid? mediaId)
+    {
+        string PictureOf(Guid? media) => media is { } id ? s.GetLinkByCentralId(id)?.BlobHash ?? "pending:" + id.ToString("D") : string.Empty;
+        return ThemeMatchKey(theme, PictureOf(mediaId), b => PictureOf(b.MediaId));
+    }
+
+    private static string ThemeMatchKey(Theme theme, string background, Func<ThemeBlock, string> picture) =>
+        CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(ThemeLayout.MapBlocks(theme, b => b with { MediaId = null }), null))
+        + "|" + background + string.Concat(ThemeLayout.AllBlocks(theme).Where(b => b.Content == ThemeBlockContent.Picture).Select(b => "|" + picture(b)));
 
     private static string FileHash(string path)
     {

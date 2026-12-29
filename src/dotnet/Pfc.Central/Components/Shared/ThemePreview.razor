@@ -1,28 +1,24 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @using Pfc.Central.Editing
 @using Pfc.Domain
-<div class="preview" style="@ThemePreviewStyle.Slide(Payload, BackgroundHash)" role="img" aria-label="@("Preview of the theme " + Payload.Theme.Name)">
-    @if (Payload.Theme.Blocks is not null)
+@using Pfc.Domain.ThemeEditing
+<div class="preview" style="@ThemePreviewStyle.Slide(Payload, HashOf(Payload.BackgroundMediaId))" role="img" aria-label="@ThemeTexts.Format("Themes.PreviewOf", Payload.Theme.Name)">
+    @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, Sample ?? ThemeSample.For(Payload.Theme, ThemeTexts.Sample)))
     {
-        @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, ThemePreviewStyle.Sample))
-        {
-            <div class="@(item.Block.Content == ThemeBlockContent.Picture ? "preview-block picture" : "preview-block")" style="@ThemePreviewStyle.Block(item.Block)">
-                @if (item.Text is not null)
+        ThemeBlock block = item.Block;
+        <div @key="block.Id" class="preview-block" style="@ThemePreviewStyle.Block(block)" data-block="@block.Id" data-fit="@block.ShrinkToFit">
+            @if (block.Content == ThemeBlockContent.Picture)
+            {
+                if (ThemePreviewStyle.File(HashOf(block.MediaId)) is { } file)
                 {
-                    <div>@item.Text</div>
+                    <img src="@file" alt="" draggable="false" style="@ThemePreviewStyle.Fit(block.PictureFit)" />
                 }
-            </div>
-        }
-    }
-    else
-    {
-        <div class="preview-area" style="@ThemePreviewStyle.Area(Payload.Theme)">
-            <div style="@ThemePreviewStyle.Text(Payload.Theme.Text)">Sample text<br />A second line of sample text</div>
+            }
+            else if (item.Text is not null)
+            {
+                <div class="preview-text">@item.Text</div>
+            }
         </div>
-        @if (Payload.Theme.FooterEnabled)
-        {
-            <div class="preview-footer" style="@ThemePreviewStyle.Footer(Payload.Theme)">Footer text · example.org</div>
-        }
     }
 </div>
 
@@ -30,6 +26,13 @@
     [Parameter, EditorRequired]
     public ThemePayload Payload { get; set; } = default!;
 
+    /// <summary>The files of media items, by id.</summary>
+    [Parameter, EditorRequired]
+    public Func<Guid, string?> Hashes { get; set; } = _ => null;
+
+    /// <summary>The slide in the picture; without one a sample that suits the kind of theme.</summary>
     [Parameter]
-    public string? BackgroundHash { get; set; }
+    public Slide? Sample { get; set; }
+
+    private string? HashOf(Guid? media) => media is { } id ? Hashes(id) : null;
 }

@@ -50,7 +50,7 @@ public static partial class CssGuard
 
     /// <summary>A length on the 1920 pixel wide reference canvas as a part of the width of the preview.</summary>
     public static string Canvas(double pixels) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Round((double.IsFinite(pixels) ? Math.Clamp(pixels, -1920, 1920) : 0) / 19.2, 4)}cqw");
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Round((double.IsFinite(pixels) ? Math.Clamp(pixels, -3840, 3840) : 0) / 19.2, 4)}cqw");
 
     private static int Hex(string value, int at) => int.Parse(value.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 

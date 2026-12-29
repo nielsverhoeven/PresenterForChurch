@@ -66,9 +66,18 @@ public static class LocalEdits
         var media = new MediaFolder(db.Path);
         return db.Sync.TransactionAsync(s =>
         {
-            if (loaded.Id == 0 || (s.GetTheme(loaded.Id) is { } stored && Same(stored, loaded)))
+            if (loaded.Id == 0)
             {
                 return new LocalSave(s.SaveTheme(edited), edited.Name, false);
+            }
+
+            if (s.GetTheme(loaded.Id) is { } stored)
+            {
+                Func<Theme, Theme> adopted = Adopted(loaded, stored);
+                if (Same(stored, adopted(loaded)))
+                {
+                    return new LocalSave(s.SaveTheme(adopted(edited)), edited.Name, false);
+                }
             }
 
             string name = CopyName(edited.Name);
@@ -76,6 +85,46 @@ public static class LocalEdits
             s.SetLocalOnly(ItemKinds.Theme, LocalContent.Id(id), LocalContent.ThemeHash(s, media, s.GetTheme(id)!, null));
             return new LocalSave(id, name, true);
         }, cancellationToken);
+    }
+
+    /// <summary>
+    /// A sync that sent the theme replaced the pictures that were chosen on this computer by their copies in the media folder. That is no
+    /// change of the theme. Returns what does the same to another version of the theme.
+    /// </summary>
+    private static Func<Theme, Theme> Adopted(Theme loaded, Theme stored)
+    {
+        // A copy is named after the bytes of the file, so another picture with this name does not exist.
+        static bool IsCopy(string? copy, string path)
+        {
+            if (copy is null || copy == path || !File.Exists(path))
+            {
+                return false;
+            }
+
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                return Path.GetFileNameWithoutExtension(copy) == Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false; // not certain: the edit becomes a copy
+            }
+        }
+
+        var copies = new Dictionary<string, (string Path, Guid? Media)>(StringComparer.Ordinal);
+        foreach (ThemeBlock block in ThemeLayout.AllBlocks(loaded).Where(b => b is { MediaId: null, ImagePath: not null }))
+        {
+            if (ThemeLayout.AllBlocks(stored).FirstOrDefault(b => b.Id == block.Id) is { MediaId: not null } now && (now.ImagePath == block.ImagePath || IsCopy(now.ImagePath, block.ImagePath!)))
+            {
+                copies[block.ImagePath!] = (now.ImagePath!, now.MediaId);
+            }
+        }
+
+        string? background = loaded.BackgroundImagePath is { } path && IsCopy(stored.BackgroundImagePath, path) ? path : null;
+        return theme => ThemeLayout.MapBlocks(
+            background is not null && theme.BackgroundImagePath == background ? theme with { BackgroundImagePath = stored.BackgroundImagePath } : theme,
+            b => b is { MediaId: null, ImagePath: { } file } && copies.TryGetValue(file, out var copy) ? b with { ImagePath = copy.Path, MediaId = copy.Media } : b);
     }
 
     /// <summary>Saves a service that was loaded (or last saved) as <paramref name="loaded"/>; returns the service as written.</summary>

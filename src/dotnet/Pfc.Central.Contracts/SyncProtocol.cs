@@ -101,7 +101,10 @@ public sealed record ChangesResponse(string ServerId, IReadOnlyList<SyncItem> It
 public sealed record PushItem(Guid Id, string Kind, long BaseRevision, bool Delete, JsonElement? Payload, string? BlobHash = null);
 
 /// <summary>Body of <c>POST /items</c>.</summary>
-public sealed record PushRequest(IReadOnlyList<PushItem> Items);
+/// <param name="Items">The items.</param>
+/// <param name="KnowsBlockPictures">The sender keeps the media ids of the pictures in the blocks of a theme. Without it (an older application) a
+/// missing id means that the sender did not know it, and the server keeps the one it has.</param>
+public sealed record PushRequest(IReadOnlyList<PushItem> Items, bool KnowsBlockPictures = false);
 
 /// <summary>Outcome of one pushed item.</summary>
 public enum PushStatus

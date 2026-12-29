@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Desktop.Resources;
 using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 
 namespace Pfc.Desktop.ViewModels;
 
-/// <summary>
-/// Slides with invented text for the pictures of themes. They come from the same generator as real slides, so the lines per slide
-/// and the options for verses show as they will be.
-/// </summary>
+/// <summary>The names of what themes consist of, and slides with invented text for their pictures, in the language of the user.</summary>
 public static class ThemeSamples
 {
     /// <summary>The names of the kinds of themes.</summary>
@@ -20,56 +18,20 @@ public static class ThemeSamples
     /// <param name="theme">The theme.</param>
     /// <param name="titleSlide">A title slide instead of a slide with text.</param>
     /// <param name="longText">More text, to see whether it still fits.</param>
-    public static Slide For(Theme theme, bool titleSlide = false, bool longText = false)
-    {
-        ArgumentNullException.ThrowIfNull(theme);
-        if (titleSlide || theme.Kind == ThemeKind.Presentation)
-        {
-            string head = "# " + Loc.Get("Edit.Theme.Sample.Title") + "\n## " + Loc.Get("Edit.Theme.Sample.Subtitle");
-            string body = titleSlide ? string.Empty : "\n" + Text(longText ? 3 : 1);
-            Slide text = SlideGenerator.ForTextSlides(new TextSlidesItem(string.Empty, [head + body]))[0];
-            return Complete(text with { Fields = text.Fields! with { Count = 4 } }, theme);
-        }
-
-        if (theme.Kind == ThemeKind.Bible)
-        {
-            string reference = Loc.Get("Edit.Theme.Sample.Reference");
-            string translation = Loc.Get("Edit.Theme.Sample.Translation");
-            var bible = new Bible("sample", translation, Loc.Language, null);
-            BibleVerse[] verses = [.. Enumerable.Range(0, longText ? 6 : 2).Select(i => new BibleVerse(1, 1, 2 + i, Loc.Get(i % 2 == 0 ? "Edit.Theme.Sample.VerseA" : "Edit.Theme.Sample.VerseB")))];
-            Slide slide = SlideGenerator.ForPassage(new BiblePassage(bible, new BibleReference(1, 1, 2, 1, 2 + verses.Length - 1), verses), theme)[0];
-            return slide with
-            {
-                Label = reference,
-                Footer = theme.FooterEnabled ? $"{reference} ({translation})" : null,
-                Fields = slide.Fields! with { Reference = reference, Count = 4 },
-            };
-        }
-
-        var song = new Song
+    public static Slide For(Theme theme, bool titleSlide = false, bool longText = false) => ThemeSample.For(
+        theme,
+        new ThemeSampleTexts
         {
             Title = Loc.Get("Edit.Theme.Sample.Title"),
-            Authors = [Loc.Get("Edit.Theme.Sample.Author")],
-            Copyright = Loc.Get("Edit.Theme.Sample.Copyright"),
-            Sections = [new SongSection(SectionKind.Verse, 1, Text(longText ? 6 : 1).Split('\n'))],
-        };
-        Slide sung = SlideGenerator.ForSong(song, null, theme)[0];
-        return Complete(sung with { Fields = sung.Fields! with { Count = 4 } }, theme);
-    }
-
-    /// <summary>A general theme can have any block, so its sample has something for all of them.</summary>
-    private static Slide Complete(Slide slide, Theme theme) => theme.Kind != ThemeKind.General ? slide : slide with
-    {
-        Footer = theme.FooterEnabled ? slide.Footer ?? Loc.Get("Themes.SampleFooter") : null,
-        Fields = slide.Fields! with
-        {
-            Subtitle = slide.Fields.Subtitle ?? Loc.Get("Edit.Theme.Sample.Subtitle"),
-            Authors = slide.Fields.Authors ?? Loc.Get("Edit.Theme.Sample.Author"),
-            Copyright = slide.Fields.Copyright ?? Loc.Get("Edit.Theme.Sample.Copyright"),
+            Subtitle = Loc.Get("Edit.Theme.Sample.Subtitle"),
+            Text = Loc.Get("Themes.Sample"),
+            Footer = Loc.Get("Themes.SampleFooter"),
             Reference = Loc.Get("Edit.Theme.Sample.Reference"),
             Translation = Loc.Get("Edit.Theme.Sample.Translation"),
+            VerseA = Loc.Get("Edit.Theme.Sample.VerseA"),
+            VerseB = Loc.Get("Edit.Theme.Sample.VerseB"),
+            Author = Loc.Get("Edit.Theme.Sample.Author"),
+            Copyright = Loc.Get("Edit.Theme.Sample.Copyright"),
         },
-    };
-
-    private static string Text(int times) => string.Join('\n', Enumerable.Repeat(Loc.Get("Themes.Sample").Replace("\r\n", "\n", StringComparison.Ordinal), times));
+        titleSlide, longText);
 }

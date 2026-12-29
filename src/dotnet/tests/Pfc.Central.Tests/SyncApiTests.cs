@@ -453,4 +453,27 @@ public sealed class SyncApiTests
 
         Assert.Equal(PushStatus.Accepted, (await PushAsync(client, Item(1, theme with { BackgroundColor = "#101010" }))).Results[0].Status);
     }
+
+    [Theory]
+    [MemberData(nameof(AllProviders))]
+    public async Task An_older_application_does_not_take_the_pictures_out_of_the_blocks(string provider)
+    {
+        await using var server = new CentralFactory(provider);
+        (HttpClient client, _) = await server.DeviceAsync();
+        var id = Guid.NewGuid();
+        Pfc.Domain.ThemeBlock picture = Pfc.Domain.ThemeTemplates.NewBlock(Pfc.Domain.ThemeBlockContent.Picture) with { MediaId = Guid.NewGuid() };
+        Pfc.Domain.Theme With(Guid? media, string color) => Pfc.Domain.Theme.Default with { BackgroundColor = color, Blocks = [picture with { MediaId = media }] };
+        async Task<Guid?> Push(long revision, Pfc.Domain.Theme theme, bool knows)
+        {
+            var item = new PushItem(id, ItemKinds.Theme, revision, false, CentralJson.ToElement(ThemePayload.From(theme)));
+            using HttpResponseMessage response = await client.PostAsJsonAsync(Base + "/items", new PushRequest([item], knows), CentralJson.Options);
+            PushResponse answer = (await response.Content.ReadFromJsonAsync<PushResponse>(CentralJson.Options))!;
+            Assert.Equal(PushStatus.Accepted, answer.Results[0].Status);
+            return (await server.Get<LibraryStore>().GetAsync(id))!.Payload<ThemePayload>()!.Theme.Blocks![0].MediaId;
+        }
+
+        Assert.Equal(picture.MediaId, await Push(0, With(picture.MediaId, "#101010"), knows: true));
+        Assert.Equal(picture.MediaId, await Push(1, With(null, "#202020"), knows: false));
+        Assert.Null(await Push(2, With(null, "#303030"), knows: true));
+    }
 }
