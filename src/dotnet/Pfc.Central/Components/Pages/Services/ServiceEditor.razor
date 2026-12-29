@@ -156,6 +156,10 @@ else
                 }
             </CascadingValue>
         </div>
+        @* Outside the tabs, so that uploads go on when another tab is opened; a new one for each service. *@
+        <CascadingValue Value="_context">
+            <MediaDrop @key="_context" HideBox="@(_tab is not ("order" or "media"))" />
+        </CascadingValue>
     </div>
 }
 

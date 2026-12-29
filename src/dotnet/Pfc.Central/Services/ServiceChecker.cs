@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
 using Pfc.Central.Contracts;
+using Pfc.Central.Editing;
 using Pfc.Domain;
 
 namespace Pfc.Central.Services;
@@ -92,6 +93,10 @@ public static class ServiceChecker
                     else if (media.Payload.MediaType != "image")
                     {
                         Add(IssueSeverity.Problem, "not an image; the application shows only images.");
+                    }
+                    else if (!MediaFiles.IsShownByApplication(media.Payload.FileName))
+                    {
+                        Add(IssueSeverity.Problem, "the application shows only PNG, JPG and WebP pictures.");
                     }
 
                     break;

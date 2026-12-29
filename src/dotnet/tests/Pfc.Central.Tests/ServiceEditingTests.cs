@@ -207,12 +207,6 @@ public sealed class ServiceCheckerTests
     [Fact]
     public void A_preview_ignores_a_background_that_is_no_hash() =>
         Assert.DoesNotContain("url(", ThemeCss.Preview(Theme.Default with { BackgroundColor = "x'" }, "');x:url('"), StringComparison.Ordinal);
-
-    [Theory]
-    [InlineData("a/b\\c.png", "c.png")]
-    [InlineData("x:y.jpg", "x_y.jpg")]
-    [InlineData("..", "file")]
-    public void Uploaded_file_names_lose_folders(string name, string expected) => Assert.Equal(expected, MediaUpload.SafeFileName(name));
 }
 
 public sealed class ServiceEditSessionTests

@@ -1,0 +1,94 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@* Files dropped on the service editor, or chosen here: they go to the media library and to the end of the order of service. *@
+@implements IDisposable
+@using Pfc.Central.Components.Shared
+@using Pfc.Central.Editing
+@inject MediaUploadService Uploads
+@inject IAuthorizationService Authorization
+
+@if (Context is { CanWrite: true, CanUpload: true })
+{
+    <FileDrop InputId="svc-media-files" Multiple Label="Drop pictures here, or choose them"
+              Hint="@($"They are added to the media library and to the end of the order. At most {Format.Size(Uploads.MaxBytes)} each.")"
+              WholePage HideBox="HideBox" OnFiles="UploadAsync" />
+    @if (_lines.Count > 0)
+    {
+        <ul class="progress" role="status">
+            @foreach (string line in _lines)
+            {
+                <li>@line</li>
+            }
+        </ul>
+    }
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+}
+
+@code {
+    private readonly List<string> _lines = [];
+    private string? _error;
+    private bool _disposed;
+
+    [CascadingParameter]
+    public EditorContext Context { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    /// <summary>Hides the box on tabs where it does not belong; files can still be dropped.</summary>
+    [Parameter]
+    public bool HideBox { get; set; }
+
+    public void Dispose() => _disposed = true;
+
+    /// <summary>The name of the signed-in person when they may do this now; else null.</summary>
+    private async Task<string?> ActorAsync()
+    {
+        AuthenticationState state = await Auth;
+        return (await Authorization.AuthorizeAsync(state.User, Policies.LibraryWrite)).Succeeded
+            && (await Authorization.AuthorizeAsync(state.User, Policies.ServicesWrite)).Succeeded ? state.User.Identity?.Name : null;
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _lines.Clear();
+        if (e.FileCount > MediaUploadService.MaxFiles)
+        {
+            _error = $"Add at most {MediaUploadService.MaxFiles} files at a time.";
+            return;
+        }
+
+        foreach (IBrowserFile file in e.GetMultipleFiles(MediaUploadService.MaxFiles))
+        {
+            if (_disposed)
+            {
+                return; // the browser no longer sends the files
+            }
+
+            if (await ActorAsync() is not { } actor)
+            {
+                _error = "You may not add files to the library.";
+                return;
+            }
+
+            _lines.Add($"{file.Name}: uploading…");
+            StateHasChanged();
+            MediaUploadResult result = await Uploads.AddAsync(file, actor);
+            bool inOrder = false;
+            if (result.Id is { } id && !_disposed)
+            {
+                await Context.ChangeAsync(s => s.Add(new ServiceEntry { Kind = ServiceEntryKind.Media, MediaId = id, Title = result.Name }));
+                inOrder = Context.State.Entries.Any(x => x.MediaId == id);
+            }
+
+            _lines[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem
+                : !inOrder ? "in the media library, but not in the order."
+                : MediaFiles.IsShownByApplication(result.Name) ? "added."
+                : "added, but the application shows only PNG, JPG and WebP pictures.");
+            StateHasChanged();
+        }
+    }
+}
