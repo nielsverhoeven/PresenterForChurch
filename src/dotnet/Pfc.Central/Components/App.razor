@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@T.Language">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -17,7 +17,7 @@
     <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 <body>
-    <Routes @rendermode="PageRenderMode" />
+    <Routes Language="@T.Language" @rendermode="PageRenderMode" />
     <script type="module" src="@Assets["js/photo.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

@@ -125,7 +125,7 @@ public sealed class DeviceService(IDbContextFactory<CentralDbContext> contexts, 
     private static string CheckName(string? name)
     {
         string trimmed = (name ?? string.Empty).Trim();
-        return trimmed.Length is 0 or > 100 ? throw new CentralException(ErrorCodes.BadRequest, "Give a device name of at most 100 characters.") : trimmed;
+        return trimmed.Length is 0 or > 100 ? throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.DeviceName") : trimmed;
     }
 
     private static DeviceInfo Info(Device d) => new(d.Id, d.Name, d.CanWrite, d.CreatedAt, d.LastSeenAt, d.RevokedAt, d.AppVersion);
@@ -135,7 +135,7 @@ public sealed class DeviceService(IDbContextFactory<CentralDbContext> contexts, 
         using IDisposable held = await gate.EnterAsync(cancellationToken);
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         Device device = await db.Devices.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
-            ?? throw new CentralException(ErrorCodes.NotFound, "There is no such device.");
+            ?? throw CentralException.Refused(ErrorCodes.NotFound, "Errors.NoDevice");
         change(device);
         audit.Append(db, actor, action, Kind, device.Name);
         await db.SaveChangesAsync(cancellationToken);

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Pfc.Central.Persistence;
+using Pfc.Central.Resources;
 
 namespace Pfc.Central.Services;
 
@@ -49,6 +50,8 @@ public static class CentralServices
         services.AddSingleton<BibleDownloadService>();
         services.AddSingleton<UserService>();
         services.AddSingleton<DeviceService>();
+        services.AddSingleton<LanguageService>();
+        services.AddScoped<UiText>();
         services.AddHostedService<StartupService>();
         services.AddHostedService<BlobCleanupService>();
 

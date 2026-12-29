@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Account.BreakGlass" xml:space="preserve"><value>Aanmelden met wachtwoord voor beheerders, voor als de identiteitsprovider niet werkt.</value></data>
+  <data name="Account.ChangePassword" xml:space="preserve"><value>Wachtwoord wijzigen</value></data>
+  <data name="Account.ContinueSignOut" xml:space="preserve"><value>Verder met afmelden</value></data>
+  <data name="Account.CreateAdmin" xml:space="preserve"><value>Beheerder aanmaken</value></data>
+  <data name="Account.CurrentPassword" xml:space="preserve"><value>Huidig wachtwoord</value></data>
+  <data name="Account.Error.Conflict" xml:space="preserve"><value>Er is al een account met je e-mailadres dat niet automatisch gekoppeld kan worden. Vraag een beheerder.</value></data>
+  <data name="Account.Error.Current" xml:space="preserve"><value>Het huidige wachtwoord klopt niet.</value></data>
+  <data name="Account.Error.Disabled" xml:space="preserve"><value>Je account is uitgeschakeld. Vraag een beheerder.</value></data>
+  <data name="Account.Error.Expired" xml:space="preserve"><value>De pagina stond te lang open. Probeer het opnieuw.</value></data>
+  <data name="Account.Error.Failed" xml:space="preserve"><value>Aanmelden is niet gelukt. Controleer het adres en het wachtwoord, of probeer het later opnieuw.</value></data>
+  <data name="Account.Error.Input" xml:space="preserve"><value>Controleer wat je hebt ingevuld.</value></data>
+  <data name="Account.Error.Mismatch" xml:space="preserve"><value>De twee nieuwe wachtwoorden zijn niet gelijk.</value></data>
+  <data name="Account.Error.NoEmail" xml:space="preserve"><value>De identiteitsprovider gaf geen e-mailadres door, dus er kan geen account zijn. Vraag een beheerder.</value></data>
+  <data name="Account.Error.Photo" xml:space="preserve"><value>Deze foto kon niet gebruikt worden. Kies een andere.</value></data>
+  <data name="Account.Error.Provider" xml:space="preserve"><value>Aanmelden via de identiteitsprovider is niet gelukt. Probeer het opnieuw of vraag een beheerder.</value></data>
+  <data name="Account.Error.SetupCode" xml:space="preserve"><value>De installatiecode klopt niet.</value></data>
+  <data name="Account.Error.Throttled" xml:space="preserve"><value>Te veel pogingen; probeer het zo opnieuw.</value></data>
+  <data name="Account.Error.Unverified" xml:space="preserve"><value>Je e-mailadres is niet bevestigd bij de identiteitsprovider. Vraag een beheerder.</value></data>
+  <data name="Account.Language" xml:space="preserve"><value>Taal</value></data>
+  <data name="Account.LanguageChanged" xml:space="preserve"><value>Je taal is opgeslagen.</value></data>
+  <data name="Account.LanguageOfChurch" xml:space="preserve"><value>Voorkeurstaal van de kerk ({0})</value></data>
+  <data name="Account.LanguageOfPages" xml:space="preserve"><value>Taal van de pagina's</value></data>
+  <data name="Account.NewPasswordAgain" xml:space="preserve"><value>Nieuw wachtwoord nogmaals</value></data>
+  <data name="Account.NewPasswordAtLeast" xml:space="preserve"><value>Nieuw wachtwoord (minstens {0} tekens)</value></data>
+  <data name="Account.NoAccess" xml:space="preserve"><value>Geen toegang</value></data>
+  <data name="Account.NoAccess.Ask" xml:space="preserve"><value>Vraag een beheerder van {0} om een rol. Meld je daarna af en weer aan.</value></data>
+  <data name="Account.NoAccess.Back" xml:space="preserve"><value>Terug naar het overzicht</value></data>
+  <data name="Account.NoAccess.NoRole" xml:space="preserve"><value>Je bent aangemeld, maar je account heeft nog geen rol.</value></data>
+  <data name="Account.NoAccess.Page" xml:space="preserve"><value>Geen toegang tot deze pagina</value></data>
+  <data name="Account.NoAccess.PageHelp" xml:space="preserve"><value>Je rollen geven hier geen recht op. Een beheerder van {0} kan ze aanpassen.</value></data>
+  <data name="Account.NoAccess.Yet" xml:space="preserve"><value>Nog geen toegang</value></data>
+  <data name="Account.NoAdmin" xml:space="preserve"><value>Er is nog geen beheerder. Gebruik de code uit het logboek van de server voor de</value></data>
+  <data name="Account.PasswordAtLeast" xml:space="preserve"><value>Wachtwoord (minstens {0} tekens)</value></data>
+  <data name="Account.PasswordAtProvider" xml:space="preserve"><value>Je meldt je aan via de identiteitsprovider; daar beheer je ook je wachtwoord.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Je wachtwoord is gewijzigd. Op andere plekken waar je was aangemeld, moet je opnieuw aanmelden.</value></data>
+  <data name="Account.Photo" xml:space="preserve"><value>Profielfoto</value></data>
+  <data name="Account.PhotoChoose" xml:space="preserve"><value>Kies een foto</value></data>
+  <data name="Account.PhotoChooseOther" xml:space="preserve"><value>Kies een andere foto</value></data>
+  <data name="Account.PhotoCrop" xml:space="preserve"><value>Je foto zoals anderen die zien. Sleep hem of gebruik de pijltjestoetsen om hem te verplaatsen.</value></data>
+  <data name="Account.PhotoHelp" xml:space="preserve"><value>Zichtbaar naast je naam en, voor beheerders, in de lijst met gebruikers.</value></data>
+  <data name="Account.PhotoRemove" xml:space="preserve"><value>Foto verwijderen</value></data>
+  <data name="Account.PhotoRemoved" xml:space="preserve"><value>Je profielfoto is verwijderd.</value></data>
+  <data name="Account.PhotoSave" xml:space="preserve"><value>Foto opslaan</value></data>
+  <data name="Account.PhotoSaved" xml:space="preserve"><value>Je profielfoto is opgeslagen.</value></data>
+  <data name="Account.PhotoUnreadable" xml:space="preserve"><value>Dit bestand kan niet als foto gelezen worden. Kies een JPEG-, PNG- of WebP-afbeelding.</value></data>
+  <data name="Account.PhotoZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="Account.SaveLanguage" xml:space="preserve"><value>Taal opslaan</value></data>
+  <data name="Account.Setup" xml:space="preserve"><value>Eerste installatie</value></data>
+  <data name="Account.SetupCode" xml:space="preserve"><value>Installatiecode</value></data>
+  <data name="Account.SetupHelp" xml:space="preserve"><value>Maak de eerste beheerder aan. De eenmalige installatiecode staat in het logboek van de server.</value></data>
+  <data name="Account.SignIn" xml:space="preserve"><value>Aanmelden</value></data>
+  <data name="Account.SigningOut" xml:space="preserve"><value>Afmelden</value></data>
+  <data name="Account.TooMany" xml:space="preserve"><value>Te veel pogingen. Wacht een minuut en probeer het opnieuw.</value></data>
+</root>

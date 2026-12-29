@@ -1,11 +1,11 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 <div class="pager">
-    <span role="status">@Total @(Total == 1 ? Noun : Plural)</span>
+    <span role="status">@T.Count(Noun, Total)</span>
     @if (Pages > 1)
     {
-        <button type="button" disabled="@(Page <= 0)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">Previous</button>
-        <span>Page @(Page + 1) of @Pages</span>
-        <button type="button" disabled="@(Page >= Pages - 1)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">Next</button>
+        <button type="button" disabled="@(Page <= 0)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">@T["Common.Previous"]</button>
+        <span>@T["Common.PageOf", Page + 1, Pages]</span>
+        <button type="button" disabled="@(Page >= Pages - 1)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">@T["Common.Next"]</button>
     }
 </div>
 
@@ -19,13 +19,12 @@
     [Parameter]
     public int Total { get; set; }
 
+    /// <summary>Key of the count text, with the ends <c>.One</c> and <c>.Many</c>.</summary>
     [Parameter]
-    public string Noun { get; set; } = "item";
+    public string Noun { get; set; } = "Common.Count.Item";
 
     [Parameter]
     public EventCallback<int> PageChanged { get; set; }
 
     private int Pages => (Total + PageSize - 1) / PageSize;
-
-    private string Plural => Noun == "entry" ? "entries" : Noun + "s";
 }

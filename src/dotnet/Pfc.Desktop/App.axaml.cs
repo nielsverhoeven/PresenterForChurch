@@ -79,7 +79,7 @@ public sealed class App : Application
             IAppHost host = await Task.Run(() => HostFactory(Options, CancellationToken.None));
             var prefs = new UiPreferences(host.Library);
             await prefs.LoadAsync();
-            Loc.SetLanguage(prefs.Language);
+            Loc.SetLanguage(prefs.EffectiveLanguage);
 
             var window = new MainWindow();
             if (host is IntegratedAppHost integrated)

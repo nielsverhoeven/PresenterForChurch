@@ -67,6 +67,9 @@ public sealed class User
     /// <summary>Whether the identity provider vouched for <see cref="Email"/>; null for an account it never signed in to.</summary>
     public bool? EmailVerified { get; set; }
 
+    /// <summary>The language this person chose; null to follow the preferred language of the church.</summary>
+    public string? Language { get; set; }
+
     /// <summary>Changes with every new profile photo; null without one. The picture itself is in <see cref="UserPhoto"/>.</summary>
     public string? PhotoVersion { get; set; }
 

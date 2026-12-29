@@ -162,6 +162,9 @@ th { color: var(--muted); font-weight: 600; overflow-wrap: normal; }
 dt { color: var(--muted); }
 dd { margin: 0 0 .5rem; }
 .signout form { display: contents; }
+.languages { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; margin-top: 1.5rem; }
+.languages button { background: none; border-color: transparent; color: var(--accent); }
+.languages button[aria-current] { color: var(--strong); font-weight: 600; border-color: var(--line); }
 
 /* Profile photos */
 .avatar {

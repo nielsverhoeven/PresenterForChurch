@@ -16,6 +16,9 @@ public static class SyncSettingKeys
     public const string Push = "sync.push";
     public const string LastResult = "sync.last_result";
     public const string LastAt = "sync.last_at";
+
+    /// <summary>The preferred language of the church, as the server gave it at the last sync.</summary>
+    public const string Language = "sync.language";
     public const string AppVersion = "sync.app_version";
     public const string ObsoleteFiles = "sync.obsolete_files";
 #pragma warning restore CS1591

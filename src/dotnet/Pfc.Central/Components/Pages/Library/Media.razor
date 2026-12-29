@@ -99,7 +99,7 @@ else
             </li>
         }
     </ul>
-    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="file" PageChanged="PageAsync" />
+    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Common.Count.File" PageChanged="PageAsync" />
 }
 
 @if (_deleting is not null)
@@ -246,7 +246,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
     }
 

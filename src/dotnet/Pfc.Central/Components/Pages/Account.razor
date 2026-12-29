@@ -4,68 +4,89 @@
 @attribute [ExcludeFromInteractiveRouting]
 @using System.Security.Claims
 @inject UserService Users
+@inject LanguageService Languages
 
-<PageTitle>My account</PageTitle>
-<h1>My account</h1>
+<PageTitle>@T["Common.Nav.Account"]</PageTitle>
+<h1>@T["Common.Nav.Account"]</h1>
 
 @if (Changed == "1")
 {
-    <p role="status">Your password is changed. Other places where you were signed in have to sign in again.</p>
+    <p role="status">@T["Account.PasswordChanged"]</p>
+}
+@if (Changed == "language")
+{
+    <p role="status">@T["Account.LanguageChanged"]</p>
 }
 @if (Changed == "photo")
 {
-    <p role="status">Your profile photo is saved.</p>
+    <p role="status">@T["Account.PhotoSaved"]</p>
 }
 @if (Changed == "photo-removed")
 {
-    <p role="status">Your profile photo is removed.</p>
+    <p role="status">@T["Account.PhotoRemoved"]</p>
 }
 @if (Error is not null)
 {
     <p class="error" role="alert">
         @(Error switch
         {
-            "current" => "The current password is not right.",
-            "mismatch" => "The two new passwords are not the same.",
-            "length" => $"A password has at least {UserService.MinPasswordLength} and at most {UserService.MaxPasswordLength} characters.",
-            "photo" => "This photo could not be used. Choose another one.",
-            "throttled" => "Too many attempts; try again in a moment.",
-            _ => "The page was open too long. Try again.",
+            "current" => T["Account.Error.Current"],
+            "mismatch" => T["Account.Error.Mismatch"],
+            "length" => T["Errors.PasswordLength", UserService.MinPasswordLength, UserService.MaxPasswordLength],
+            "photo" => T["Account.Error.Photo"],
+            "throttled" => T["Account.Error.Throttled"],
+            _ => T["Account.Error.Expired"],
         })
     </p>
 }
 @if (_user is not null)
 {
     <dl>
-        <dt>Name</dt>
+        <dt>@T["Common.Name"]</dt>
         <dd>@_user.DisplayName</dd>
-        <dt>E-mail</dt>
+        <dt>@T["Common.Email"]</dt>
         <dd>@_user.Email</dd>
-        <dt>Roles</dt>
-        <dd>@RolePermissions.Describe(_user.Roles)</dd>
+        <dt>@T["Common.Roles"]</dt>
+        <dd>@RolePermissions.Describe(_user.Roles, T)</dd>
     </dl>
 
-    <h2>Profile photo</h2>
+    <h2>@T["Account.Language"]</h2>
+    <form method="post" action="/account/language" class="card account-card">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="/account?changed=language" />
+        <label>@T["Account.LanguageOfPages"]
+            <select name="language">
+                <option value="" selected="@(_user.Language is null)">@T["Account.LanguageOfChurch", NativeName(_preferred)]</option>
+                @foreach (UiLanguage language in UiLanguages.All)
+                {
+                    <option value="@language.Code" lang="@language.Code" selected="@(language.Code == _user.Language)">@language.NativeName</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="primary">@T["Account.SaveLanguage"]</button>
+    </form>
+
+    <h2>@T["Account.Photo"]</h2>
     <div class="card account-card">
         <div class="photo-now">
             <Avatar User="_user" Large="true" />
-            <p>Shown next to your name and, to administrators, in the list of users.</p>
+            <p>@T["Account.PhotoHelp"]</p>
         </div>
         <pfc-photo data-size="@UserService.PhotoSize" data-max-bytes="@UserService.MaxPhotoBytes">
             <form method="post" action="/account/photo" enctype="multipart/form-data" data-enhance="false">
                 <AntiforgeryToken />
                 <input type="file" name="photo" hidden aria-hidden="true" tabindex="-1" />
-                <label>@(_user.PhotoVersion is null ? "Choose a photo" : "Choose another photo")
+                <label>@(_user.PhotoVersion is null ? T["Account.PhotoChoose"] : T["Account.PhotoChooseOther"])
                     <input type="file" data-photo="choose" accept="image/jpeg,image/png,image/webp" />
                 </label>
-                <p class="error" role="alert" data-photo="error" hidden>This file cannot be read as a photo. Choose a JPEG, PNG or WebP picture.</p>
+                <p class="error" role="alert" data-photo="error" hidden>@T["Account.PhotoUnreadable"]</p>
                 <div data-photo="crop" class="photo-crop" hidden>
                     <canvas width="@UserService.PhotoSize" height="@UserService.PhotoSize" tabindex="0" role="application"
-                            aria-label="Your photo as others see it. Drag it, or use the arrow keys, to move it."></canvas>
-                    <label>Zoom <input type="range" min="1" max="4" step="0.01" value="1" /></label>
+                            aria-label="@T["Account.PhotoCrop"]"></canvas>
+                    <label>@T["Account.PhotoZoom"] <input type="range" min="1" max="4" step="0.01" value="1" /></label>
                     <div class="actions">
-                        <button type="submit" class="primary">Save photo</button>
-                        <button type="button" data-photo="cancel">Cancel</button>
+                        <button type="submit" class="primary">@T["Account.PhotoSave"]</button>
+                        <button type="button" data-photo="cancel">@T["Common.Cancel"]</button>
                     </div>
                 </div>
             </form>
@@ -74,35 +95,36 @@
         {
             <form method="post" action="/account/photo/remove">
                 <AntiforgeryToken />
-                <button type="submit">Remove photo</button>
+                <button type="submit">@T["Account.PhotoRemove"]</button>
             </form>
         }
     </div>
 
     @if (_user.HasPassword)
     {
-        <h2>Change password</h2>
+        <h2>@T["Account.ChangePassword"]</h2>
         <form method="post" action="/account/password" class="card account-card">
             <AntiforgeryToken />
             <input type="hidden" name="email" value="@_user.Email" autocomplete="username" />
-            <label>Current password <input type="password" name="currentPassword" autocomplete="current-password" required /></label>
-            <label>New password (at least @UserService.MinPasswordLength characters)
+            <label>@T["Account.CurrentPassword"] <input type="password" name="currentPassword" autocomplete="current-password" required /></label>
+            <label>@T["Account.NewPasswordAtLeast", UserService.MinPasswordLength]
                 <input type="password" name="newPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
             </label>
-            <label>New password again
+            <label>@T["Account.NewPasswordAgain"]
                 <input type="password" name="repeatPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
             </label>
-            <button type="submit" class="primary">Change password</button>
+            <button type="submit" class="primary">@T["Account.ChangePassword"]</button>
         </form>
     }
     else
     {
-        <p>You sign in through the identity provider; your password is managed there.</p>
+        <p>@T["Account.PasswordAtProvider"]</p>
     }
 }
 
 @code {
     private UserInfo? _user;
+    private string _preferred = UiLanguages.Default;
 
     [SupplyParameterFromQuery(Name = "error")]
     private string? Error { get; set; }
@@ -119,5 +141,9 @@
         {
             _user = await Users.GetAsync(id);
         }
+
+        _preferred = await Languages.GetPreferredAsync();
     }
+
+    private static string NativeName(string code) => UiLanguages.All.First(l => l.Code == code).NativeName;
 }

@@ -205,7 +205,7 @@ public sealed partial class LibraryStore(
 
             if (canonical.NeedsBlob && (!BlobStore.IsHash(blobHash) || !await db.Blobs.AnyAsync(b => b.Hash == blobHash, cancellationToken)))
             {
-                throw new CentralException(ErrorCodes.BlobMissing, "The file of this item has not been uploaded.");
+                throw CentralException.Refused(ErrorCodes.BlobMissing, "Errors.FileNotUploaded");
             }
 
             if (kind == ItemKinds.Bible)
@@ -305,7 +305,7 @@ public sealed partial class LibraryStore(
             .Where(i => i.Kind == ItemKinds.Bible && !i.Deleted && i.Id != itemId).ToListAsync(cancellationToken);
         if (others.Any(o => string.Equals(Entry(o).Payload<BiblePayload>()?.TranslationId.Trim(), wanted, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new CentralException(ErrorCodes.InvalidPayload, $"There is already a Bible with the translation id \"{wanted}\".");
+            throw CentralException.Refused(ErrorCodes.InvalidPayload, "Errors.BibleExists", wanted);
         }
     }
 

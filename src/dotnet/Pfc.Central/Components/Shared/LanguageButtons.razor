@@ -1,0 +1,16 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@* The language of the pages before signing in. A button per language: it works without a script. *@
+<form method="post" action="/account/language" class="languages" aria-label="@T["Account.Language"]">
+    <AntiforgeryToken />
+    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+    @foreach (UiLanguage language in UiLanguages.All)
+    {
+        <button type="submit" name="language" value="@language.Code" lang="@language.Code"
+                aria-current="@(language.Code == T.Language ? "true" : null)">@language.NativeName</button>
+    }
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public string ReturnUrl { get; set; } = "/login";
+}

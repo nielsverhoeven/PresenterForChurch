@@ -1,0 +1,44 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/settings"
+@attribute [Authorize(Policy = Policies.ManageSettings)]
+@attribute [ExcludeFromInteractiveRouting]
+@inject LanguageService Languages
+
+<PageTitle>@T["Common.Nav.Settings"]</PageTitle>
+<h1>@T["Common.Nav.Settings"]</h1>
+
+@if (Changed == "1")
+{
+    <p role="status">@T["Common.Saved"]</p>
+}
+@if (Error is not null)
+{
+    <p class="error" role="alert">@T["Account.Error.Expired"]</p>
+}
+
+<h2>@T["Admin.PreferredLanguage"]</h2>
+<form method="post" action="/settings/language" class="card account-card">
+    <AntiforgeryToken />
+    <label>@T["Admin.PreferredLanguage"]
+        <select name="language" aria-describedby="language-help">
+            @foreach (UiLanguage language in UiLanguages.All)
+            {
+                <option value="@language.Code" lang="@language.Code" selected="@(language.Code == _preferred)">@language.NativeName</option>
+            }
+        </select>
+    </label>
+    <p id="language-help" class="muted">@T["Admin.PreferredLanguageHelp"]</p>
+    <button type="submit" class="primary">@T["Common.Save"]</button>
+</form>
+
+@code {
+    private string _preferred = UiLanguages.Default;
+
+    [SupplyParameterFromQuery(Name = "changed")]
+    private string? Changed { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+
+    protected override async Task OnInitializedAsync() => _preferred = await Languages.GetPreferredAsync();
+}

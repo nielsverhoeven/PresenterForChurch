@@ -496,7 +496,7 @@
         }
         catch (CentralException ex)
         {
-            row.Error = ex.Message;
+            row.Error = T.Of(ex);
             return null;
         }
     }

@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Pfc.Central.Contracts;
+using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Sync;
@@ -14,7 +15,8 @@ public sealed record SyncConnectionSettings(
     bool SyncOnStart,
     bool PushChanges,
     SyncReport? LastReport,
-    DateTimeOffset? LastSyncAt)
+    DateTimeOffset? LastSyncAt,
+    string? PreferredLanguage = null)
 {
     /// <summary>True when a server address and a device token are stored.</summary>
     public bool IsConnected => ServerUrl is not null;
@@ -81,7 +83,8 @@ public sealed partial class SyncEngine
             Get(SyncSettingKeys.OnStart) != "0",
             Get(SyncSettingKeys.Push) == "1",
             last,
-            at);
+            at,
+            connected ? Get(SyncSettingKeys.Language) : null);
     }
 
     /// <summary>Switches "sync when the application starts".</summary>
@@ -145,6 +148,7 @@ public sealed partial class SyncEngine
                     [
                         SyncSettingKeys.ServerUrl, SyncSettingKeys.ServerId, SyncSettingKeys.ServerName, SyncSettingKeys.DeviceId, SyncSettingKeys.Token,
                         SyncSettingKeys.Cursor, SyncSettingKeys.CanWrite, SyncSettingKeys.Push, SyncSettingKeys.LastResult, SyncSettingKeys.LastAt,
+                        SyncSettingKeys.Language,
                     ])
                 {
                     s.DeleteSetting(key);
@@ -307,6 +311,16 @@ public sealed partial class SyncEngine
 
             s.SetSetting(SyncSettingKeys.ServerName, info.ServerName);
             s.SetSetting(SyncSettingKeys.CanWrite, info.CanWrite ? "1" : "0");
+            if (UiLanguages.All.Any(l => l.Code == info.Language))
+            {
+                s.SetSetting(SyncSettingKeys.Language, info.Language!);
+            }
+            else
+            {
+                // An older server has no such setting, a newer one can have a language that is not in this version.
+                s.DeleteSetting(SyncSettingKeys.Language);
+            }
+
             return true;
         }, run.Token).ConfigureAwait(false);
 

@@ -191,7 +191,7 @@ public partial class ResourceTests
     [Fact]
     public void The_language_choice_lists_every_language_and_unknown_codes_become_English()
     {
-        Assert.Equal(["English", "Nederlands", "Deutsch", "Français"], Pfc.Desktop.ViewModels.Options.Languages().Select(o => o.Name));
+        Assert.Equal(["Preferred language of the church", "English", "Nederlands", "Deutsch", "Français"], Pfc.Desktop.ViewModels.Options.Languages().Select(o => o.Name));
         Assert.Equal("en", UiLanguages.Normalize("xx"));
         Assert.Equal("en", UiLanguages.Normalize(null));
         Assert.Equal("fr", UiLanguages.Normalize("fr"));

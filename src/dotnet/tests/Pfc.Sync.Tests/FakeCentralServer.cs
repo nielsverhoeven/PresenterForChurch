@@ -75,7 +75,10 @@ internal sealed class FakeCentralServer : ICentralApi
             : throw new CentralApiException(ErrorCodes.InvalidCode, "Wrong code.", HttpStatusCode.Unauthorized);
 
     public Task<ServerInfo> GetInfoAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(new ServerInfo(ServerId, ServerName, SyncProtocol.Version, _revision, CanWrite, 10_000_000));
+        Task.FromResult(new ServerInfo(ServerId, ServerName, SyncProtocol.Version, _revision, CanWrite, 10_000_000, Language));
+
+    /// <summary>The preferred language of the church; null like a server from before that setting.</summary>
+    public string? Language { get; set; }
 
     public List<string> KindCalls { get; } = [];
 

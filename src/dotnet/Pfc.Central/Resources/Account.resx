@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Account.BreakGlass" xml:space="preserve"><value>Password sign-in for administrators, for when the identity provider does not work.</value></data>
+  <data name="Account.ChangePassword" xml:space="preserve"><value>Change password</value></data>
+  <data name="Account.ContinueSignOut" xml:space="preserve"><value>Continue signing out</value></data>
+  <data name="Account.CreateAdmin" xml:space="preserve"><value>Create administrator</value></data>
+  <data name="Account.CurrentPassword" xml:space="preserve"><value>Current password</value></data>
+  <data name="Account.Error.Conflict" xml:space="preserve"><value>There is already an account with your e-mail address that cannot be linked automatically. Ask an administrator.</value></data>
+  <data name="Account.Error.Current" xml:space="preserve"><value>The current password is not right.</value></data>
+  <data name="Account.Error.Disabled" xml:space="preserve"><value>Your account is disabled. Ask an administrator.</value></data>
+  <data name="Account.Error.Expired" xml:space="preserve"><value>The page was open too long. Try again.</value></data>
+  <data name="Account.Error.Failed" xml:space="preserve"><value>Sign-in failed. Check the address and password, or try again later.</value></data>
+  <data name="Account.Error.Input" xml:space="preserve"><value>Check what you entered.</value></data>
+  <data name="Account.Error.Mismatch" xml:space="preserve"><value>The two new passwords are not the same.</value></data>
+  <data name="Account.Error.NoEmail" xml:space="preserve"><value>The identity provider gave no e-mail address for you, so there can be no account. Ask an administrator.</value></data>
+  <data name="Account.Error.Photo" xml:space="preserve"><value>This photo could not be used. Choose another one.</value></data>
+  <data name="Account.Error.Provider" xml:space="preserve"><value>Signing in through the identity provider did not work. Try again, or ask an administrator.</value></data>
+  <data name="Account.Error.SetupCode" xml:space="preserve"><value>The setup code is not right.</value></data>
+  <data name="Account.Error.Throttled" xml:space="preserve"><value>Too many attempts; try again in a moment.</value></data>
+  <data name="Account.Error.Unverified" xml:space="preserve"><value>Your e-mail address is not verified at the identity provider. Ask an administrator.</value></data>
+  <data name="Account.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Account.LanguageChanged" xml:space="preserve"><value>Your language is saved.</value></data>
+  <data name="Account.LanguageOfChurch" xml:space="preserve"><value>Preferred language of the church ({0})</value></data>
+  <data name="Account.LanguageOfPages" xml:space="preserve"><value>Language of the pages</value></data>
+  <data name="Account.NewPasswordAgain" xml:space="preserve"><value>New password again</value></data>
+  <data name="Account.NewPasswordAtLeast" xml:space="preserve"><value>New password (at least {0} characters)</value></data>
+  <data name="Account.NoAccess" xml:space="preserve"><value>No access</value></data>
+  <data name="Account.NoAccess.Ask" xml:space="preserve"><value>Ask an administrator of {0} to give you one. Then sign out and sign in again.</value></data>
+  <data name="Account.NoAccess.Back" xml:space="preserve"><value>Back to the overview</value></data>
+  <data name="Account.NoAccess.NoRole" xml:space="preserve"><value>You are signed in, but your account has no role yet.</value></data>
+  <data name="Account.NoAccess.Page" xml:space="preserve"><value>No access to this page</value></data>
+  <data name="Account.NoAccess.PageHelp" xml:space="preserve"><value>Your roles do not include this. An administrator of {0} can change them.</value></data>
+  <data name="Account.NoAccess.Yet" xml:space="preserve"><value>No access yet</value></data>
+  <data name="Account.NoAdmin" xml:space="preserve"><value>There is no administrator yet. Use the code from the server log for the</value></data>
+  <data name="Account.PasswordAtLeast" xml:space="preserve"><value>Password (at least {0} characters)</value></data>
+  <data name="Account.PasswordAtProvider" xml:space="preserve"><value>You sign in through the identity provider; your password is managed there.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Your password is changed. Other places where you were signed in have to sign in again.</value></data>
+  <data name="Account.Photo" xml:space="preserve"><value>Profile photo</value></data>
+  <data name="Account.PhotoChoose" xml:space="preserve"><value>Choose a photo</value></data>
+  <data name="Account.PhotoChooseOther" xml:space="preserve"><value>Choose another photo</value></data>
+  <data name="Account.PhotoCrop" xml:space="preserve"><value>Your photo as others see it. Drag it, or use the arrow keys, to move it.</value></data>
+  <data name="Account.PhotoHelp" xml:space="preserve"><value>Shown next to your name and, to administrators, in the list of users.</value></data>
+  <data name="Account.PhotoRemove" xml:space="preserve"><value>Remove photo</value></data>
+  <data name="Account.PhotoRemoved" xml:space="preserve"><value>Your profile photo is removed.</value></data>
+  <data name="Account.PhotoSave" xml:space="preserve"><value>Save photo</value></data>
+  <data name="Account.PhotoSaved" xml:space="preserve"><value>Your profile photo is saved.</value></data>
+  <data name="Account.PhotoUnreadable" xml:space="preserve"><value>This file cannot be read as a photo. Choose a JPEG, PNG or WebP picture.</value></data>
+  <data name="Account.PhotoZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="Account.SaveLanguage" xml:space="preserve"><value>Save language</value></data>
+  <data name="Account.Setup" xml:space="preserve"><value>First-time setup</value></data>
+  <data name="Account.SetupCode" xml:space="preserve"><value>Setup code</value></data>
+  <data name="Account.SetupHelp" xml:space="preserve"><value>Create the first administrator. The one-time setup code is in the log of the server.</value></data>
+  <data name="Account.SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Account.SigningOut" xml:space="preserve"><value>Signing out</value></data>
+  <data name="Account.TooMany" xml:space="preserve"><value>Too many attempts. Wait a minute and try again.</value></data>
+</root>

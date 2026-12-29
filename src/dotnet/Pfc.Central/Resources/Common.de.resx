@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="Common.Active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Common.Count.Bible.Many" xml:space="preserve"><value>{0} Bibeln</value></data>
+  <data name="Common.Count.Bible.One" xml:space="preserve"><value>{0} Bibel</value></data>
+  <data name="Common.Count.Entry.Many" xml:space="preserve"><value>{0} Einträge</value></data>
+  <data name="Common.Count.Entry.One" xml:space="preserve"><value>{0} Eintrag</value></data>
+  <data name="Common.Count.File.Many" xml:space="preserve"><value>{0} Dateien</value></data>
+  <data name="Common.Count.File.One" xml:space="preserve"><value>{0} Datei</value></data>
+  <data name="Common.Count.Item.Many" xml:space="preserve"><value>{0} Einträge</value></data>
+  <data name="Common.Count.Item.One" xml:space="preserve"><value>{0} Eintrag</value></data>
+  <data name="Common.Count.Song.Many" xml:space="preserve"><value>{0} Lieder</value></data>
+  <data name="Common.Count.Song.One" xml:space="preserve"><value>{0} Lied</value></data>
+  <data name="Common.Count.Theme.Many" xml:space="preserve"><value>{0} Designs</value></data>
+  <data name="Common.Count.Theme.One" xml:space="preserve"><value>{0} Design</value></data>
+  <data name="Common.Crash" xml:space="preserve"><value>Etwas ist schiefgelaufen.</value></data>
+  <data name="Common.Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Common.DeleteItem" xml:space="preserve"><value>{0} löschen</value></data>
+  <data name="Common.Discard" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+  <data name="Common.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Common.EditItem" xml:space="preserve"><value>{0} bearbeiten</value></data>
+  <data name="Common.Email" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Common.LeaveQuestion" xml:space="preserve"><value>Seite ohne Speichern verlassen?</value></data>
+  <data name="Common.Loading" xml:space="preserve"><value>Wird geladen…</value></data>
+  <data name="Common.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Common.Nav.Account" xml:space="preserve"><value>Mein Konto</value></data>
+  <data name="Common.Nav.Activity" xml:space="preserve"><value>Aktivität</value></data>
+  <data name="Common.Nav.Bibles" xml:space="preserve"><value>Bibeln</value></data>
+  <data name="Common.Nav.Devices" xml:space="preserve"><value>Geräte</value></data>
+  <data name="Common.Nav.Home" xml:space="preserve"><value>Start</value></data>
+  <data name="Common.Nav.Main" xml:space="preserve"><value>Hauptmenü</value></data>
+  <data name="Common.Nav.Media" xml:space="preserve"><value>Medien</value></data>
+  <data name="Common.Nav.Services" xml:space="preserve"><value>Gottesdienste</value></data>
+  <data name="Common.Nav.Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Common.Nav.Songs" xml:space="preserve"><value>Lieder</value></data>
+  <data name="Common.Nav.Themes" xml:space="preserve"><value>Designs</value></data>
+  <data name="Common.Nav.Users" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="Common.Never" xml:space="preserve"><value>nie</value></data>
+  <data name="Common.Next" xml:space="preserve"><value>Weiter</value></data>
+  <data name="Common.No" xml:space="preserve"><value>Nein</value></data>
+  <data name="Common.NotSaved" xml:space="preserve"><value>Die Änderungen auf dieser Seite sind nicht gespeichert.</value></data>
+  <data name="Common.Notice.Error" xml:space="preserve"><value>Problem</value></data>
+  <data name="Common.Notice.Info" xml:space="preserve"><value>Hinweis</value></data>
+  <data name="Common.Notice.Success" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="Common.Notice.Warning" xml:space="preserve"><value>Achtung</value></data>
+  <data name="Common.PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="Common.Password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="Common.Previous" xml:space="preserve"><value>Zurück</value></data>
+  <data name="Common.Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="Common.RefreshList" xml:space="preserve"><value>Liste aktualisieren</value></data>
+  <data name="Common.Reload" xml:space="preserve"><value>Neu laden</value></data>
+  <data name="Common.Role.Admin" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Common.Role.LibraryEditor" xml:space="preserve"><value>Bibliotheksbearbeiter</value></data>
+  <data name="Common.Role.None" xml:space="preserve"><value>Kein Zugriff</value></data>
+  <data name="Common.Role.ServicePlanner" xml:space="preserve"><value>Gottesdienstplaner</value></data>
+  <data name="Common.Role.Viewer" xml:space="preserve"><value>Leser</value></data>
+  <data name="Common.Roles" xml:space="preserve"><value>Rollen</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Common.Saved" xml:space="preserve"><value>Gespeichert.</value></data>
+  <data name="Common.SignOut" xml:space="preserve"><value>Abmelden</value></data>
+  <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Common.ThemePreview" xml:space="preserve"><value>Vorschau des Designs {0}</value></data>
+  <data name="Common.YesDelete" xml:space="preserve"><value>Ja, löschen</value></data>
+</root>

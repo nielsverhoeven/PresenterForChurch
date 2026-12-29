@@ -16,7 +16,7 @@ namespace Pfc.Central.Services;
 public sealed record UserInfo(
     Guid Id, string Email, string DisplayName, UserRoles Roles, bool Disabled, DateTimeOffset CreatedAt,
     DateTimeOffset? LastSignInAt, DateTimeOffset? LockedUntil, string Stamp, bool HasPassword, bool IsExternal,
-    bool? EmailVerified = null, string? PhotoVersion = null);
+    bool? EmailVerified = null, string? PhotoVersion = null, string? Language = null);
 
 /// <summary>Outcome of a sign-in.</summary>
 public enum SignInStatus
@@ -110,13 +110,24 @@ public sealed partial class UserService(
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
         if (await db.Users.AnyAsync(u => u.Email == user.Email, cancellationToken))
         {
-            throw new CentralException(ErrorCodes.BadRequest, "There is already an account with this e-mail address.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.AccountExists");
         }
 
         db.Users.Add(user);
         audit.Append(db, actor, "created", Kind, user.Email);
         await db.SaveChangesAsync(cancellationToken);
         return Info(user);
+    }
+
+    /// <summary>Sets the language the person chose for the pages; null to follow the preferred language of the church.</summary>
+    public async Task SetLanguageAsync(Guid id, string? language, CancellationToken cancellationToken = default)
+    {
+        string? code = language is null ? null : LanguageService.Check(language);
+        using IDisposable held = await gate.EnterAsync(cancellationToken);
+        await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
+        User user = await FindAsync(db, id, cancellationToken);
+        user.Language = code;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Changes name, roles and whether the account is disabled. The last enabled admin cannot be disabled or demoted.</summary>
@@ -164,7 +175,7 @@ public sealed partial class UserService(
         User user = await FindAsync(db, id, cancellationToken);
         if (user is { ExternalIssuer: not null, PasswordHash.Length: 0 })
         {
-            throw new CentralException(ErrorCodes.BadRequest, "This account signs in through the identity provider and has no password.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.NoPassword");
         }
 
         user.PasswordHash = Hasher.HashPassword(user, password);
@@ -403,7 +414,7 @@ public sealed partial class UserService(
         User user = NewUser(email, displayName, password, UserRoles.Admin);
         if (await db.Users.AnyAsync(u => u.Email == user.Email, cancellationToken))
         {
-            throw new CentralException(ErrorCodes.BadRequest, "There is already an account with this e-mail address.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.AccountExists");
         }
 
         db.Users.Add(user);
@@ -518,14 +529,14 @@ public sealed partial class UserService(
     private static string CheckName(string? name)
     {
         string trimmed = (name ?? string.Empty).Trim();
-        return trimmed.Length is 0 or > 100 ? throw new CentralException(ErrorCodes.BadRequest, "Give a name of at most 100 characters.") : trimmed;
+        return trimmed.Length is 0 or > 100 ? throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.Name") : trimmed;
     }
 
     private static void CheckPassword(string? password)
     {
         if (password is null || password.Length < MinPasswordLength || password.Length > MaxPasswordLength)
         {
-            throw new CentralException(ErrorCodes.BadRequest, $"A password has at least {MinPasswordLength} and at most {MaxPasswordLength} characters.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.PasswordLength", MinPasswordLength, MaxPasswordLength);
         }
     }
 
@@ -533,13 +544,13 @@ public sealed partial class UserService(
     {
         if ((roles & ~RolePermissions.AllRoles) != 0)
         {
-            throw new CentralException(ErrorCodes.BadRequest, "Unknown role.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.UnknownRole");
         }
     }
 
     private static async Task<User> FindAsync(CentralDbContext db, Guid id, CancellationToken cancellationToken) =>
         await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken)
-        ?? throw new CentralException(ErrorCodes.NotFound, "There is no such account.");
+        ?? throw CentralException.Refused(ErrorCodes.NotFound, "Errors.NoAccount");
 
     // With an identity provider one administrator must keep a password: the way back in when the provider fails.
     private async Task KeepAnAdminAsync(CentralDbContext db, User user, CancellationToken cancellationToken)
@@ -552,24 +563,22 @@ public sealed partial class UserService(
         IQueryable<User> others = db.Users.Where(u => u.Id != user.Id && (u.Roles & UserRoles.Admin) != 0 && !u.Disabled);
         if (!await others.AnyAsync(cancellationToken))
         {
-            throw new CentralException(ErrorCodes.BadRequest, "This is the last enabled administrator; make another one first.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.LastAdmin");
         }
 
         if (options.Value.Oidc.Enabled && user.PasswordHash.Length > 0 && !await others.AnyAsync(u => u.PasswordHash != "", cancellationToken))
         {
-            throw new CentralException(
-                ErrorCodes.BadRequest,
-                "This is the last enabled administrator with a password, the way back in when the identity provider fails; give another one a password first.");
+            throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.LastAdminWithPassword");
         }
     }
 
     internal static UserInfo Info(User u) =>
         new(u.Id, u.Email, u.DisplayName, u.Roles, u.Disabled, u.CreatedAt, u.LastSignInAt, u.LockedUntil, Secrets.Sha256(u.PasswordHash)[..16],
-            u.PasswordHash.Length > 0, u.ExternalIssuer is not null, u.EmailVerified, u.PhotoVersion);
+            u.PasswordHash.Length > 0, u.ExternalIssuer is not null, u.EmailVerified, u.PhotoVersion, u.Language);
 
     private User NewUser(string email, string displayName, string password, UserRoles roles)
     {
-        string address = NormalizeAddress(email) ?? throw new CentralException(ErrorCodes.BadRequest, "Give a valid e-mail address.");
+        string address = NormalizeAddress(email) ?? throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.Email");
         CheckPassword(password);
         CheckRoles(roles);
         var user = new User { Id = Guid.NewGuid(), Email = address, DisplayName = CheckName(displayName), Roles = roles, CreatedAt = time.GetUtcNow() };

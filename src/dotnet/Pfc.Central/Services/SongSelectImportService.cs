@@ -98,7 +98,7 @@ public sealed class SongSelectImportService(LibraryStore store) : IDisposable
                     // Someone changed or removed the song in between: look again, a few times at most.
                     if (attempt >= 3)
                     {
-                        throw new CentralException(ErrorCodes.BadRequest, "The song was changed by someone else during the import. Try again.");
+                        throw CentralException.Refused(ErrorCodes.BadRequest, "Errors.SongChanged");
                     }
 
                     break;

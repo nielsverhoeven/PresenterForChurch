@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Errors.AccountExists" xml:space="preserve"><value>Il existe déjà un compte avec cette adresse e-mail.</value></data>
+  <data name="Errors.BibleExists" xml:space="preserve"><value>Il existe déjà une bible avec l’identifiant de traduction « {0} ».</value></data>
+  <data name="Errors.BibleFileMissing" xml:space="preserve"><value>Le fichier de la bible n’est pas sur le serveur.</value></data>
+  <data name="Errors.DeviceName" xml:space="preserve"><value>Donnez un nom d’appareil de 100 caractères au plus.</value></data>
+  <data name="Errors.Email" xml:space="preserve"><value>Donnez une adresse e-mail valide.</value></data>
+  <data name="Errors.FileNotUploaded" xml:space="preserve"><value>Le fichier de cet élément n’a pas été téléversé.</value></data>
+  <data name="Errors.FileTooLarge" xml:space="preserve"><value>Le fichier dépasse {0} octets.</value></data>
+  <data name="Errors.ItemTooLarge" xml:space="preserve"><value>L’élément est trop volumineux.</value></data>
+  <data name="Errors.Language" xml:space="preserve"><value>Ce n’est pas une langue des pages.</value></data>
+  <data name="Errors.LastAdmin" xml:space="preserve"><value>C’est le dernier administrateur actif ; créez-en d’abord un autre.</value></data>
+  <data name="Errors.LastAdminWithPassword" xml:space="preserve"><value>C’est le dernier administrateur actif avec un mot de passe, l’accès de secours si le fournisseur d’identité est en panne ; donnez d’abord un mot de passe à un autre.</value></data>
+  <data name="Errors.Name" xml:space="preserve"><value>Donnez un nom de 100 caractères au plus.</value></data>
+  <data name="Errors.NoAccount" xml:space="preserve"><value>Ce compte n’existe pas.</value></data>
+  <data name="Errors.NoDevice" xml:space="preserve"><value>Cet appareil n’existe pas.</value></data>
+  <data name="Errors.NoPassword" xml:space="preserve"><value>Ce compte se connecte par le fournisseur d’identité et n’a pas de mot de passe.</value></data>
+  <data name="Errors.NoVerses" xml:space="preserve"><value>Le fichier ne contient aucun verset ; ce n’est pas une bible Zefania XML.</value></data>
+  <data name="Errors.PasswordLength" xml:space="preserve"><value>Un mot de passe compte entre {0} et {1} caractères.</value></data>
+  <data name="Errors.SongChanged" xml:space="preserve"><value>Le chant a été modifié par quelqu’un d’autre pendant l’importation. Réessayez.</value></data>
+  <data name="Errors.UnknownRole" xml:space="preserve"><value>Rôle inconnu.</value></data>
+</root>

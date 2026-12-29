@@ -66,7 +66,8 @@ public static class Options
     ];
 
     /// <summary>Languages (names are always written in their own language).</summary>
-    public static IReadOnlyList<Choice<string>> Languages() => [.. UiLanguages.All.Select(l => new Choice<string>(l.Code, l.NativeName))];
+    public static IReadOnlyList<Choice<string>> Languages() =>
+        [new Choice<string>(string.Empty, Loc.Get("Settings.Language.Preferred")), .. UiLanguages.All.Select(l => new Choice<string>(l.Code, l.NativeName))];
 
     /// <summary>"1 slide" or "6 slides".</summary>
     public static string SlideCount(int count) => count == 1 ? Loc.Get("Service.SlideCountOne") : Loc.Format("Service.SlideCount", count);

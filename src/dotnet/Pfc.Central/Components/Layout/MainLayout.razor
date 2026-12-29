@@ -6,7 +6,7 @@
 @inject UserService Users
 
 <div class="shell">
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" aria-label="@T["Common.Nav.Main"]">
         <a class="brand" href="/">
             <img src="@Assets["brand/icon.svg"]" alt="" width="32" height="32" />
             <span class="brand-text">
@@ -18,21 +18,24 @@
             </span>
         </a>
         <AuthorizeView Policy="@Policies.LibraryRead">
-            <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
-            <NavLink href="/services">Services</NavLink>
-            <NavLink href="/songs">Songs</NavLink>
-            <NavLink href="/bibles">Bibles</NavLink>
-            <NavLink href="/themes">Themes</NavLink>
-            <NavLink href="/media">Media</NavLink>
+            <NavLink href="/" Match="NavLinkMatch.All">@T["Common.Nav.Home"]</NavLink>
+            <NavLink href="/services">@T["Common.Nav.Services"]</NavLink>
+            <NavLink href="/songs">@T["Common.Nav.Songs"]</NavLink>
+            <NavLink href="/bibles">@T["Common.Nav.Bibles"]</NavLink>
+            <NavLink href="/themes">@T["Common.Nav.Themes"]</NavLink>
+            <NavLink href="/media">@T["Common.Nav.Media"]</NavLink>
         </AuthorizeView>
         <AuthorizeView Policy="@Policies.ManageDevices">
-            <NavLink href="/devices">Devices</NavLink>
+            <NavLink href="/devices">@T["Common.Nav.Devices"]</NavLink>
         </AuthorizeView>
         <AuthorizeView Policy="@Policies.ManageUsers">
-            <NavLink href="/users">Users</NavLink>
+            <NavLink href="/users">@T["Common.Nav.Users"]</NavLink>
         </AuthorizeView>
         <AuthorizeView Policy="@Policies.ViewAudit">
-            <NavLink href="/activity">Activity</NavLink>
+            <NavLink href="/activity">@T["Common.Nav.Activity"]</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Policies.ManageSettings">
+            <NavLink href="/settings">@T["Common.Nav.Settings"]</NavLink>
         </AuthorizeView>
         <AuthorizeView>
             <div class="signout">
@@ -43,10 +46,10 @@
                     }
                     <span>@(_user?.DisplayName ?? context.User.FindFirst(ClaimTypes.GivenName)?.Value ?? context.User.Identity?.Name)</span>
                 </span>
-                <NavLink href="/account">My account</NavLink>
+                <NavLink href="/account">@T["Common.Nav.Account"]</NavLink>
                 <form method="post" action="/logout">
                     <AntiforgeryToken />
-                    <button type="submit">Sign out</button>
+                    <button type="submit">@T["Common.SignOut"]</button>
                 </form>
             </div>
         </AuthorizeView>
@@ -57,7 +60,7 @@
 </div>
 
 <div id="blazor-error-ui">
-    Something went wrong. <a href="" class="reload">Reload</a>
+    @T["Common.Crash"] <a href="" class="reload">@T["Common.Reload"]</a>
 </div>
 
 @code {

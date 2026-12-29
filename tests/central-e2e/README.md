@@ -32,6 +32,7 @@ npm run report                      # open the HTML report
 | `tests/02-songs.spec.ts` … `05-services.spec.ts` | Songs, the import of a SongSelect download (invented text), Bibles and the page that downloads them, media and themes, services |
 | `tests/06-roles.spec.ts` | What each role may and may not do |
 | `tests/07-devices-sync-api.spec.ts` | Enrolment, the sync API, revocation, the activity log |
+| `tests/08-language.spec.ts` | The preferred language of the church (put back afterwards) and the own choice of a person |
 | `tests/08-sso.spec.ts` | Optional sign-in through the identity provider |
 | `tests/09-cleanup.spec.ts` | Removes what the run made; runs after the others, also when they failed |
 

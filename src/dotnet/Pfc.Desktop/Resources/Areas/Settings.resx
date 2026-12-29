@@ -43,7 +43,8 @@
   <data name="Settings.Keywords.Import" xml:space="preserve"><value>import, songs, services, schedules, legacy, Bible, Zefania, SongSelect</value></data>
   <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, licence, license, copyright, usage report, CSV</value></data>
   <data name="Settings.Keywords.Logs" xml:space="preserve"><value>log, diagnostics, error, problem</value></data>
-  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>The language of this app. It changes when the app starts again.</value></data>
+  <data name="Settings.Language.Preferred" xml:space="preserve"><value>Preferred language of the church</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>The language of this app. Without a choice here it follows the preferred language of the church, which an administrator sets on the central server. It changes when the app starts again.</value></data>
   <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Stop at the end of an item</value></data>
   <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Next does not go on to the next item of the service by itself.</value></data>
   <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>How a slide follows the previous one: at once, or with a fade.</value></data>

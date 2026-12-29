@@ -4,38 +4,38 @@
 @inherits LibraryPageBase
 @inject AuditLog Audit
 
-<PageTitle>Activity</PageTitle>
-<h1>Activity</h1>
+<PageTitle>@T["Common.Nav.Activity"]</PageTitle>
+<h1>@T["Common.Nav.Activity"]</h1>
 
 <div class="actions">
-    <button type="button" @onclick="() => PageAsync(0)">Refresh</button>
+    <button type="button" @onclick="() => PageAsync(0)">@T["Common.Refresh"]</button>
 </div>
 
 @if (_rows is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (_rows.Total == 0)
 {
-    <p>Nothing yet.</p>
+    <p>@T["Admin.NothingYet"]</p>
 }
 else
 {
     <table class="rows">
-        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
+        <thead><tr><th>@T["Admin.When"]</th><th>@T["Admin.Who"]</th><th>@T["Admin.What"]</th><th>@T["Admin.Item"]</th></tr></thead>
         <tbody>
             @foreach (AuditRecord row in _rows.Items)
             {
                 <tr @key="row.Id">
-                    <td data-label="When">@Format.When(row.At)</td>
-                    <td data-label="Who">@row.Actor</td>
-                    <td data-label="What">@row.Action @row.Kind</td>
-                    <td data-label="Item">@row.ItemName</td>
+                    <td data-label="@T["Admin.When"]">@Format.When(row.At)</td>
+                    <td data-label="@T["Admin.Who"]">@row.Actor</td>
+                    <td data-label="@T["Admin.What"]">@AuditText.What(row, T)</td>
+                    <td data-label="@T["Admin.Item"]">@row.ItemName</td>
                 </tr>
             }
         </tbody>
     </table>
-    <Pager Page="_page" PageSize="PageSize" Total="_rows.Total" Noun="entry" PageChanged="PageAsync" />
+    <Pager Page="_page" PageSize="PageSize" Total="_rows.Total" Noun="Common.Count.Entry" PageChanged="PageAsync" />
 }
 
 @code {

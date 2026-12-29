@@ -20,7 +20,10 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
     /// <summary>Key of the hash of the one-time setup code.</summary>
     public const string SetupCodeKey = "setup_code_hash";
 
-    private const int SchemaVersion = 3;
+    /// <summary>Key of the preferred language of the church.</summary>
+    public const string LanguageKey = "language";
+
+    private const int SchemaVersion = 4;
 
     private const string CreatePhotosSqlite =
         "CREATE TABLE user_photos (\"UserId\" TEXT NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" BLOB NOT NULL, "
@@ -66,6 +69,12 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
                 // 3: profile photos. The column types are those that EnsureCreated gives a new database.
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"PhotoVersion\" text NULL", cancellationToken);
                 await db.Database.ExecuteSqlRawAsync(db.Database.IsNpgsql() ? CreatePhotosPostgres : CreatePhotosSqlite, cancellationToken);
+            }
+
+            if (version < 4)
+            {
+                // 4: the own language of a person. The church's language is a server_state row and needs no step.
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"Language\" text NULL", cancellationToken);
             }
 
             schema.Value = Latest;

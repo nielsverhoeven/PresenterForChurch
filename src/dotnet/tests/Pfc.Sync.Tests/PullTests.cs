@@ -29,6 +29,31 @@ public class PullTests
     }
 
     [Fact]
+    public async Task The_preferred_language_of_the_church_comes_along()
+    {
+        var server = new FakeCentralServer { Language = "nl" };
+        await using TestDevice d = await CreateAsync(server);
+        await d.SyncAsync();
+        Assert.Equal("nl", (await d.Engine.GetSettingsAsync()).PreferredLanguage);
+
+        // A language that this version does not have, or a server without the setting, gives none.
+        string?[] none = ["xx", null];
+        foreach (string? unknown in none)
+        {
+            server.Language = "nl";
+            await d.SyncAsync();
+            server.Language = unknown;
+            await d.SyncAsync();
+            Assert.Null((await d.Engine.GetSettingsAsync()).PreferredLanguage);
+        }
+
+        server.Language = "de";
+        await d.SyncAsync();
+        await d.Engine.DisconnectAsync();
+        Assert.Null(await d.Db.Settings.GetAsync(SyncSettingKeys.Language));
+    }
+
+    [Fact]
     public async Task First_sync_brings_every_kind_and_resolves_references()
     {
         var server = new FakeCentralServer { PageSize = 1 };
