@@ -125,7 +125,6 @@
   <data name="Edit.Theme.OwnText" xml:space="preserve"><value>Tekst van dit blok</value></data>
   <data name="Edit.Theme.Picture" xml:space="preserve"><value>Afbeeldingsbestand</value></data>
   <data name="Edit.Theme.Browse" xml:space="preserve"><value>Bladeren…</value></data>
-  <data name="Edit.Theme.PictureNote" xml:space="preserve"><value>De afbeelding blijft op deze computer; die gaat niet naar de centrale bibliotheek.</value></data>
   <data name="Edit.Theme.FitLabel" xml:space="preserve"><value>Passend maken</value></data>
   <data name="Edit.Theme.PlaceSection" xml:space="preserve"><value>Plaats en grootte (dia van 1920 × 1080)</value></data>
   <data name="Edit.Theme.X" xml:space="preserve"><value>X</value></data>

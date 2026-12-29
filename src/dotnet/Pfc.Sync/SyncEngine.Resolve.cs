@@ -25,7 +25,7 @@ public sealed partial class SyncEngine
 
         List<SyncItem> services = pending.Where(p => !p.Deleted && p.Kind == ItemKinds.Service && !run.Failed.Contains(p.Id)).ToList();
         await FetchMissingReferencesAsync(api, services, run).ConfigureAwait(false);
-        run.Count(ItemKinds.Theme, updated: await ResolveBackgroundsAsync(run.Token).ConfigureAwait(false));
+        run.Count(ItemKinds.Theme, updated: await ShowPicturesAsync(run.Token).ConfigureAwait(false));
 
         foreach (SyncItem item in services)
         {
@@ -117,8 +117,11 @@ public sealed partial class SyncEngine
             || (link.Kind == ItemKinds.Theme && s.GetTheme(LocalContent.Id(link.LocalKey)) is null))
         && s.DeleteLink(link.Kind, link.LocalKey);
 
-    /// <summary>Themes whose background arrived after the theme itself.</summary>
-    private Task<int> ResolveBackgroundsAsync(CancellationToken ct) =>
+    /// <summary>
+    /// Themes whose background arrived after the theme itself, and the files of the central pictures in blocks: those that arrived
+    /// later, were replaced on the server or are in a library folder that was moved.
+    /// </summary>
+    private Task<int> ShowPicturesAsync(CancellationToken ct) =>
         _db.Sync.TransactionAsync(s =>
         {
             int count = 0;
@@ -130,6 +133,18 @@ public sealed partial class SyncEngine
                 {
                     s.SaveTheme(theme with { BackgroundImagePath = path });
                     s.UpsertLink(link with { BlobHash = media.ToString("D") });
+                    count++;
+                }
+            }
+
+            foreach (Theme theme in s.ListThemes())
+            {
+                Theme shown = ThemeLayout.MapBlocks(theme, b =>
+                    b is { Content: ThemeBlockContent.Picture, MediaId: { } media } && MediaPath(s, media) is { } path && !MediaFolder.SamePath(path, b.ImagePath)
+                        ? b with { ImagePath = path } : b);
+                if (!ReferenceEquals(shown, theme))
+                {
+                    s.SaveTheme(shown);
                     count++;
                 }
             }
@@ -456,7 +471,7 @@ public sealed partial class SyncEngine
         }
 
         bool used = !IsUsedByOtherMedia(s, relative)
-            && (s.ListThemes().Any(t => MediaFolder.SamePath(t.BackgroundImagePath, path))
+            && (s.ListThemes().Any(t => MediaFolder.SamePath(t.BackgroundImagePath, path) || ThemeLayout.AllBlocks(t).Any(b => MediaFolder.SamePath(b.ImagePath, path)))
                 || s.ListServices().Any(x => x.Items.OfType<ImageItem>().Any(i => MediaFolder.SamePath(i.Path, path))));
         AddObsolete(s, relative); // removed by the clean-up of a later run, when nothing shows it
         return used

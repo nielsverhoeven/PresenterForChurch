@@ -16,11 +16,12 @@ public sealed partial class SyncEngine
 
     private sealed record Outgoing(PushItem Item, SyncLink Link, string Name);
 
-    private sealed record NewBackground(long ThemeId, string Name, string Path);
+    /// <summary>A picture to send: the background of a theme, or that of one of its blocks.</summary>
+    private sealed record NewPicture(long ThemeId, string Name, string Path, string? BlockId = null);
 
     private async Task PushAsync(ICentralApi api, ServerInfo info, Run run)
     {
-        await AdoptBackgroundsAsync(info, run).ConfigureAwait(false);
+        await AdoptPicturesAsync(info, run).ConfigureAwait(false);
         await PushMediaAsync(api, info, run).ConfigureAwait(false);
 
         List<Outgoing> outgoing = await _db.Sync.TransactionAsync(s => CollectThemesAndSongs(s, run), run.Token).ConfigureAwait(false);
@@ -35,40 +36,48 @@ public sealed partial class SyncEngine
             || (link.Revision == 0 && !s.IsPending(link.CentralId));
 
     /// <summary>
-    /// A theme to send may show a picture that is not central media yet: it is copied into the media folder, linked as a new media
-    /// item, and the theme then shows the copy.
+    /// A theme to send may show a picture that is not central media yet, behind the slide or in a block: it is copied into the media
+    /// folder, linked as a new media item, and the theme then shows the copy.
     /// </summary>
-    private async Task AdoptBackgroundsAsync(ServerInfo info, Run run)
+    private async Task AdoptPicturesAsync(ServerInfo info, Run run)
     {
-        List<NewBackground> found = await _db.Sync.TransactionAsync(s =>
+        List<NewPicture> found = await _db.Sync.TransactionAsync(s =>
         {
-            var list = new List<NewBackground>();
+            var list = new List<NewPicture>();
             foreach (Theme theme in s.ListThemes())
             {
                 string key = LocalContent.Id(theme.Id);
                 SyncLink? link = s.GetLink(ItemKinds.Theme, key);
-                if (theme.BackgroundImagePath is { } path
-                    && LocalContent.BackgroundMediaId(s, _media, theme, link) is null
-                    && NeedsPush(s, ItemKinds.Theme, key, link, LocalContent.ThemeHash(s, _media, theme, link)))
+                bool changed = NeedsPush(s, ItemKinds.Theme, key, link, LocalContent.ThemeHash(s, _media, theme, link));
+                if (theme.BackgroundImagePath is { } path && LocalContent.BackgroundMediaId(s, _media, theme, link) is null && changed)
                 {
-                    list.Add(new NewBackground(theme.Id, theme.Name, path));
+                    list.Add(new NewPicture(theme.Id, theme.Name, path));
+                }
+
+                // A file in a block does not show in the hash until it is central media.
+                if (changed || link is not null)
+                {
+                    list.AddRange(ThemeLayout.AllBlocks(theme)
+                        .Where(b => b is { Content: ThemeBlockContent.Picture, MediaId: null, ImagePath: not null })
+                        .Select(b => new NewPicture(theme.Id, theme.Name, b.ImagePath!, b.Id)));
                 }
             }
 
             return list;
         }, run.Token).ConfigureAwait(false);
 
-        foreach (NewBackground background in found)
+        foreach (NewPicture picture in found)
         {
-            var file = new FileInfo(background.Path);
+            var file = new FileInfo(picture.Path);
             if (!file.Exists || file.Length > info.MaxBlobBytes)
             {
-                run.Skip(ItemKinds.Theme, background.Name, file.Exists ? "Its background picture is too large for the server." : "Its background picture does not exist.");
+                string what = picture.BlockId is null ? "Its background picture" : "A picture in one of its blocks";
+                run.Skip(ItemKinds.Theme, picture.Name, what + (file.Exists ? " is too large for the server." : " does not exist."));
                 continue;
             }
 
             string hash;
-            await using (FileStream stream = OpenRead(background.Path))
+            await using (FileStream stream = OpenRead(picture.Path))
             {
                 hash = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, run.Token).ConfigureAwait(false));
             }
@@ -80,7 +89,7 @@ public sealed partial class SyncEngine
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 string temp = copy + "." + Guid.NewGuid().ToString("N") + ".part";
-                await using (FileStream source = OpenRead(background.Path))
+                await using (FileStream source = OpenRead(picture.Path))
                 await using (var target = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
                 {
                     await source.CopyToAsync(target, run.Token).ConfigureAwait(false);
@@ -91,17 +100,28 @@ public sealed partial class SyncEngine
 
             await _db.Sync.TransactionAsync(s =>
             {
-                if (s.GetTheme(background.ThemeId) is not { } theme || theme.BackgroundImagePath != background.Path)
+                if (s.GetTheme(picture.ThemeId) is not { } theme)
                 {
                     return false;
                 }
 
-                if (s.GetLink(ItemKinds.Media, relative) is null)
+                bool Shows(ThemeBlock b) => b.Id == picture.BlockId && b.MediaId is null && b.ImagePath == picture.Path;
+                if (picture.BlockId is null ? theme.BackgroundImagePath != picture.Path : !ThemeLayout.AllBlocks(theme).Any(Shows))
                 {
-                    s.UpsertLink(new SyncLink(ItemKinds.Media, relative, Guid.NewGuid(), Unconfirmed, CentralJson.ContentHash(ItemKinds.Media, payload, hash), hash));
+                    return false;
                 }
 
-                s.SaveTheme(theme with { BackgroundImagePath = copy });
+                SyncLink? link = s.GetLink(ItemKinds.Media, relative)
+                    ?? s.ListLinks(ItemKinds.Media).FirstOrDefault(l => MediaFolder.SamePath(MediaFolder.PathOfKey(l.LocalKey), relative));
+                if (link is null)
+                {
+                    link = new SyncLink(ItemKinds.Media, relative, Guid.NewGuid(), Unconfirmed, CentralJson.ContentHash(ItemKinds.Media, payload, hash), hash);
+                    s.UpsertLink(link);
+                }
+
+                s.SaveTheme(picture.BlockId is null
+                    ? theme with { BackgroundImagePath = copy }
+                    : ThemeLayout.MapBlocks(theme, b => Shows(b) ? b with { ImagePath = copy, MediaId = link.CentralId } : b));
                 return true;
             }, run.Token).ConfigureAwait(false);
         }

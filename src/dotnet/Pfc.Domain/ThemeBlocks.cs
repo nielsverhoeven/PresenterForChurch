@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Text.Json.Serialization;
+
 namespace Pfc.Domain;
 
 /// <summary>What a theme is made for. A general theme fits everything.</summary>
@@ -107,8 +109,15 @@ public sealed record ThemeBlock
     /// <summary>Opacity of the whole block, 0 to 1.</summary>
     public double Opacity { get; init; } = 1;
 
-    /// <summary>File of a <see cref="ThemeBlockContent.Picture"/> block on this computer. It does not travel to other computers.</summary>
+    /// <summary>File of a <see cref="ThemeBlockContent.Picture"/> block on this computer. It does not travel; <see cref="MediaId"/> does.</summary>
     public string? ImagePath { get; init; }
+
+    /// <summary>
+    /// The picture of a <see cref="ThemeBlockContent.Picture"/> block in the central library. Not written when there is none, so that
+    /// themes without such a picture keep their content hash.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? MediaId { get; init; }
 
     /// <summary>How the picture fills the block.</summary>
     public PictureFit PictureFit { get; init; }
@@ -123,7 +132,7 @@ public sealed record ThemeBlock
     public bool AudienceOnly { get; init; }
 
     /// <summary>True when the block shows text.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public bool IsText => Content is not (ThemeBlockContent.Shape or ThemeBlockContent.Picture);
 }
 
@@ -315,10 +324,20 @@ public static class ThemeLayout
     {
         ArgumentNullException.ThrowIfNull(theme);
         ArgumentNullException.ThrowIfNull(path);
-        IReadOnlyList<ThemeBlock>? Map(IReadOnlyList<ThemeBlock>? blocks) =>
-            blocks is null || blocks.All(b => b.Content != ThemeBlockContent.Picture && b.ImagePath is null)
-                ? blocks
-                : [.. blocks.Select(b => b with { ImagePath = path(b) })];
+        return MapBlocks(theme, b => b.Content == ThemeBlockContent.Picture || b.ImagePath is not null ? b with { ImagePath = path(b) } : b);
+    }
+
+    /// <summary>The theme with every block of both layouts replaced; the same theme when no block changed.</summary>
+    public static Theme MapBlocks(Theme theme, Func<ThemeBlock, ThemeBlock> change)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        ArgumentNullException.ThrowIfNull(change);
+        IReadOnlyList<ThemeBlock>? Map(IReadOnlyList<ThemeBlock>? blocks)
+        {
+            ThemeBlock[]? changed = blocks?.Select(change).ToArray();
+            return changed is null || changed.SequenceEqual(blocks!) ? blocks : changed;
+        }
+
         IReadOnlyList<ThemeBlock>? main = Map(theme.Blocks);
         IReadOnlyList<ThemeBlock>? title = Map(theme.TitleBlocks);
         return ReferenceEquals(main, theme.Blocks) && ReferenceEquals(title, theme.TitleBlocks) ? theme : theme with { Blocks = main, TitleBlocks = title };

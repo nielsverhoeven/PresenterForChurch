@@ -396,6 +396,61 @@ public class PullTests
     }
 
     [Fact]
+    public async Task A_central_picture_in_a_block_is_downloaded_followed_and_removed()
+    {
+        var server = new FakeCentralServer();
+        Guid media = server.Put(ItemKinds.Media, "logo.png", Picture(), Bytes("logo"));
+        string blob = server.Get(media).Blob!.Hash;
+        server.MissingBlobs.Add(blob);
+        ThemeBlock logo = ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { Id = "logo", MediaId = media };
+        Theme theme = ThemeTemplates.For(ThemeKind.Song)[0].Theme;
+        theme = theme with { Name = "Blocks", Blocks = [.. theme.Blocks!, logo] };
+        Guid id = server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme));
+        await using TestDevice d = await CreateAsync(server, push: true);
+        async Task<ThemeBlock> LogoAsync() => (await d.ThemeAsync("Blocks")).Blocks!.Single(b => b.Id == "logo");
+
+        // Not here yet: the theme comes without it and does not go back.
+        await d.Engine.SyncAsync();
+        Assert.Equal((media, null), ((await LogoAsync()).MediaId, (await LogoAsync()).ImagePath));
+        server.MissingBlobs.Clear();
+        await d.SyncAsync();
+        string file = (await LogoAsync()).ImagePath!;
+        Assert.StartsWith(Path.Combine(d.Folder, "central-media"), file, StringComparison.Ordinal);
+        Assert.Equal("logo", await File.ReadAllTextAsync(file));
+
+        // The file of the media item is replaced: the block follows and the old file goes.
+        server.Put(ItemKinds.Media, "logo.png", Picture(), Bytes("new logo"), media);
+        await d.SyncAsync();
+        Assert.Equal("new logo", await File.ReadAllTextAsync((await LogoAsync()).ImagePath!));
+        await d.SyncAsync();
+        Assert.False(File.Exists(file));
+
+        // The picture is taken out of the block on the server.
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme with { Blocks = [.. theme.Blocks!.Select(b => b with { MediaId = null })] }), id: id);
+        await d.SyncAsync();
+        Assert.Equal(((Guid?)null, (string?)null), ((await LogoAsync()).MediaId, (await LogoAsync()).ImagePath));
+        Assert.Empty(server.Pushed);
+    }
+
+    [Fact]
+    public async Task A_deleted_picture_stays_in_a_block_that_shows_it()
+    {
+        var server = new FakeCentralServer();
+        Guid media = server.Put(ItemKinds.Media, "logo.png", Picture(), Bytes("logo"));
+        Theme theme = ThemeTemplates.For(ThemeKind.Song)[0].Theme;
+        theme = theme with { Name = "Blocks", Blocks = [.. theme.Blocks!, ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { Id = "logo", MediaId = media }] };
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme));
+        await using TestDevice d = await CreateAsync(server, push: true);
+        await d.SyncAsync();
+
+        server.Delete(media);
+        await d.SyncAsync();
+        await d.SyncAsync();
+        Assert.True(File.Exists((await d.ThemeAsync("Blocks")).Blocks!.Single(b => b.Id == "logo").ImagePath));
+        Assert.Empty(server.Pushed);
+    }
+
+    [Fact]
     public void Themes_without_blocks_keep_the_json_they_had_and_blocks_keep_theirs()
     {
         // The content hash is made of this JSON. A property that appears here makes every existing theme look changed.
@@ -436,5 +491,29 @@ public class PullTests
         Theme back = await d.ThemeAsync("Blocks");
         Assert.Equal((ThemeKind.Bible, true), (back.Kind, back.HideVerseNumbers));
         Assert.Equal(theme.Blocks!, back.Blocks!);
+    }
+
+    [Fact]
+    public async Task After_an_update_the_central_picture_that_the_first_version_with_blocks_dropped_comes_back()
+    {
+        var server = new FakeCentralServer();
+        Guid media = server.Put(ItemKinds.Media, "logo.png", Picture(), Bytes("logo"));
+        Theme theme = ThemeTemplates.For(ThemeKind.Song)[0].Theme;
+        theme = theme with { Name = "Blocks", Blocks = [.. theme.Blocks!, ThemeTemplates.NewBlock(ThemeBlockContent.Picture) with { Id = "logo", MediaId = media }] };
+        server.Put(ItemKinds.Theme, "Blocks", ThemePayload.From(theme));
+        await using TestDevice d = await CreateAsync(server);
+        await d.SyncAsync();
+        Theme stripped = ThemeLayout.MapBlocks(await d.ThemeAsync("Blocks"), b => b with { MediaId = null, ImagePath = null });
+        await d.Db.Themes.SaveAsync(stripped);
+        await d.Db.Sync.TransactionAsync(s =>
+        {
+            var link = s.GetLink(ItemKinds.Theme, stripped.Id.ToString(System.Globalization.CultureInfo.InvariantCulture))!;
+            s.UpsertLink(link with { ContentHash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(stripped)) });
+            s.SetSetting(SyncSettingKeys.AppVersion, "older");
+            return true;
+        });
+
+        Assert.Empty((await d.SyncAsync()).Conflicts);
+        Assert.True(File.Exists((await d.ThemeAsync("Blocks")).Blocks!.Single(b => b.Id == "logo").ImagePath));
     }
 }

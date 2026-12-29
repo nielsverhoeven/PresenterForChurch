@@ -239,7 +239,7 @@ public sealed partial class SyncEngine
         Guid? mediaId = payload.BackgroundMediaId;
         string? path = mediaId is { } m ? MediaPath(s, m) : null;
         string? reference = mediaId is null ? null : (path is null ? LocalContent.PendingPrefix : string.Empty) + mediaId.Value.ToString("D");
-        Theme incoming = WithLocalPictures(payload.Theme, existing) with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
+        Theme incoming = WithLocalPictures(s, payload.Theme, existing) with { Id = existing?.Id ?? 0, BackgroundImagePath = path };
         string hash = CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(payload.Theme, mediaId));
 
         SyncLink Link(long id, string? blob) => new(ItemKinds.Theme, LocalContent.Id(id), item.Id, item.Revision, hash, blob);
@@ -256,7 +256,7 @@ public sealed partial class SyncEngine
                 // The same theme is here already; it now shows the downloaded background.
                 if (path is not null)
                 {
-                    s.SaveTheme(WithLocalPictures(incoming, s.GetTheme(same)) with { Id = same });
+                    s.SaveTheme(WithLocalPictures(s, incoming, s.GetTheme(same)) with { Id = same });
                 }
 
                 s.UpsertLink(Link(same, reference));
@@ -317,22 +317,29 @@ public sealed partial class SyncEngine
         }
 
         Theme known = payload.Theme with { Kind = ThemeKind.General, Blocks = null, TitleBlocks = null, HideVerseNumbers = false, RunOnVerses = false };
-        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId));
+        // The first version with blocks did not know the central pictures in them.
+        Theme withoutMedia = ThemeLayout.MapBlocks(payload.Theme, b => b with { MediaId = null });
+        return link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(known, payload.BackgroundMediaId))
+            || link.ContentHash == CentralJson.ContentHash(ItemKinds.Theme, ThemePayload.From(withoutMedia, payload.BackgroundMediaId));
     }
 
-    /// <summary>The pictures in the blocks of a theme are files of this computer: they stay when the theme is replaced, by the id of their block.</summary>
-    private static Theme WithLocalPictures(Theme theme, Theme? local)
+    /// <summary>
+    /// The files of the pictures in the blocks: the downloaded one of central media, else the file that was chosen on this computer for
+    /// the same block. A picture that is still to be downloaded gets its file at the end of the run (<see cref="ShowPicturesAsync"/>).
+    /// </summary>
+    private Theme WithLocalPictures(SyncSession s, Theme theme, Theme? local)
     {
-        var paths = new Dictionary<string, string>(StringComparer.Ordinal);
+        var paths = new Dictionary<(string, Guid?), string>();
         foreach (ThemeBlock block in local is null ? [] : ThemeLayout.AllBlocks(local))
         {
             if (block.ImagePath is { } path)
             {
-                paths.TryAdd(block.Id, path);
+                paths.TryAdd((block.Id, block.MediaId), path);
             }
         }
 
-        return ThemeLayout.MapPictures(theme, b => b.Content == ThemeBlockContent.Picture ? paths.GetValueOrDefault(b.Id) : null);
+        return ThemeLayout.MapPictures(theme, b => b.Content != ThemeBlockContent.Picture ? null
+            : (b.MediaId is { } media ? MediaPath(s, media) : null) ?? paths.GetValueOrDefault((b.Id, b.MediaId)));
     }
 
     // ------------------------------------------------------------------ matching identical items

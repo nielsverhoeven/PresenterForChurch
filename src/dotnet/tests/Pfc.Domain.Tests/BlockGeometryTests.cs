@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using Pfc.Desktop.ViewModels;
-using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 
-namespace Pfc.Desktop.Tests;
+namespace Pfc.Domain.Tests;
 
 public class BlockGeometryTests
 {
