@@ -670,3 +670,15 @@ iframe as an idea.
 - The steps for the MCP image in CI come in a separate pull request.
 - Not verified: OAuth with a real identity provider or a web connector (a test provider only), Claude Desktop, Azure.
 - Open: the deployed server must be updated, with a fresh backup of its database first.
+
+## 2026-12-29 (session 33: every output on a screen or over NDI)
+
+- Remark from Niels: the "Audience" and "NDI" indicators at the top right are wrong. There are three outputs, Audience, Stream and
+  Stage, and each must be able to go to a local screen (such as HDMI) or over NDI (D24).
+- Built: a screen and an NDI switch per output, from the settings to the engine; three buttons in the tool bar with a popover per
+  output; three screens in the Outputs menu; the Outputs page with one section per output. Settings of earlier versions keep working.
+- Safety: the monitor rules of the audience screen now hold for all three. Two outputs on one monitor are refused by the page, the tool bar
+  and the engine. Switching one NDI source leaves the processes of the others running (tested on their process ids).
+- Verified on Linux with the real engine on a virtual display: the stream and the stage each alone on the screen, a second output for the same monitor
+  refused, and all three as normal windows at once.
+- Not verified: two or three real monitors on one Windows PC.

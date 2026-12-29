@@ -79,7 +79,8 @@ public sealed class NdiGatewayHost : IAsyncDisposable
 {
     private const int ExitRuntimeMissing = 3;
     private readonly NdiGatewayHostOptions _options;
-    private readonly List<Runner> _runners = [];
+    // Replaced as a whole (never changed in place), so that a status read on another thread sees one set or the other.
+    private volatile Runner[] _runners;
     private readonly CancellationTokenSource _cts = new();
     private int _disposed;
     private bool _started;
@@ -89,10 +90,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(gateways);
         _options = options ?? new NdiGatewayHostOptions();
-        foreach (NdiGatewaySpec spec in gateways)
-        {
-            _runners.Add(new Runner(this, spec));
-        }
+        _runners = [.. gateways.Select(spec => new Runner(this, spec))];
     }
 
     /// <summary>One gateway per NDI output of the plan, with the network settings of the options.</summary>
@@ -100,12 +98,35 @@ public sealed class NdiGatewayHost : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(plan);
         options ??= new NdiGatewayHostOptions();
-        IEnumerable<NdiGatewaySpec> specs = plan.NdiOutputs.Select(o =>
+        return new NdiGatewayHost(Specs(plan, options), options);
+    }
+
+    private static List<NdiGatewaySpec> Specs(OutputPlan plan, NdiGatewayHostOptions options) =>
+    [
+        .. plan.NdiOutputs.Select(o => (NdiTarget)o.Target)
+            .Select(t => new NdiGatewaySpec(t.SourceName, t.RingPath, options.Adapters, options.Discovery, options.Groups)),
+    ];
+
+    /// <summary>
+    /// Changes the running set to the NDI outputs of <paramref name="plan"/>. A source that stays the same is not touched:
+    /// switching the NDI source of the stage off or on must never interrupt the stream. One call at a time.
+    /// </summary>
+    public async Task UpdateAsync(OutputPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        Runner[] old = _runners;
+        Runner[] next = [.. Specs(plan, _options).Select(spec => old.FirstOrDefault(r => r.Spec == spec) ?? new Runner(this, spec))];
+        _runners = next;
+        // Stopped before the new ones start: a renamed source reads the same ring as the one it replaces.
+        await Task.WhenAll(old.Except(next).Select(r => r.StopAsync())).ConfigureAwait(false);
+        if (_started && Volatile.Read(ref _disposed) == 0)
         {
-            var t = (NdiTarget)o.Target;
-            return new NdiGatewaySpec(t.SourceName, t.RingPath, options.Adapters, options.Discovery, options.Groups);
-        });
-        return new NdiGatewayHost(specs, options);
+            foreach (Runner r in next.Except(old))
+            {
+                r.Start();
+            }
+        }
     }
 
     /// <summary>Status of every gateway (a snapshot).</summary>
@@ -175,6 +196,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
     {
         private readonly NdiGatewayHost _host;
         private readonly NdiGatewaySpec _spec;
+        private readonly CancellationTokenSource _stop;
         private readonly object _gate = new();
         private GatewayStatus _status;
         private Process? _process;
@@ -184,8 +206,11 @@ public sealed class NdiGatewayHost : IAsyncDisposable
         {
             _host = host;
             _spec = spec;
+            _stop = CancellationTokenSource.CreateLinkedTokenSource(host._cts.Token);
             _status = new GatewayStatus(spec.Name, GatewayState.Stopped, string.Empty, 0);
         }
+
+        public NdiGatewaySpec Spec => _spec;
 
         public GatewayStatus Status
         {
@@ -214,6 +239,8 @@ public sealed class NdiGatewayHost : IAsyncDisposable
 
         public async Task StopAsync()
         {
+            // First: the loop must not start the process again that is stopped below.
+            await _stop.CancelAsync().ConfigureAwait(false);
             Process? p;
             lock (_gate)
             {
@@ -264,7 +291,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
 
         private async Task RunAsync()
         {
-            CancellationToken ct = _host._cts.Token;
+            CancellationToken ct = _stop.Token;
             NdiGatewayHostOptions o = _host._options;
             LaunchTarget? target = BinaryLocator.FindGateway(o.GatewayPath);
             if (target is null)

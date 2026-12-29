@@ -50,7 +50,7 @@ On a narrow window (the preparer's laptop) the Live column becomes a strip above
 - After the last slide of an item, *next* goes to the first slide of the next item (proposal, V-UI-1; configurable:
   stop).
 - A reading is automatically split over slides (verse boundaries, maximum lines per theme).
-- The audience screen only opens on the chosen monitor. When that monitor goes, the window closes and reopens when the
+- The window of an output (Audience, Stream or Stage) only opens on the monitor chosen for it. When that monitor goes, the window closes and reopens when the
   monitor is back; it never moves to another monitor (see `03-outputs-and-ndi.md`).
 
 ## Shortcuts

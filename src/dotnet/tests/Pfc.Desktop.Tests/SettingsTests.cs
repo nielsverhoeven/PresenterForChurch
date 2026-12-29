@@ -43,7 +43,7 @@ public partial class SettingsTests
     [Theory]
     [InlineData(SettingsPage.General, "Language", "NeedsRestart", "Prefs.PreviewMode", "Prefs.StopAtEndOfItem")]
     [InlineData(SettingsPage.Slides, "Transition", "TransitionMs", "GridSize", "PickLogoCommand", "SectionColorRows")]
-    [InlineData(SettingsPage.Outputs, "NdiMissing", "Rows", "AudienceEnabled", "CanSwitchAudience", "SelectedMonitor", "ConfirmMonitorCommand", "UseSuggestedMonitorCommand", "AudienceNdiName", "StreamNdiName", "StageNdiName", "RestartEngineCommand", "ApplyCommand", "ApplyStatus")]
+    [InlineData(SettingsPage.Outputs, "NdiMissing", "Rows", "ScreenEnabled", "CanSwitchScreen", "SelectedMonitor", "ConfirmMonitorCommand", "UseSuggestedMonitorCommand", "NdiEnabled", "NdiName", "RestartEngineCommand", "ApplyCommand", "ApplyStatus")]
     [InlineData(SettingsPage.Phones, "ServerLine", "SelectedRole", "PairCommand", "CodeDisplay", "Qr", "Countdown", "CancelPairingCommand", "Devices", "RevokeCommand", "Connected", "Attempts")]
     [InlineData(SettingsPage.Import, "LegacyFolder", "PickLegacyFolderCommand", "ImportSchedules", "ImportLegacyCommand", "ImportBusy", "ImportSummary", "OpenSongSelectCommand", "BibleFile", "PickBibleFileCommand", "BibleId", "BibleName", "BibleLanguage", "ImportBibleCommand", "BibleStatus")]
     [InlineData(SettingsPage.Ccli, "Prefs.CcliLicenceNumber", "ReportFrom", "ReportTo", "CsvNote", "ExportReportCommand", "ReportStatus")]
@@ -135,7 +135,7 @@ public partial class SettingsTests
         Assert.Equal("Language", vm.Pages[0].Hits);
 
         vm.SearchText = "NDI";
-        Assert.Contains("NDI name of the stream output", vm.Pages.Single(p => p.Page == SettingsPage.Outputs).Hits, StringComparison.Ordinal);
+        Assert.Contains("Over NDI", vm.Pages.Single(p => p.Page == SettingsPage.Outputs).Hits, StringComparison.Ordinal);
 
         // The open page stays when one of its own rows matches.
         vm.Open(SettingsPage.Import);
@@ -156,6 +156,75 @@ public partial class SettingsTests
         Assert.All(vm.Pages, p => Assert.False(p.HasHits));
     }
 
+    /// <summary>Settings of a version that knew only the audience screen keep working, and what is new is as it always was: over NDI, on no screen.</summary>
+    [Fact]
+    public async Task Output_settings_of_an_earlier_version_keep_working()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        foreach ((string key, string value) in new[]
+        {
+            ("outputs.audience_enabled", "1"), ("outputs.audience_monitor", "1"), ("outputs.audience_monitor_rect", "1920,0,1920,1080"),
+            ("outputs.audience_monitor_name", "HDMI-1"), ("outputs.audience_monitor_layout", "0,0,1920,1080;1920,0,1920,1080"),
+            ("outputs.ndi_audience", "Hall"), ("outputs.ndi_stream", "Camera text"), ("outputs.ndi_stage", "Band"),
+        })
+        {
+            await env.Db.Settings.SetAsync(key, value);
+        }
+
+        var prefs = new Pfc.Desktop.Services.UiPreferences(env.Db, ex => throw ex);
+        await prefs.LoadAsync();
+        OutputSettings s = prefs.ToOutputSettings();
+        Assert.Equal(new OutputRouteSettings("Hall", true, true, "1", "1920,0,1920,1080", "HDMI-1", "0,0,1920,1080;1920,0,1920,1080"), s.Audience);
+        Assert.Equal(new OutputRouteSettings("Camera text"), s.Stream);
+        Assert.Equal(new OutputRouteSettings("Band"), s.Stage);
+
+        // What is changed now is there after a restart, also in the settings that the application itself reads.
+        prefs.Stage.NdiEnabled = false;
+        prefs.Stage.MonitorId = "0";
+        prefs.Stage.MonitorRect = "-1280,0,1280,720";
+        prefs.Stage.ScreenEnabled = true;
+        await prefs.FlushAsync();
+        var again = new Pfc.Desktop.Services.UiPreferences(env.Db, ex => throw ex);
+        await again.LoadAsync();
+        Assert.Equal(prefs.ToOutputSettings(), again.ToOutputSettings());
+        Pfc.App.AppOutputSettings app = await Pfc.App.AppSettings.LoadOutputSettingsAsync(env.Db);
+        Assert.Equal((false, true, 0, "Band"), (app.Stage.NdiEnabled, app.Stage.ScreenEnabled, app.Stage.MonitorIndex, app.Stage.NdiName));
+        Assert.Equal((true, true, "Hall"), (app.Audience.NdiEnabled, app.Audience.ScreenEnabled, app.Audience.NdiName));
+    }
+
+    /// <summary>A monitor shows one output: with two on the same one Apply sends nothing until the operator solved it.</summary>
+    [Fact]
+    public async Task Two_outputs_on_one_monitor_are_not_applied()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        OutputsViewModel outputs = env.Main.Settings.Outputs;
+        outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+        outputs.Audience.ScreenEnabled = true;
+        await outputs.ApplyCommand.ExecuteAsync(null);
+        Assert.False(outputs.HasConflict);
+
+        // Choosing the monitor already warns; the switch makes it a conflict.
+        outputs.Stage.SelectedMonitor = outputs.Monitors[1];
+        Assert.True(outputs.Stage.HasConflict);
+        Assert.False(outputs.HasConflict);
+        outputs.Stage.ScreenEnabled = true;
+        Assert.True(outputs.HasConflict);
+        Assert.Contains("Audience", outputs.Stage.ConflictText, StringComparison.Ordinal);
+        Assert.Contains("Stage", outputs.Audience.ConflictText, StringComparison.Ordinal);
+        await outputs.ApplyCommand.ExecuteAsync(null);
+        Assert.False(env.Host.OutputHost.Applied!.Stage.ScreenEnabled);
+        Assert.True(outputs.HasPendingChanges);
+
+        // Another monitor solves it, and both are sent.
+        outputs.Stage.SelectedMonitor = outputs.Monitors[0];
+        Assert.False(outputs.HasConflict);
+        await outputs.ApplyCommand.ExecuteAsync(null);
+        Assert.True(env.Host.OutputHost.Applied!.Stage.ScreenEnabled);
+        Assert.Equal("m1", env.Host.OutputHost.Applied.Stage.MonitorId);
+        Assert.Equal("m2", env.Host.OutputHost.Applied.Audience.MonitorId);
+        Assert.False(outputs.HasPendingChanges);
+    }
+
     // ------------------------------------------------------------------ what applies when
 
     /// <summary>Settings apply at once, except the outputs, which keep Apply: a new transition never carries an output edit along.</summary>
@@ -166,13 +235,13 @@ public partial class SettingsTests
         SettingsViewModel vm = env.Main.Settings;
         OutputsViewModel outputs = vm.Outputs;
         Assert.False(outputs.HasPendingChanges);
-        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.False(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
 
-        outputs.SelectedMonitor = outputs.Monitors[1];
-        outputs.AudienceEnabled = true;
-        outputs.StreamNdiName = "Invented stream";
+        outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+        outputs.Audience.ScreenEnabled = true;
+        outputs.Stream.NdiName = "Invented stream";
         Assert.True(outputs.HasPendingChanges);
-        Assert.True(env.Prefs.AudienceScreenEnabled);
+        Assert.True(env.Prefs.Audience.ScreenEnabled);
 
         vm.Transition = vm.TransitionOptions.First(o => o.Value == "fade");
         vm.TransitionMs = 900;
@@ -180,23 +249,23 @@ public partial class SettingsTests
         Hosting.OutputSettings atOnce = env.Host.OutputHost.Applied!;
         Assert.Equal("fade", atOnce.DefaultTransition);
         Assert.Equal(900, atOnce.TransitionMilliseconds);
-        Assert.False(atOnce.AudienceScreenEnabled);
-        Assert.Null(atOnce.AudienceMonitorId);
-        Assert.Equal("PfC Stream", atOnce.StreamNdiName);
+        Assert.False(atOnce.Audience.ScreenEnabled);
+        Assert.Null(atOnce.Audience.MonitorId);
+        Assert.Equal("PfC Stream", atOnce.Stream.NdiName);
         Assert.True(outputs.HasPendingChanges);
 
         await outputs.ApplyCommand.ExecuteAsync(null);
         Hosting.OutputSettings applied = env.Host.OutputHost.Applied!;
-        Assert.True(applied.AudienceScreenEnabled);
-        Assert.Equal("m2", applied.AudienceMonitorId);
-        Assert.Equal("Invented stream", applied.StreamNdiName);
+        Assert.True(applied.Audience.ScreenEnabled);
+        Assert.Equal("m2", applied.Audience.MonitorId);
+        Assert.Equal("Invented stream", applied.Stream.NdiName);
         Assert.Equal("fade", applied.DefaultTransition);
         Assert.False(outputs.HasPendingChanges);
 
         // Undoing an edit by hand leaves nothing waiting.
-        outputs.StageNdiName = "Other";
+        outputs.Stage.NdiName = "Other";
         Assert.True(outputs.HasPendingChanges);
-        outputs.StageNdiName = "PfC Stage";
+        outputs.Stage.NdiName = "PfC Stage";
         Assert.False(outputs.HasPendingChanges);
     }
 
@@ -206,24 +275,24 @@ public partial class SettingsTests
         await using TestEnv env = await TestEnv.CreateAsync(seed: false);
         SettingsViewModel vm = env.Main.Settings;
         OutputsViewModel outputs = vm.Outputs;
-        outputs.SelectedMonitor = outputs.Monitors[1];
-        outputs.AudienceEnabled = true;
+        outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+        outputs.Audience.ScreenEnabled = true;
         await outputs.ApplyCommand.ExecuteAsync(null);
-        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.True(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
 
         // An edit waits; meanwhile the operator closes the audience window on the engine side (Esc), which switches the preference off.
-        outputs.AudienceNdiName = "Invented audience";
-        env.Host.OutputHost.RaiseAudienceScreenClosed();
-        Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.False(outputs.AudienceEnabled);
+        outputs.Audience.NdiName = "Invented audience";
+        env.Host.OutputHost.RaiseScreenClosed();
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
+        Assert.False(outputs.Audience.ScreenEnabled);
 
         env.Picker.File = Path.Combine(env.Dir, "logo.png");
         await vm.PickLogoCommand.ExecuteAsync(null);
         await vm.SlideSettingsAppliedAsync();
         Hosting.OutputSettings atOnce = env.Host.OutputHost.Applied!;
         Assert.Equal(env.Picker.File, atOnce.LogoImagePath);
-        Assert.False(atOnce.AudienceScreenEnabled);
-        Assert.Equal("PfC Audience", atOnce.AudienceNdiName);
+        Assert.False(atOnce.Audience.ScreenEnabled);
+        Assert.Equal("PfC Audience", atOnce.Audience.NdiName);
         Assert.True(vm.HasLogo);
 
         vm.RemoveLogoCommand.Execute(null);
@@ -240,20 +309,20 @@ public partial class SettingsTests
         await using TestEnv env = await TestEnv.CreateAsync(seed: false);
         SettingsViewModel vm = env.Main.Settings;
         OutputsViewModel outputs = vm.Outputs;
-        outputs.SelectedMonitor = outputs.Monitors[1];
-        outputs.AudienceEnabled = true;
+        outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+        outputs.Audience.ScreenEnabled = true;
         await outputs.ApplyCommand.ExecuteAsync(null);
-        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.True(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
 
-        outputs.AudienceEnabled = false;
+        outputs.Audience.ScreenEnabled = false;
         Assert.True(outputs.HasPendingChanges);
-        env.Host.OutputHost.RaiseAudienceScreenClosed();
+        env.Host.OutputHost.RaiseScreenClosed();
         Assert.False(outputs.HasPendingChanges);
 
         vm.TransitionMs = 650;
         await vm.SlideSettingsAppliedAsync();
         Assert.Equal(650, env.Host.OutputHost.Applied!.TransitionMilliseconds);
-        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.False(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
     }
 
     /// <summary>Review finding: Apply and a setting that applies at once, asked right after each other, end with what Apply asked for.</summary>
@@ -263,22 +332,22 @@ public partial class SettingsTests
         await using TestEnv env = await TestEnv.CreateAsync(seed: false);
         SettingsViewModel vm = env.Main.Settings;
         OutputsViewModel outputs = vm.Outputs;
-        outputs.SelectedMonitor = outputs.Monitors[1];
-        outputs.AudienceEnabled = true;
+        outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+        outputs.Audience.ScreenEnabled = true;
         await outputs.ApplyCommand.ExecuteAsync(null);
 
-        outputs.AudienceEnabled = false;
+        outputs.Audience.ScreenEnabled = false;
         Task apply = outputs.ApplyCommand.ExecuteAsync(null);
         Assert.False(outputs.HasPendingChanges);
         vm.TransitionMs = 700;
         // An edit after the click is not part of that Apply and waits.
-        outputs.StageNdiName = "Invented stage";
+        outputs.Stage.NdiName = "Invented stage";
         await apply;
         await vm.SlideSettingsAppliedAsync();
         Hosting.OutputSettings last = env.Host.OutputHost.Applied!;
-        Assert.False(last.AudienceScreenEnabled);
+        Assert.False(last.Audience.ScreenEnabled);
         Assert.Equal(700, last.TransitionMilliseconds);
-        Assert.Equal("PfC Stage", last.StageNdiName);
+        Assert.Equal("PfC Stage", last.Stage.NdiName);
         Assert.True(outputs.HasPendingChanges);
     }
 
@@ -292,8 +361,8 @@ public partial class SettingsTests
             await env.Main.OpenSettings(SettingsPage.Outputs);
             Shots.Settle();
             OutputsViewModel outputs = env.Main.Settings.Outputs;
-            outputs.SelectedMonitor = outputs.Monitors[1];
-            outputs.AudienceEnabled = true;
+            outputs.Audience.SelectedMonitor = outputs.Monitors[1];
+            outputs.Audience.ScreenEnabled = true;
             await outputs.ApplyCommand.ExecuteAsync(null);
             Shots.Settle();
 
@@ -301,9 +370,9 @@ public partial class SettingsTests
             env.Host.OutputHost.Raise();
             Shots.Settle();
             Assert.Equal(3, outputs.Monitors.Count);
-            Assert.Equal("m2", outputs.SelectedMonitor?.Id);
-            Assert.Equal("m2", env.Prefs.AudienceMonitorId);
-            Assert.True(env.Prefs.AudienceScreenEnabled);
+            Assert.Equal("m2", outputs.Audience.SelectedMonitor?.Id);
+            Assert.Equal("m2", env.Prefs.Audience.MonitorId);
+            Assert.True(env.Prefs.Audience.ScreenEnabled);
             Assert.False(outputs.HasPendingChanges);
             screens.Last!.Close();
             window.Close();

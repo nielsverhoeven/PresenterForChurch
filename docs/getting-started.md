@@ -172,21 +172,30 @@ outputs, all driven from the same show:
 
 | Output | What | Format |
 |---|---|---|
-| Audience | All layers; optional full-screen window on a monitor, and the NDI source `PfC Audience` | 1080p |
-| Stream | Text only on a transparent background (alpha), NDI source `PfC Stream`, for overlaying on a camera | 1080p60 |
-| Stage | Current and next text and the clock, NDI source `PfC Stage` | 1080p |
+| Audience | All layers, for the room | NDI source `PfC Audience`, 1080p |
+| Stream | Text only, for overlaying on a camera. Over NDI the background is transparent (alpha); on a screen it is black | NDI source `PfC Stream`, 1080p60 |
+| Stage | Current and next text and the clock | NDI source `PfC Stage`, 1080p |
 
-- The **audience screen** is off until you choose a monitor. The number in front of a monitor is its position in the
+Each of the three goes **to a screen** of this computer (a monitor or projector, for example over HDMI), **over NDI**, or
+both. At first all three go over NDI and none to a screen. A screen that is switched on fills its monitor in the monitor's own
+resolution.
+
+- A **screen** is off until you choose a monitor for it. The number in front of a monitor is its position in the
   engine's monitor list (0 = first). Choose the monitor, switch the screen on and press **Apply**. Changes on this page
-  wait for *Apply*; other settings work at once. The *Audience* button of the tool bar switches the screen on and off.
-- **If the audience monitor is unplugged**, the audience picture does not move to another screen. The window closes, the
+  wait for *Apply*; other settings work at once.
+- The buttons **Audience**, **Stream** and **Stage** at the right of the tool bar show with a dot what each output does. A click
+  opens its screen and its NDI source, each with its state and a button to switch it on or off. Switching one output never
+  interrupts another.
+- **A monitor shows one output.** When two outputs that are on use the same monitor, the page says so and *Apply* sends nothing
+  until you chose another monitor or switched one of them off.
+- **If the monitor of an output is unplugged**, its picture does not move to another screen. The window closes, the
   output is shown as failed, and it opens again by itself when the monitor is back; you do not have to switch it on
   again. PfC remembers the monitor by its position, its size and its name, and also which other monitors were connected
-  when you chose it. The audience screen only opens while all of those are still there, so that your own screen is not
+  when you chose it. The output only opens while all of those are still there, so that your own screen is not
   taken for the projector when it moves to the projector's place. The list of monitors on this page follows what is
   plugged in. If a monitor's resolution or position has changed, or you work with fewer monitors than before, choose the
-  audience monitor again. A monitor chosen in an earlier version shows a button to confirm it once.
-- **NDI source names** can be changed; *Apply* restarts the gateways. Receivers see `<computer name> (<source name>)`.
+  monitor again. A monitor chosen in an earlier version shows a button to confirm it once.
+- **NDI source names** can be changed; *Apply* restarts only the source that changed. Receivers see `<computer name> (<source name>)`.
 - Status colours in the status bar and on this page: **green** sending with at least one receiver, **grey** no receiver (or
   off), **orange** starting, restarting or NDI runtime missing, **red** failed. A source without a receiver costs no
   encoding work.
@@ -262,5 +271,5 @@ remote (clicker) sends Page Up and Page Down.
 | Phone cannot connect | Same network? Firewall allows the app? Check the address on *Settings → Phones*; "port in use" is shown there as well |
 | "No network connection" on the Phones page | Connect the computer to the network; the server starts by itself |
 | An AI tool says that the application does not answer | Start the application and switch on *Settings → AI tools → Allow AI tools* |
-| Audience screen on the wrong monitor | *Settings → Outputs* → choose another monitor → *Apply* |
-| Audience screen stays off after a change of cables or resolution | *Settings → Outputs* → choose the monitor again → *Apply* |
+| An output on the wrong monitor | *Settings → Outputs* → choose another monitor → *Apply* |
+| A screen stays off after a change of cables or resolution | *Settings → Outputs* → choose the monitor again → *Apply* |

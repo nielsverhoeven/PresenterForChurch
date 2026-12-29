@@ -8,6 +8,7 @@
   <Styles.Resources>
     <StreamGeometry x:Key="IconCheck">M5.5 12.5l4.5 4.5 8.5-9.5</StreamGeometry>
     <StreamGeometry x:Key="IconBroadcast">M13.5 12a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0z M8.5 15.5a5 5 0 0 1 0-7 M15.5 8.5a5 5 0 0 1 0 7 M5.5 18.5a9.2 9.2 0 0 1 0-13 M18.5 5.5a9.2 9.2 0 0 1 0 13</StreamGeometry>
+    <StreamGeometry x:Key="IconStage">M14.2 6a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0z M7.5 15v-1.5c0-2 2-3 4.5-3s4.5 1 4.5 3v1.5 M3.5 15h17v4.5h-17z</StreamGeometry>
   </Styles.Resources>
 
   <Style Selector="Menu.bar">

@@ -116,10 +116,10 @@ public sealed class FakeOutputHost : IOutputHost
     public void RestartEngine() => RestartCount++;
 
     /// <inheritdoc />
-    public event Action? AudienceScreenClosed;
+    public event Action<Pfc.Engine.Client.OutputProfile>? ScreenClosed;
 
-    /// <summary>Raises <see cref="AudienceScreenClosed"/>.</summary>
-    public void RaiseAudienceScreenClosed() => AudienceScreenClosed?.Invoke();
+    /// <summary>Raises <see cref="ScreenClosed"/>.</summary>
+    public void RaiseScreenClosed(Pfc.Engine.Client.OutputProfile output = Pfc.Engine.Client.OutputProfile.Audience) => ScreenClosed?.Invoke(output);
 
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)

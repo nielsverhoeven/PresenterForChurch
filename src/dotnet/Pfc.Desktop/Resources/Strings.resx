@@ -66,8 +66,6 @@
   <data name="OutputState.Warning" xml:space="preserve"><value>Warning</value></data>
   <data name="Outputs.Applied" xml:space="preserve"><value>Settings applied.</value></data>
   <data name="Outputs.Apply" xml:space="preserve"><value>Apply</value></data>
-  <data name="Outputs.AudienceEnabled" xml:space="preserve"><value>Show the audience screen</value></data>
-  <data name="Outputs.AudienceScreen" xml:space="preserve"><value>Audience screen</value></data>
   <data name="Outputs.Empty" xml:space="preserve"><value>No outputs yet. They appear here when the engine is running.</value></data>
   <data name="Outputs.Format" xml:space="preserve"><value>Resolution / fps</value></data>
   <data name="Outputs.Kind" xml:space="preserve"><value>Type</value></data>
@@ -79,8 +77,7 @@
   <data name="Outputs.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Outputs.NdiMissingGuidance" xml:space="preserve"><value>Install the NDI runtime (NDI Tools or the NDI SDK runtime) on this computer and restart Presenter for Church. Without it nothing is sent over the network.</value></data>
   <data name="Outputs.NdiMissingTitle" xml:space="preserve"><value>The NDI runtime was not found</value></data>
-  <data name="Outputs.NdiNames" xml:space="preserve"><value>NDI source names</value></data>
-  <data name="Outputs.NoMonitors" xml:space="preserve"><value>No monitors reported yet. The audience screen stays off until you choose one.</value></data>
+  <data name="Outputs.NoMonitors" xml:space="preserve"><value>No monitors reported yet. Every screen stays off until you choose a monitor for it.</value></data>
   <data name="Outputs.Profile" xml:space="preserve"><value>Profile</value></data>
   <data name="Outputs.State" xml:space="preserve"><value>State</value></data>
   <data name="Panel.Library" xml:space="preserve"><value>LIBRARY</value></data>
@@ -256,12 +253,12 @@ Second line of the sample slide</value></data>
   <data name="Outputs.MonitorHint" xml:space="preserve"><value>The number is the monitor’s position in the engine’s list (0 = first). Its position and size are stored too, so the choice survives a changed order of monitors. If the picture shows up on the wrong screen, choose another entry and apply.</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion: {0} ({1}×{2}) is not your main screen. Use it for the audience?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Use this monitor</value></data>
-  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choose the monitor of the audience screen first. Nothing opens on a screen you did not choose.</value></data>
+  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choose a monitor first. Nothing opens on a screen you did not choose.</value></data>
   <data name="Outputs.MonitorAway" xml:space="preserve"><value>The chosen monitor is not connected, or the monitors are set up differently than when you chose it. Nothing opens on another screen.</value></data>
-  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>The audience screen opens by itself when everything is as it was. Otherwise choose the monitor again.</value></data>
-  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Applied. The audience screen waits for its monitor.</value></data>
-  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>This monitor was chosen before PfC kept what it needs to recognise it reliably. Confirm once that this is the audience monitor.</value></data>
-  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>This is the audience monitor</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>The output opens by itself when everything is as it was. Otherwise choose the monitor again.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Applied. An output waits for its monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>This monitor was chosen before PfC kept what it needs to recognise it reliably. Confirm once that this is the right monitor.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>This is the right monitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Restarting the engine…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>No logo image set. The Logo button then shows the plain background. Choose an image (PNG or JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Restart engine</value></data>
@@ -334,4 +331,11 @@ Second line of the sample slide</value></data>
   <data name="Notice.SavedAsCopy" xml:space="preserve"><value>A library sync changed this in the meantime. Your version was saved as “{0}”; it stays on this computer.</value></data>
   <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Enter the server address and the enrolment code.</value></data>
   <data name="Central.Failed" xml:space="preserve"><value>That did not work: {0}</value></data>
+  <data name="Outputs.OnScreen" xml:space="preserve"><value>On a screen</value></data>
+  <data name="Outputs.OnScreenHelp" xml:space="preserve"><value>Full screen on a monitor or projector of this computer, for example over HDMI.</value></data>
+  <data name="Outputs.OverNdi" xml:space="preserve"><value>Over NDI</value></data>
+  <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Over the network, under this name, for example to the computer that makes the stream.</value></data>
+  <data name="Outputs.NdiName" xml:space="preserve"><value>NDI name</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} already uses this monitor. A monitor shows one output: choose another monitor, or switch one of the two screens off.</value></data>
+  <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Two outputs use the same monitor. Nothing is applied until that is solved.</value></data>
 </root>

@@ -31,6 +31,12 @@ rationale: `analysis/target-architecture.md` §2.5, §5.1–5.4 and norms L3, L4
 Names are configurable; PfC enforces unique names per machine. The NDI source name becomes `<pc-name> (PFC Audience)`,
 as NDI itself does it. Frame rates are rational (60/1, 30/1, 60000/1001 …); 50p and 25p are supported.
 
+**Every output has both ways out (D24).** Audience, Stream and Stage each have a switch and a monitor for a local screen, and a
+switch and a name for an NDI source; both can be on. By default all three go over NDI and none to a screen. A screen never opens
+without a chosen monitor. A monitor shows one output: the operator interface refuses a second one before it is sent, and the engine
+reports `FAILED` for it (the output that is already open keeps the monitor). The stream is opaque black on a screen, because a screen has no
+alpha.
+
 ## Behaviour the operator sees
 
 1. **Always on.** NDI sources start with the app, even without an open service (then black or logo). A receiver never
@@ -45,6 +51,8 @@ as NDI itself does it. Frame rates are rational (60/1, 30/1, 60000/1001 …); 50
 
 | Setting | Per | Remark |
 |---|---|---|
+| Screen on or off, monitor | Output profile | Off until a monitor is chosen; one output per monitor |
+| NDI on or off | Output profile | On by default; switching one source leaves the others running |
 | Name | NDI source | Unique on the machine |
 | Song lines at a time | Output profile | As the theme (default), 1 to 12, or the whole section; see below |
 | Output profile | Output | Audience, Stream, Stage, or own output profile from a template |

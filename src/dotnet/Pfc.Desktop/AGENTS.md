@@ -33,7 +33,7 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 | `MainViewModel.cs` | Construction, state rendering, workspaces, `Handle`, errors |
 | `.Live.cs` | Output buttons, paging, layer rail, quick inputs, pairing banner |
 | `.Screens.cs` | Settings window, its notice, SongSelect import |
-| `.Menu.cs` | Menu and tool bar state and commands, `CommandFor`, `MenuCommands`, audience screen button |
+| `.Menu.cs` | Menu and tool bar state and commands, `CommandFor`, `MenuCommands`, `OutputTools` (one `OutputToolViewModel` per output: its screen, its NDI source, the switches) |
 | `.Ai.cs` | `AiTools`: the access for AI tools and its settings page |
 | `.Sources.cs`, `.Edit.cs`, `.Bible.cs` | `Sources`; `EditWorkspace`, themes, song editor; `Bible`, `BibleWorkspace`, downloads |
 
@@ -141,12 +141,15 @@ Without `PFC_UI_SHOTS` the screenshot tests only assert that rendering works. Lo
   (`Services/AppLog`, `Pfc.App/RollingLog`): `<ApplicationData>/PresenterForChurch/logs/pfc-<time>-<pid>.log`, the last 10
   runs kept, 20 MB per run. Trace output, unhandled exceptions, engine and gateway stderr end up there; Settings shows
   the folder (page Logs) and has an "Open log folder" button.
-- The **audience screen is off by default** and never opens on a monitor the operator did not choose. The Outputs page
+- **Audience, Stream and Stage each go to a screen, over NDI, or both** (`RoutePreferences` in `UiPreferences`, one
+  `OutputRouteViewModel` per output on the Outputs page; setting keys in `Pfc.App.OutputRouteKeys`). A monitor shows one output:
+  `UiPreferences.MonitorInUseBy` finds the other one, Apply and the tool bar refuse, and the engine refuses as well.
+- **Every screen is off by default** and never opens on a monitor the operator did not choose. The Outputs page
   lists the engine's own monitors (`IOutputHost.GetMonitors`; the main window's screens only before the engine reported),
-  *suggests* the first non-primary one (`UseSuggestedMonitorCommand`) and stores index **and** rectangle
-  (`outputs.audience_monitor_rect`, physical pixels; see the audience monitor rule above). Without a chosen monitor the
+  *suggests* the first free non-primary one for the audience (`UseSuggestedMonitorCommand`) and stores index **and** rectangle
+  (`outputs.<output>_monitor_rect`, physical pixels; see the audience monitor rule above). Without a chosen monitor the
   switch is disabled and Apply refuses to turn it on. When the operator closes the window on the engine side
-  (Esc/Alt+F4 on the primary monitor) `IOutputHost.AudienceScreenClosed` switches the preference off.
+  (Esc/Alt+F4 on the primary monitor) `IOutputHost.ScreenClosed` switches the preference of that output off.
 - `--audience-windowed` (developer switch) forces the audience output on as a normal window on monitor 0; use it under
   Xvfb for screenshots: `xvfb-run -s "-screen 0 1920x1080x24" pfc-desktop --demo --audience-windowed`.
 - "Restart engine": Outputs page, Outputs menu and a red item in the status bar (shown while any output is in error).

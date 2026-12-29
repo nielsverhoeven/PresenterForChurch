@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using CommunityToolkit.Mvvm.ComponentModel;
+using Pfc.App;
 using Pfc.Desktop.Hosting;
 using Pfc.Domain;
+using Pfc.Engine.Client;
 using Pfc.Storage;
 using Pfc.Sync;
 
@@ -97,32 +99,42 @@ public sealed partial class UiPreferences : ObservableObject
     [ObservableProperty]
     private int? _songLinesStage;
 
-    [ObservableProperty]
-    private bool _audienceScreenEnabled;
+    /// <summary>Where the audience output goes.</summary>
+    public RoutePreferences Audience { get; } = new(OutputProfile.Audience, AppSettings.Audience, "PfC Audience");
 
-    [ObservableProperty]
-    private string _audienceMonitorId = string.Empty;
+    /// <summary>Where the stream output goes.</summary>
+    public RoutePreferences Stream { get; } = new(OutputProfile.Stream, AppSettings.Stream, "PfC Stream");
 
-    /// <summary>The chosen monitor's rectangle (<c>x,y,width,height</c>); empty until the operator chose a monitor.</summary>
-    [ObservableProperty]
-    private string _audienceMonitorRect = string.Empty;
+    /// <summary>Where the stage output goes.</summary>
+    public RoutePreferences Stage { get; } = new(OutputProfile.Stage, AppSettings.Stage, "PfC Stage");
 
-    /// <summary>The system's name of the chosen audience monitor (empty for a choice stored before names were kept).</summary>
-    [ObservableProperty]
-    private string _audienceMonitorName = string.Empty;
+    /// <summary>The three outputs, in their fixed order.</summary>
+    public IReadOnlyList<RoutePreferences> Routes => [Audience, Stream, Stage];
 
-    /// <summary>The set of monitors that was connected when the audience monitor was chosen (empty for an older choice).</summary>
-    [ObservableProperty]
-    private string _audienceMonitorLayout = string.Empty;
+    /// <summary>The preferences of one output.</summary>
+    public RoutePreferences Of(OutputProfile output) => output switch
+    {
+        OutputProfile.Stream => Stream,
+        OutputProfile.Stage => Stage,
+        _ => Audience,
+    };
 
-    [ObservableProperty]
-    private string _audienceNdiName = "PfC Audience";
+    /// <summary>
+    /// The other output that is switched on and uses the same monitor as <paramref name="output"/>, or null. A monitor shows
+    /// one output: the engine refuses a second window, and the operator interface says so before it comes to that.
+    /// </summary>
+    public OutputProfile? MonitorInUseBy(OutputProfile output, IReadOnlyList<MonitorInfo> monitors)
+    {
+        RoutePreferences mine = Of(output);
+        string place = mine.MonitorPlace(monitors);
+        return place.Length == 0 ? null : Routes.FirstOrDefault(r => r != mine && r.ScreenEnabled && r.MonitorPlace(monitors) == place)?.Output;
+    }
 
-    [ObservableProperty]
-    private string _streamNdiName = "PfC Stream";
+    /// <summary>True when two outputs that are both switched on use the same monitor.</summary>
+    public bool HasMonitorConflict(IReadOnlyList<MonitorInfo> monitors) => Routes.Any(r => r.ScreenEnabled && MonitorInUseBy(r.Output, monitors) is not null);
 
-    [ObservableProperty]
-    private string _stageNdiName = "PfC Stage";
+    /// <summary>Raised when a preference of an output changed, with the name of the property.</summary>
+    public event Action<RoutePreferences, string>? RouteChanged;
 
     /// <summary>True when AI tools on this computer may connect. Off until the operator switches it on.</summary>
     [ObservableProperty]
@@ -179,24 +191,39 @@ public sealed partial class UiPreferences : ObservableObject
     {
         _db = db;
         _onError = onError;
+        foreach (RoutePreferences route in Routes)
+        {
+            route.PropertyChanged += OnRouteChanged;
+        }
+    }
+
+    private void OnRouteChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        var route = (RoutePreferences)sender!;
+        if (!_loading && route.Entry(e.PropertyName) is { } entry)
+        {
+            Queue(entry.Key, entry.Value);
+        }
+
+        if (e.PropertyName is { } name)
+        {
+            RouteChanged?.Invoke(route, name);
+        }
     }
 
     /// <summary>How the text of a song is divided over the outputs.</summary>
     public SongLines SongLines => new(SongLinesAudience, SongLinesStream, SongLinesStage);
 
     /// <summary>The output part of the preferences, as the host wants it.</summary>
-    public OutputSettings ToOutputSettings() => new(
-        AudienceScreenEnabled,
-        string.IsNullOrWhiteSpace(AudienceMonitorId) ? null : AudienceMonitorId,
-        AudienceNdiName,
-        StreamNdiName,
-        StageNdiName,
-        DefaultTransition,
-        TransitionMilliseconds,
-        string.IsNullOrWhiteSpace(LogoImagePath) ? null : LogoImagePath,
-        string.IsNullOrWhiteSpace(AudienceMonitorRect) ? null : AudienceMonitorRect,
-        string.IsNullOrWhiteSpace(AudienceMonitorName) ? null : AudienceMonitorName,
-        string.IsNullOrWhiteSpace(AudienceMonitorLayout) ? null : AudienceMonitorLayout);
+    public OutputSettings ToOutputSettings() => new()
+    {
+        Audience = Audience.ToSettings(),
+        Stream = Stream.ToSettings(),
+        Stage = Stage.ToSettings(),
+        DefaultTransition = DefaultTransition,
+        TransitionMilliseconds = TransitionMilliseconds,
+        LogoImagePath = string.IsNullOrWhiteSpace(LogoImagePath) ? null : LogoImagePath,
+    };
 
     /// <summary>Reads the stored values.</summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -226,15 +253,11 @@ public sealed partial class UiPreferences : ObservableObject
             SongLinesAudience = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesAudience, string.Empty));
             SongLinesStream = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesStream, string.Empty));
             SongLinesStage = Pfc.Domain.SongLines.Parse(Get(SettingKeys.SongLinesStage, string.Empty));
-            // Off until the operator chose a monitor: a window on the wrong screen cannot be dealt with during a service.
-            AudienceScreenEnabled = Get(SettingNames.AudienceEnabled, "0") == "1";
-            AudienceMonitorId = Get(SettingNames.AudienceMonitor, string.Empty);
-            AudienceMonitorRect = Get(SettingNames.AudienceMonitorRect, string.Empty);
-            AudienceMonitorName = Get(SettingNames.AudienceMonitorName, string.Empty);
-            AudienceMonitorLayout = Get(SettingNames.AudienceMonitorLayout, string.Empty);
-            AudienceNdiName = Get(SettingNames.NdiAudience, "PfC Audience");
-            StreamNdiName = Get(SettingNames.NdiStream, "PfC Stream");
-            StageNdiName = Get(SettingNames.NdiStage, "PfC Stage");
+            foreach (RoutePreferences route in Routes)
+            {
+                route.Load(Get);
+            }
+
             AiLiveControl = Get(SettingNames.AiLiveControl, "0") == "1";
             AiEnabled = Get(SettingNames.AiEnabled, "0") == "1";
         }
@@ -282,14 +305,6 @@ public sealed partial class UiPreferences : ObservableObject
             nameof(SongLinesAudience) => (SettingKeys.SongLinesAudience, Pfc.Domain.SongLines.Format(SongLinesAudience)),
             nameof(SongLinesStream) => (SettingKeys.SongLinesStream, Pfc.Domain.SongLines.Format(SongLinesStream)),
             nameof(SongLinesStage) => (SettingKeys.SongLinesStage, Pfc.Domain.SongLines.Format(SongLinesStage)),
-            nameof(AudienceScreenEnabled) => (SettingNames.AudienceEnabled, AudienceScreenEnabled ? "1" : "0"),
-            nameof(AudienceMonitorId) => (SettingNames.AudienceMonitor, AudienceMonitorId),
-            nameof(AudienceMonitorRect) => (SettingNames.AudienceMonitorRect, AudienceMonitorRect),
-            nameof(AudienceMonitorName) => (SettingNames.AudienceMonitorName, AudienceMonitorName),
-            nameof(AudienceMonitorLayout) => (SettingNames.AudienceMonitorLayout, AudienceMonitorLayout),
-            nameof(AudienceNdiName) => (SettingNames.NdiAudience, AudienceNdiName),
-            nameof(StreamNdiName) => (SettingNames.NdiStream, StreamNdiName),
-            nameof(StageNdiName) => (SettingNames.NdiStage, StageNdiName),
             nameof(AiEnabled) => (SettingNames.AiEnabled, AiEnabled ? "1" : "0"),
             nameof(AiLiveControl) => (SettingNames.AiLiveControl, AiLiveControl ? "1" : "0"),
             _ => null,
@@ -312,8 +327,8 @@ public sealed partial class UiPreferences : ObservableObject
                 {
                     try
                     {
-                        if (value.Length == 0 && key is SettingNames.LogoPath or SettingNames.AudienceMonitor or SettingNames.AudienceMonitorRect or SettingNames.AudienceMonitorName or SettingNames.AudienceMonitorLayout or SettingNames.SectionColors or SettingKeys.CcliLicenceNumber
-                            or SettingKeys.SongLinesAudience or SettingKeys.SongLinesStream or SettingKeys.SongLinesStage)
+                        if (value.Length == 0 && (key is SettingNames.LogoPath or SettingNames.SectionColors or SettingKeys.CcliLicenceNumber
+                            or SettingKeys.SongLinesAudience or SettingKeys.SongLinesStream or SettingKeys.SongLinesStage || Routes.Any(r => r.IsMonitorKey(key))))
                         {
                             await _db.Settings.DeleteAsync(key).ConfigureAwait(false);
                         }
@@ -332,6 +347,96 @@ public sealed partial class UiPreferences : ObservableObject
                 TaskScheduler.Default).Unwrap();
         }
     }
+}
+
+/// <summary>
+/// The operator's preferences for one output: a window on a local screen, an NDI source, both or neither. The keys and the
+/// writing are those of <see cref="UiPreferences"/>.
+/// </summary>
+public sealed partial class RoutePreferences : ObservableObject
+{
+    private readonly OutputRouteKeys _keys;
+    private readonly string _defaultNdiName;
+
+    /// <summary>Whether the window is asked for.</summary>
+    [ObservableProperty]
+    private bool _screenEnabled;
+
+    [ObservableProperty]
+    private string _monitorId = string.Empty;
+
+    /// <summary>The chosen monitor's rectangle (<c>x,y,width,height</c>); empty until the operator chose a monitor.</summary>
+    [ObservableProperty]
+    private string _monitorRect = string.Empty;
+
+    /// <summary>The system's name of the chosen monitor (empty for a choice stored before names were kept).</summary>
+    [ObservableProperty]
+    private string _monitorName = string.Empty;
+
+    /// <summary>The set of monitors that was connected when the monitor was chosen (empty for an older choice).</summary>
+    [ObservableProperty]
+    private string _monitorLayout = string.Empty;
+
+    /// <summary>Whether the output is sent over NDI.</summary>
+    [ObservableProperty]
+    private bool _ndiEnabled = true;
+
+    [ObservableProperty]
+    private string _ndiName;
+
+    internal RoutePreferences(OutputProfile output, OutputRouteKeys keys, string ndiName)
+    {
+        Output = output;
+        _keys = keys;
+        _defaultNdiName = ndiName;
+        _ndiName = ndiName;
+    }
+
+    /// <summary>Which output this is.</summary>
+    public OutputProfile Output { get; }
+
+    /// <summary>The chosen monitor, when it is connected; never a guess (<see cref="MonitorInfo.Chosen"/>).</summary>
+    public MonitorInfo? ChosenMonitor(IEnumerable<MonitorInfo> monitors) => MonitorInfo.Chosen(monitors, MonitorRect, MonitorId, MonitorName, MonitorLayout);
+
+    /// <summary>
+    /// The place of the chosen monitor, connected or not; empty when none was chosen. Two outputs with the same place would
+    /// cover each other.
+    /// </summary>
+    public string MonitorPlace(IEnumerable<MonitorInfo> monitors) => ChosenMonitor(monitors)?.Rect ?? MonitorRect;
+
+    /// <summary>These preferences as the host wants them.</summary>
+    public OutputRouteSettings ToSettings()
+    {
+        static string? Null(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
+        return new OutputRouteSettings(NdiName, NdiEnabled, ScreenEnabled, Null(MonitorId), Null(MonitorRect), Null(MonitorName), Null(MonitorLayout));
+    }
+
+    internal void Load(Func<string, string, string> get)
+    {
+        // Off until the operator chose a monitor: a window on the wrong screen cannot be dealt with during a service.
+        ScreenEnabled = get(_keys.ScreenEnabled, "0") == "1";
+        MonitorId = get(_keys.Monitor, string.Empty);
+        MonitorRect = get(_keys.MonitorRect, string.Empty);
+        MonitorName = get(_keys.MonitorName, string.Empty);
+        MonitorLayout = get(_keys.MonitorLayout, string.Empty);
+        // On without a stored value: the NDI sources had no switch before.
+        NdiEnabled = get(_keys.NdiEnabled, "1") != "0";
+        NdiName = get(_keys.NdiName, _defaultNdiName);
+    }
+
+    internal bool IsMonitorKey(string key) => key == _keys.Monitor || key == _keys.MonitorRect || key == _keys.MonitorName || key == _keys.MonitorLayout;
+
+    internal (string Key, string Value)? Entry(string? property) => property switch
+    {
+        nameof(ScreenEnabled) => (_keys.ScreenEnabled, ScreenEnabled ? "1" : "0"),
+        nameof(MonitorId) => (_keys.Monitor, MonitorId),
+        nameof(MonitorRect) => (_keys.MonitorRect, MonitorRect),
+        nameof(MonitorName) => (_keys.MonitorName, MonitorName),
+        nameof(MonitorLayout) => (_keys.MonitorLayout, MonitorLayout),
+        nameof(NdiEnabled) => (_keys.NdiEnabled, NdiEnabled ? "1" : "0"),
+        nameof(NdiName) => (_keys.NdiName, NdiName),
+        _ => null,
+    };
 }
 
 /// <summary>The ways to show the slides of an item (stored values of <see cref="UiPreferences.SlideView"/>).</summary>

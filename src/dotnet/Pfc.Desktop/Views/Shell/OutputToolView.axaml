@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:c="using:Pfc.Desktop.Controls"
+             xmlns:res="using:Pfc.Desktop.Resources"
+             x:Class="Pfc.Desktop.Views.Shell.OutputToolView"
+             x:DataType="vm:OutputToolViewModel">
+  <!-- One output in the tool bar. The dot sums up both ways out; the popover shows them apart, each with its own switch. -->
+  <Button x:Name="ToolButton" Classes="tool" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Summary}">
+    <StackPanel Spacing="3">
+      <Panel HorizontalAlignment="Center">
+        <c:Icon x:Name="ToolIcon" Width="20" Height="20" />
+        <Ellipse Classes="tooldot" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" />
+      </Panel>
+      <TextBlock Text="{Binding Name}" />
+    </StackPanel>
+    <Button.Flyout>
+      <Flyout Placement="BottomEdgeAlignedRight">
+        <StackPanel Classes="popover" Width="340" x:DataType="vm:OutputToolViewModel" Button.Click="OnPopoverButtonClick">
+          <TextBlock Classes="header" Text="{Binding Name}" />
+          <Grid ColumnDefinitions="18,*,10,Auto">
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{Binding ScreenLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="{res:T Outputs.KindDisplay}" />
+              <TextBlock x:Name="ScreenStateLabel" Text="{Binding ScreenText}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="ScreenAction" Grid.Column="3" VerticalAlignment="Center" Content="{Binding ScreenActionText}" Command="{Binding ToggleScreenCommand}" AutomationProperties.Name="{Binding ScreenActionName}" />
+          </Grid>
+          <Grid ColumnDefinitions="18,*,10,Auto">
+            <Ellipse Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{Binding NdiLevel, Converter={x:Static c:Converters.StatusBrush}}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="{res:T Outputs.KindNdi}" />
+              <TextBlock x:Name="NdiStateLabel" Text="{Binding NdiText}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="NdiAction" Grid.Column="3" VerticalAlignment="Center" Content="{Binding NdiActionText}" Command="{Binding ToggleNdiCommand}" AutomationProperties.Name="{Binding NdiActionName}" />
+          </Grid>
+          <Button x:Name="SettingsButton" Content="{res:T Shell.Popover.Outputs}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Flyout>
+    </Button.Flyout>
+  </Button>
+</UserControl>

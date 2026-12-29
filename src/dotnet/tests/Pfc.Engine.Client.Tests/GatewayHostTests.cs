@@ -39,6 +39,36 @@ public class GatewayHostTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The NDI source of the stage off and on: the process of the stream never stops.</summary>
+    [GatewayFact]
+    public async Task Changing_one_source_leaves_the_others_running()
+    {
+        using var rings = RingDirectory.Create();
+        var all = new OutputPlanOptions { Previews = false };
+        OutputPlan plan = OutputPlan.CreateDefault(rings, all);
+        await using var sup = new EngineSupervisor(Sup);
+        await sup.ConfigureAsync(plan.Outputs);
+        await sup.StartAsync();
+        await using NdiGatewayHost host = NdiGatewayHost.FromPlan(plan, Host(dry: true));
+        host.Start();
+        await host.WaitForAsync(s => s.State == GatewayState.Running, TimeSpan.FromSeconds(30));
+        int[] before = [.. host.ProcessIds];
+        Assert.Equal(3, before.Length);
+
+        OutputPlan noStage = OutputPlan.CreateDefault(rings, all with { Stage = new OutputRoute() });
+        await sup.ConfigureAsync(noStage.Outputs);
+        await host.UpdateAsync(noStage);
+        Assert.Equal(["PFC Audience", "PFC Stream"], host.Statuses.Select(s => s.Name));
+        Assert.Equal(before[..2], host.ProcessIds);
+
+        await sup.ConfigureAsync(plan.Outputs);
+        await host.UpdateAsync(plan);
+        await host.WaitForAsync(s => s.State == GatewayState.Running, TimeSpan.FromSeconds(30));
+        Assert.Equal(before[..2], host.ProcessIds.Take(2));
+        Assert.Equal(3, host.ProcessIds.Count);
+        Assert.All(host.Statuses, s => Assert.Equal(0, s.Restarts));
+    }
+
     [GatewayFact]
     public async Task A_killed_gateway_is_started_again_within_a_second()
     {

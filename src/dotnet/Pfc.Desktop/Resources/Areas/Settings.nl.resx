@@ -61,12 +61,11 @@
   <data name="Settings.Row.ColorInvalid" xml:space="preserve"><value>Nog geen kleur.</value></data>
   <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>Witte tekst is slecht leesbaar op deze kleur.</value></data>
   <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATUS PER UITVOER</value></data>
-  <data name="Settings.Group.Audience" xml:space="preserve"><value>ZAALSCHERM</value></data>
-  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opent schermvullend op de gekozen monitor zodra je op Toepassen drukt.</value></data>
+  <data name="Settings.Group.Audience" xml:space="preserve"><value>ZAAL</value></data>
   <data name="Settings.Group.SongLines" xml:space="preserve"><value>LIEDREGELS TEGELIJK</value></data>
   <data name="Settings.SongLines.Help" xml:space="preserve"><value>Een lied wordt in zijn geheel opgeslagen, per couplet, refrein of bridge. Elke uitvoer toont daarvan zoveel regels tegelijk als je hier kiest. De uitvoer met de minste regels bepaalt wanneer je klikt; de andere houden hun tekst tot die helemaal gezongen is. Getallen die in elkaar passen werken het best, zoals 2 en 4. Een wijziging geldt vanaf de volgende klik.</value></data>
   <data name="Settings.Row.SongLinesAudience" xml:space="preserve"><value>Liedregels op de zaaluitvoer</value></data>
-  <data name="Settings.Row.SongLinesAudienceHelp" xml:space="preserve"><value>Het zaalscherm en de NDI-bron ervan.</value></data>
+  <data name="Settings.Row.SongLinesAudienceHelp" xml:space="preserve"><value>Op het scherm en via NDI.</value></data>
   <data name="Settings.Row.SongLinesStream" xml:space="preserve"><value>Liedregels op de stream</value></data>
   <data name="Settings.Row.SongLinesStreamHelp" xml:space="preserve"><value>Minder regels laten meer ruimte voor het camerabeeld.</value></data>
   <data name="Settings.Row.SongLinesStage" xml:space="preserve"><value>Liedregels op het podium</value></data>
@@ -75,13 +74,6 @@
   <data name="Settings.SongLines.One" xml:space="preserve"><value>1 regel</value></data>
   <data name="Settings.SongLines.Count" xml:space="preserve"><value>{0} regels</value></data>
   <data name="Settings.SongLines.Section" xml:space="preserve"><value>Hele sectie</value></data>
-  <data name="Settings.Group.Ndi" xml:space="preserve"><value>NAMEN VAN DE NDI-BRONNEN</value></data>
-  <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI-naam van de zaaluitvoer</value></data>
-  <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>De naam waaronder ontvangers in het netwerk hetzelfde beeld als het zaalscherm vinden.</value></data>
-  <data name="Settings.Row.NdiStream" xml:space="preserve"><value>NDI-naam van de streamuitvoer</value></data>
-  <data name="Settings.Row.NdiStreamHelp" xml:space="preserve"><value>De tekst met een doorzichtige achtergrond, om over het camerabeeld te leggen.</value></data>
-  <data name="Settings.Row.NdiStage" xml:space="preserve"><value>NDI-naam van de podiumuitvoer</value></data>
-  <data name="Settings.Row.NdiStageHelp" xml:space="preserve"><value>Het beeld voor de mensen op het podium: de huidige en de volgende tekst, de klok en berichten.</value></data>
   <data name="Settings.Group.Engine" xml:space="preserve"><value>ENGINE</value></data>
   <data name="Settings.Row.Pending" xml:space="preserve"><value>Nog niet toegepast. Druk op Toepassen om deze wijzigingen naar de uitvoer te sturen.</value></data>
   <data name="Settings.Group.Paired" xml:space="preserve"><value>GEKOPPELDE APPARATEN</value></data>
@@ -143,4 +135,10 @@
   <data name="Settings.Ai.Bar" xml:space="preserve"><value>AI-tools: aan</value></data>
   <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>AI-tools: niet beschikbaar</value></data>
   <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>AI: {0}</value></data>
+  <data name="Settings.Group.Stream" xml:space="preserve"><value>STREAM</value></data>
+  <data name="Settings.Group.Stage" xml:space="preserve"><value>PODIUM</value></data>
+  <data name="Settings.Outputs.Help" xml:space="preserve"><value>Zaal, Stream en Podium zijn drie aparte uitvoeren. Elke uitvoer kan naar een scherm, via NDI, of allebei. Wijzigingen gaan in als je op Toepassen drukt.</value></data>
+  <data name="Settings.Output.AudienceHelp" xml:space="preserve"><value>Het volledige beeld voor de mensen in de zaal.</value></data>
+  <data name="Settings.Output.StreamHelp" xml:space="preserve"><value>De tekst voor de stream. Via NDI is de achtergrond doorzichtig, om over het camerabeeld te leggen; op een scherm is die zwart.</value></data>
+  <data name="Settings.Output.StageHelp" xml:space="preserve"><value>Het beeld voor de mensen op het podium: de huidige en de volgende tekst, de klok en berichten.</value></data>
 </root>

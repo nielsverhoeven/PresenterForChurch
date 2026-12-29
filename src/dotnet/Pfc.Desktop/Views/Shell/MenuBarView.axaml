@@ -116,12 +116,17 @@
       </MenuItem>
 
       <MenuItem Header="{res:T Shell.Menu.Outputs}">
-        <MenuItem Header="{res:T Shell.Menu.AudienceScreen}" Command="{Binding ToggleAudienceScreenCommand}" ToolTip.Tip="{Binding AudienceHint}">
-          <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAudienceScreenOn}" /></MenuItem.Icon>
+        <MenuItem Header="{res:T Shell.Menu.AudienceScreen}" Command="{Binding AudienceOutput.ToggleScreenCommand}" ToolTip.Tip="{Binding AudienceOutput.ScreenHint}">
+          <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding AudienceOutput.IsScreenOn}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="{res:T Shell.Menu.StreamScreen}" Command="{Binding StreamOutput.ToggleScreenCommand}" ToolTip.Tip="{Binding StreamOutput.ScreenHint}">
+          <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding StreamOutput.IsScreenOn}" /></MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="{res:T Shell.Menu.StageScreen}" Command="{Binding StageOutput.ToggleScreenCommand}" ToolTip.Tip="{Binding StageOutput.ScreenHint}">
+          <MenuItem.Icon><c:Icon Classes="check" Data="{StaticResource IconCheck}" IsVisible="{Binding StageOutput.IsScreenOn}" /></MenuItem.Icon>
         </MenuItem>
         <Separator />
-        <MenuItem Header="{res:T Shell.Menu.ChooseScreen}" Command="{Binding OpenOutputsCommand}" />
-        <MenuItem Header="{res:T Shell.Menu.NdiSources}" Command="{Binding OpenOutputsCommand}" />
+        <MenuItem Header="{res:T Shell.Menu.OutputSettings}" Command="{Binding OpenOutputsCommand}" />
         <Separator />
         <MenuItem Header="{res:T Shell.Menu.Phones}" Command="{Binding OpenRemoteCommand}" />
         <Separator />

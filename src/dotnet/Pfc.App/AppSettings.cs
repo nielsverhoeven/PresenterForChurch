@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
 using Pfc.Domain;
+using Pfc.Engine.Client;
 using Pfc.Storage;
 using Pfc.Sync;
 
@@ -27,29 +28,14 @@ public static class AppSettings
     /// <summary>Id of the service that was open last.</summary>
     public const string LastServiceId = "ui.last_service_id";
 
-    /// <summary>Audience screen enabled ("1"/"0").</summary>
-    public const string AudienceEnabled = "outputs.audience_enabled";
+    /// <summary>The keys of the audience output. Its screen keys are those of version 0.1, when only this output could have a screen.</summary>
+    public static OutputRouteKeys Audience { get; } = new("audience");
 
-    /// <summary>Monitor index of the audience screen (engine numbering, 0 = first).</summary>
-    public const string AudienceMonitor = "outputs.audience_monitor";
+    /// <summary>The keys of the stream output.</summary>
+    public static OutputRouteKeys Stream { get; } = new("stream");
 
-    /// <summary>Position and size of the audience monitor as "x,y,width,height" in physical pixels (matched first by the engine).</summary>
-    public const string AudienceMonitorRect = "outputs.audience_monitor_rect";
-
-    /// <summary>The system's name of the audience monitor, as the engine reported it when the operator chose it.</summary>
-    public const string AudienceMonitorName = "outputs.audience_monitor_name";
-
-    /// <summary>The rectangles of all monitors that were connected when the operator chose (<see cref="Pfc.Engine.Client.MonitorLayout"/>).</summary>
-    public const string AudienceMonitorLayout = "outputs.audience_monitor_layout";
-
-    /// <summary>NDI name of the audience output.</summary>
-    public const string NdiAudience = "outputs.ndi_audience";
-
-    /// <summary>NDI name of the stream output.</summary>
-    public const string NdiStream = "outputs.ndi_stream";
-
-    /// <summary>NDI name of the stage output.</summary>
-    public const string NdiStage = "outputs.ndi_stage";
+    /// <summary>The keys of the stage output.</summary>
+    public static OutputRouteKeys Stage { get; } = new("stage");
 
     /// <summary>Default transition: cut or fade.</summary>
     public const string Transition = "outputs.transition";
@@ -72,20 +58,30 @@ public static class AppSettings
         ArgumentNullException.ThrowIfNull(db);
         IReadOnlyDictionary<string, string> all = await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false);
         string Get(string key, string fallback) => all.TryGetValue(key, out string? v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
-        string layout = Get(AudienceMonitorLayout, string.Empty);
-        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = ParseMonitor(Get(AudienceMonitor, string.Empty), Get(AudienceMonitorRect, string.Empty), layout);
-        return new AppOutputSettings(
-            Get(AudienceEnabled, "0") == "1", // off until the operator chose a monitor and switched it on
-            monitor,
-            Get(NdiAudience, "PfC Audience"),
-            Get(NdiStream, "PfC Stream"),
-            Get(NdiStage, "PfC Stage"),
-            Get(Transition, "cut") == "fade" ? "fade" : "cut",
-            int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
-            Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
-            rect,
-            rect is null ? null : Get(AudienceMonitorName, string.Empty) is { Length: > 0 } name ? name : null,
-            rect is null || layout.Length == 0 ? null : layout);
+        AppOutputRoute Route(OutputRouteKeys keys, AppOutputRoute fallback)
+        {
+            string layout = Get(keys.MonitorLayout, string.Empty);
+            (int? monitor, MonitorRect? rect) = ParseMonitor(Get(keys.Monitor, string.Empty), Get(keys.MonitorRect, string.Empty), layout);
+            return new AppOutputRoute(
+                Get(keys.NdiName, fallback.NdiName),
+                Get(keys.NdiEnabled, "1") != "0", // the three NDI sources were always on before they had a switch
+                Get(keys.ScreenEnabled, "0") == "1", // off until the operator chose a monitor and switched it on
+                monitor,
+                rect,
+                rect is null ? null : Get(keys.MonitorName, string.Empty) is { Length: > 0 } name ? name : null,
+                rect is null || layout.Length == 0 ? null : layout);
+        }
+
+        var defaults = new AppOutputSettings();
+        return new AppOutputSettings
+        {
+            Audience = Route(Audience, defaults.Audience),
+            Stream = Route(Stream, defaults.Stream),
+            Stage = Route(Stage, defaults.Stage),
+            DefaultTransition = Get(Transition, "cut") == "fade" ? "fade" : "cut",
+            TransitionMilliseconds = int.TryParse(Get(TransitionMs, "400"), NumberStyles.None, CultureInfo.InvariantCulture, out int ms) ? Math.Clamp(ms, 50, 5000) : 400,
+            LogoImagePath = Get(LogoPath, string.Empty) is { Length: > 0 } logo ? logo : null,
+        };
     }
 
     /// <summary>
@@ -97,16 +93,16 @@ public static class AppSettings
     /// <param name="rectText">The stored rectangle, or empty.</param>
     /// <param name="layoutText">The stored set of monitors, or empty. One that cannot be read means "no monitor chosen" as well.</param>
     /// <returns>The number (null = none chosen, no window opens) and the rectangle.</returns>
-    public static (int? Index, Pfc.Engine.Client.MonitorRect? Rect) ParseMonitor(string? indexText, string? rectText, string? layoutText = null)
+    public static (int? Index, MonitorRect? Rect) ParseMonitor(string? indexText, string? rectText, string? layoutText = null)
     {
         int? index = int.TryParse(indexText, NumberStyles.None, CultureInfo.InvariantCulture, out int m) ? m : null;
-        Pfc.Engine.Client.MonitorRect? rect = ParseRect(rectText);
-        bool unreadable = (!string.IsNullOrWhiteSpace(rectText) && rect is null) || !Pfc.Engine.Client.MonitorLayout.TryParse(layoutText, out _);
+        MonitorRect? rect = ParseRect(rectText);
+        bool unreadable = (!string.IsNullOrWhiteSpace(rectText) && rect is null) || !MonitorLayout.TryParse(layoutText, out _);
         return unreadable ? (null, null) : (index, rect);
     }
 
     /// <summary>Parses "x,y,width,height"; null when it is not that.</summary>
-    public static Pfc.Engine.Client.MonitorRect? ParseRect(string? text)
+    public static MonitorRect? ParseRect(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -120,12 +116,12 @@ public static class AppSettings
             && int.TryParse(p[2], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
             && int.TryParse(p[3], NumberStyles.None, CultureInfo.InvariantCulture, out int h)
             && w > 0 && h > 0
-            ? new Pfc.Engine.Client.MonitorRect(x, y, w, h)
+            ? new MonitorRect(x, y, w, h)
             : null;
     }
 
     /// <summary>The text form of a rectangle, "x,y,width,height".</summary>
-    public static string FormatRect(Pfc.Engine.Client.MonitorRect r) =>
+    public static string FormatRect(MonitorRect r) =>
         string.Create(CultureInfo.InvariantCulture, $"{r.X},{r.Y},{r.Width},{r.Height}");
 
     /// <summary>Loads the remote-server settings (bind address text, port).</summary>
@@ -139,27 +135,85 @@ public static class AppSettings
     }
 }
 
+/// <summary>The settings keys of one output (<c>audience</c>, <c>stream</c> or <c>stage</c>).</summary>
+public sealed class OutputRouteKeys
+{
+    internal OutputRouteKeys(string output)
+    {
+        ScreenEnabled = $"outputs.{output}_enabled";
+        Monitor = $"outputs.{output}_monitor";
+        MonitorRect = $"outputs.{output}_monitor_rect";
+        MonitorName = $"outputs.{output}_monitor_name";
+        MonitorLayout = $"outputs.{output}_monitor_layout";
+        NdiName = $"outputs.ndi_{output}";
+        NdiEnabled = $"outputs.ndi_{output}_enabled";
+    }
+
+    /// <summary>Whether the output has a window on a screen ("1"/"0").</summary>
+    public string ScreenEnabled { get; }
+
+    /// <summary>Monitor index (engine numbering, 0 = first).</summary>
+    public string Monitor { get; }
+
+    /// <summary>Position and size of the monitor as "x,y,width,height" in physical pixels (matched first by the engine).</summary>
+    public string MonitorRect { get; }
+
+    /// <summary>The system's name of the monitor, as the engine reported it when the operator chose it.</summary>
+    public string MonitorName { get; }
+
+    /// <summary>The rectangles of all monitors that were connected when the operator chose (<see cref="Pfc.Engine.Client.MonitorLayout"/>).</summary>
+    public string MonitorLayout { get; }
+
+    /// <summary>NDI source name.</summary>
+    public string NdiName { get; }
+
+    /// <summary>Whether the output is sent over NDI ("1"/"0"; absent = on).</summary>
+    public string NdiEnabled { get; }
+}
+
+/// <summary>Where one output goes: a window on a local screen (for example over HDMI), an NDI source, both or neither.</summary>
+/// <param name="NdiName">NDI source name.</param>
+/// <param name="NdiEnabled">Whether the output is sent over NDI.</param>
+/// <param name="ScreenEnabled">Whether the window is open. Off by default: it opens only after the operator chose a monitor.</param>
+/// <param name="MonitorIndex">Monitor in the engine's numbering (0 = first), or null when none was chosen (then no window opens).</param>
+/// <param name="MonitorRect">Position and size of the chosen monitor. When given, it identifies the monitor: the engine never falls back to the index.</param>
+/// <param name="MonitorName">The system's name of the chosen monitor; with a rectangle given, the monitor must have this name too (null: the rectangle alone).</param>
+/// <param name="MonitorLayout">The set of monitors at the moment of choosing; with a rectangle given, the monitor only counts while it is unchanged (null: no such condition).</param>
+public sealed record AppOutputRoute(
+    string NdiName,
+    bool NdiEnabled = true,
+    bool ScreenEnabled = false,
+    int? MonitorIndex = null,
+    MonitorRect? MonitorRect = null,
+    string? MonitorName = null,
+    string? MonitorLayout = null);
+
 /// <summary>The output settings the application applies.</summary>
-/// <param name="AudienceScreenEnabled">Whether the audience screen window is open. Off by default: the window opens only after the operator chose a monitor.</param>
-/// <param name="AudienceMonitorIndex">Monitor of the audience screen in the engine's numbering (0 = first), or null when none was chosen (then no window opens).</param>
-/// <param name="AudienceNdiName">NDI source name of the audience output.</param>
-/// <param name="StreamNdiName">NDI source name of the stream output (with alpha).</param>
-/// <param name="StageNdiName">NDI source name of the stage output.</param>
-/// <param name="DefaultTransition">"cut" or "fade".</param>
-/// <param name="TransitionMilliseconds">Duration of a fade.</param>
-/// <param name="LogoImagePath">The image shown by Logo, or null.</param>
-/// <param name="AudienceMonitorRect">Position and size of the chosen monitor. When given, it identifies the monitor: the engine never falls back to the index.</param>
-/// <param name="AudienceMonitorLayout">The set of monitors at the moment of choosing; with a rectangle given, the monitor only counts while it is unchanged (null: no such condition).</param>
-/// <param name="AudienceMonitorName">The system's name of the chosen monitor; with a rectangle given, the monitor must have this name too (null: the rectangle alone).</param>
-public sealed record AppOutputSettings(
-    bool AudienceScreenEnabled = false,
-    int? AudienceMonitorIndex = null,
-    string AudienceNdiName = "PfC Audience",
-    string StreamNdiName = "PfC Stream",
-    string StageNdiName = "PfC Stage",
-    string DefaultTransition = "cut",
-    int TransitionMilliseconds = 400,
-    string? LogoImagePath = null,
-    Pfc.Engine.Client.MonitorRect? AudienceMonitorRect = null,
-    string? AudienceMonitorName = null,
-    string? AudienceMonitorLayout = null);
+public sealed record AppOutputSettings
+{
+    /// <summary>What the audience sees.</summary>
+    public AppOutputRoute Audience { get; init; } = new("PfC Audience");
+
+    /// <summary>The text for the stream: transparent over NDI, on black on a screen.</summary>
+    public AppOutputRoute Stream { get; init; } = new("PfC Stream");
+
+    /// <summary>What the people on the stage see.</summary>
+    public AppOutputRoute Stage { get; init; } = new("PfC Stage");
+
+    /// <summary>"cut" or "fade".</summary>
+    public string DefaultTransition { get; init; } = "cut";
+
+    /// <summary>Duration of a fade.</summary>
+    public int TransitionMilliseconds { get; init; } = 400;
+
+    /// <summary>The image shown by Logo, or null.</summary>
+    public string? LogoImagePath { get; init; }
+
+    /// <summary>These settings with the window of one output switched off.</summary>
+    public AppOutputSettings WithoutScreen(OutputProfile output) => output switch
+    {
+        OutputProfile.Stream => this with { Stream = Stream with { ScreenEnabled = false } },
+        OutputProfile.Stage => this with { Stage = Stage with { ScreenEnabled = false } },
+        _ => this with { Audience = Audience with { ScreenEnabled = false } },
+    };
+}

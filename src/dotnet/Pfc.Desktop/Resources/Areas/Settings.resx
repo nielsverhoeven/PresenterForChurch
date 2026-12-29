@@ -61,12 +61,11 @@
   <data name="Settings.Row.ColorInvalid" xml:space="preserve"><value>Not a colour yet.</value></data>
   <data name="Settings.Row.ColorTooLight" xml:space="preserve"><value>White text is hard to read on this colour.</value></data>
   <data name="Settings.Group.OutputState" xml:space="preserve"><value>STATE PER OUTPUT</value></data>
-  <data name="Settings.Group.Audience" xml:space="preserve"><value>AUDIENCE SCREEN</value></data>
-  <data name="Settings.Row.AudienceHelp" xml:space="preserve"><value>Opens full screen on the chosen monitor when you press Apply.</value></data>
+  <data name="Settings.Group.Audience" xml:space="preserve"><value>AUDIENCE</value></data>
   <data name="Settings.Group.SongLines" xml:space="preserve"><value>SONG LINES AT A TIME</value></data>
   <data name="Settings.SongLines.Help" xml:space="preserve"><value>A song is stored whole, per verse, chorus or bridge. Each output shows as many lines of it at a time as you choose here. The output with the fewest lines decides when you click; the others keep their text until all of it has been sung. Numbers that fit in each other work best, such as 2 and 4. A change applies from the next click.</value></data>
   <data name="Settings.Row.SongLinesAudience" xml:space="preserve"><value>Song lines on the audience output</value></data>
-  <data name="Settings.Row.SongLinesAudienceHelp" xml:space="preserve"><value>The audience screen and its NDI source.</value></data>
+  <data name="Settings.Row.SongLinesAudienceHelp" xml:space="preserve"><value>On its screen and over NDI.</value></data>
   <data name="Settings.Row.SongLinesStream" xml:space="preserve"><value>Song lines on the stream</value></data>
   <data name="Settings.Row.SongLinesStreamHelp" xml:space="preserve"><value>Fewer lines leave more room for the camera picture.</value></data>
   <data name="Settings.Row.SongLinesStage" xml:space="preserve"><value>Song lines on the stage</value></data>
@@ -75,13 +74,6 @@
   <data name="Settings.SongLines.One" xml:space="preserve"><value>1 line</value></data>
   <data name="Settings.SongLines.Count" xml:space="preserve"><value>{0} lines</value></data>
   <data name="Settings.SongLines.Section" xml:space="preserve"><value>Whole section</value></data>
-  <data name="Settings.Group.Ndi" xml:space="preserve"><value>NDI SOURCE NAMES</value></data>
-  <data name="Settings.Row.NdiAudience" xml:space="preserve"><value>NDI name of the audience output</value></data>
-  <data name="Settings.Row.NdiNameHelp" xml:space="preserve"><value>The name under which receivers on the network find the same picture as the audience screen.</value></data>
-  <data name="Settings.Row.NdiStream" xml:space="preserve"><value>NDI name of the stream output</value></data>
-  <data name="Settings.Row.NdiStreamHelp" xml:space="preserve"><value>The text with a transparent background, to lay over the camera picture.</value></data>
-  <data name="Settings.Row.NdiStage" xml:space="preserve"><value>NDI name of the stage output</value></data>
-  <data name="Settings.Row.NdiStageHelp" xml:space="preserve"><value>The picture for the people on stage: the current and the next text, the clock and messages.</value></data>
   <data name="Settings.Group.Engine" xml:space="preserve"><value>ENGINE</value></data>
   <data name="Settings.Row.Pending" xml:space="preserve"><value>Not applied yet. Press Apply to send these changes to the outputs.</value></data>
   <data name="Settings.Group.Paired" xml:space="preserve"><value>PAIRED DEVICES</value></data>
@@ -143,4 +135,10 @@
   <data name="Settings.Ai.Bar" xml:space="preserve"><value>AI tools: on</value></data>
   <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>AI tools: not available</value></data>
   <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>AI: {0}</value></data>
+  <data name="Settings.Group.Stream" xml:space="preserve"><value>STREAM</value></data>
+  <data name="Settings.Group.Stage" xml:space="preserve"><value>STAGE</value></data>
+  <data name="Settings.Outputs.Help" xml:space="preserve"><value>Audience, Stream and Stage are three outputs of their own. Each can go to a screen, over NDI, or both. Changes go out when you press Apply.</value></data>
+  <data name="Settings.Output.AudienceHelp" xml:space="preserve"><value>The full picture for the people in the room.</value></data>
+  <data name="Settings.Output.StreamHelp" xml:space="preserve"><value>The text for the stream. Over NDI the background is transparent, to lay over the camera picture; on a screen it is black.</value></data>
+  <data name="Settings.Output.StageHelp" xml:space="preserve"><value>The picture for the people on stage: the current and the next text, the clock and messages.</value></data>
 </root>

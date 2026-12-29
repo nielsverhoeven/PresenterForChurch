@@ -31,7 +31,7 @@ public class FramesAndPlanTests
     public void Default_plan_has_the_outputs_of_the_design()
     {
         using var rings = RingDirectory.Create();
-        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { AudienceScreen = true });
+        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { Audience = new OutputRoute(new ScreenTarget(), "PFC Audience") });
         Assert.Equal(
             [OutputPlan.Ids.AudienceScreen, OutputPlan.Ids.NdiAudience, OutputPlan.Ids.NdiStream, OutputPlan.Ids.NdiStage,
              OutputPlan.Ids.PreviewAudience, OutputPlan.Ids.PreviewStream, OutputPlan.Ids.PreviewStage],
@@ -59,11 +59,29 @@ public class FramesAndPlanTests
         Assert.All(paths, p => Assert.StartsWith(rings.Path, p, StringComparison.Ordinal));
     }
 
+    /// <summary>Each of the three outputs goes to a screen, over NDI, both or neither.</summary>
+    [Fact]
+    public void Every_output_has_its_own_screen_and_ndi_source()
+    {
+        using var rings = RingDirectory.Create();
+        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions
+        {
+            Audience = new OutputRoute(),
+            Stream = new OutputRoute(new ScreenTarget(1), "Camera text"),
+            Stage = new OutputRoute(new ScreenTarget(2)),
+            Previews = false,
+        });
+        Assert.Equal([OutputPlan.Ids.StreamScreen, OutputPlan.Ids.StageScreen, OutputPlan.Ids.NdiStream], plan.Outputs.Select(o => o.Id));
+        Assert.Equal([OutputProfile.Stream, OutputProfile.Stage, OutputProfile.Stream], plan.Outputs.Select(o => o.Profile));
+        Assert.Equal(OutputProfile.Stage, OutputPlan.Ids.ProfileOfScreen(OutputPlan.Ids.StageScreen));
+        Assert.Null(OutputPlan.Ids.ProfileOfScreen(OutputPlan.Ids.NdiStage));
+    }
+
     [Fact]
     public void Outputs_map_to_the_protocol_messages()
     {
         using var rings = RingDirectory.Create();
-        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { AudienceScreen = true, AudienceMonitorIndex = 2 });
+        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { Audience = new OutputRoute(new ScreenTarget(2)) });
         Output screen = plan.Find(OutputPlan.Ids.AudienceScreen)!.ToProto();
         Assert.Equal(Output.TargetOneofCase.Display, screen.TargetCase);
         Assert.Equal((2, true, false), (screen.Display.MonitorIndex, screen.Display.Fullscreen, screen.Display.WindowedDebug));

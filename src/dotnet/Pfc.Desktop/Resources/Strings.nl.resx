@@ -66,8 +66,6 @@
   <data name="OutputState.Warning" xml:space="preserve"><value>Waarschuwing</value></data>
   <data name="Outputs.Applied" xml:space="preserve"><value>Instellingen toegepast.</value></data>
   <data name="Outputs.Apply" xml:space="preserve"><value>Toepassen</value></data>
-  <data name="Outputs.AudienceEnabled" xml:space="preserve"><value>Zaalscherm tonen</value></data>
-  <data name="Outputs.AudienceScreen" xml:space="preserve"><value>Zaalscherm</value></data>
   <data name="Outputs.Empty" xml:space="preserve"><value>Nog geen uitvoer. Die verschijnt hier zodra de engine draait.</value></data>
   <data name="Outputs.Format" xml:space="preserve"><value>Resolutie / fps</value></data>
   <data name="Outputs.Kind" xml:space="preserve"><value>Type</value></data>
@@ -79,8 +77,7 @@
   <data name="Outputs.Name" xml:space="preserve"><value>Naam</value></data>
   <data name="Outputs.NdiMissingGuidance" xml:space="preserve"><value>Installeer de NDI-runtime (NDI Tools of de NDI SDK-runtime) op deze computer en start Presenter for Church opnieuw. Zonder runtime wordt er niets over het netwerk verzonden.</value></data>
   <data name="Outputs.NdiMissingTitle" xml:space="preserve"><value>De NDI-runtime is niet gevonden</value></data>
-  <data name="Outputs.NdiNames" xml:space="preserve"><value>NDI-bronnamen</value></data>
-  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Nog geen monitoren gemeld. Het publiekscherm blijft uit tot je er een kiest.</value></data>
+  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Nog geen monitoren gemeld. Elk scherm blijft uit tot je er een monitor voor kiest.</value></data>
   <data name="Outputs.Profile" xml:space="preserve"><value>Profiel</value></data>
   <data name="Outputs.State" xml:space="preserve"><value>Status</value></data>
   <data name="Panel.Library" xml:space="preserve"><value>BIBLIOTHEEK</value></data>
@@ -254,14 +251,14 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Remote.AttemptBlocked" xml:space="preserve"><value> (tijdelijk geblokkeerd)</value></data>
   <data name="Remote.Listening" xml:space="preserve"><value>Luistert op {0}</value></data>
   <data name="Outputs.MonitorHint" xml:space="preserve"><value>Het nummer is de plaats van de monitor in de lijst van de engine (0 = eerste). Positie en grootte worden ook bewaard, dus de keuze blijft goed als de volgorde van monitoren verandert. Verschijnt het beeld op het verkeerde scherm, kies dan een andere regel en pas toe.</value></data>
-  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestie: {0} ({1}×{2}) is niet je hoofdscherm. Gebruiken voor het publiek?</value></data>
+  <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestie: {0} ({1}×{2}) is niet je hoofdscherm. Gebruiken voor de zaal?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Gebruik deze monitor</value></data>
-  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Kies eerst de monitor van het publiekscherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
+  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Kies eerst een monitor. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
   <data name="Outputs.MonitorAway" xml:space="preserve"><value>De gekozen monitor is niet aangesloten, of de monitoren staan anders ingesteld dan toen je hem koos. Op een ander scherm opent niets.</value></data>
-  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>Het publiekscherm opent vanzelf als alles weer is zoals het was. Kies anders de monitor opnieuw.</value></data>
-  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Toegepast. Het publiekscherm wacht op zijn monitor.</value></data>
-  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Deze monitor is gekozen voordat PfC bewaarde wat nodig is om hem betrouwbaar te herkennen. Bevestig één keer dat dit de publieksmonitor is.</value></data>
-  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>Dit is de publieksmonitor</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>De uitvoer opent vanzelf als alles weer is zoals het was. Kies anders de monitor opnieuw.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Toegepast. Een uitvoer wacht op zijn monitor.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Deze monitor is gekozen voordat PfC bewaarde wat nodig is om hem betrouwbaar te herkennen. Bevestig één keer dat dit de juiste monitor is.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>Dit is de juiste monitor</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Engine wordt herstart…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Geen logo-afbeelding ingesteld. De Logo-knop toont dan alleen de achtergrond. Kies een afbeelding (PNG of JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Engine herstarten</value></data>
@@ -334,4 +331,11 @@ Tweede regel van de voorbeelddia</value></data>
   <data name="Notice.SavedAsCopy" xml:space="preserve"><value>Een synchronisatie van de bibliotheek heeft dit intussen gewijzigd. Jouw versie is opgeslagen als “{0}”; die blijft op deze computer.</value></data>
   <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Vul het serveradres en de aanmeldcode in.</value></data>
   <data name="Central.Failed" xml:space="preserve"><value>Dat is niet gelukt: {0}</value></data>
+  <data name="Outputs.OnScreen" xml:space="preserve"><value>Op een scherm</value></data>
+  <data name="Outputs.OnScreenHelp" xml:space="preserve"><value>Schermvullend op een monitor of beamer van deze computer, bijvoorbeeld via HDMI.</value></data>
+  <data name="Outputs.OverNdi" xml:space="preserve"><value>Via NDI</value></data>
+  <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Over het netwerk, onder deze naam, bijvoorbeeld naar de computer die de stream maakt.</value></data>
+  <data name="Outputs.NdiName" xml:space="preserve"><value>NDI-naam</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} gebruikt deze monitor al. Een monitor toont één uitvoer: kies een andere monitor of zet een van de twee schermen uit.</value></data>
+  <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Twee uitvoeren gebruiken dezelfde monitor. Er wordt niets toegepast tot dat is opgelost.</value></data>
 </root>

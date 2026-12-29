@@ -168,24 +168,23 @@ public sealed class PfcApplication : IAsyncDisposable
     // ------------------------------------------------------------------ engine and outputs
 
     /// <summary>
-    /// The audience window opens only when the operator switched it on AND chose a monitor (explicitly: there is no
-    /// default monitor, the engine never substitutes one). <c>--audience-windowed</c> is the developer switch that
-    /// opens a normal window on the first monitor without any setting.
+    /// A window opens only when the operator switched it on AND chose a monitor (explicitly: there is no default monitor,
+    /// the engine never substitutes one). <c>--audience-windowed</c> is the developer switch that opens a normal audience
+    /// window on the first monitor without any setting.
     /// </summary>
-    private OutputPlanOptions PlanOptions(AppOutputSettings s) => new()
+    private OutputPlanOptions PlanOptions(AppOutputSettings s)
     {
-        AudienceScreen = _options.AudienceScreenWindowed || (s.AudienceScreenEnabled && s.AudienceMonitorIndex is not null),
-        AudienceMonitorIndex = s.AudienceMonitorIndex ?? 0,
-        AudienceMonitorRect = s.AudienceMonitorRect,
-        AudienceMonitorName = s.AudienceMonitorName,
-        AudienceMonitorLayout = s.AudienceMonitorLayout,
-        AudienceScreenWindowed = _options.AudienceScreenWindowed,
-        Ndi = true,
-        Previews = true,
-        AudienceSourceName = s.AudienceNdiName,
-        StreamSourceName = s.StreamNdiName,
-        StageSourceName = s.StageNdiName,
-    };
+        static OutputRoute Route(AppOutputRoute r) => new(
+            r is { ScreenEnabled: true, MonitorIndex: { } index } ? new ScreenTarget(index, Rect: r.MonitorRect, MonitorName: r.MonitorName, Layout: r.MonitorLayout) : null,
+            r.NdiEnabled ? r.NdiName : null);
+        OutputRoute audience = Route(s.Audience);
+        return new OutputPlanOptions
+        {
+            Audience = _options.AudienceScreenWindowed ? audience with { Screen = new ScreenTarget(Fullscreen: false, Windowed: true) } : audience,
+            Stream = Route(s.Stream),
+            Stage = Route(s.Stage),
+        };
+    }
 
     private static SceneOptions SceneOptionsFor(AppOutputSettings s) => new(s.LogoImagePath);
 
@@ -253,8 +252,8 @@ public sealed class PfcApplication : IAsyncDisposable
     /// <summary>Raised when the engine reported its monitors (after every start and on request).</summary>
     public event Action? MonitorsChanged;
 
-    /// <summary>Raised after the operator closed the audience window with Esc/Alt+F4: the setting was switched off.</summary>
-    public event Action? AudienceScreenClosed;
+    /// <summary>Raised after the operator closed the window of an output with Esc/Alt+F4: its setting was switched off.</summary>
+    public event Action<OutputProfile>? ScreenClosed;
 
     /// <summary>Starts a new engine at once (Outputs screen, red status item); also leaves the slow retry of a failed engine.</summary>
     public void RestartEngine()
@@ -271,23 +270,23 @@ public sealed class PfcApplication : IAsyncDisposable
     private void OnEngineOutputStatus(OutputStatusInfo info)
     {
         RefreshStatus();
-        // The operator closed the audience window (primary monitor: Esc or Alt+F4): it is off now, like a switch that was
+        // The operator closed a window (primary monitor: Esc or Alt+F4): it is off now, like a switch that was
         // turned off, so the UI shows it as off and one click brings it back.
-        if (info.OutputId == OutputPlan.Ids.AudienceScreen
+        if (OutputPlan.Ids.ProfileOfScreen(info.OutputId) is { } output
             && info.State == Pfc.Engine.V1.OutputState.Stopped
             && info.Message == "window closed"
-            && !_options.AudienceScreenWindowed)
+            && !(_options.AudienceScreenWindowed && output == OutputProfile.Audience))
         {
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await ApplyOutputSettingsAsync(_settings with { AudienceScreenEnabled = false }).ConfigureAwait(false);
-                    AudienceScreenClosed?.Invoke();
+                    await ChangeOutputSettingsAsync(s => s.WithoutScreen(output), CancellationToken.None).ConfigureAwait(false);
+                    ScreenClosed?.Invoke(output);
                 }
                 catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException or IOException)
                 {
-                    _options.Log?.Invoke($"could not switch the audience screen off: {ex.Message}");
+                    _options.Log?.Invoke($"could not switch the {output} screen off: {ex.Message}");
                 }
             });
         }
@@ -309,16 +308,23 @@ public sealed class PfcApplication : IAsyncDisposable
     public Task ReloadThemesAsync(CancellationToken cancellationToken = default) => Themes.ReloadAsync(cancellationToken);
 
     /// <summary>
-    /// Applies output settings: audience screen on/off and monitor, NDI names, transition, logo. Idempotent; settings that
+    /// Applies output settings: per output its screen and NDI source, the transition, the logo. Idempotent; settings that
     /// did not change cost nothing. The caller persists them (the desktop UI does).
     /// </summary>
-    public async Task ApplyOutputSettingsAsync(AppOutputSettings settings, CancellationToken cancellationToken = default)
+    public Task ApplyOutputSettingsAsync(AppOutputSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        return ChangeOutputSettingsAsync(_ => settings, cancellationToken);
+    }
+
+    // The change is made from the settings in effect once it is its turn: two windows closed right after each other both stay closed.
+    private async Task ChangeOutputSettingsAsync(Func<AppOutputSettings, AppOutputSettings> change, CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             AppOutputSettings old = _settings;
+            AppOutputSettings settings = change(old);
             if (old == settings)
             {
                 return;
@@ -327,14 +333,7 @@ public sealed class PfcApplication : IAsyncDisposable
             _settings = settings;
             if (_outputs is not null)
             {
-                bool plan = old.AudienceScreenEnabled != settings.AudienceScreenEnabled
-                    || old.AudienceMonitorIndex != settings.AudienceMonitorIndex
-                    || old.AudienceMonitorRect != settings.AudienceMonitorRect
-                    || old.AudienceMonitorName != settings.AudienceMonitorName
-                    || old.AudienceMonitorLayout != settings.AudienceMonitorLayout
-                    || old.AudienceNdiName != settings.AudienceNdiName
-                    || old.StreamNdiName != settings.StreamNdiName
-                    || old.StageNdiName != settings.StageNdiName;
+                bool plan = old.Audience != settings.Audience || old.Stream != settings.Stream || old.Stage != settings.Stage;
                 bool scene = old.LogoImagePath != settings.LogoImagePath
                     || old.DefaultTransition != settings.DefaultTransition
                     || old.TransitionMilliseconds != settings.TransitionMilliseconds;

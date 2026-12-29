@@ -130,21 +130,21 @@ public class SettingsScreenshotTests
             await env.Main.OpenSettings(SettingsPage.Outputs);
             Shots.Settle();
             OutputsView page = screens.Last!.FindDescendantOfType<OutputsView>()!;
-            ToggleSwitch audience = page.FindControl<ToggleSwitch>("AudienceSwitch")!;
+            ToggleSwitch audience = page.GetVisualDescendants().OfType<ToggleSwitch>().First(s => s.Name == "ScreenSwitch");
             TextBlock pending = page.FindControl<TextBlock>("PendingNote")!;
             Assert.False(audience.IsEffectivelyEnabled);
             Assert.False(audience.IsChecked);
             Assert.False(pending.IsVisible);
 
             OutputsViewModel vm = env.Main.Settings.Outputs;
-            vm.UseSuggestedMonitorCommand.Execute(null);
+            vm.Audience.UseSuggestedMonitorCommand.Execute(null);
             Shots.Settle();
             Assert.True(audience.IsEffectivelyEnabled);
             audience.IsChecked = true;
             Shots.Settle();
-            Assert.True(vm.AudienceEnabled);
+            Assert.True(vm.Audience.ScreenEnabled);
             Assert.True(pending.IsVisible);
-            Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+            Assert.False(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
             Shots.Shot(screens.Last!, "settings-outputs-pending-en");
 
             // The window closes and opens again: the edit still waits.
@@ -155,8 +155,38 @@ public class SettingsScreenshotTests
             Assert.True(screens.Last!.FindDescendantOfType<OutputsView>()!.FindControl<TextBlock>("PendingNote")!.IsVisible);
             await vm.ApplyCommand.ExecuteAsync(null);
             Shots.Settle();
-            Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+            Assert.True(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
             Assert.False(vm.HasPendingChanges);
+            screens.Last!.Close();
+            window.Close();
+        }
+    }
+
+    /// <summary>Two outputs on one monitor: both say so, and the note next to Apply says that nothing is sent.</summary>
+    [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    public async Task Two_outputs_on_one_monitor_are_pointed_out(string language)
+    {
+        (TestEnv env, MainWindow window, WindowScreenService screens) = await Shots.OpenAsync(language);
+        await using (env)
+        {
+            await env.Main.OpenSettings(SettingsPage.Outputs);
+            OutputsViewModel vm = env.Main.Settings.Outputs;
+            vm.Audience.SelectedMonitor = vm.Monitors[1];
+            vm.Audience.ScreenEnabled = true;
+            vm.Stream.NdiEnabled = false;
+            Shots.Settle();
+            OutputsView page = screens.Last!.FindDescendantOfType<OutputsView>()!;
+            Shots.Shot(screens.Last!, "settings-outputs-audience-on-" + language);
+            Assert.False(page.FindControl<TextBlock>("ConflictNote")!.IsVisible);
+            vm.Stage.SelectedMonitor = vm.Monitors[1];
+            vm.Stage.ScreenEnabled = true;
+            Shots.Settle();
+            Assert.True(page.FindControl<TextBlock>("ConflictNote")!.IsVisible);
+            Assert.False(page.FindControl<TextBlock>("PendingNote")!.IsVisible);
+            Assert.Equal([true, false, true], page.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Name == "ConflictText").Select(t => t.IsVisible));
+            Shots.Shot(screens.Last!, "settings-outputs-conflict-" + language);
             screens.Last!.Close();
             window.Close();
         }

@@ -78,7 +78,7 @@ public sealed class NullOutputHost : IOutputHost
     }
 
     /// <inheritdoc />
-    public event Action? AudienceScreenClosed
+    public event Action<Pfc.Engine.Client.OutputProfile>? ScreenClosed
     {
         add { }
         remove { }
