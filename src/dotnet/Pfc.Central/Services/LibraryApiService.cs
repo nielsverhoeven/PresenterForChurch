@@ -2,6 +2,7 @@
 using System.Text.Json;
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 
 namespace Pfc.Central.Services;
@@ -36,7 +37,7 @@ public sealed class LibraryApiService(LibraryStore store)
         IEnumerable<string> missing = song.DefaultArrangement is { } name && !song.Arrangements.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
             ? [$"The default arrangement \"{name}\" is not one of the arrangements."]
             : [];
-        return [.. SongEditModel.From(song).Validate(), .. unknown, .. missing];
+        return [.. SongEditModel.From(song).Validate(new UiText()), .. unknown, .. missing];
     }
 
     /// <summary>
