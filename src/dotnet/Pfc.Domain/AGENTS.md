@@ -9,6 +9,8 @@ Themes: `ThemeBlocks.cs` (`Theme.Blocks`, null for themes from before the blocks
 their text, used by the engine client, the thumbnails and the web pages) and `ThemeTemplates.cs`. `ThemeLayout.WithBlocks` keeps the older
 properties in step. The content hash of the sync is made of the JSON: a new property of `Theme` or `ThemeBlock` must be left out at its
 default value (`JsonIgnore`), otherwise every existing theme looks changed (`PullTests` guards the names).
+`ThemeEditing/` is the theme editor without its screen: `ThemeDraft` (one immutable `Theme`, replaced by every change; undo, selection, limits),
+`BlockGeometry` (dragging, guides) and `ThemeSample`. The desktop application and the web pages both use it.
 
 Songs over outputs: `SongDivision` divides a section by the number of lines per output (`SongLines`). `Slide.Text` is the click (the
 output with the fewest lines); `Slide.Views` holds what each output shows and is null when they all show just the click.

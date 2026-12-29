@@ -95,14 +95,18 @@ label.stacked textarea { resize: vertical; }
 /* A laptop: the blocks go below the slide, which leaves the slide more room. */
 @media (max-width: 1500px) {
     .theme-editor { grid-template: "bar bar" auto "work inspector" 1fr / minmax(0, 1fr) minmax(16rem, 19rem); }
-    .theme-work { display: block; grid-area: work; position: sticky; top: 1rem; min-width: 0; }
-    .theme-middle { position: static; max-width: calc(52vh * 16 / 9); margin-bottom: 1rem; }
+    .theme-work { display: flex; flex-direction: column; gap: 1rem; grid-area: work; position: sticky; top: 1rem; min-width: 0; }
+    .theme-middle { display: contents; }
+    .theme-stage { width: 100%; max-width: calc(52vh * 16 / 9); }
+    .theme-blocks { order: 1; }
+    .theme-notes { order: 2; margin: 0; }
 }
 
 @media (max-width: 1000px) {
     .theme-editor { grid-template: "bar bar" auto "canvas canvas" auto "blocks inspector" 1fr / minmax(0, 1fr) minmax(0, 1.3fr); }
     .theme-work { display: contents; }
-    .theme-middle { position: sticky; top: 0; z-index: 4; max-width: calc(55vh * 16 / 9); width: 100%; margin: 0; justify-self: center; background: var(--bg); }
+    .theme-stage { max-width: none; }
+    .theme-middle { display: block; position: sticky; top: 0; z-index: 4; max-width: calc(55vh * 16 / 9); width: 100%; margin: 0; justify-self: center; background: var(--bg); }
 }
 
 @media (max-width: 700px) {

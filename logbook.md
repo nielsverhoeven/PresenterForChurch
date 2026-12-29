@@ -570,3 +570,14 @@ iframe as an idea.
   blank photo), and a large picture that loaded late could replace a later choice.
 - Open: the deployed server must be updated; make a fresh backup of its database first, because the version before
   this one refuses the upgraded database.
+
+
+## 2026-12-29 (session 27: theme editor in the web pages)
+
+- Ask from Niels: the theme editor with movable blocks in the web pages of the central server as well (D19).
+- Built: the editing logic moved from the desktop application to `Pfc.Domain.ThemeEditing`, so both editors behave the same; the
+  web editor with templates per kind, dragging, resizing, guides, keys, undo, the list of blocks, a separate title slide
+  and pictures from Media in blocks. The sync takes pictures in blocks along, both ways. No change of the database.
+- Verified: all .NET tests, 110 shared cases for the arithmetic of a drag in C# and JavaScript, and end-to-end tests in Chromium
+  on a laptop and a phone size.
+- Open: the deployed server must be updated; not tried on a real phone, in Safari or in Firefox.

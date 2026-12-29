@@ -160,6 +160,7 @@ test('keys, the list of blocks and the properties', async ({ page }) => {
 
   // An impossible number comes back within its bounds, and a wrong colour stops saving.
   await name(page, 'Authors').click();
+  await expect(page.locator('#block-name')).toHaveText('Authors');
   await page.locator('#block-size').fill('9999');
   await page.locator('#block-size').press('Tab');
   await expect(page.locator('#block-size')).toHaveValue('400');

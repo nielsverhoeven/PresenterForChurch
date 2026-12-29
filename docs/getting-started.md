@@ -147,7 +147,7 @@ you are in this workspace the keys do not page the slides; F1 to F4 still work.
 - The list of blocks has the front one on top. The eye hides a block, the lock keeps it in place on the canvas.
 - Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D copies a block, Delete removes it, Ctrl+S saves.
 - *Long text* fills the sample with more text, to see whether it still fits.
-- A picture in a block stays on this computer; it does not go to the central library.
+- With a central library, a picture in a block goes along with the theme. The web pages have the same theme editor.
 
 In a **text item** a first line that starts with `# ` is the title of the slide, and a second line that starts with `## `
 its subtitle. A theme for presentations puts them in their own blocks, and can have a separate layout for slides with only
