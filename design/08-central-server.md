@@ -32,8 +32,7 @@ library file and only talks to Central when it synchronises (never on the cue pa
 
 Not in this version: sending services made in the application up to the server, Azure Blob
 Storage for media, a media browser in the desktop application (media arrives in a local folder; the media building
-block B06 will use it), deleting central items from the application, more than one congregation per server, a
-translated web UI (English only).
+block B06 will use it), deleting central items from the application, more than one congregation per server.
 
 ## What is stored
 
@@ -182,7 +181,7 @@ instead of overwriting each other silently (the revision is checked on save).
 An administrator sets the **preferred language of the church** (English, Dutch, German or French) at first setup or on
 the Settings page. It is only a default: every person can choose another one.
 
-- **Web pages** (the library and service pages are still English). The own choice under "My account" goes first, else the church's language. Before signing in, the choice
+- **Web pages** (those for songs, Bibles, media and services are still English). The own choice under "My account" goes first, else the church's language. Before signing in, the choice
   made with the buttons on the sign-in page goes first (a cookie). Someone who follows the church follows a later change too.
 - **Application.** The server gives the language with `info`; the application keeps it with the other sync settings. A
   language chosen in the application's own settings goes first, else the church's language, else English. A change

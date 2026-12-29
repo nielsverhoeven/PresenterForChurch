@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Themes.Title" xml:space="preserve"><value>Designs</value></data>
+  <data name="Themes.New" xml:space="preserve"><value>Neues Design</value></data>
+  <data name="Themes.Edit" xml:space="preserve"><value>Design bearbeiten</value></data>
+  <data name="Themes.All" xml:space="preserve"><value>Alle Designs</value></data>
+  <data name="Themes.Search" xml:space="preserve"><value>Designs nach Namen suchen</value></data>
+  <data name="Themes.None" xml:space="preserve"><value>Es gibt noch keine Designs.</value></data>
+  <data name="Themes.NoMatch" xml:space="preserve"><value>Kein Design passt zur Suche.</value></data>
+  <data name="Themes.Missing" xml:space="preserve"><value>Dieses Design gibt es nicht (mehr).</value></data>
+  <data name="Themes.Choose" xml:space="preserve"><value>Wählen Sie, wofür das Design ist und mit welchem Layout Sie beginnen. Danach können Sie alles noch ändern.</value></data>
+  <data name="Themes.CopyName" xml:space="preserve"><value>{0} (Kopie)</value></data>
+  <data name="Themes.Duplicate" xml:space="preserve"><value>Duplizieren</value></data>
+  <data name="Themes.DuplicateNamed" xml:space="preserve"><value>{0} duplizieren</value></data>
+  <data name="Themes.DeleteTitle" xml:space="preserve"><value>Dieses Design löschen?</value></data>
+  <data name="Themes.DeleteText" xml:space="preserve"><value>„{0}“ wird für die ganze Gemeinde gelöscht.</value></data>
+  <data name="Themes.Deleted" xml:space="preserve"><value>Das Design ist gelöscht.</value></data>
+  <data name="Themes.NotDeleted" xml:space="preserve"><value>Nicht gelöscht: Jemand anders hat dieses Design geändert. Laden Sie es zuerst neu.</value></data>
+  <data name="Themes.NothingChanged" xml:space="preserve"><value>Es war nichts geändert.</value></data>
+  <data name="Themes.ChangedElsewhere" xml:space="preserve"><value>Jemand anders hat dieses Design geändert, während Sie es geöffnet hatten.</value></data>
+  <data name="Themes.Conflict" xml:space="preserve"><value>Nicht gespeichert: Jemand anders hat dieses Design geändert, nachdem Sie es geöffnet haben.</value></data>
+  <data name="Themes.ReloadTheirs" xml:space="preserve"><value>Die andere Fassung laden</value></data>
+  <data name="Themes.OverwriteMine" xml:space="preserve"><value>Mit meiner überschreiben</value></data>
+  <data name="Themes.NameMissing" xml:space="preserve"><value>Geben Sie dem Design einen Namen.</value></data>
+  <data name="Themes.ColorInvalid" xml:space="preserve"><value>{0}: keine gültige Farbe (verwenden Sie #RRGGBB).</value></data>
+  <data name="Themes.Kind.General" xml:space="preserve"><value>Allgemein</value></data>
+  <data name="Themes.Kind.Song" xml:space="preserve"><value>Lieder</value></data>
+  <data name="Themes.Kind.Bible" xml:space="preserve"><value>Bibeltexte</value></data>
+  <data name="Themes.Kind.Presentation" xml:space="preserve"><value>Präsentationen</value></data>
+  <data name="Themes.Template.SongCentred" xml:space="preserve"><value>Liedtext in der Mitte</value></data>
+  <data name="Themes.Template.SongTitled" xml:space="preserve"><value>Titel über dem Liedtext</value></data>
+  <data name="Themes.Template.SongLowerBand" xml:space="preserve"><value>Liedtext in einem Balken unten</value></data>
+  <data name="Themes.Template.BibleReferenceBelow" xml:space="preserve"><value>Bibeltext, Stelle darunter</value></data>
+  <data name="Themes.Template.BibleReferenceAbove" xml:space="preserve"><value>Bibeltext, Stelle darüber</value></data>
+  <data name="Themes.Template.BibleCard" xml:space="preserve"><value>Bibeltext auf einer Fläche</value></data>
+  <data name="Themes.Template.PresentationTitleText" xml:space="preserve"><value>Titel und Text</value></data>
+  <data name="Themes.Template.PresentationPanel" xml:space="preserve"><value>Titel auf einer Farbfläche</value></data>
+  <data name="Themes.Template.General" xml:space="preserve"><value>Ein Textblock</value></data>
+  <data name="Themes.Block.Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Themes.Block.Title" xml:space="preserve"><value>Titel</value></data>
+  <data name="Themes.Block.Subtitle" xml:space="preserve"><value>Untertitel</value></data>
+  <data name="Themes.Block.Authors" xml:space="preserve"><value>Autoren</value></data>
+  <data name="Themes.Block.Copyright" xml:space="preserve"><value>Copyright</value></data>
+  <data name="Themes.Block.Footer" xml:space="preserve"><value>Fußzeile (Autoren und Copyright)</value></data>
+  <data name="Themes.Block.Reference" xml:space="preserve"><value>Bibelstelle</value></data>
+  <data name="Themes.Block.Translation" xml:space="preserve"><value>Bibelübersetzung</value></data>
+  <data name="Themes.Block.SlideNumber" xml:space="preserve"><value>Foliennummer</value></data>
+  <data name="Themes.Block.FixedText" xml:space="preserve"><value>Eigener Text</value></data>
+  <data name="Themes.Block.Shape" xml:space="preserve"><value>Farbfläche</value></data>
+  <data name="Themes.Block.Picture" xml:space="preserve"><value>Bild</value></data>
+  <data name="Themes.Sample.Title" xml:space="preserve"><value>Titel der Folie</value></data>
+  <data name="Themes.Sample.Subtitle" xml:space="preserve"><value>Eine Zeile unter dem Titel</value></data>
+  <data name="Themes.Sample.Text" xml:space="preserve"><value>Erste Zeile des Textes
+und eine zweite Zeile</value></data>
+  <data name="Themes.Sample.Footer" xml:space="preserve"><value>Titel der Folie | Name des Autors</value></data>
+  <data name="Themes.Sample.Reference" xml:space="preserve"><value>Buch 1,2-3</value></data>
+  <data name="Themes.Sample.Translation" xml:space="preserve"><value>Übersetzung</value></data>
+  <data name="Themes.Sample.VerseA" xml:space="preserve"><value>Dies ist der Text des ersten Verses, damit Sie den Umbruch sehen.</value></data>
+  <data name="Themes.Sample.VerseB" xml:space="preserve"><value>Und dies ist der zweite Vers.</value></data>
+  <data name="Themes.Sample.Author" xml:space="preserve"><value>Name des Autors</value></data>
+  <data name="Themes.Sample.Copyright" xml:space="preserve"><value>© Name des Verlags</value></data>
+  <data name="Themes.Canvas" xml:space="preserve"><value>Folie mit den Blöcken dieses Designs</value></data>
+  <data name="Themes.CanvasHint" xml:space="preserve"><value>Ziehen Sie einen Block oder einen Griff. Umschalt: gerade oder im Verhältnis. Alt: ohne Hilfslinien. Pfeiltasten: ein Pixel, mit Umschalt zehn.</value></data>
+  <data name="Themes.PreviewNote" xml:space="preserve"><value>Die Folie ist eine Annäherung: Sie verwendet die Schriften dieses Browsers. Der Computer, der die Folien zeigt, braucht die Schrift ebenfalls.</value></data>
+  <data name="Themes.Blocks" xml:space="preserve"><value>Blöcke</value></data>
+  <data name="Themes.BlocksNote" xml:space="preserve"><value>Der erste liegt vorne.</value></data>
+  <data name="Themes.AddBlock" xml:space="preserve"><value>Block hinzufügen…</value></data>
+  <data name="Themes.NewText" xml:space="preserve"><value>Ihr Text</value></data>
+  <data name="Themes.Undo" xml:space="preserve"><value>Rückgängig (Strg+Z)</value></data>
+  <data name="Themes.Redo" xml:space="preserve"><value>Wiederholen (Strg+Y)</value></data>
+  <data name="Themes.Layout" xml:space="preserve"><value>Layout</value></data>
+  <data name="Themes.Layout.Content" xml:space="preserve"><value>Inhalt</value></data>
+  <data name="Themes.Layout.Title" xml:space="preserve"><value>Titelfolie</value></data>
+  <data name="Themes.LongSample" xml:space="preserve"><value>Langer Text</value></data>
+  <data name="Themes.Show" xml:space="preserve"><value>{0} anzeigen</value></data>
+  <data name="Themes.Hide" xml:space="preserve"><value>{0} ausblenden</value></data>
+  <data name="Themes.Lock" xml:space="preserve"><value>{0} an der Position sperren</value></data>
+  <data name="Themes.Unlock" xml:space="preserve"><value>{0} entsperren</value></data>
+  <data name="Themes.Forward" xml:space="preserve"><value>Nach vorne</value></data>
+  <data name="Themes.Backward" xml:space="preserve"><value>Nach hinten</value></data>
+  <data name="Themes.DuplicateBlock" xml:space="preserve"><value>Block duplizieren (Strg+D)</value></data>
+  <data name="Themes.DeleteBlock" xml:space="preserve"><value>Block löschen (Entf)</value></data>
+  <data name="Themes.BlockPage" xml:space="preserve"><value>Block</value></data>
+  <data name="Themes.ThemePage" xml:space="preserve"><value>Design</value></data>
+  <data name="Themes.NoBlock" xml:space="preserve"><value>Klicken Sie auf einen Block auf der Folie oder in der Liste, um ihn zu ändern.</value></data>
+  <data name="Themes.OwnText" xml:space="preserve"><value>Text dieses Blocks</value></data>
+  <data name="Themes.PictureLabel" xml:space="preserve"><value>Bild (aus Medien)</value></data>
+  <data name="Themes.PictureNone" xml:space="preserve"><value>Keines</value></data>
+  <data name="Themes.PictureGone" xml:space="preserve"><value>(ein gelöschtes Bild)</value></data>
+  <data name="Themes.PictureDeleted" xml:space="preserve"><value>Das Bild dieses Blocks wurde gelöscht. Wählen Sie ein anderes oder keines.</value></data>
+  <data name="Themes.BackgroundDeleted" xml:space="preserve"><value>Das Hintergrundbild dieses Designs wurde gelöscht. Wählen Sie ein anderes oder keines.</value></data>
+  <data name="Themes.FitLabel" xml:space="preserve"><value>Anpassung</value></data>
+  <data name="Themes.Fit.Contain" xml:space="preserve"><value>In den Block einpassen</value></data>
+  <data name="Themes.Fit.Cover" xml:space="preserve"><value>Block ausfüllen</value></data>
+  <data name="Themes.Fit.Stretch" xml:space="preserve"><value>Strecken</value></data>
+  <data name="Themes.PlaceSection" xml:space="preserve"><value>Position und Größe</value></data>
+  <data name="Themes.PlaceNote" xml:space="preserve"><value>Pixel auf 1920 × 1080</value></data>
+  <data name="Themes.X" xml:space="preserve"><value>X</value></data>
+  <data name="Themes.Y" xml:space="preserve"><value>Y</value></data>
+  <data name="Themes.Width" xml:space="preserve"><value>Breite</value></data>
+  <data name="Themes.Height" xml:space="preserve"><value>Höhe</value></data>
+  <data name="Themes.Place.Left" xml:space="preserve"><value>Links ausrichten</value></data>
+  <data name="Themes.Place.Center" xml:space="preserve"><value>Horizontal zentrieren</value></data>
+  <data name="Themes.Place.Right" xml:space="preserve"><value>Rechts ausrichten</value></data>
+  <data name="Themes.Place.Top" xml:space="preserve"><value>Oben ausrichten</value></data>
+  <data name="Themes.Place.Middle" xml:space="preserve"><value>Vertikal zentrieren</value></data>
+  <data name="Themes.Place.Bottom" xml:space="preserve"><value>Unten ausrichten</value></data>
+  <data name="Themes.Place.Fill" xml:space="preserve"><value>Ganze Folie ausfüllen</value></data>
+  <data name="Themes.TextSection" xml:space="preserve"><value>Text</value></data>
+  <data name="Themes.Font" xml:space="preserve"><value>Schriftart</value></data>
+  <data name="Themes.Size" xml:space="preserve"><value>Größe</value></data>
+  <data name="Themes.Color.Text" xml:space="preserve"><value>Textfarbe</value></data>
+  <data name="Themes.Bold" xml:space="preserve"><value>Fett</value></data>
+  <data name="Themes.Italic" xml:space="preserve"><value>Kursiv</value></data>
+  <data name="Themes.Uppercase" xml:space="preserve"><value>Großbuchstaben</value></data>
+  <data name="Themes.Alignment" xml:space="preserve"><value>Ausrichtung</value></data>
+  <data name="Themes.Alignment.Left" xml:space="preserve"><value>Links</value></data>
+  <data name="Themes.Alignment.Center" xml:space="preserve"><value>Zentriert</value></data>
+  <data name="Themes.Alignment.Right" xml:space="preserve"><value>Rechts</value></data>
+  <data name="Themes.Vertical" xml:space="preserve"><value>Vertikal</value></data>
+  <data name="Themes.Vertical.Top" xml:space="preserve"><value>Oben</value></data>
+  <data name="Themes.Vertical.Middle" xml:space="preserve"><value>Mitte</value></data>
+  <data name="Themes.Vertical.Bottom" xml:space="preserve"><value>Unten</value></data>
+  <data name="Themes.Shrink" xml:space="preserve"><value>Langen Text verkleinern, damit er passt</value></data>
+  <data name="Themes.LineSpacing" xml:space="preserve"><value>Zeilenabstand</value></data>
+  <data name="Themes.Padding" xml:space="preserve"><value>Innenabstand</value></data>
+  <data name="Themes.Shadow" xml:space="preserve"><value>Schatten</value></data>
+  <data name="Themes.ShadowDistance" xml:space="preserve"><value>Schattenabstand</value></data>
+  <data name="Themes.ShadowBlur" xml:space="preserve"><value>Weichzeichnung</value></data>
+  <data name="Themes.Color.Shadow" xml:space="preserve"><value>Schattenfarbe</value></data>
+  <data name="Themes.OutlineWidth" xml:space="preserve"><value>Konturstärke</value></data>
+  <data name="Themes.Color.Outline" xml:space="preserve"><value>Konturfarbe</value></data>
+  <data name="Themes.BoxSection" xml:space="preserve"><value>Fläche</value></data>
+  <data name="Themes.Fill" xml:space="preserve"><value>Block mit einer Farbe füllen</value></data>
+  <data name="Themes.Color.Fill" xml:space="preserve"><value>Füllfarbe</value></data>
+  <data name="Themes.BorderWidth" xml:space="preserve"><value>Rahmen</value></data>
+  <data name="Themes.Color.Border" xml:space="preserve"><value>Rahmenfarbe</value></data>
+  <data name="Themes.Corner" xml:space="preserve"><value>Ecken</value></data>
+  <data name="Themes.Opacity" xml:space="preserve"><value>Deckkraft (%)</value></data>
+  <data name="Themes.AudienceOnly" xml:space="preserve"><value>Nur auf der Saalleinwand, nicht im Stream</value></data>
+  <data name="Themes.ColorPicker" xml:space="preserve"><value>{0}: auswählen</value></data>
+  <data name="Themes.KindLabel" xml:space="preserve"><value>Gedacht für</value></data>
+  <data name="Themes.KindNote" xml:space="preserve"><value>Dies bestimmt, welche Blöcke Sie hinzufügen können und wo das Design angeboten wird.</value></data>
+  <data name="Themes.BackgroundSection" xml:space="preserve"><value>Hintergrund</value></data>
+  <data name="Themes.Color.Background" xml:space="preserve"><value>Hintergrundfarbe</value></data>
+  <data name="Themes.BackgroundPicture" xml:space="preserve"><value>Hintergrundbild (aus Medien)</value></data>
+  <data name="Themes.SlidesSection" xml:space="preserve"><value>Folien</value></data>
+  <data name="Themes.MaxLines" xml:space="preserve"><value>Zeilen pro Folie (0 = keine Grenze)</value></data>
+  <data name="Themes.VerseNumbers" xml:space="preserve"><value>Versnummern anzeigen</value></data>
+  <data name="Themes.VerseLines" xml:space="preserve"><value>Jeden Vers in einer neuen Zeile beginnen</value></data>
+  <data name="Themes.TitleLayout" xml:space="preserve"><value>Eigenes Layout für Titelfolien</value></data>
+  <data name="Themes.TitleNote" xml:space="preserve"><value>Eine Titelfolie ist eine Folie nur mit einem Titel. Beginnen Sie eine Zeile mit # für den Titel und die nächste mit ## für den Untertitel.</value></data>
+</root>

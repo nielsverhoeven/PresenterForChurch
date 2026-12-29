@@ -1,9 +1,9 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 <div class="color-field">
-    <label>@ThemeTexts.Color(Color)
+    <label>@T.Color(Color)
         <input maxlength="9" spellcheck="false" aria-invalid="@(Draft.InvalidColors.Contains(Color) ? "true" : null)" @bind:get="Draft.ColorText(Color)" @bind:set="Set" />
     </label>
-    <input type="color" aria-label="@ThemeTexts.Format("Themes.ColorPicker", ThemeTexts.Color(Color))" value="@CssGuard.Opaque(Draft.ColorOf(Color))"
+    <input type="color" aria-label="@T["Themes.ColorPicker", T.Color(Color)]" value="@CssGuard.Opaque(Draft.ColorOf(Color))"
            @oninput="@(e => Set(CssGuard.WithRgb(Draft.ColorOf(Color), e.Value?.ToString() ?? string.Empty)))" />
 </div>
 

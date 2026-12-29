@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 using Pfc.Domain.ThemeEditing;
 
@@ -132,14 +133,14 @@ public sealed class LibraryModelTests
         {
             ThemePayload stored = ThemePayload.From(theme, media);
             ThemeEditModel model = ThemeEditModel.From(stored);
-            Assert.Empty(model.Problems());
+            Assert.Empty(model.Problems(new UiText()));
             Assert.False(model.Draft.IsDirty);
             Assert.Equal(CentralJson.ContentHash(ItemKinds.Theme, stored), CentralJson.ContentHash(ItemKinds.Theme, model.ToPayload()));
 
             model.Draft.Name = " ";
             model.Draft.SetColor(ThemeColor.Background, "blue");
             model.Draft.SetColor(ThemeColor.Text, "#12");
-            Assert.Equal(3, model.Problems().Count);
+            Assert.Equal(3, model.Problems(new UiText()).Count);
         }
     }
 
@@ -170,20 +171,34 @@ public sealed class LibraryModelTests
     [Fact]
     public void A_new_theme_starts_from_a_template()
     {
-        ThemeEditModel model = ThemeEditModel.FromTemplate("BibleCard");
+        ThemeEditModel model = ThemeEditModel.FromTemplate("BibleCard", new UiText());
         Assert.Equal((ThemeKind.Bible, "Bible text on a panel"), (model.Draft.Kind, model.Draft.Name));
-        Assert.Equal(ThemeKind.General, ThemeEditModel.FromTemplate("nonsense").Draft.Kind);
+        Assert.Equal(ThemeKind.General, ThemeEditModel.FromTemplate("nonsense", new UiText()).Draft.Kind);
     }
 
-    [Fact]
-    public void Everything_that_can_be_named_has_a_text()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public void Everything_that_can_be_named_has_a_text(string language)
     {
-        Assert.All(ThemeTemplates.All, t => Assert.NotEmpty(ThemeTexts.Template(t.Key)));
-        Assert.All(Enum.GetValues<ThemeKind>(), k => Assert.NotEmpty(ThemeTexts.Kind(k)));
-        Assert.All(Enum.GetValues<ThemeBlockContent>(), c => Assert.NotEmpty(ThemeTexts.Content(c)));
-        Assert.All(Enum.GetValues<ThemeColor>(), c => Assert.NotEmpty(ThemeTexts.Color(c)));
-        Assert.All(Enum.GetValues<BlockPlace>(), p => Assert.NotEmpty(ThemeTexts.Get("Themes.Place." + p)));
-        Assert.All(Enum.GetValues<PictureFit>(), f => Assert.NotEmpty(ThemeTexts.Get("Themes.Fit." + f)));
+        var text = new UiText();
+        text.Use(language);
+
+        // A key without a text comes back as the key itself.
+        IEnumerable<string> names =
+        [
+            .. ThemeTemplates.All.Select(t => text.Template(t.Key)),
+            .. Enum.GetValues<ThemeKind>().Select(text.Kind),
+            .. Enum.GetValues<ThemeBlockContent>().Select(text.Content),
+            .. Enum.GetValues<ThemeColor>().Select(text.Color),
+            .. Enum.GetValues<BlockPlace>().Select(p => text["Themes.Place." + p]),
+            .. Enum.GetValues<PictureFit>().Select(f => text["Themes.Fit." + f]),
+            .. Enum.GetValues<TextAlignment>().Select(a => text["Themes.Alignment." + a]),
+            .. Enum.GetValues<VerticalAlignment>().Select(a => text["Themes.Vertical." + a]),
+        ];
+        Assert.All(names, n => Assert.False(n.StartsWith("Themes.", StringComparison.Ordinal), n));
     }
 
     [Fact]
