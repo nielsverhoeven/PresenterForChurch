@@ -557,3 +557,15 @@ iframe as an idea.
 - To remember: the first sync links songs by equal content only. A library made with a changed importer must therefore not be
   pushed as a new library, or every changed song comes in twice.
 - Open: the songs have not been looked at in the application yet.
+
+
+## 2026-12-29 (session 26: preferred language of the church)
+
+- Ask from Niels: set one language for a church. Made precise by him: for the web pages and the application, the
+  administrator chooses only the preferred language, and every user can choose another (D19).
+- Built: a Settings page on the central server, the own language under "My account" and on the sign-in page, the language in
+  the sync's `info`, and "Preferred language of the church" as the first choice in the application's settings.
+- The web pages were English only. The shell, the sign-in, setup, account, users, devices, activity and settings pages and all
+  refusals are now in four languages, with the same checks as in the application. The library and service pages follow
+  separately, because other work changes them at the same time.
+- Open: nobody who speaks German or French as their first language has read those texts; the phone app is not covered.
