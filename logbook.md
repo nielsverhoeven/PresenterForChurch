@@ -543,3 +543,19 @@ iframe as an idea.
 - Open: songs that were imported before keep their pieces until they are imported again, which replaces the text and the
   arrangements in the library. The place of the text on the stream still comes from the theme. Not tried on Windows, with NDI
   or with a real phone.
+
+
+## 2026-12-29 (session 26: AI tools operate the desktop application)
+
+- Ask from Niels: give the desktop application a good integration with AI tools such as Claude, so that it is easy to operate.
+- Built: an MCP server in `Pfc.Desktop` (`Ai/`) with 27 tools to look things up, prepare services and songs, and operate the screens;
+  `pfc-desktop mcp`, the program that an AI tool starts and that passes calls to the running application over a named pipe of
+  the user; the settings page *AI tools* in four languages with a switch for access, a separate one for live control, and *Connect
+  Claude* (an extension file for the Claude desktop app); an item in the status bar while access is on. Guide: `docs/ai-tools.md`.
+- The names of tools and arguments follow the same pattern as those planned for the web application (`desktop_…` next to `central_…`).
+- `ModelContextProtocol.Core` stays at 2.4.1: from 2.5 on it brings libraries of .NET 11 that clash with the other programs in the
+  same folder.
+- Verified on Linux with the published application and the engine: another MCP client (the TypeScript SDK) made a service, opened it,
+  was refused live control, got it after the switch, showed a slide and fetched the pictures of all three outputs. The extension
+  file passes the validator of its format.
+- Not verified: installing the extension in the real Claude desktop app, and the whole on Niels' Windows PC.

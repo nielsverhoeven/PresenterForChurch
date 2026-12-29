@@ -207,6 +207,11 @@ transparent parts).
 The connection is HTTPS/WSS with a pinned certificate; tokens are stored as hashes. The server never listens on all
 interfaces by default.
 
+## Claude and other AI tools
+
+An AI tool on the same computer can look things up, prepare services and, when you allow that apart, operate the screens. It is off
+until you switch it on in *Settings → AI tools*; see [`ai-tools.md`](ai-tools.md).
+
 ## Shortcuts
 
 *Help → Shortcuts* shows the shortcuts in the app.
@@ -251,5 +256,6 @@ remote (clicker) sends Page Up and Page Down.
 | Red outputs, "pfc-engine not found" | `pfc-engine` is not next to the app; reinstall, or set `PFC_ENGINE_BIN` |
 | Phone cannot connect | Same network? Firewall allows the app? Check the address on *Settings → Phones*; "port in use" is shown there as well |
 | "No network connection" on the Phones page | Connect the computer to the network; the server starts by itself |
+| An AI tool says that the application does not answer | Start the application and switch on *Settings → AI tools → Allow AI tools* |
 | Audience screen on the wrong monitor | *Settings → Outputs* → choose another monitor → *Apply* |
 | Audience screen stays off after a change of cables or resolution | *Settings → Outputs* → choose the monitor again → *Apply* |

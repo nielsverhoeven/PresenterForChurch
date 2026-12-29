@@ -116,4 +116,30 @@
   <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Mijn wijzigingen naar de server sturen</value></data>
   <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Liederen en thema’s die je op deze pc wijzigt, gaan ook naar de centrale bibliotheek. Vraagt een koppeling met schrijfrechten.</value></data>
   <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchroniseren</value></data>
+  <data name="Settings.Page.Ai" xml:space="preserve"><value>AI-tools</value></data>
+  <data name="Settings.Keywords.Ai" xml:space="preserve"><value>Claude, AI, assistent, kunstmatige intelligentie, MCP, chat, verbinden</value></data>
+  <data name="Settings.Row.AiEnabled" xml:space="preserve"><value>AI-tools toestaan</value></data>
+  <data name="Settings.Row.AiEnabledHelp" xml:space="preserve"><value>Laat Claude en andere AI-tools op deze pc liederen en Bijbelgedeelten opzoeken en diensten voorbereiden. Wat een tool hier leest, ook liedteksten en Bijbelteksten, gaat naar de leverancier van die tool.</value></data>
+  <data name="Settings.Row.AiLive" xml:space="preserve"><value>Live bediening toestaan</value></data>
+  <data name="Settings.Row.AiLiveHelp" xml:space="preserve"><value>AI-tools mogen ook veranderen wat er op de schermen staat: naar een dia gaan, zwart maken, wissen, een bericht tonen. Zonder deze keuze blijven ze van de geopende dienst af zolang er iets op de schermen staat.</value></data>
+  <data name="Settings.Row.AiClaude" xml:space="preserve"><value>Claude-app</value></data>
+  <data name="Settings.Row.AiClaudeHelp" xml:space="preserve"><value>Opent een extensiebestand in de Claude-app op deze pc; kies daar Installeren. Doe dit opnieuw als de applicatie naar een andere map is verplaatst.</value></data>
+  <data name="Settings.Row.AiClaudeCode" xml:space="preserve"><value>Claude Code</value></data>
+  <data name="Settings.Row.AiClaudeCodeHelp" xml:space="preserve"><value>Kopieer deze opdracht en voer die één keer uit in een terminal.</value></data>
+  <data name="Settings.Row.AiOther" xml:space="preserve"><value>Andere AI-tools</value></data>
+  <data name="Settings.Row.AiOtherHelp" xml:space="preserve"><value>Voor tools die met MCP-servers overweg kunnen: kopieer deze configuratie naar de instellingen van de tool.</value></data>
+  <data name="Settings.Ai.Connect" xml:space="preserve"><value>Claude verbinden</value></data>
+  <data name="Settings.Ai.Copy" xml:space="preserve"><value>Kopiëren</value></data>
+  <data name="Settings.Ai.Copied" xml:space="preserve"><value>Gekopieerd.</value></data>
+  <data name="Settings.Ai.Opened" xml:space="preserve"><value>Het extensiebestand is geopend. Verschijnt Claude niet, open dit bestand dan zelf in de Claude-app: {0}</value></data>
+  <data name="Settings.Ai.NotOpened" xml:space="preserve"><value>De Claude-app kon niet worden geopend. Installeer die eerst, of open dit bestand daar zelf (Instellingen, Extensies): {0}</value></data>
+  <data name="Settings.Ai.WriteFailed" xml:space="preserve"><value>Het extensiebestand kon niet worden geschreven: {0}</value></data>
+  <data name="Settings.Ai.StateNone" xml:space="preserve"><value>Er is nu geen AI-tool verbonden.</value></data>
+  <data name="Settings.Ai.StateConnected" xml:space="preserve"><value>Nu verbonden: {0}</value></data>
+  <data name="Settings.Ai.StateTaken" xml:space="preserve"><value>Een ander exemplaar van de applicatie op deze pc bedient de AI-tools al. Sluit dat en zet dit daarna uit en weer aan.</value></data>
+  <data name="Settings.Ai.Last" xml:space="preserve"><value>Laatste actie: {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.LastRefused" xml:space="preserve"><value>Laatste actie (geweigerd): {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.Bar" xml:space="preserve"><value>AI-tools: aan</value></data>
+  <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>AI-tools: niet beschikbaar</value></data>
+  <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>AI: {0}</value></data>
 </root>

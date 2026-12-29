@@ -23,5 +23,6 @@
   <StreamGeometry x:Key="IconShow">M3.5 5h17v11.5h-17z M10.5 8.5v4.5l4-2.25z M8.5 20h7</StreamGeometry>
   <StreamGeometry x:Key="IconOutputs">M3.5 4.5h17v11.5h-17z M12 16v3.5 M8 19.5h8</StreamGeometry>
   <StreamGeometry x:Key="IconPhone">M8 3.5h8v17H8z M11 17.5h2</StreamGeometry>
+  <StreamGeometry x:Key="IconAi">M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8z M18 3.5v4 M16 5.5h4 M18.5 15.5v4 M16.5 17.5h4</StreamGeometry>
   <StreamGeometry x:Key="IconSettings">M4.5 7h9 M17.5 7h2 M17.5 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M4.5 12h3 M11.5 12h8 M11.5 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M4.5 17h9 M17.5 17h2 M17.5 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z</StreamGeometry>
 </ResourceDictionary>

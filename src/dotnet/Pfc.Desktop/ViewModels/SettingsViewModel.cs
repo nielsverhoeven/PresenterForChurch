@@ -112,6 +112,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IScreenViewMod
     /// <summary>The "Central library" page.</summary>
     public CentralSyncViewModel Central => _main.CentralSync;
 
+    /// <summary>The AI tools page.</summary>
+    public AiToolsViewModel Ai => _main.AiTools;
+
     /// <summary>Languages.</summary>
     public IReadOnlyList<Choice<string>> LanguageOptions { get; } = Options.Languages();
 

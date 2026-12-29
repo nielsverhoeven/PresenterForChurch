@@ -144,6 +144,21 @@ public sealed class ServiceWorkspace : IDisposable
         return id;
     }
 
+    /// <summary>Creates an empty service in the library without opening it; what is open stays open.</summary>
+    public async Task<long> CreateUnopenedAsync(string name, DateOnly date, CancellationToken ct = default)
+    {
+        long id = await _db.Services.SaveAsync(new Service { Name = name.Trim(), Date = date }, ct).ConfigureAwait(false);
+        ServicesChanged?.Invoke();
+        return id;
+    }
+
+    /// <summary>
+    /// Changes a service, the open one or another (that one in the library only). Nothing is selected in the grid. False when it
+    /// does not exist.
+    /// </summary>
+    public Task<bool> ChangeServiceAsync(long id, Func<Service, Service> edit, CancellationToken ct = default) =>
+        EditServiceAsync(id, edit, null, listChanged: true, ct);
+
     /// <summary>Renames the open service.</summary>
     public Task RenameAsync(string name, CancellationToken ct = default) =>
         EditAsync(s => s with { Name = name.Trim() }, null, ct, listChanged: true);

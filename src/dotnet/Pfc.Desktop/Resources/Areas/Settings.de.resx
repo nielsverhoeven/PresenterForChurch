@@ -116,4 +116,30 @@
   <data name="Settings.Row.CentralPushChanges" xml:space="preserve"><value>Meine Änderungen an den Server senden</value></data>
   <data name="Settings.Row.CentralPushChangesHelp" xml:space="preserve"><value>Lieder und Themen, die auf diesem PC geändert werden, gehen auch an die zentrale Bibliothek. Erfordert eine Verbindung mit Schreibrechten.</value></data>
   <data name="Settings.Row.CentralSync" xml:space="preserve"><value>Synchronisieren</value></data>
+  <data name="Settings.Page.Ai" xml:space="preserve"><value>KI-Werkzeuge</value></data>
+  <data name="Settings.Keywords.Ai" xml:space="preserve"><value>Claude, KI, Assistent, künstliche Intelligenz, MCP, Chat, verbinden</value></data>
+  <data name="Settings.Row.AiEnabled" xml:space="preserve"><value>KI-Werkzeuge erlauben</value></data>
+  <data name="Settings.Row.AiEnabledHelp" xml:space="preserve"><value>Lässt Claude und andere KI-Werkzeuge auf diesem PC Lieder und Bibelstellen suchen und Gottesdienste vorbereiten. Was ein Werkzeug hier liest, auch Liedtexte und Bibeltexte, geht an den Anbieter dieses Werkzeugs.</value></data>
+  <data name="Settings.Row.AiLive" xml:space="preserve"><value>Live-Steuerung erlauben</value></data>
+  <data name="Settings.Row.AiLiveHelp" xml:space="preserve"><value>KI-Werkzeuge dürfen auch ändern, was auf den Bildschirmen steht: zu einer Folie gehen, schwarz schalten, ausblenden, eine Nachricht zeigen. Ohne diese Einstellung lassen sie den geöffneten Gottesdienst unberührt, solange etwas auf den Bildschirmen steht.</value></data>
+  <data name="Settings.Row.AiClaude" xml:space="preserve"><value>Claude-App</value></data>
+  <data name="Settings.Row.AiClaudeHelp" xml:space="preserve"><value>Öffnet eine Erweiterungsdatei in der Claude-App auf diesem PC; wählen Sie dort Installieren. Wiederholen Sie dies, wenn die Anwendung in einen anderen Ordner verschoben wurde.</value></data>
+  <data name="Settings.Row.AiClaudeCode" xml:space="preserve"><value>Claude Code</value></data>
+  <data name="Settings.Row.AiClaudeCodeHelp" xml:space="preserve"><value>Kopieren Sie diesen Befehl und führen Sie ihn einmal in einem Terminal aus.</value></data>
+  <data name="Settings.Row.AiOther" xml:space="preserve"><value>Andere KI-Werkzeuge</value></data>
+  <data name="Settings.Row.AiOtherHelp" xml:space="preserve"><value>Für Werkzeuge, die MCP-Server unterstützen: Kopieren Sie diese Konfiguration in die Einstellungen des Werkzeugs.</value></data>
+  <data name="Settings.Ai.Connect" xml:space="preserve"><value>Claude verbinden</value></data>
+  <data name="Settings.Ai.Copy" xml:space="preserve"><value>Kopieren</value></data>
+  <data name="Settings.Ai.Copied" xml:space="preserve"><value>Kopiert.</value></data>
+  <data name="Settings.Ai.Opened" xml:space="preserve"><value>Die Erweiterungsdatei wurde geöffnet. Erscheint Claude nicht, öffnen Sie diese Datei selbst in der Claude-App: {0}</value></data>
+  <data name="Settings.Ai.NotOpened" xml:space="preserve"><value>Die Claude-App konnte nicht geöffnet werden. Installieren Sie sie zuerst, oder öffnen Sie diese Datei dort selbst (Einstellungen, Erweiterungen): {0}</value></data>
+  <data name="Settings.Ai.WriteFailed" xml:space="preserve"><value>Die Erweiterungsdatei konnte nicht geschrieben werden: {0}</value></data>
+  <data name="Settings.Ai.StateNone" xml:space="preserve"><value>Derzeit ist kein KI-Werkzeug verbunden.</value></data>
+  <data name="Settings.Ai.StateConnected" xml:space="preserve"><value>Jetzt verbunden: {0}</value></data>
+  <data name="Settings.Ai.StateTaken" xml:space="preserve"><value>Ein anderes Exemplar der Anwendung auf diesem PC bedient die KI-Werkzeuge bereits. Schließen Sie es und schalten Sie dies danach aus und wieder ein.</value></data>
+  <data name="Settings.Ai.Last" xml:space="preserve"><value>Letzte Aktion: {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.LastRefused" xml:space="preserve"><value>Letzte Aktion (abgelehnt): {0}, {1}, {2}</value></data>
+  <data name="Settings.Ai.Bar" xml:space="preserve"><value>KI-Werkzeuge: an</value></data>
+  <data name="Settings.Ai.BarProblem" xml:space="preserve"><value>KI-Werkzeuge: nicht verfügbar</value></data>
+  <data name="Settings.Ai.BarConnected" xml:space="preserve"><value>KI: {0}</value></data>
 </root>

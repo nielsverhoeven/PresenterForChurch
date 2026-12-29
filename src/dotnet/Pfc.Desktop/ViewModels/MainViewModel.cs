@@ -15,7 +15,7 @@ namespace Pfc.Desktop.ViewModels;
 /// The class is cut into partial files, one per area of the window, so that the areas can be worked on at the same time:
 /// this file (construction, state rendering, workspaces, shortcuts, errors), <c>.Live</c> (output buttons, paging, prompt, pairing
 /// banner), <c>.Screens</c> (settings, outputs, phones), <c>.Menu</c> (menu and tool bar commands), <c>.Edit</c> (song editor,
-/// themes) and <c>.Bible</c>. An area hooks into the constructor, the state rendering and the disposal through the partial
+/// themes), <c>.Bible</c> and <c>.Ai</c>. An area hooks into the constructor, the state rendering and the disposal through the partial
 /// methods <c>On…Created</c>, <c>Render…</c> and <c>Dispose…</c> of its own file.
 /// </para>
 /// </summary>
@@ -73,6 +73,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnMenuCreated();
         OnEditCreated();
         OnBibleCreated();
+        OnAiCreated();
         Render(_state);
     }
 
@@ -182,6 +183,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         await ServicePanel.RefreshServicesAsync().ConfigureAwait(false);
         await Library.SearchNowAsync(string.Empty).ConfigureAwait(false);
         await Library.RefreshBiblesAsync().ConfigureAwait(false);
+        AiTools.Begin();
         _ui.Post(() =>
         {
             OnPropertyChanged(nameof(PreviewMode));
@@ -335,6 +337,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        DisposeAi();
         DisposeLive();
         DisposeScreens();
         DisposeMenu();
@@ -362,6 +365,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnBibleCreated();
 
+    partial void OnAiCreated();
+
     partial void RenderLive(ShowState s);
 
     partial void DisposeLive();
@@ -373,4 +378,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void DisposeEdit();
 
     partial void DisposeBible();
+
+    partial void DisposeAi();
 }
