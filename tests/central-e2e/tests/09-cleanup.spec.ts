@@ -103,6 +103,18 @@ test('remove the accounts', async ({ page }) => {
   await expect(page.locator('table tbody tr').filter({ hasText: emailPrefix })).toHaveCount(0);
 });
 
+test('revoke the API keys', async ({ page }) => {
+  await open(page, '/api-keys');
+  await expect(page.locator('table.rows').or(page.getByText('There are no keys yet.'))).toBeVisible();
+  const keys = page.getByRole('button', { name: new RegExp(`^Revoke ${prefix} `) });
+  while ((await keys.count()) > 0) {
+    const before = await keys.count();
+    await keys.first().click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+    await expect(keys).toHaveCount(before - 1);
+  }
+});
+
 // Devices cannot be deleted, only revoked; the unused codes expire by themselves.
 test('revoke the devices and show that nothing of the run is left', async ({ page }) => {
   await open(page, '/devices');

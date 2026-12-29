@@ -21,8 +21,9 @@ Purpose: application, UI, server, engine client and the NDI gateway (design `05-
 | `Pfc.Import.Songs` | Reads SongSelect downloads and pasted lyrics into songs, and the rule for a song that exists already; shared by `Pfc.Import`, the desktop application and `Pfc.Central` (depends on `Pfc.Domain` only) | GPL-3.0-only |
 | `Pfc.Central.Contracts` | Wire contract of sync protocol v1 (payloads reuse `Pfc.Domain` records) | GPL-3.0-only |
 | `Pfc.Central` | **PfC Central**: the central library server (`pfc-central`): Blazor pages, sync API, accounts and roles, SQLite or PostgreSQL; `Dockerfile` (design `08-central-server.md`) | GPL-3.0-only |
+| `Pfc.Central.Mcp` | MCP server (`pfc-central-mcp`) on the library API of `Pfc.Central`, over standard input and output or HTTP; `Dockerfile` (`docs/mcp-server.md`) | GPL-3.0-only |
 | `Pfc.Sync`, `Pfc.Sync.Cli` | The application side of sync: `CentralClient`, `SyncEngine`; `pfc-sync` connects and synchronises a library without the desktop app | GPL-3.0-only |
-| `tests/Pfc.Central.Tests`, `tests/Pfc.Sync.Tests` | Server tests (API, pages, sign-in with an in-test identity provider, end-to-end sync); engine tests against a fake server | GPL-3.0-only |
+| `tests/Pfc.Central.Tests`, `tests/Pfc.Central.Mcp.Tests`, `tests/Pfc.Sync.Tests` | Server tests (API, pages, sign-in with an in-test identity provider, end-to-end sync); engine tests against a fake server | GPL-3.0-only |
 
 Rules
 - The NDI runtime is loaded only by `Pfc.NdiGateway` (and later `Pfc.Probe`), never shipped (G-4, B05).

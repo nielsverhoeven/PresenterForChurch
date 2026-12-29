@@ -9,7 +9,7 @@ Purpose: `pfc-central`, the shared library of a church: web UI (Blazor, interact
 | `Persistence/` | `CentralDbContext` (SQLite or PostgreSQL), entities, schema creation and how upgrades are added |
 | `Services/` | What pages and the API call: `LibraryStore`, `BlobStore`, `BibleFileReader`, `UserService`, `DeviceService`, `AuditLog` |
 | `Auth/` | Cookie sign-in of people (password or OpenID Connect), bearer tokens of devices, roles and policies |
-| `Api/`, `Web/` | Sync endpoints; sign-in, sign-out, setup and own-password posts, security middleware |
+| `Api/`, `Web/` | Sync endpoints; the library API v1 (`LibraryEndpoints`, `docs/api.md`); sign-in, sign-out, setup and own-password posts, security middleware |
 | `Resources/` | Texts of the pages in four languages: one `<Area>.resx` + `.nl`, `.de`, `.fr` per area |
 | `Components/` | Blazor shell. `/login`, `/setup`, `/account` and `/settings` are static forms (`[ExcludeFromInteractiveRouting]`) |
 
@@ -23,6 +23,9 @@ Invariants
 - **No `HttpContext` in services.** The actor is passed in (e-mail address of a person, `device:<name>` for a device).
 - Services do not check roles: every page and endpoint states its policy, and every action of an interactive page that changes
   something must be behind `LibraryWrite`, `ServicesWrite` or one of the `Manage…` policies.
+- **Library API** (`/api/v1`): only API keys open it (scheme `ApiKey`, policies `Policies.ForApiKey(right)`), never the cookie or a
+  device token. Roles are read anew at every request. Every write goes through the same `LibraryStore` as the pages and needs
+  `If-Match`. A change of a call or field is a change of a public contract: only add. `Pfc.Central.Mcp` is a client of it.
 - Times come from the injected `TimeProvider`.
 - The CSP allows no inline script: no `<ImportMap />`, no inline `<script>`.
 - Search folding has its own table: `string.Normalize` does nothing under invariant globalization.

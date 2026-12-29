@@ -189,3 +189,9 @@ dd { margin: 0 0 .5rem; }
 .photo-crop[hidden] { display: none; }
 .photo-crop canvas { width: 16rem; height: 16rem; max-width: 100%; border-radius: 50%; cursor: grab; touch-action: none; }
 .photo-crop label { align-self: stretch; }
+
+/* A key or address to copy: it breaks anywhere, so that a phone shows all of it. */
+.long-code {
+    overflow-wrap: anywhere;
+    user-select: all;
+}

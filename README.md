@@ -81,7 +81,8 @@ after the operator pressed *Allow*. A device can be revoked at any time.
 **PfC Central** is a separate small web server (Docker or an Azure Web App) where the shared songs, Bibles, themes
 and media are kept and services are prepared in a browser, with accounts, roles and optional sign-in through an
 identity provider. The application pulls the library in and keeps working without the network. It is new and has
-not been used in a service yet: see [`docs/central-server.md`](docs/central-server.md).
+not been used in a service yet: see [`docs/central-server.md`](docs/central-server.md). Other programs can use the
+library through an [API](docs/api.md), and AI assistants through an [MCP server](docs/mcp-server.md) that you host yourself.
 
 ## Get it
 
@@ -157,6 +158,7 @@ them does not take the show down.
 | `tests/`, `tools/` | Golden frames for the engine, and the build, run and CI scripts |
 | `docs/getting-started.md` | User guide for version 0.1 |
 | `docs/central-server.md`, `deploy/central/` | The central library server: running it, settings, sign-in, sync |
+| `docs/api.md`, `docs/mcp-server.md` | The library API of the central server, and the MCP server for AI assistants |
 | `docs/bible-downloads.md` | Free Bible translations that PfC can download, with the licence of each |
 | `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |

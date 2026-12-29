@@ -151,3 +151,13 @@ Choice made while building, for Niels to review: the desktop application keeps i
 
 Choices made while building, for Niels to review: pictures in blocks now go along with the sync, because a theme made in
 the web pages has no other way to show them on a computer; a new theme starts from a template, as in the application.
+
+## 2026-12-29 (API and MCP server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D23 | API and MCP server | **The web app gets an API, and an MCP server for it that anyone can host** | `docs/api.md`, `docs/mcp-server.md`; CS8 and CS9 in `design/08-central-server.md` |
+
+Choices made while building, for Niels to review: a personal key per program with the rights of its owner; every role can
+make keys; a key lasts a year unless chosen otherwise; no accounts, devices or activity log through the API; the assistant cannot
+upload files or edit themes, and cannot delete a song that a service uses.
