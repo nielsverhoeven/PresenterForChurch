@@ -1,0 +1,48 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+<label class="wide">@ThemeTexts.Get(Label)
+    <select id="@Id" @bind:get="_shown" @bind:set="SetAsync">
+        <option value="">@ThemeTexts.Get("Themes.PictureNone")</option>
+        @foreach (LibraryEntry image in Images)
+        {
+            <option value="@image.Id.ToString()">@image.Name</option>
+        }
+        @if (IsGone)
+        {
+            <option value="@_shown">@ThemeTexts.Get("Themes.PictureGone")</option>
+        }
+    </select>
+</label>
+@if (IsGone)
+{
+    <Notice Kind="warning">@ThemeTexts.Get(GoneText)</Notice>
+}
+
+@code {
+    private string _shown = string.Empty;
+
+    /// <summary>Key of the text.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Key of what is said when the picture was deleted.</summary>
+    [Parameter, EditorRequired]
+    public string GoneText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LibraryEntry> Images { get; set; } = [];
+
+    [Parameter]
+    public Guid? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid?> ValueChanged { get; set; }
+
+    private bool IsGone => Value is { } id && Images.All(i => i.Id != id);
+
+    protected override void OnParametersSet() => _shown = Value?.ToString() ?? string.Empty;
+
+    private Task SetAsync(string? value) => ValueChanged.InvokeAsync(Guid.TryParse(value, out Guid id) ? id : null);
+}

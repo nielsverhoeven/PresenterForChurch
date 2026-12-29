@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Pfc.Desktop.ViewModels;
 using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 
 namespace Pfc.Desktop.Controls;
 
@@ -122,7 +123,7 @@ public sealed class ThemeCanvas : Control
 
         Rect slide = Slide;
         IReadOnlyList<ThemeBlock> blocks = editor.CurrentBlocks;
-        IReadOnlyList<SlideBlock> shown = ThemeLayout.Resolve(LayoutOnCanvas(editor), editor.Sample);
+        IReadOnlyList<SlideBlock> shown = ThemeLayout.Resolve(editor.CanvasTheme, editor.Sample);
         using (context.PushClip(slide))
         {
             SlidePainter.DrawBackground(context, slide, editor.PreviewTheme, InvalidateVisual);
@@ -144,9 +145,6 @@ public sealed class ThemeCanvas : Control
             DrawSelection(context, SlidePainter.RectOf(selected, slide), selected.Locked || selected.Hidden);
         }
     }
-
-    /// <summary>The draft with the layout on the canvas as its only one, so that the sample always uses it.</summary>
-    private static Theme LayoutOnCanvas(ThemesViewModel editor) => editor.PreviewTheme with { Blocks = editor.CurrentBlocks, TitleBlocks = null };
 
     /// <summary>A block that has nothing to show yet: a dashed frame with its name.</summary>
     private static void DrawEmpty(DrawingContext context, Rect rect, ThemeBlock block)

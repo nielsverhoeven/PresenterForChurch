@@ -28,7 +28,7 @@ internal static class AiPicture
         canvas.Clear(frame.HasAlpha ? new SKColor(0x60, 0x60, 0x60) : SKColors.Black);
         var info = new SKImageInfo(frame.Width, frame.Height, SKColorType.Bgra8888, frame.HasAlpha ? SKAlphaType.Premul : SKAlphaType.Opaque);
         using SKImage image = SKImage.FromPixelCopy(info, pixels, frame.Stride);
-        canvas.DrawImage(image, 0, 0);
+        canvas.DrawImage(image, 0, 0, SKSamplingOptions.Default);
         canvas.Flush();
         using SKImage result = SKImage.FromBitmap(bitmap);
         using SKData png = result.Encode(SKEncodedImageFormat.Png, 90);

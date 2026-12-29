@@ -3,6 +3,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pfc.Desktop.ViewModels"
+             xmlns:ed="using:Pfc.Domain.ThemeEditing"
              xmlns:c="using:Pfc.Desktop.Controls"
              xmlns:res="using:Pfc.Desktop.Resources"
              x:Class="Pfc.Desktop.Views.Edit.ThemeEditorView"
@@ -170,7 +171,6 @@
                     <Button Grid.Column="2" Content="{res:T Edit.Theme.Browse}" Command="{Binding PickPictureCommand}" />
                   </Grid>
                   <StackPanel><TextBlock Classes="label" Text="{res:T Edit.Theme.FitLabel}" /><ComboBox ItemsSource="{Binding FitOptions}" SelectedItem="{Binding Fit}" HorizontalAlignment="Stretch" AutomationProperties.Name="{res:T Edit.Theme.FitLabel}" /></StackPanel>
-                  <TextBlock Classes="muted" Text="{res:T Edit.Theme.PictureNote}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" Margin="0,6,0,0" />
                 </StackPanel>
 
                 <TextBlock Classes="header" Text="{res:T Edit.Theme.PlaceSection}" Margin="0,14,0,0" />
@@ -181,13 +181,13 @@
                   <StackPanel Grid.Column="6"><TextBlock Classes="label" Text="{res:T Edit.Theme.Height}" /><NumericUpDown Value="{Binding BlockHeight}" Minimum="4" Maximum="2160" Increment="1" FormatString="0" ShowButtonSpinner="False" AutomationProperties.Name="{res:T Edit.Theme.Height}" /></StackPanel>
                 </Grid>
                 <WrapPanel Margin="0,6,0,0">
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Left}" ToolTip.Tip="{res:T Edit.Theme.Place.Left}" AutomationProperties.Name="{res:T Edit.Theme.Place.Left}"><c:Icon Data="{StaticResource EditIconLeft}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Center}" ToolTip.Tip="{res:T Edit.Theme.Place.Center}" AutomationProperties.Name="{res:T Edit.Theme.Place.Center}"><c:Icon Data="{StaticResource EditIconCenter}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Right}" ToolTip.Tip="{res:T Edit.Theme.Place.Right}" AutomationProperties.Name="{res:T Edit.Theme.Place.Right}"><c:Icon Data="{StaticResource EditIconRight}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Top}" ToolTip.Tip="{res:T Edit.Theme.Place.Top}" AutomationProperties.Name="{res:T Edit.Theme.Place.Top}"><c:Icon Data="{StaticResource EditIconTop}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Middle}" ToolTip.Tip="{res:T Edit.Theme.Place.Middle}" AutomationProperties.Name="{res:T Edit.Theme.Place.Middle}"><c:Icon Data="{StaticResource EditIconMiddle}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Bottom}" ToolTip.Tip="{res:T Edit.Theme.Place.Bottom}" AutomationProperties.Name="{res:T Edit.Theme.Place.Bottom}"><c:Icon Data="{StaticResource EditIconBottom}" /></Button>
-                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static vm:BlockPlace.Fill}" ToolTip.Tip="{res:T Edit.Theme.Place.Fill}" AutomationProperties.Name="{res:T Edit.Theme.Place.Fill}"><c:Icon Data="{StaticResource EditIconFill}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Left}" ToolTip.Tip="{res:T Edit.Theme.Place.Left}" AutomationProperties.Name="{res:T Edit.Theme.Place.Left}"><c:Icon Data="{StaticResource EditIconLeft}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Center}" ToolTip.Tip="{res:T Edit.Theme.Place.Center}" AutomationProperties.Name="{res:T Edit.Theme.Place.Center}"><c:Icon Data="{StaticResource EditIconCenter}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Right}" ToolTip.Tip="{res:T Edit.Theme.Place.Right}" AutomationProperties.Name="{res:T Edit.Theme.Place.Right}"><c:Icon Data="{StaticResource EditIconRight}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Top}" ToolTip.Tip="{res:T Edit.Theme.Place.Top}" AutomationProperties.Name="{res:T Edit.Theme.Place.Top}"><c:Icon Data="{StaticResource EditIconTop}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Middle}" ToolTip.Tip="{res:T Edit.Theme.Place.Middle}" AutomationProperties.Name="{res:T Edit.Theme.Place.Middle}"><c:Icon Data="{StaticResource EditIconMiddle}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Bottom}" ToolTip.Tip="{res:T Edit.Theme.Place.Bottom}" AutomationProperties.Name="{res:T Edit.Theme.Place.Bottom}"><c:Icon Data="{StaticResource EditIconBottom}" /></Button>
+                  <Button Classes="tiny" Command="{Binding PlaceBlockCommand}" CommandParameter="{x:Static ed:BlockPlace.Fill}" ToolTip.Tip="{res:T Edit.Theme.Place.Fill}" AutomationProperties.Name="{res:T Edit.Theme.Place.Fill}"><c:Icon Data="{StaticResource EditIconFill}" /></Button>
                 </WrapPanel>
 
                 <StackPanel IsVisible="{Binding IsTextBlock}">

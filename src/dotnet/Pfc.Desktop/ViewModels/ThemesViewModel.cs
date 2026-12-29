@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
+using Pfc.Domain.ThemeEditing;
 using Pfc.Storage;
 using Pfc.Sync;
 
@@ -81,8 +82,6 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     private readonly IUiDispatcher _ui;
     private readonly IFilePicker _picker;
     private readonly Action<Exception> _onError;
-    private Theme _model = Theme.Default;
-    private Theme _draft = Theme.Default;
     private int _selectRequest;
     private Func<Task>? _afterQuestion;
 
@@ -109,6 +108,8 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         Fonts = InstalledFonts();
         Templates = [.. new[] { ThemeKind.Song, ThemeKind.Bible, ThemeKind.Presentation, ThemeKind.General }
             .Select(k => new ThemeTemplateGroup(ThemeSamples.KindName(k), [.. ThemeTemplates.For(k).Select(t => new ThemeTemplateViewModel(t))]))];
+        _draft.Changed += OnDraftChanged;
+        _draft.BlockSelected += OnBlockSelected;
         Show();
     }
 
@@ -131,10 +132,10 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     public IReadOnlyList<string> Fonts { get; }
 
     /// <summary>The theme as it is being edited.</summary>
-    public Theme PreviewTheme => _draft;
+    public Theme PreviewTheme => _draft.Theme;
 
     /// <summary>True when there are changes that are not saved.</summary>
-    public bool IsDirty => !ReferenceEquals(_draft, _model);
+    public bool IsDirty => _draft.IsDirty;
 
     /// <summary>True when the selected theme is the default theme, for everything or for its kind.</summary>
     public bool SelectedIsDefault => SelectedTheme?.IsDefault == true;
@@ -179,7 +180,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
                     Themes.Add(new ThemeRowViewModel(t, t.Id == defaultId, kinds.TryGetValue(t.Kind, out long id) && id == t.Id));
                 }
 
-                long wanted = IsDirty && _draft.Id != 0 ? _draft.Id : select ?? defaultId;
+                long wanted = IsDirty && _draft.Theme.Id != 0 ? _draft.Theme.Id : select ?? defaultId;
                 SelectedTheme = Themes.FirstOrDefault(t => t.Id == wanted) ?? (IsDirty ? null : Themes.FirstOrDefault());
             });
         }
@@ -200,13 +201,13 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
             return;
         }
 
-        if (IsDirty && value.Id != _draft.Id)
+        if (IsDirty && value.Id != _draft.Theme.Id)
         {
             // The list goes back to the theme on the canvas until the question is answered.
             long wanted = value.Id;
             _ui.Post(() =>
             {
-                SelectedTheme = Themes.FirstOrDefault(t => t.Id == _draft.Id);
+                SelectedTheme = Themes.FirstOrDefault(t => t.Id == _draft.Theme.Id);
                 _ = WhenSavedAsync(() =>
                 {
                     SelectedTheme = Themes.FirstOrDefault(t => t.Id == wanted);
@@ -249,30 +250,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     public void Load(Theme theme, bool keepUndo = false)
     {
         ArgumentNullException.ThrowIfNull(theme);
-        bool same = theme.Id == _draft.Id && theme.Id != 0;
-        _model = theme;
-        _draft = theme;
-        ForgetTyped();
-        if (!same || !keepUndo)
-        {
-            _undo.Clear();
-            _redo.Clear();
-        }
-
-        _lastKey = null;
-        Errors = string.Empty;
-        if (!same)
-        {
-            EditingTitle = false;
-        }
-
-        if (!same || CurrentBlocks.All(b => b.Id != _selectedId))
-        {
-            _selectedId = MainBlock()?.Id;
-        }
-
-        EditingTitle &= HasTitleLayout;
-        Show();
+        _draft.Load(theme, keepUndo && theme.Id == _draft.Theme.Id && theme.Id != 0);
     }
 
     // ------------------------------------------------------------------ unsaved changes
@@ -312,7 +290,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     {
         Func<Task>? next = _afterQuestion;
         KeepEditing();
-        Load(_model);
+        Load(_draft.Stored);
         _ = next?.Invoke();
     }
 
@@ -330,8 +308,8 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
     [RelayCommand]
     private async Task SaveAsync()
     {
-        Theme draft = _draft;
-        if (_invalid.Count > 0)
+        Theme draft = _draft.Theme;
+        if (_draft.InvalidColors.Count > 0)
         {
             return;
         }
@@ -344,10 +322,8 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 
         try
         {
-            Theme loaded = _model;
-            // Undone to before the blocks after those were saved: the server and the other computers keep a theme with blocks one.
-            Theme change = loaded.Blocks is not null && draft.Blocks is null ? ThemeLayout.WithBlocks(draft, ThemeLayout.BlocksOf(draft)) : draft;
-            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, loaded, change with { Name = draft.Name.Trim() }).ConfigureAwait(false);
+            Theme loaded = _draft.Stored;
+            LocalSave saved = await LocalEdits.SaveThemeAsync(_db, loaded, _draft.ToSave with { Name = draft.Name.Trim() }).ConfigureAwait(false);
             Theme stored = await _db.Themes.GetAsync(saved.Id).ConfigureAwait(false) ?? draft with { Id = saved.Id };
             if (loaded.Kind != stored.Kind
                 && (await _db.Themes.GetKindDefaultsAsync().ConfigureAwait(false)).TryGetValue(loaded.Kind, out long kindDefault) && kindDefault == stored.Id)
@@ -358,16 +334,14 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 
             _ui.Post(() =>
             {
-                if (ReferenceEquals(_draft, draft))
+                if (ReferenceEquals(_draft.Theme, draft))
                 {
                     Load(stored, keepUndo: true);
                 }
                 else
                 {
                     // Something was changed while saving: that stays, as a change to what is stored now.
-                    _model = stored;
-                    _draft = _draft with { Id = stored.Id };
-                    Show();
+                    _draft.Rebase(stored);
                 }
             });
             if (saved.SavedAsCopy)
@@ -391,7 +365,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
 
     /// <summary>Makes a copy of the theme and selects it.</summary>
     [RelayCommand]
-    private Task DuplicateAsync() => WhenSavedAsync(() => AddAsync(_draft with { Name = Loc.Format("Edit.Theme.CopyName", _draft.Name) }));
+    private Task DuplicateAsync() => WhenSavedAsync(() => AddAsync(_draft.Theme with { Name = Loc.Format("Edit.Theme.CopyName", _draft.Name) }));
 
     private async Task AddAsync(Theme theme)
     {
@@ -434,7 +408,7 @@ public sealed partial class ThemesViewModel : ObservableObject, IScreenViewModel
         }
 
         // Its unsaved changes go with it.
-        Load(_model);
+        Load(_draft.Stored);
         await ChangeAsync(null, _db.Themes.DeleteAsync(row.Id)).ConfigureAwait(false);
     }
 

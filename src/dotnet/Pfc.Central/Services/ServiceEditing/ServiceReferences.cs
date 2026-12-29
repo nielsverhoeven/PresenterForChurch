@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Central.Contracts;
+using Pfc.Domain;
 
 namespace Pfc.Central.Services;
 
@@ -49,6 +50,7 @@ public sealed class ServiceReferences
         IEnumerable<Guid> wanted = services.SelectMany(s => s.Entries)
             .SelectMany(e => new[] { e.SongId, e.MediaId })
             .Concat(themes.Values.Select(t => t.BackgroundMediaId))
+            .Concat(themes.Values.SelectMany(t => ThemeLayout.AllBlocks(t.Theme)).Select(b => b.MediaId))
             .OfType<Guid>();
         var songs = new Dictionary<Guid, SongPayload>();
         var media = new Dictionary<Guid, MediaRef>();

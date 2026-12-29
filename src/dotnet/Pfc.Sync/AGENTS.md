@@ -17,6 +17,8 @@ Invariants
   picture is compared by its bytes), so a library that is already on both sides is not doubled.
 - A server with another id, or with a revision counter below what this computer saw (restored from a backup), is read
   from the start. After a complete pull a link with revision 0 means the server does not have the item: it is sent.
+- Pictures of a theme (background and `ThemeBlock.MediaId`) are media: before a push the ones that exist only here are uploaded.
+  `PushRequest.KnowsBlockPictures` tells the server that a missing id is meant; without it (an older version) the server keeps the id it has.
 - Services, deletions, items that failed and services with a missing reference are kept in `sync_pending`. Missing
   referenced items are read again from the start of the change list (`kinds` filter). An item the disk or library fails
   on three runs in a row is set aside there so that the rest goes on. Unreadable items are held until the version of
