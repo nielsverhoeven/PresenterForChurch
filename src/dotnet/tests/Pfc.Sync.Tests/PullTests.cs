@@ -37,7 +37,8 @@ public class PullTests
         Assert.Equal("nl", (await d.Engine.GetSettingsAsync()).PreferredLanguage);
 
         // A language that this version does not have, or a server without the setting, gives none.
-        foreach (string? unknown in (string?[])["xx", null])
+        string?[] none = ["xx", null];
+        foreach (string? unknown in none)
         {
             server.Language = "nl";
             await d.SyncAsync();
