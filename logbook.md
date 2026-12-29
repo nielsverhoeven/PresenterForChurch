@@ -621,5 +621,9 @@ iframe as an idea.
   with a container image and a compose file.
 - Verified: unit tests on SQLite and PostgreSQL; the MCP server as a real process against a real server; both container
   images together with the end-to-end tests in Chromium; Claude Code and the MCP Inspector connect to it.
+- Found by an independent review and fixed: changes that an assistant makes side by side refused each other (items now go
+  in one call, and changes of one service take turns); a saved change could be reported as failed; an old mistake in a song or
+  service blocked every other change; an older MCP server emptied fields it did not know; behind a proxy, sign-in with an
+  identity provider pointed to an http address.
 - Not verified: OAuth with a real identity provider or a web connector (a test provider only), Claude Desktop, Azure.
 - Open: the deployed server must be updated, with a fresh backup of its database first.

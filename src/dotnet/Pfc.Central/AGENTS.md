@@ -22,7 +22,8 @@ Invariants
   (except the one-time setup code at first start), passwords or lyrics.
 - **No `HttpContext` in services.** The actor is passed in (e-mail address of a person, `device:<name>` for a device).
 - Services do not check roles: every page and endpoint states its policy, and every action of an interactive page that changes
-  something must be behind `LibraryWrite`, `ServicesWrite` or one of the `Manage…` policies.
+  something must be behind `LibraryWrite`, `ServicesWrite` or one of the `Manage…` policies. `/api-keys` is for
+  everyone (`LibraryRead`): `ApiKeyService` lets people touch only their own keys, administrators all.
 - **Library API** (`/api/v1`): only API keys open it (scheme `ApiKey`, policies `Policies.ForApiKey(right)`), never the cookie or a
   device token. Roles are read anew at every request. Every write goes through the same `LibraryStore` as the pages and needs
   `If-Match`. A change of a call or field is a change of a public contract: only add. `Pfc.Central.Mcp` is a client of it.

@@ -280,8 +280,9 @@ public sealed class LibraryApiTests
         ApiItem<ServicePayload> stored = await ReadAsync<ApiItem<ServicePayload>>(await PostAsync(client, "/services", service), HttpStatusCode.Created);
         Assert.Equal("John 3:16-17", stored.Content.Entries[1].Reference);
 
-        List<ApiServiceIssue> issues = await ReadAsync<List<ApiServiceIssue>>(await client.GetAsync($"{Base}/services/{stored.Id}/check"));
-        Assert.Equal("warning", Assert.Single(issues).Severity);
+        ApiServiceCheck check = await ReadAsync<ApiServiceCheck>(await client.GetAsync($"{Base}/services/{stored.Id}/check"));
+        Assert.Equal("warning", Assert.Single(check.Issues).Severity);
+        Assert.Equal("Invented song", check.Titles[stored.Content.Entries[0].Id]);
 
         ApiItem<ServicePayload> copy = await ReadAsync<ApiItem<ServicePayload>>(
             await PostAsync(client, $"/services/{stored.Id}/duplicate", new ApiDuplicate(new DateOnly(2027, 2, 7), "Copy")), HttpStatusCode.Created);
@@ -305,6 +306,39 @@ public sealed class LibraryApiTests
         ApiItem<ServicePayload> renamed = await ReadAsync<ApiItem<ServicePayload>>(
             await SendAsync(client, HttpMethod.Put, $"/services/{stored.Id}", stored.Content with { Name = "Renamed" }, $"\"{stored.Revision}\""));
         Assert.Equal("Renamed", renamed.Content.Name);
+    }
+
+    [Fact]
+    public async Task What_was_wrong_already_does_not_stop_another_change()
+    {
+        await using var server = new CentralFactory();
+        (HttpClient client, _, _) = await ClientAsync(server);
+        LibraryStore store = server.Get<LibraryStore>();
+        SongPayload content = CentralFactory.Song("Song") with { Arrangements = [new Arrangement("Old", ["V1", "V7"])] };
+        Guid songId = (await store.UpsertAsync(ItemKinds.Song, null, content, null, "test")).Item!.Id;
+        string path = $"/songs/{songId}";
+        ApiSong song = await ReadAsync<ApiSong>(await SendAsync(client, HttpMethod.Put, path, content with { Title = "Other" }, "W/\"1\""));
+        Assert.Equal("Other", song.Content.Title);
+        await ErrorAsync(
+            await SendAsync(client, HttpMethod.Put, path, content with { Arrangements = [new Arrangement("Old", ["V1", "V8"])] }, "*"), HttpStatusCode.BadRequest, ErrorCodes.InvalidPayload);
+
+        var gap = new ServiceEntry { Kind = ServiceEntryKind.Text };
+        var service = new ServicePayload { Name = "Service", Date = new DateOnly(2027, 1, 10), Entries = [gap] };
+        Guid serviceId = (await store.UpsertAsync(ItemKinds.Service, null, service, null, "test")).Item!.Id;
+        await ReadAsync<ApiItem<ServicePayload>>(await SendAsync(client, HttpMethod.Put, $"/services/{serviceId}", service with { StartTime = new TimeOnly(9, 30) }, "*"));
+    }
+
+    [Fact]
+    public async Task A_mistyped_name_is_refused_and_lines_are_tidied()
+    {
+        await using var server = new CentralFactory();
+        (HttpClient client, _, _) = await ClientAsync(server);
+        ApiSong song = await AddSongAsync(client, "Song");
+        string message = await ErrorAsync(
+            await SendAsync(client, HttpMethod.Put, $"/songs/{song.Id}", new { title = "x", section = Array.Empty<string>() }, "*"), HttpStatusCode.BadRequest, ErrorCodes.BadRequest);
+        Assert.Contains("section", message, StringComparison.Ordinal);
+        ApiSong untidy = await ReadAsync<ApiSong>(await PostAsync(client, "/songs", CentralFactory.Song("Untidy", " ", "One  ", "two\nthree", "")), HttpStatusCode.Created);
+        Assert.Equal(["One", "two", "three"], untidy.Content.Sections[0].Lines);
     }
 
     [Fact]

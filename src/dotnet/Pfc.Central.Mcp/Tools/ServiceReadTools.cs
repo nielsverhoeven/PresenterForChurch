@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.ComponentModel;
 using System.Globalization;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Pfc.Central.Contracts;
 
@@ -31,24 +32,28 @@ internal sealed class ServiceReadTools(CentralApi api)
     [McpServerTool(Name = "central_get_service", Title = "Read a service", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("One service: its order with the titles of the songs, who does what, notes, and what is still missing.")]
     public async Task<ServiceView> GetServiceAsync([Description("Id from central_list_services")] Guid serviceId, CancellationToken cancellationToken) =>
-        await ViewAsync(api, await api.GetAsync<ApiItem<ServicePayload>>($"/services/{serviceId}", cancellationToken), cancellationToken);
+        await ViewAsync(api, await api.GetAsync<ApiItem<ServicePayload>>($"/services/{serviceId}", cancellationToken), saved: false, cancellationToken);
 
-    /// <summary>The service with the titles of what it points to and the findings of the server.</summary>
-    internal static async Task<ServiceView> ViewAsync(CentralApi api, ApiItem<ServicePayload> item, CancellationToken cancellationToken)
+    /// <summary>
+    /// The service with the titles of what it points to and the findings of the server. With <paramref name="saved"/> a change was made
+    /// just before, and this never fails.
+    /// </summary>
+    internal static async Task<ServiceView> ViewAsync(CentralApi api, ApiItem<ServicePayload> item, bool saved, CancellationToken cancellationToken)
     {
         ServicePayload service = item.Content;
-        var titles = new Dictionary<Guid, string>();
-        foreach (Guid id in service.Entries.Where(e => e.Kind == ServiceEntryKind.Song).Select(e => e.SongId).OfType<Guid>().Distinct())
+        ApiServiceCheck check;
+        try
         {
-            titles[id] = (await api.FindAsync<ApiSong>($"/songs/{id}", cancellationToken))?.Content.Title ?? "(this song is no longer in the library)";
+            check = await api.GetAsync<ApiServiceCheck>($"/services/{item.Id}/check", cancellationToken);
+        }
+        catch (McpException) when (saved)
+        {
+            // The change is made: an error would have the assistant make it again.
+            check = new ApiServiceCheck(
+                [new ApiServiceIssue("info", "The change is saved. Titles and findings could not be read just now; use central_get_service later.", null)],
+                new Dictionary<string, string>());
         }
 
-        foreach (Guid id in service.Entries.Where(e => e.Kind == ServiceEntryKind.Media && string.IsNullOrEmpty(e.Title)).Select(e => e.MediaId).OfType<Guid>().Distinct())
-        {
-            titles[id] = (await api.FindAsync<ApiFileItem<MediaPayload>>($"/media/{id}", cancellationToken))?.Content.FileName ?? "(this file is no longer in the library)";
-        }
-
-        List<ApiServiceIssue> findings = await api.GetAsync<List<ApiServiceIssue>>($"/services/{item.Id}/check", cancellationToken);
         return new ServiceView
         {
             ServiceId = item.Id,
@@ -65,13 +70,7 @@ internal sealed class ServiceReadTools(CentralApi api)
                 Position = i + 1,
                 ItemId = e.Id,
                 Kind = e.Kind,
-                Title = e.Kind switch
-                {
-                    ServiceEntryKind.Song => titles.GetValueOrDefault(e.SongId ?? Guid.Empty, "(no song)"),
-                    ServiceEntryKind.Bible => $"{e.Reference} ({e.TranslationId})",
-                    ServiceEntryKind.Media when string.IsNullOrEmpty(e.Title) => titles.GetValueOrDefault(e.MediaId ?? Guid.Empty, "(no file)"),
-                    _ => e.Title ?? string.Empty,
-                },
+                Title = check.Titles.GetValueOrDefault(e.Id) ?? e.Title ?? e.Reference ?? string.Empty,
                 SongId = e.SongId,
                 Arrangement = e.Arrangement,
                 TranslationId = e.TranslationId,
@@ -81,7 +80,7 @@ internal sealed class ServiceReadTools(CentralApi api)
                 ThemeId = e.ThemeId,
                 Note = e.Note,
             })],
-            Findings = [.. findings.Select(f => new ServiceFinding { Severity = f.Severity, Message = f.Message, ItemId = f.EntryId })],
+            Findings = [.. check.Issues.Select(f => new ServiceFinding { Severity = f.Severity, Message = f.Message, ItemId = f.EntryId })],
             UpdatedAt = item.UpdatedAt,
             UpdatedBy = item.UpdatedBy,
         };

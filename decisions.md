@@ -160,4 +160,5 @@ the web pages has no other way to show them on a computer; a new theme starts fr
 
 Choices made while building, for Niels to review: a personal key per program with the rights of its owner; every role can
 make keys; a key lasts a year unless chosen otherwise; no accounts, devices or activity log through the API; the assistant cannot
-upload files or edit themes, and cannot delete a song that a service uses.
+upload files or edit themes, and cannot delete a song that a service uses. A key keeps working after a change of password and
+after its owner is removed at the identity provider; disabling the account stops it.

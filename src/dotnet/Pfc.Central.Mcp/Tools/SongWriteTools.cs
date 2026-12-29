@@ -57,9 +57,7 @@ internal sealed class SongWriteTools(CentralApi api)
         [Description("Name of the arrangement to use when a service does not choose one")] string? defaultArrangement = null,
         CancellationToken cancellationToken = default)
     {
-        ApiSong current = await api.GetAsync<ApiSong>($"/songs/{songId}", cancellationToken);
-        SongPayload song = current.Content;
-        song = song with
+        ApiSong saved = await api.ChangeAsync<ApiSong, SongPayload>($"/songs/{songId}", song => song with
         {
             Title = title ?? song.Title,
             Sections = sections is null ? song.Sections : SongView.ToSections(sections),
@@ -71,8 +69,8 @@ internal sealed class SongWriteTools(CentralApi api)
             Language = Changed(language, song.Language),
             Arrangements = arrangements ?? song.Arrangements,
             DefaultArrangement = Changed(defaultArrangement, song.DefaultArrangement),
-        };
-        return SongView.From(await api.PutAsync<ApiSong>($"/songs/{songId}", song, revision, cancellationToken));
+        }, revision, cancellationToken);
+        return SongView.From(saved);
     }
 
     [McpServerTool(Name = "central_delete_song", Title = "Delete a song", Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]

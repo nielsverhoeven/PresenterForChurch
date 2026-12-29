@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Text.Json;
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
 using Pfc.Domain;
@@ -13,27 +14,29 @@ public sealed class LibraryApiService(LibraryStore store)
 {
     private const int All = 10_000;
 
-    /// <summary>Refuses a song whose labels or arrangements the applications cannot follow.</summary>
-    public static SongPayload CheckSong(SongPayload song)
+    /// <summary>
+    /// Refuses a song whose labels or arrangements the applications cannot follow, and tidies its lines as the song editor does. What was
+    /// already wrong <paramref name="before"/> does not stop another change.
+    /// </summary>
+    public static SongPayload CheckSong(SongPayload song, SongPayload? before)
     {
         Payloads.Canonicalize(ItemKinds.Song, song, null);
-        List<string> problems = [.. SongEditModel.From(song).Validate()];
+        song = song with { Sections = [.. song.Sections.Select(s => s with { Lines = SongEditModel.TextLines(string.Join('\n', s.Lines)) })] };
+        List<string> problems = [.. Problems(song).Except(before is null ? [] : Problems(before))];
+        return problems.Count == 0
+            ? song
+            : throw Invalid($"{string.Join(" ", problems)} The sections of the song: {string.Join(", ", song.Sections.Select(s => s.Label))}.");
+    }
+
+    private static IEnumerable<string> Problems(SongPayload song)
+    {
         var labels = song.Sections.Select(s => s.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (Arrangement arrangement in song.Arrangements)
-        {
-            string[] unknown = [.. arrangement.SectionLabels.Where(l => !labels.Contains(l)).Distinct(StringComparer.OrdinalIgnoreCase)];
-            if (unknown.Length > 0)
-            {
-                problems.Add($"The arrangement \"{arrangement.Name}\" names sections the song does not have: {string.Join(", ", unknown)}. The song has: {string.Join(", ", labels)}.");
-            }
-        }
-
-        if (song.DefaultArrangement is { } name && !song.Arrangements.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            problems.Add($"The default arrangement \"{name}\" is not one of the arrangements.");
-        }
-
-        return problems.Count == 0 ? song : throw Invalid(string.Join(" ", problems));
+        IEnumerable<string> unknown = song.Arrangements.SelectMany(a => a.SectionLabels.Where(l => !labels.Contains(l))
+            .Select(l => $"The arrangement \"{a.Name}\" names the section {l}, which the song does not have."));
+        IEnumerable<string> missing = song.DefaultArrangement is { } name && !song.Arrangements.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
+            ? [$"The default arrangement \"{name}\" is not one of the arrangements."]
+            : [];
+        return [.. SongEditModel.From(song).Validate(), .. unknown, .. missing];
     }
 
     /// <summary>
@@ -120,6 +123,12 @@ public sealed class LibraryApiService(LibraryStore store)
 
     private static ServiceEntry CheckEntry(ServiceEntry entry, ServiceEntry? old, ServiceReferences references, int number)
     {
+        // An entry that is as it was never stops a change of the rest.
+        if (old is not null && JsonElement.DeepEquals(CentralJson.ToElement(entry), CentralJson.ToElement(old)))
+        {
+            return entry;
+        }
+
         string where = $"Entry {number}: ";
         if (entry.ThemeId is { } theme && theme != old?.ThemeId && !references.Themes.ContainsKey(theme))
         {
@@ -163,7 +172,7 @@ public sealed class LibraryApiService(LibraryStore store)
                 return entry with { Reference = reference.ToString() };
 
             case ServiceEntryKind.Text:
-                return entry.Slides.Count > 0 ? entry : throw Invalid(where + "a text entry needs at least one slide.");
+                return entry.Slides.Count > 0 || !string.IsNullOrWhiteSpace(entry.Title) ? entry : throw Invalid(where + "a text entry needs a title or a slide.");
 
             default:
                 return entry.MediaId is { } media && (references.Media.ContainsKey(media) || media == old?.MediaId)

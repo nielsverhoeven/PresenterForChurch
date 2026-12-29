@@ -12,6 +12,8 @@ Purpose: `pfc-central-mcp`, tools for AI assistants on the library API (`docs/mc
 - Tool names start with `central_` (the desktop application uses `desktop_`), parameters are camel case, and each has a description. Values that
   can be missing are settable properties, not constructor parameters: an answer leaves them out, and strict clients check it against the schema.
 - Tools that read are in `*ReadTools`; `PFC_MCP_READ_ONLY` registers only those.
+- A change goes through `CentralApi.ChangeAsync`: it keeps fields of a newer server. After a write that succeeded a tool never reports an error.
+- `ServiceTurns` lets changes of one service take turns, because assistants call tools side by side.
 - Changes of a service are applied to the newest version and repeated when someone else saved in between; a song asks for its revision.
 
 Test: `dotnet test src/dotnet/tests/Pfc.Central.Mcp.Tests` (starts a real server and this program). By hand:

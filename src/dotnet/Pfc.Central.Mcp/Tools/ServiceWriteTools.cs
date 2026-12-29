@@ -11,12 +11,12 @@ namespace Pfc.Central.Mcp.Tools;
 /// Planning services. A change names one field or one item, so it is applied to the newest version of the service; when someone else
 /// saves at that same moment it is applied again to theirs.
 /// </summary>
-internal sealed class ServiceWriteTools(CentralApi api)
+internal sealed class ServiceWriteTools(CentralApi api, ServiceTurns turns)
 {
-    private const int Attempts = 4;
+    private const int Attempts = 6;
 
     [McpServerTool(Name = "central_create_service", Title = "Make a service", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Makes a new service, as a draft. Empty, or with the order of an earlier service (copyFromServiceId). Then fill it with central_add_service_item.")]
+    [Description("Makes a new service, as a draft. Empty, or with the items, start time and theme of an earlier service (copyFromServiceId); the people and notes of that service are not taken over. Then fill it with central_add_service_items.")]
     public async Task<ServiceView> CreateServiceAsync(
         [Description("Name, for example \"Morning service\"")] string name,
         [Description("Date, yyyy-MM-dd")] DateOnly date,
@@ -25,18 +25,12 @@ internal sealed class ServiceWriteTools(CentralApi api)
         [Description("Take over the order of this service")] Guid? copyFromServiceId = null,
         CancellationToken cancellationToken = default)
     {
-        if (copyFromServiceId is not { } source)
-        {
-            var service = new ServicePayload { Name = name, Date = date, StartTime = Time(startTime, null), Notes = SongWriteTools.Text(notes) };
-            return await ServiceReadTools.ViewAsync(api, await api.PostAsync<ApiItem<ServicePayload>>("/services", service, cancellationToken), cancellationToken);
-        }
-
-        // Check first what can be wrong, so that no half-made copy stays behind.
-        Time(startTime, null);
-        ApiItem<ServicePayload> copy = await api.PostAsync<ApiItem<ServicePayload>>($"/services/{source}/duplicate", new ApiDuplicate(date, name), cancellationToken);
-        return startTime is null && notes is null
-            ? await ServiceReadTools.ViewAsync(api, copy, cancellationToken)
-            : await ChangeAsync(copy.Id, s => s with { StartTime = Time(startTime, s.StartTime), Notes = SongWriteTools.Changed(notes, s.Notes) }, cancellationToken);
+        ApiItem<ServicePayload> service = copyFromServiceId is { } source
+            ? await api.PostAsync<ApiItem<ServicePayload>>(
+                $"/services/{source}/duplicate", new ApiDuplicate(date, name, Time(startTime, null), notes ?? string.Empty, []), cancellationToken)
+            : await api.PostAsync<ApiItem<ServicePayload>>(
+                "/services", new ServicePayload { Name = name, Date = date, StartTime = Time(startTime, null), Notes = SongWriteTools.Text(notes) }, cancellationToken);
+        return await ServiceReadTools.ViewAsync(api, service, saved: true, cancellationToken);
     }
 
     [McpServerTool(Name = "central_update_service", Title = "Change a service", Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
@@ -62,41 +56,37 @@ internal sealed class ServiceWriteTools(CentralApi api)
             DefaultThemeId = Id(defaultThemeId, s.DefaultThemeId, "defaultThemeId"),
         }, cancellationToken);
 
-    [McpServerTool(Name = "central_add_service_item", Title = "Add to a service", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Adds one item to the order of a service. song: songId. bible: translationId and reference. text: title and slides. media: mediaId.")]
-    public Task<ServiceView> AddServiceItemAsync(
+    [McpServerTool(Name = "central_add_service_items", Title = "Add to a service", Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Adds one or more items to the order of a service, in the order given. All of them or, when one does not fit, none.")]
+    public Task<ServiceView> AddServiceItemsAsync(
         [Description("Id of the service")] Guid serviceId,
-        [Description("song, bible, text or media")] ServiceEntryKind kind,
-        [Description("Song, from central_search_songs")] Guid? songId = null,
-        [Description("Arrangement of the song; leave out for its default")] string? arrangement = null,
-        [Description("Translation, from central_list_bibles")] string? translationId = null,
-        [Description("Passage, for example \"John 3:16-21\"")] string? reference = null,
-        [Description("Title of text slides, or a title of your own for a media item")] string? title = null,
-        [Description("Text slides, one string per slide")] IReadOnlyList<string>? slides = null,
-        [Description("File, from central_search_media")] Guid? mediaId = null,
-        [Description("Theme for this item only, from central_list_themes")] Guid? themeId = null,
-        [Description("Note for the operator")] string? note = null,
-        [Description("Place in the order, from 1; leave out to add at the end")] int? position = null,
+        [Description("The items, in order")] IReadOnlyList<ServiceItemInput> items,
+        [Description("Place of the first new item in the order, from 1; leave out to add at the end")] int? position = null,
         CancellationToken cancellationToken = default)
     {
-        var entry = new ServiceEntry
+        List<ServiceEntry> added = [.. items.Select(i => new ServiceEntry
         {
-            Kind = kind,
-            SongId = songId,
-            Arrangement = SongWriteTools.Text(arrangement),
-            TranslationId = SongWriteTools.Text(translationId),
-            Reference = SongWriteTools.Text(reference),
-            Title = SongWriteTools.Text(title),
-            Slides = slides ?? [],
-            MediaId = mediaId,
-            ThemeId = themeId,
-            Note = SongWriteTools.Text(note),
-        };
-        CheckFields(entry);
+            Kind = i.Kind,
+            SongId = i.SongId,
+            Arrangement = SongWriteTools.Text(i.Arrangement),
+            TranslationId = SongWriteTools.Text(i.TranslationId),
+            Reference = SongWriteTools.Text(i.Reference),
+            Title = SongWriteTools.Text(i.Title),
+            Slides = i.Slides ?? [],
+            MediaId = i.MediaId,
+            ThemeId = i.ThemeId,
+            Note = SongWriteTools.Text(i.Note),
+        })];
+        if (added.Count == 0)
+        {
+            throw new McpException("Give at least one item.");
+        }
+
+        added.ForEach(CheckFields);
         return ChangeAsync(serviceId, s =>
         {
             List<ServiceEntry> entries = [.. s.Entries];
-            entries.Insert(Place(position ?? entries.Count + 1, entries.Count + 1), entry);
+            entries.InsertRange(Place(position ?? entries.Count + 1, entries.Count + 1), added);
             return s with { Entries = entries };
         }, cancellationToken);
     }
@@ -183,23 +173,27 @@ internal sealed class ServiceWriteTools(CentralApi api)
         return new Deleted(true, "The service is deleted.");
     }
 
-    private async Task<ServiceView> ChangeAsync(Guid serviceId, Func<ServicePayload, ServicePayload> change, CancellationToken cancellationToken)
-    {
-        for (int attempt = 1; ; attempt++)
+    private Task<ServiceView> ChangeAsync(Guid serviceId, Func<ServicePayload, ServicePayload> change, CancellationToken cancellationToken) =>
+        turns.TakeAsync(serviceId, async () =>
         {
-            ApiItem<ServicePayload> current = await api.GetAsync<ApiItem<ServicePayload>>($"/services/{serviceId}", cancellationToken);
-            try
+            for (int attempt = 1; ; attempt++)
             {
-                ApiItem<ServicePayload> saved = await api.PutAsync<ApiItem<ServicePayload>>(
-                    $"/services/{serviceId}", change(current.Content), current.Revision, cancellationToken);
-                return await ServiceReadTools.ViewAsync(api, saved, cancellationToken);
+                try
+                {
+                    ApiItem<ServicePayload> saved = await api.ChangeAsync<ApiItem<ServicePayload>, ServicePayload>($"/services/{serviceId}", change, null, cancellationToken);
+                    return await ServiceReadTools.ViewAsync(api, saved, saved: true, cancellationToken);
+                }
+                catch (ChangedException) when (attempt < Attempts)
+                {
+                    // Someone else saved in between: apply the change to their version, not at the same moment as another waiting one.
+                    await Task.Delay(Random.Shared.Next(20, 100 * attempt), cancellationToken);
+                }
+                catch (ChangedException)
+                {
+                    throw new McpException("Others are changing this service at this moment, so nothing was changed. Try again in a moment.");
+                }
             }
-            catch (ChangedException) when (attempt < Attempts)
-            {
-                // Someone saved in between: apply the change to their version.
-            }
-        }
-    }
+        }, cancellationToken);
 
     private static int Find(List<ServiceEntry> entries, string itemId) =>
         entries.FindIndex(e => string.Equals(e.Id, itemId, StringComparison.Ordinal)) is >= 0 and int index

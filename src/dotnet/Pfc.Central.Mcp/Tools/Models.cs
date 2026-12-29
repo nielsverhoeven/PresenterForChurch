@@ -23,7 +23,7 @@ internal sealed record SongSectionView
     [Description("Label for arrangements (V1, R, B, ...). Only in answers")]
     public string? Label { get; init; }
 
-    [Description("The lyrics, one line per line; an empty line starts a new slide")]
+    [Description("The lyrics, one line per line. The application divides them over slides by number of lines; empty lines are dropped")]
     public required string Text { get; init; }
 }
 
@@ -137,6 +137,40 @@ internal sealed record ServiceItemView
     public IReadOnlyList<string>? Slides { get; init; }
 
     public Guid? MediaId { get; init; }
+    public Guid? ThemeId { get; init; }
+
+    [Description("Note for the operator")]
+    public string? Note { get; init; }
+}
+
+/// <summary>An item to add to a service.</summary>
+internal sealed record ServiceItemInput
+{
+    [Description("song (songId), bible (translationId and reference), text (title and slides) or media (mediaId)")]
+    public required ServiceEntryKind Kind { get; init; }
+
+    [Description("Song, from central_search_songs")]
+    public Guid? SongId { get; init; }
+
+    [Description("Arrangement of the song; leave out for its default")]
+    public string? Arrangement { get; init; }
+
+    [Description("Translation, from central_list_bibles")]
+    public string? TranslationId { get; init; }
+
+    [Description("Passage, for example \"John 3:16-21\"")]
+    public string? Reference { get; init; }
+
+    [Description("Title of text slides, or a title of your own for a media item")]
+    public string? Title { get; init; }
+
+    [Description("Text slides, one string per slide")]
+    public IReadOnlyList<string>? Slides { get; init; }
+
+    [Description("File, from central_search_media")]
+    public Guid? MediaId { get; init; }
+
+    [Description("Theme for this item only, from central_list_themes")]
     public Guid? ThemeId { get; init; }
 
     [Description("Note for the operator")]

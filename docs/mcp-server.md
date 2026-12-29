@@ -15,12 +15,13 @@ It does not operate the presentation application: it prepares services, it does 
 | `central_get_status` | Which server, whose key, what it may do |
 | `central_search_songs`, `central_get_song`, `central_create_song`, `central_update_song`, `central_delete_song` | Songs |
 | `central_list_services`, `central_get_service`, `central_create_service`, `central_update_service`, `central_delete_service` | Services |
-| `central_add_service_item`, `central_update_service_item`, `central_move_service_item`, `central_remove_service_item` | The order of a service |
+| `central_add_service_items`, `central_update_service_item`, `central_move_service_item`, `central_remove_service_item` | The order of a service |
 | `central_list_bibles`, `central_read_bible` | Bible passages |
 | `central_list_themes`, `central_search_media` | Themes and files to choose in a service |
 
 Uploading files, editing themes, and accounts are done in the web pages. The assistant has the rights of the API key: with
 a read-only key it can only look. Everything it changes is in the activity log under the name of the key.
+A service made from an earlier one takes over the items, start time and theme, not the people and the notes.
 
 **What the assistant reads goes to the company behind it**, lyrics, Bible texts, and names and notes in services
 included. Check whether your licences and your agreements about personal data allow that.

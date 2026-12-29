@@ -2,7 +2,10 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Pfc.Central.Contracts;
@@ -46,7 +49,8 @@ public sealed class McpServerTests
             }
         }
 
-        JsonElement kind = tools.Single(t => t.Name == "central_add_service_item").ProtocolTool.InputSchema.GetProperty("properties").GetProperty("kind");
+        JsonElement kind = tools.Single(t => t.Name == "central_add_service_items").ProtocolTool.InputSchema.GetProperty("properties")
+            .GetProperty("items").GetProperty("items").GetProperty("properties").GetProperty("kind");
         Assert.Equal(["song", "bible", "text", "media"], kind.GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
     }
 
@@ -99,19 +103,19 @@ public sealed class McpServerTests
         JsonElement service = await client.UseAsync("central_create_service", new { name = "Morning", date = "2027-01-10", startTime = "10:00" });
         string serviceId = service.GetProperty("serviceId").GetString()!;
         Assert.Equal(("draft", "10:00"), (service.GetProperty("status").GetString(), service.GetProperty("startTime").GetString()));
-        await client.UseAsync("central_add_service_item", new { serviceId, kind = "song", songId, arrangement = "Short" });
+        await client.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "song", songId, arrangement = "Short" } } });
         string translationId = Assert.Single((await client.UseAsync("central_list_bibles")).GetProperty("bibles").EnumerateArray()).GetProperty("translationId").GetString()!;
         JsonElement passage = await client.UseAsync("central_read_bible", new { translationId, reference = "Joh 3:16" });
         Assert.Equal("John 3:16", passage.GetProperty("reference").GetString());
-        await client.UseAsync("central_add_service_item", new { serviceId, kind = "bible", translationId, reference = "Joh 3:16" });
-        await client.UseAsync("central_add_service_item", new { serviceId, kind = "text", title = "Welcome", slides = new[] { "Good morning" }, position = 1 });
-        service = await client.UseAsync("central_add_service_item", new { serviceId, kind = "media", mediaId });
-        Assert.Equal(["Welcome", "Invented song", "John 3:16 (INV)", "picture.png"], Titles(service));
+        await client.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "bible", translationId, reference = "Joh 3:16" } } });
+        await client.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "text", title = "Welcome", slides = new[] { "Good morning" } } }, position = 1 });
+        service = await client.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "media", mediaId } } });
+        Assert.Equal(["Welcome", "Invented 12 · Invented song", "John 3:16", "picture.png"], Titles(service));
 
         // Moving, changing and removing items.
         string first = Item(service, 0);
         service = await client.UseAsync("central_move_service_item", new { serviceId, itemId = first, position = 4 });
-        Assert.Equal(["Invented song", "John 3:16 (INV)", "picture.png", "Welcome"], Titles(service));
+        Assert.Equal(["Invented 12 · Invented song", "John 3:16", "picture.png", "Welcome"], Titles(service));
         service = await client.UseAsync("central_update_service_item", new { serviceId, itemId = first, title = "Goodbye", note = "Softly" });
         Assert.Equal("Goodbye", Titles(service)[3]);
         Assert.Equal("Good morning", service.GetProperty("items")[3].GetProperty("slides")[0].GetString());
@@ -125,6 +129,7 @@ public sealed class McpServerTests
 
         // Next week from this one.
         JsonElement copy = await client.UseAsync("central_create_service", new { name = "Next", date = "2027-01-17", copyFromServiceId = serviceId, startTime = "09:30" });
+        Assert.Equal(0, copy.GetProperty("people").GetArrayLength());
         Assert.Equal((3, "09:30", "draft"), (Titles(copy).Length, copy.GetProperty("startTime").GetString(), copy.GetProperty("status").GetString()));
         JsonElement list = await client.UseAsync("central_list_services", new { from = "2027-01-11", to = "2027-01-31", status = "draft" });
         Assert.Equal("Next", Assert.Single(list.GetProperty("services").EnumerateArray()).GetProperty("name").GetString());
@@ -163,15 +168,16 @@ public sealed class McpServerTests
             Assert.Contains(part, await client.RefusedAsync(tool, arguments), StringComparison.Ordinal);
 
         await Refuses("There is no such song", "central_get_song", new { songId = Guid.NewGuid() });
-        await Refuses("Entry 1", "central_add_service_item", new { serviceId, kind = "song", songId = Guid.NewGuid() });
-        await Refuses("kind song has no slides", "central_add_service_item", new { serviceId, kind = "song", slides = new[] { "x" } });
+        await Refuses("Entry 1", "central_add_service_items", new { serviceId, items = new[] { new { kind = "song", songId = Guid.NewGuid() } } });
+        await Refuses("kind song has no slides", "central_add_service_items", new { serviceId, items = new[] { new { kind = "song", slides = new[] { "x" } } } });
+        await Refuses("items[0].kind is one of", "central_add_service_items", new { serviceId, items = new[] { new { kind = "prayer" } } });
+        await Refuses("items[0].song", "central_add_service_items", new { serviceId, items = new[] { new { kind = "song", song = "x" } } });
         await Refuses("central_get_service", "central_remove_service_item", new { serviceId, itemId = "x" });
-        await Refuses("position is 1 to 1", "central_add_service_item", new { serviceId, kind = "text", title = "x", slides = new[] { "x" }, position = 3 });
+        await Refuses("position is 1 to 1", "central_add_service_items", new { serviceId, items = new[] { new { kind = "text", title = "x", slides = new[] { "x" } } }, position = 3 });
         await Refuses("HH:mm", "central_update_service", new { serviceId, startTime = "ten" });
         await Refuses("songId", "central_get_song", new { songId = "psalm 23" });
         await Refuses("songId", "central_get_song", new { });
         await Refuses("date", "central_create_service", new { name = "x", date = "next Sunday" });
-        await Refuses("kind", "central_add_service_item", new { serviceId, kind = "prayer" });
     }
 
     [Fact]
@@ -180,9 +186,45 @@ public sealed class McpServerTests
         await using var host = new McpHost();
         McpClient client = await host.StdioAsync(await host.KeyAsync());
         string serviceId = (await client.UseAsync("central_create_service", new { name = "Service", date = "2027-01-10" })).GetProperty("serviceId").GetString()!;
-        await Task.WhenAll(Enumerable.Range(1, 4).Select(i =>
-            client.UseAsync("central_add_service_item", new { serviceId, kind = "text", title = "Item " + i, slides = new[] { "x" } })));
-        Assert.Equal(["Item 1", "Item 2", "Item 3", "Item 4"], Titles(await client.UseAsync("central_get_service", new { serviceId })).Order(StringComparer.Ordinal));
+        await Task.WhenAll(Enumerable.Range(1, 12).Select(i =>
+            client.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "text", title = "Item " + i, slides = new[] { "x" } } } })));
+        Assert.Equal(12, Titles(await client.UseAsync("central_get_service", new { serviceId })).Distinct().Count());
+
+        // Through two programs they only see each other's changes on the server.
+        McpClient other = await host.StdioAsync(await host.KeyAsync());
+        await Task.WhenAll(new[] { client, other }.SelectMany((c, n) => Enumerable.Range(1, 5).Select(i =>
+            c.UseAsync("central_add_service_items", new { serviceId, items = new[] { new { kind = "text", title = $"More {n} {i}" } } }))));
+        Assert.Equal(22, Titles(await client.UseAsync("central_get_service", new { serviceId })).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task A_change_that_was_saved_is_never_reported_as_failed_and_unknown_fields_stay()
+    {
+        // A server of a later version: it has a field more, and cannot answer the check.
+        var stored = JsonNode.Parse("""
+            { "id": "5b1f7a52-1c5e-4d5e-9d5a-0a2f0c1b2d3e", "revision": 4, "createdAt": "2027-01-01T00:00:00Z", "updatedAt": "2027-01-01T00:00:00Z", "updatedBy": "x",
+              "content": { "name": "Service", "date": "2027-01-10", "status": "draft", "people": [], "colour": "purple",
+                "entries": [ { "id": "a", "kind": "text", "title": "One", "slides": [], "seconds": 30 } ] } }
+            """)!.AsObject();
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using WebApplication later = builder.Build();
+        later.MapGet("/api/v1/services/{id}", () => Results.Json(stored));
+        later.MapPut("/api/v1/services/{id}", (JsonObject content) =>
+        {
+            stored["content"] = content.DeepClone();
+            return Results.Json(stored);
+        });
+        await later.StartAsync();
+
+        await using var host = new McpHost();
+        McpClient client = await host.StdioAsync("pfc_invented", (McpSettings.UrlVariable, later.Urls.Single()));
+        JsonElement answer = await client.UseAsync(
+            "central_add_service_items", new { serviceId = stored["id"]!.GetValue<string>(), items = new[] { new { kind = "text", title = "Zero" } }, position = 1 });
+        Assert.Equal(["Zero", "One"], Titles(answer));
+        Assert.Contains("is saved", answer.GetProperty("findings")[0].GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal("purple", stored["content"]!["colour"]!.GetValue<string>());
+        Assert.Equal(30, stored["content"]!["entries"]![1]!["seconds"]!.GetValue<int>());
     }
 
     [Fact]
@@ -246,7 +288,7 @@ public sealed class McpServerTests
             using HttpResponseMessage refused = await http.SendAsync(request);
             Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
             string where = Assert.Single(refused.Headers.WwwAuthenticate).Parameter!;
-            Assert.Contains("resource_metadata=", where, StringComparison.Ordinal);
+            Assert.Equal("resource_metadata=\"https://mcp.example.org/.well-known/oauth-protected-resource/mcp\"", where);
         }
 
         string metadata = await http.GetStringAsync(new Uri(endpoint, "/.well-known/oauth-protected-resource/mcp"));

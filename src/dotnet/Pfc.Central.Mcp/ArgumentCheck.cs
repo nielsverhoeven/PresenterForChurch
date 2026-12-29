@@ -30,26 +30,44 @@ internal static class ArgumentCheck
         }
     };
 
-    private static void Check(JsonElement schema, IDictionary<string, JsonElement> arguments)
+    private static void Check(JsonElement schema, IDictionary<string, JsonElement> arguments, string where = "")
     {
         JsonElement properties = schema.TryGetProperty("properties", out JsonElement p) ? p : default;
         string[] known = properties.ValueKind == JsonValueKind.Object ? [.. properties.EnumerateObject().Select(x => x.Name)] : [];
         if (arguments.Keys.Except(known).ToArray() is { Length: > 0 } unknown)
         {
-            throw new McpException($"There is no argument {string.Join(", ", unknown)}. The arguments are: {string.Join(", ", known)}.");
+            throw new McpException($"There is no argument {string.Join(", ", unknown.Select(u => where + u))}. Here you can give: {string.Join(", ", known)}.");
         }
 
         if (schema.TryGetProperty("required", out JsonElement required)
             && required.EnumerateArray().Select(r => r.GetString()!).Where(r => !arguments.ContainsKey(r)).ToArray() is { Length: > 0 } missing)
         {
-            throw new McpException($"Missing: {string.Join(", ", missing)}.");
+            throw new McpException($"Missing: {string.Join(", ", missing.Select(m => where + m))}.");
         }
 
         foreach ((string name, JsonElement value) in arguments)
         {
-            if (Problem(properties.GetProperty(name), value) is { } problem)
+            CheckValue(properties.GetProperty(name), value, where + name);
+        }
+    }
+
+    private static void CheckValue(JsonElement schema, JsonElement value, string name)
+    {
+        if (Problem(schema, value) is { } problem)
+        {
+            throw new McpException($"{name} {problem}");
+        }
+
+        if (value.ValueKind == JsonValueKind.Object && schema.TryGetProperty("properties", out _))
+        {
+            Check(schema, value.EnumerateObject().DistinctBy(x => x.Name).ToDictionary(x => x.Name, x => x.Value), name + ".");
+        }
+        else if (value.ValueKind == JsonValueKind.Array && schema.TryGetProperty("items", out JsonElement items))
+        {
+            int number = 0;
+            foreach (JsonElement element in value.EnumerateArray())
             {
-                throw new McpException($"{name} {problem}");
+                CheckValue(items, element, $"{name}[{number++}]");
             }
         }
     }

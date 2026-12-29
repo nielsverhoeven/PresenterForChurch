@@ -54,7 +54,7 @@ internal static class LibraryEndpoints
         RouteGroupBuilder songs = api.MapGroup("/songs").WithTags("Songs");
         songs.MapGet("", ListSongsAsync).Produces<ApiPage<ApiSongSummary>>().WithSummary("List or search songs (title, first line, songbook and number, authors, CCLI number), without lyrics");
         MapItem(songs, ItemKinds.Song, e => Song(e), Policies.LibraryWrite).Produces<ApiSong>();
-        MapWrite<SongPayload, ApiSong>(songs, ItemKinds.Song, Policies.LibraryWrite, Song, (song, _, _, _) => Task.FromResult(LibraryApiService.CheckSong(song)));
+        MapWrite<SongPayload, ApiSong>(songs, ItemKinds.Song, Policies.LibraryWrite, Song, (song, before, _, _) => Task.FromResult(LibraryApiService.CheckSong(song, before?.Payload<SongPayload>())));
 
         RouteGroupBuilder themes = api.MapGroup("/themes").WithTags("Themes");
         themes.MapGet("", (string? search, int? page, int? pageSize, LibraryStore store, CancellationToken cancellationToken) =>
@@ -69,7 +69,7 @@ internal static class LibraryEndpoints
         MapItem(services, ItemKinds.Service, Item<ServicePayload>, Policies.ServicesWrite).Produces<ApiItem<ServicePayload>>();
         MapWrite<ServicePayload, ApiItem<ServicePayload>>(services, ItemKinds.Service, Policies.ServicesWrite, Item<ServicePayload>,
             (service, before, checks, cancellationToken) => checks.CheckServiceAsync(service, before?.Payload<ServicePayload>(), cancellationToken));
-        services.MapGet("/{id:guid}/check", CheckServiceAsync).Produces<IReadOnlyList<ApiServiceIssue>>().WithSummary("What is missing before the service is ready");
+        services.MapGet("/{id:guid}/check", CheckServiceAsync).Produces<ApiServiceCheck>().WithSummary("What is missing before the service is ready");
         services.MapPost("/{id:guid}/duplicate", DuplicateServiceAsync).Accepts<ApiDuplicate>("application/json", ApiDocument.AnyType)
             .RequireAuthorization(Policies.ForApiKey(Policies.ServicesWrite))
             .Produces<ApiItem<ServicePayload>>(StatusCodes.Status201Created).WithSummary("Copy a service to another day, as a draft");
@@ -155,7 +155,7 @@ internal static class LibraryEndpoints
     {
         group.MapPost("", async (HttpContext context, LibraryStore store, LibraryApiService checks) =>
             {
-                (T? content, IResult? error) = await ApiBody.ReadAsync<T>(context, MaxJsonBytes);
+                (T? content, IResult? error) = await ApiBody.ReadAsync<T>(context, MaxJsonBytes, ApiBody.Strict);
                 if (content is null)
                 {
                     return error!;
@@ -169,7 +169,7 @@ internal static class LibraryEndpoints
             .WithSummary("Add a " + kind);
         group.MapPut("/{id:guid}", async (Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, HttpContext context, LibraryStore store, LibraryApiService checks) =>
             {
-                (T? content, IResult? error) = await ApiBody.ReadAsync<T>(context, MaxJsonBytes);
+                (T? content, IResult? error) = await ApiBody.ReadAsync<T>(context, MaxJsonBytes, ApiBody.Strict);
                 if (content is null)
                 {
                     return error!;
@@ -216,16 +216,16 @@ internal static class LibraryEndpoints
         LibraryEntry entry = await FindAsync(store, ItemKinds.Service, id, cancellationToken);
         ServicePayload service = entry.Payload<ServicePayload>()!;
         ServiceReferences references = await ServiceReferences.LoadAsync(store, [service], cancellationToken);
-        return ApiResults.Ok(ServiceChecker.Check(service, references, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
-            .Select(i => new ApiServiceIssue(i.Severity switch { IssueSeverity.Problem => "problem", IssueSeverity.Warning => "warning", _ => "info" }, i.Message, i.EntryId))
-            .ToList());
+        List<ApiServiceIssue> issues = [.. ServiceChecker.Check(service, references, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
+            .Select(i => new ApiServiceIssue(i.Severity switch { IssueSeverity.Problem => "problem", IssueSeverity.Warning => "warning", _ => "info" }, i.Message, i.EntryId))];
+        return ApiResults.Ok(new ApiServiceCheck(issues, service.Entries.DistinctBy(e => e.Id).ToDictionary(e => e.Id, e => ServiceText.Describe(e, references).Title)));
     }
 
     private static async Task<IResult> DuplicateServiceAsync(Guid id, HttpContext context, LibraryStore store, TimeProvider time)
     {
         (ApiDuplicate? wanted, IResult? error) = context.Request.ContentLength == 0 || context.Features.Get<IHttpRequestBodyDetectionFeature>() is { CanHaveBody: false }
             ? (new ApiDuplicate(), null)
-            : await ApiBody.ReadAsync<ApiDuplicate>(context, MaxJsonBytes);
+            : await ApiBody.ReadAsync<ApiDuplicate>(context, MaxJsonBytes, ApiBody.Strict);
         if (wanted is null)
         {
             return error!;
@@ -233,7 +233,14 @@ internal static class LibraryEndpoints
 
         LibraryEntry source = await FindAsync(store, ItemKinds.Service, id, context.RequestAborted);
         ServicePayload copy = ServiceEditState.Duplicate(source.Payload<ServicePayload>()!, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
-        copy = copy with { Date = wanted.Date ?? copy.Date, Name = wanted.Name ?? copy.Name };
+        copy = copy with
+        {
+            Date = wanted.Date ?? copy.Date,
+            Name = wanted.Name ?? copy.Name,
+            StartTime = wanted.StartTime ?? copy.StartTime,
+            Notes = wanted.Notes is null ? copy.Notes : string.IsNullOrWhiteSpace(wanted.Notes) ? null : wanted.Notes,
+            People = wanted.People ?? copy.People,
+        };
         UpsertResult saved = await store.UpsertAsync(ItemKinds.Service, null, copy, null, Actor(context), cancellationToken: context.RequestAborted);
         context.Response.Headers.Location = $"{LibraryApi.BasePath}/services/{saved.Item!.Id}";
         return Answer(context, saved.Item, Item<ServicePayload>, StatusCodes.Status201Created, located: true);
@@ -289,7 +296,7 @@ internal static class LibraryEndpoints
     private static async Task<IResult> ChangeBibleAsync(
         Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, HttpContext context, LibraryStore store, BlobStore blobs)
     {
-        (ApiBibleChange? change, IResult? error) = await ApiBody.ReadAsync<ApiBibleChange>(context, MaxJsonBytes);
+        (ApiBibleChange? change, IResult? error) = await ApiBody.ReadAsync<ApiBibleChange>(context, MaxJsonBytes, ApiBody.Strict);
         if (change is null)
         {
             return error!;
@@ -337,7 +344,7 @@ internal static class LibraryEndpoints
     private static async Task<IResult> ChangeMediaAsync(
         Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, HttpContext context, LibraryStore store, BlobStore blobs)
     {
-        (ApiMediaChange? change, IResult? error) = await ApiBody.ReadAsync<ApiMediaChange>(context, MaxJsonBytes);
+        (ApiMediaChange? change, IResult? error) = await ApiBody.ReadAsync<ApiMediaChange>(context, MaxJsonBytes, ApiBody.Strict);
         if (change is null)
         {
             return error!;
@@ -439,7 +446,8 @@ internal static class LibraryEndpoints
             return (entry, entry.Revision);
         }
 
-        if (!long.TryParse(wanted.Trim('"'), NumberStyles.None, CultureInfo.InvariantCulture, out long revision))
+        // A proxy that compresses answers marks the ETag as weak (W/"42"); the revision is the same.
+        if (!long.TryParse((wanted.StartsWith("W/", StringComparison.Ordinal) ? wanted[2..] : wanted).Trim('"'), NumberStyles.None, CultureInfo.InvariantCulture, out long revision))
         {
             throw new CentralException(ErrorCodes.BadRequest, "If-Match holds one revision between quotes, for example \"42\".");
         }

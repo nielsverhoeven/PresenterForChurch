@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ModelContextProtocol;
 using Pfc.Central.Contracts;
 
@@ -23,20 +24,54 @@ internal sealed class CentralApi(HttpClient http, McpSettings settings, IHttpCon
     public Task<T> GetAsync<T>(string path, CancellationToken cancellationToken) =>
         SendAsync<T>(HttpMethod.Get, path, null, null, cancellationToken);
 
-    /// <summary>The answer, or null when there is no such item.</summary>
-    public async Task<T?> FindAsync<T>(string path, CancellationToken cancellationToken)
-        where T : class
-    {
-        using HttpResponseMessage response = await SendAsync(HttpMethod.Get, path, null, null, cancellationToken);
-        return response.StatusCode == HttpStatusCode.NotFound ? null : await ReadAsync<T>(response, cancellationToken);
-    }
-
     public Task<T> PostAsync<T>(string path, object body, CancellationToken cancellationToken) =>
         SendAsync<T>(HttpMethod.Post, path, body, null, cancellationToken);
 
     /// <summary>Replaces an item, only if it still has <paramref name="revision"/>.</summary>
     public Task<T> PutAsync<T>(string path, object body, long revision, CancellationToken cancellationToken) =>
         SendAsync<T>(HttpMethod.Put, path, body, revision, cancellationToken);
+
+    /// <summary>
+    /// Changes the content of an item: reads it, applies <paramref name="change"/> and replaces it if it is still at that revision (or at
+    /// <paramref name="revision"/>, when given). Fields that a newer server has and this program does not know go back as they came.
+    /// </summary>
+    public async Task<TItem> ChangeAsync<TItem, TContent>(string path, Func<TContent, TContent> change, long? revision, CancellationToken cancellationToken)
+        where TContent : class
+    {
+        JsonObject item = await GetAsync<JsonObject>(path, cancellationToken);
+        if (item["content"] is not JsonObject content || CentralJson.Read<TContent>(JsonSerializer.SerializeToElement(content)) is not { } before
+            || item["revision"] is not JsonValue read || !read.TryGetValue(out long current))
+        {
+            throw NotOurs();
+        }
+
+        JsonObject after = JsonSerializer.SerializeToNode(change(before), CentralJson.Options)!.AsObject();
+        KeepUnknown(content, JsonSerializer.SerializeToNode(before, CentralJson.Options)!.AsObject(), after);
+        return await PutAsync<TItem>(path, after, revision ?? current, cancellationToken);
+    }
+
+    /// <summary>Copies what is in <paramref name="raw"/> but was not understood, for the item itself and for the entries of a service.</summary>
+    private static void KeepUnknown(JsonObject raw, JsonObject understood, JsonObject after)
+    {
+        foreach ((string name, JsonNode? value) in raw)
+        {
+            if (value is not null && !understood.ContainsKey(name) && !after.ContainsKey(name))
+            {
+                after[name] = value.DeepClone();
+            }
+        }
+
+        foreach (JsonObject entry in (raw["entries"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (ById(understood, entry["id"]) is { } known && ById(after, entry["id"]) is { } kept)
+            {
+                KeepUnknown(entry, known, kept);
+            }
+        }
+
+        static JsonObject? ById(JsonObject service, JsonNode? id) =>
+            (service["entries"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(e => JsonNode.DeepEquals(e["id"], id));
+    }
 
     public async Task DeleteAsync(string path, long revision, CancellationToken cancellationToken)
     {
@@ -105,9 +140,12 @@ internal sealed class CentralApi(HttpClient http, McpSettings settings, IHttpCon
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or FormatException)
         {
-            throw new McpException($"The answer of the server is not that of a PfC Central library API. Check {McpSettings.UrlVariable}, and whether both sides have the same version.", ex);
+            throw NotOurs(ex);
         }
     }
+
+    private static McpException NotOurs(Exception? cause = null) =>
+        new($"The answer of the server is not that of a PfC Central library API. Check {McpSettings.UrlVariable}, and whether both sides have the same version.", cause);
 
     private static async Task CheckAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {

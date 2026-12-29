@@ -59,8 +59,15 @@ public sealed record ApiVerse(int Chapter, int Verse, string Text);
 /// <summary>Answer of <c>GET /bibles/{id}/passage</c>. <see cref="Reference"/> is the form that services store.</summary>
 public sealed record ApiPassage(string TranslationId, string Reference, string? LicenceNote, IReadOnlyList<ApiVerse> Verses);
 
-/// <summary>Body of <c>POST /services/{id}/duplicate</c>. Without a date: the next same day of the week.</summary>
-public sealed record ApiDuplicate(DateOnly? Date = null, string? Name = null);
+/// <summary>
+/// Body of <c>POST /services/{id}/duplicate</c>. What is left out is as in the original, except the date: the next same day of the week.
+/// Empty notes and an empty list of people start without them.
+/// </summary>
+public sealed record ApiDuplicate(
+    DateOnly? Date = null, string? Name = null, TimeOnly? StartTime = null, string? Notes = null, IReadOnlyList<ServicePerson>? People = null);
+
+/// <summary>Answer of <c>GET /services/{id}/check</c>: what to look at, and the title of every entry by its id.</summary>
+public sealed record ApiServiceCheck(IReadOnlyList<ApiServiceIssue> Issues, IReadOnlyDictionary<string, string> Titles);
 
 /// <summary>One finding of <c>GET /services/{id}/check</c>: <c>problem</c>, <c>warning</c> or <c>info</c>.</summary>
 public sealed record ApiServiceIssue(string Severity, string Message, string? EntryId);

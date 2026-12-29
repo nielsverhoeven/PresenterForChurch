@@ -75,7 +75,9 @@ test('an assistant reaches the library through the MCP server', async () => {
   };
   expect((await result('central_get_status', {})).keyName).toBe(keyName);
   const service = await result('central_create_service', { name: `${prefix} MCP service`, date: '2031-01-05', startTime: '10:00' });
-  const filled = await result('central_add_service_item', { serviceId: service.serviceId, kind: 'text', title: 'Welcome', slides: ['Good morning'] });
+  const filled = await result('central_add_service_items', {
+    serviceId: service.serviceId, items: [{ kind: 'text', title: 'Welcome', slides: ['Good morning'] }],
+  });
   expect(filled.items.map((item: { title: string }) => item.title)).toEqual(['Welcome']);
   expect((await result('central_delete_service', { serviceId: service.serviceId, revision: filled.revision })).isDeleted).toBe(true);
 });

@@ -10,9 +10,13 @@ Every call needs a personal **API key**. In the web pages: **API keys → Make a
 and write*, and how long it is valid. The key (`pfc_...`) is shown once; the server only keeps a hash of it.
 
 - A key works in the name of the person who made it and never allows more than their roles do: a library editor changes
-  songs, themes, Bibles and media, a service planner changes services. When the roles change, the key follows at once.
+  songs, themes, Bibles and media, a service planner changes services. When an administrator changes the
+  roles, the key follows at once.
 - A key stops when it ends, is revoked, or its account is disabled or deleted. Administrators see and revoke
   everybody's keys.
+- **A key does not end when its owner changes their password or loses access at the identity provider.** Roles that come
+  from the provider are read when the person signs in, not by a key. When someone leaves: disable the account under
+  **Users**, which stops its keys at once.
 - Accounts, devices, keys and the activity log cannot be reached with a key.
 - Activity shows changes as `someone@example.org (API: name of the key)`.
 
@@ -36,8 +40,8 @@ All under `https://<your server>/api/v1`. The full description of every field is
 | `POST /songs`, `/themes`, `/services` | Adds an item; the body is its content. Answers 201 with the item |
 | `PUT /<kind>/{id}` | Replaces the content (of a Bible or media file: its name and other details) |
 | `DELETE /<kind>/{id}` | Deletes the item, also from the applications at their next sync |
-| `GET /services/{id}/check` | What is missing before the service is ready |
-| `POST /services/{id}/duplicate` | A copy as a draft; the optional body is `{"date": "2027-01-17", "name": "..."}` |
+| `GET /services/{id}/check` | `issues`: what is missing before the service is ready; `titles`: the title of every entry by its id |
+| `POST /services/{id}/duplicate` | A copy as a draft, with the people and notes too. Optional body: `date`, `name`, `startTime`, `notes` and `people` that differ; `"notes": ""` and `"people": []` leave them out |
 | `GET /bibles/{id or translation id}/passage?reference=John 3:16-21` | The verses of a passage |
 | `POST /media?fileName=picture.png&tags=a,b` | Uploads a file; the body is the file itself |
 | `POST /bibles?translationId=KJV&name=...&language=en` | Uploads a Bible; the body is a Zefania XML file |
@@ -92,5 +96,6 @@ change too.
 | 428 | `revision_required` | `If-Match` is missing |
 | 429 | `rate_limited` | Wait a minute |
 
-New fields can appear within v1; ignore the ones you do not know. Song texts and most Bibles are under licence: what a
+New fields can appear within v1. Ignore the ones you do not know, but **send them back in a `PUT`**: what is left out is emptied. A
+name the server does not know is refused with 400, so a typing error never empties a field. Song texts and most Bibles are under licence: what a
 program does with them is the responsibility of the church, as in the web pages.
