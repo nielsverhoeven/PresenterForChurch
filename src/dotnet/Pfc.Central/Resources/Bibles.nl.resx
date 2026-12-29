@@ -42,12 +42,14 @@
   <data name="Bibles.Download.ChooseItem" xml:space="preserve"><value>{0} kiezen</value></data>
   <data name="Bibles.Download.Contains" xml:space="preserve"><value>Bevat</value></data>
   <data name="Bibles.Download.Downloading" xml:space="preserve"><value>Wordt gedownload</value></data>
+  <data name="Bibles.Download.Fetching" xml:space="preserve"><value>De lijst wordt opgehaald…</value></data>
   <data name="Bibles.Download.Importing" xml:space="preserve"><value>In de bibliotheek zetten</value></data>
   <data name="Bibles.Download.InLibrary" xml:space="preserve"><value>In de bibliotheek</value></data>
   <data name="Bibles.Download.InLibraryCount" xml:space="preserve"><value>{0} van {1} staan in de bibliotheek.</value></data>
   <data name="Bibles.Download.Intro" xml:space="preserve"><value>Deze vertalingen zijn publiek domein of hebben een Creative Commons-licentie die vrij gebruik toestaat, ook op een scherm en in een stream. De server haalt de bestanden zelf op, controleert ze en zet ze in de bibliotheek; de computers krijgen ze bij de volgende synchronisatie. Kies wat de kerk gebruikt en niet alles: elke vertaling neemt op elke computer een paar megabyte in.</value></data>
   <data name="Bibles.Download.KeepOpen" xml:space="preserve"><value>Houd deze pagina open tijdens het downloaden.</value></data>
   <data name="Bibles.Download.Licence" xml:space="preserve"><value>Licentie</value></data>
+  <data name="Bibles.Download.LiveNote" xml:space="preserve"><value>Dit is de lijst van vandaag. Die vermeldt het publieke domein voor de Verenigde Staten: in een ander land kan een tekst nog beschermd zijn als de vertalers minder dan 70 jaar geleden overleden zijn. Voor andere vertalingen is een licentie van de uitgever nodig: upload het bestand dat je krijgt op de pagina Bijbels.</value></data>
   <data name="Bibles.Download.NoMatch" xml:space="preserve"><value>Geen vertaling gevonden.</value></data>
   <data name="Bibles.Download.NoRight" xml:space="preserve"><value>Gestopt: je mag de bibliotheek niet meer wijzigen.</value></data>
   <data name="Bibles.Download.NotDone.Many" xml:space="preserve"><value>{0} vertalingen konden niet worden gedownload; zie de lijst.</value></data>
@@ -55,12 +57,16 @@
   <data name="Bibles.Download.ProgressOf" xml:space="preserve"><value>Voortgang van {0}</value></data>
   <data name="Bibles.Download.Search" xml:space="preserve"><value>Zoek op taal, naam of vertalingscode</value></data>
   <data name="Bibles.Download.Source" xml:space="preserve"><value>Bron:</value></data>
+  <data name="Bibles.Download.SourceBuiltIn" xml:space="preserve"><value>Ingebouwde lijst</value></data>
+  <data name="Bibles.Download.SourceLabel" xml:space="preserve"><value>Bron</value></data>
+  <data name="Bibles.Download.SourceLive" xml:space="preserve"><value>{0} (grote lijst)</value></data>
   <data name="Bibles.Download.Stopped" xml:space="preserve"><value>Gestopt.</value></data>
   <data name="Bibles.Download.Title" xml:space="preserve"><value>Gratis bijbels downloaden</value></data>
   <data name="Bibles.Download.Translation" xml:space="preserve"><value>Vertaling</value></data>
   <data name="Bibles.Download.Verifying" xml:space="preserve"><value>Bestand controleren</value></data>
   <data name="Bibles.Download.Waiting" xml:space="preserve"><value>Wacht</value></data>
   <data name="Bibles.Error.Conversion" xml:space="preserve"><value>Het bestand van {0} kon niet worden omgezet: {1}</value></data>
+  <data name="Bibles.Error.Licence" xml:space="preserve"><value>{0} is niet opgeslagen: in het bestand staat niet de licentie die de lijst noemt.</value></data>
   <data name="Bibles.Error.Mismatch" xml:space="preserve"><value>Downloaden van {0} is mislukt: het bestand komt niet overeen met de lijst (grootte of controlegetal).</value></data>
   <data name="Bibles.Error.NotHttps" xml:space="preserve"><value>{0}: alleen downloaden via HTTPS is toegestaan.</value></data>
   <data name="Bibles.Error.NotStored" xml:space="preserve"><value>{0} kon niet op de server worden opgeslagen. Probeer het opnieuw; blijft het zo, kijk dan naar de vrije schijfruimte en het logboek van de server.</value></data>

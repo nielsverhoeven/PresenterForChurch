@@ -12,6 +12,15 @@ central server can download them there once for all computers: **Bibles ▸ Down
     pfc-bibles install --all --language en --library <library.db>
     pfc-bibles install --all --library <library.db>   # everything (41 translations, about 280 MB to download)
 
+## Two lists
+
+- The **built-in list** ships with the application: the 41 translations in the table below, each looked at by us.
+- **eBible.org** is a much larger list (in December 2026 over 450 translations in about 280 languages, among them five Dutch
+  and five French ones). It is fetched from [eBible.org](https://ebible.org/) when you choose it, so it needs the internet
+  and it is as new as the site. Choose it under *Source* on the download page, and use the search box for a language, a name
+  or an id. On the console: `pfc-bibles list --source ebible --language nl`, `pfc-bibles install NLDOV --source ebible
+  --library <library.db>`.
+
 When you use the console tool, close the app first or restart it afterwards, so that the Bible workspace shows the new
 translations. The translation id in
 the first column is the id in the library. Installing all translations takes about half a minute on a fast connection
@@ -30,8 +39,21 @@ What that means in a service:
 - CC BY and CC BY-SA: free to project and to stream; the copyright line must be available with the text. PfC stores
   it in the translation's licence note. Share-alike matters only when you pass on a changed version of the text.
 
-Every file is fetched over HTTPS from a fixed revision of its source and must match the size and SHA-256 recorded in
+Every file of the built-in list is fetched over HTTPS from a fixed revision of its source and must match the size and SHA-256 recorded in
 the catalogue before it is read; a file that does not match is refused and the library stays as it was.
+
+The same licence rule holds for eBible.org: of its about 1,570 translations only those that it marks as redistributable
+**and** as public domain, CC BY or CC BY-SA are shown. Texts for non-commercial use only, without permission for changes, or
+under a licence of their own are left out. The site makes its files again every few weeks, so there is no fixed checksum;
+instead, a file is refused when its text does not match the checksum that comes with it, or when the licence statement in the
+file is not the licence in the list.
+
+eBible.org states "public domain" for the United States. In the European Union a text is protected until 70 years after the
+death of its translators. Three texts of which we know that they are not free here are left out: the Bible in Basic English,
+the Croatian translation by Ivan Šarić (died 1960) and the Romanian one by Dumitru Cornilescu (died 1975). For other
+texts of the twentieth century, check it before you use them.
+
+## The built-in list
 
 Source of the files and of the licence statements: [Open Bibles collection](https://github.com/seven1m/open-bibles), revision `3c3298f0e12b`.
 The licence per translation was checked against that collection's own statements on 2026-12-21.
@@ -93,5 +115,4 @@ main defects that were seen, and there will be others. Look a translation over b
 | Romanian Cornilescu (corrected edition) | The public-domain claim is disputed; the translator died in 1975 |
 | Hebrew Leningrad Codex | Free to copy, but the file has morphology separators inside the words and no spaces between them, which makes it unfit for projection |
 
-Not yet available: a French translation. The collection has none; a public-domain French text needs a second source
-with pinned, checkable files.
+The built-in list has no French translation; the list of eBible.org has several.

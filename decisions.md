@@ -158,6 +158,10 @@ the web pages has no other way to show them on a computer; a new theme starts fr
 |---|---|---|---|
 | D21 | Downloading Bibles | **The download of Bibles from the internet is available in the web pages as well as in the application** | Page `/bibles/download` on the central server; catalogue, download and conversion are shared code (`Pfc.Bibles.Catalog`) |
 
+Choices made while building, for Niels to review: next to the built-in list there is the live list of eBible.org, under the
+same licence rule (public domain, CC BY, CC BY-SA); three texts that are public domain in the United States but not in the
+European Union are left out; for the others the page gives a warning.
+
 ## 2026-12-29 (AI tools)
 
 | # | Decision | Choice | Consequence |

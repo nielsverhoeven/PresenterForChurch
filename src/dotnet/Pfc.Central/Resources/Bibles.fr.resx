@@ -42,12 +42,14 @@
   <data name="Bibles.Download.ChooseItem" xml:space="preserve"><value>Choisir {0}</value></data>
   <data name="Bibles.Download.Contains" xml:space="preserve"><value>Contenu</value></data>
   <data name="Bibles.Download.Downloading" xml:space="preserve"><value>Téléchargement</value></data>
+  <data name="Bibles.Download.Fetching" xml:space="preserve"><value>Récupération de la liste…</value></data>
   <data name="Bibles.Download.Importing" xml:space="preserve"><value>Ajout à la bibliothèque</value></data>
   <data name="Bibles.Download.InLibrary" xml:space="preserve"><value>Dans la bibliothèque</value></data>
   <data name="Bibles.Download.InLibraryCount" xml:space="preserve"><value>{0} sur {1} sont dans la bibliothèque.</value></data>
   <data name="Bibles.Download.Intro" xml:space="preserve"><value>Ces traductions sont dans le domaine public ou sous une licence Creative Commons qui permet un usage libre, y compris sur un écran et dans une diffusion en ligne. Le serveur récupère lui-même les fichiers, les vérifie et les place dans la bibliothèque ; les ordinateurs les reçoivent à la prochaine synchronisation. Choisissez ce que l’église utilise plutôt que tout : chaque traduction occupe quelques mégaoctets sur chaque ordinateur.</value></data>
   <data name="Bibles.Download.KeepOpen" xml:space="preserve"><value>Gardez cette page ouverte pendant le téléchargement.</value></data>
   <data name="Bibles.Download.Licence" xml:space="preserve"><value>Licence</value></data>
+  <data name="Bibles.Download.LiveNote" xml:space="preserve"><value>Voici la liste du jour. Elle indique le domaine public pour les États-Unis : dans un autre pays, un texte peut encore être protégé si ses traducteurs sont morts il y a moins de 70 ans. Les autres traductions nécessitent une licence de l’éditeur : envoyez le fichier reçu sur la page Bibles.</value></data>
   <data name="Bibles.Download.NoMatch" xml:space="preserve"><value>Aucune traduction ne correspond à la recherche.</value></data>
   <data name="Bibles.Download.NoRight" xml:space="preserve"><value>Arrêté : vous n’avez plus le droit de modifier la bibliothèque.</value></data>
   <data name="Bibles.Download.NotDone.Many" xml:space="preserve"><value>{0} traductions n’ont pas pu être téléchargées ; voir la liste.</value></data>
@@ -55,12 +57,16 @@
   <data name="Bibles.Download.ProgressOf" xml:space="preserve"><value>Progression de {0}</value></data>
   <data name="Bibles.Download.Search" xml:space="preserve"><value>Rechercher une langue, un nom ou un code de traduction</value></data>
   <data name="Bibles.Download.Source" xml:space="preserve"><value>Source :</value></data>
+  <data name="Bibles.Download.SourceBuiltIn" xml:space="preserve"><value>Liste intégrée</value></data>
+  <data name="Bibles.Download.SourceLabel" xml:space="preserve"><value>Source</value></data>
+  <data name="Bibles.Download.SourceLive" xml:space="preserve"><value>{0} (grande liste)</value></data>
   <data name="Bibles.Download.Stopped" xml:space="preserve"><value>Arrêté.</value></data>
   <data name="Bibles.Download.Title" xml:space="preserve"><value>Télécharger des bibles libres</value></data>
   <data name="Bibles.Download.Translation" xml:space="preserve"><value>Traduction</value></data>
   <data name="Bibles.Download.Verifying" xml:space="preserve"><value>Vérification du fichier</value></data>
   <data name="Bibles.Download.Waiting" xml:space="preserve"><value>En attente</value></data>
   <data name="Bibles.Error.Conversion" xml:space="preserve"><value>Le fichier de {0} n’a pas pu être converti : {1}</value></data>
+  <data name="Bibles.Error.Licence" xml:space="preserve"><value>{0} n’a pas été enregistré : son fichier n’indique pas la licence donnée par la liste.</value></data>
   <data name="Bibles.Error.Mismatch" xml:space="preserve"><value>Échec du téléchargement de {0} : le fichier ne correspond pas au catalogue (taille ou somme de contrôle).</value></data>
   <data name="Bibles.Error.NotHttps" xml:space="preserve"><value>{0} : seuls les téléchargements par HTTPS sont autorisés.</value></data>
   <data name="Bibles.Error.NotStored" xml:space="preserve"><value>{0} n’a pas pu être enregistré sur le serveur. Réessayez ; si cela persiste, vérifiez l’espace disque libre et le journal du serveur.</value></data>

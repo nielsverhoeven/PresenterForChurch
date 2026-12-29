@@ -42,12 +42,14 @@
   <data name="Bibles.Download.ChooseItem" xml:space="preserve"><value>Choose {0}</value></data>
   <data name="Bibles.Download.Contains" xml:space="preserve"><value>Contains</value></data>
   <data name="Bibles.Download.Downloading" xml:space="preserve"><value>Downloading</value></data>
+  <data name="Bibles.Download.Fetching" xml:space="preserve"><value>Fetching the list…</value></data>
   <data name="Bibles.Download.Importing" xml:space="preserve"><value>Putting it in the library</value></data>
   <data name="Bibles.Download.InLibrary" xml:space="preserve"><value>In the library</value></data>
   <data name="Bibles.Download.InLibraryCount" xml:space="preserve"><value>{0} of {1} are in the library.</value></data>
   <data name="Bibles.Download.Intro" xml:space="preserve"><value>These translations are in the public domain or under a Creative Commons licence that allows free use, also on a screen and in a stream. The server fetches the files itself, checks them and puts them in the library; the computers get them at their next synchronisation. Choose what the church uses rather than everything: each one is a few megabytes on every computer.</value></data>
   <data name="Bibles.Download.KeepOpen" xml:space="preserve"><value>Keep this page open while it downloads.</value></data>
   <data name="Bibles.Download.Licence" xml:space="preserve"><value>Licence</value></data>
+  <data name="Bibles.Download.LiveNote" xml:space="preserve"><value>This is the list of today. It states the public domain for the United States: in another country a text can still be protected if its translators died less than 70 years ago. Other translations need a licence from the publisher: upload the file you receive on the page Bibles.</value></data>
   <data name="Bibles.Download.NoMatch" xml:space="preserve"><value>No translation matches the search.</value></data>
   <data name="Bibles.Download.NoRight" xml:space="preserve"><value>Stopped: you may no longer change the library.</value></data>
   <data name="Bibles.Download.NotDone.Many" xml:space="preserve"><value>{0} translations could not be downloaded; see the list.</value></data>
@@ -55,12 +57,16 @@
   <data name="Bibles.Download.ProgressOf" xml:space="preserve"><value>Progress of {0}</value></data>
   <data name="Bibles.Download.Search" xml:space="preserve"><value>Search language, name or translation id</value></data>
   <data name="Bibles.Download.Source" xml:space="preserve"><value>Source:</value></data>
+  <data name="Bibles.Download.SourceBuiltIn" xml:space="preserve"><value>Built-in list</value></data>
+  <data name="Bibles.Download.SourceLabel" xml:space="preserve"><value>Source</value></data>
+  <data name="Bibles.Download.SourceLive" xml:space="preserve"><value>{0} (large list)</value></data>
   <data name="Bibles.Download.Stopped" xml:space="preserve"><value>Stopped.</value></data>
   <data name="Bibles.Download.Title" xml:space="preserve"><value>Download free Bibles</value></data>
   <data name="Bibles.Download.Translation" xml:space="preserve"><value>Translation</value></data>
   <data name="Bibles.Download.Verifying" xml:space="preserve"><value>Checking the file</value></data>
   <data name="Bibles.Download.Waiting" xml:space="preserve"><value>Waiting</value></data>
   <data name="Bibles.Error.Conversion" xml:space="preserve"><value>The file of {0} could not be converted: {1}</value></data>
+  <data name="Bibles.Error.Licence" xml:space="preserve"><value>{0} was not stored: its file does not state the licence that the list gives.</value></data>
   <data name="Bibles.Error.Mismatch" xml:space="preserve"><value>Downloading {0} failed: the file does not match the catalogue (size or checksum).</value></data>
   <data name="Bibles.Error.NotHttps" xml:space="preserve"><value>{0}: only HTTPS downloads are allowed.</value></data>
   <data name="Bibles.Error.NotStored" xml:space="preserve"><value>{0} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.</value></data>

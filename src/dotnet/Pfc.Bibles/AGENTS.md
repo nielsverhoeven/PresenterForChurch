@@ -4,8 +4,8 @@
 Purpose: install translations of the catalogue (`Pfc.Bibles.Catalog`) in the library of the application. Library plus
 console tool `pfc-bibles`.
 
-    pfc-bibles list [--language <code>] [--library <file.db>]
-    pfc-bibles install <id>... --library <file.db>
+    pfc-bibles list [--source ebible] [--language <code>] [--library <file.db>]
+    pfc-bibles install <id>... [--source ebible] --library <file.db>
     pfc-bibles install --all [--language <code>] --library <file.db> [--force]
 
 - `BibleDownloader`: `GetStatusAsync` (catalogue + what is installed), `InstallAsync`, `InstallManyAsync`, with

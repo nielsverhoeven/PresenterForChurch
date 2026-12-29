@@ -42,12 +42,14 @@
   <data name="Bibles.Download.ChooseItem" xml:space="preserve"><value>{0} auswählen</value></data>
   <data name="Bibles.Download.Contains" xml:space="preserve"><value>Enthält</value></data>
   <data name="Bibles.Download.Downloading" xml:space="preserve"><value>Wird heruntergeladen</value></data>
+  <data name="Bibles.Download.Fetching" xml:space="preserve"><value>Die Liste wird abgerufen…</value></data>
   <data name="Bibles.Download.Importing" xml:space="preserve"><value>Wird in die Bibliothek gelegt</value></data>
   <data name="Bibles.Download.InLibrary" xml:space="preserve"><value>In der Bibliothek</value></data>
   <data name="Bibles.Download.InLibraryCount" xml:space="preserve"><value>{0} von {1} sind in der Bibliothek.</value></data>
   <data name="Bibles.Download.Intro" xml:space="preserve"><value>Diese Übersetzungen sind gemeinfrei oder stehen unter einer Creative-Commons-Lizenz, die die freie Nutzung erlaubt, auch auf einer Leinwand und in einem Stream. Der Server holt die Dateien selbst, prüft sie und legt sie in der Bibliothek ab; die Computer erhalten sie bei der nächsten Synchronisierung. Wählen Sie, was die Gemeinde verwendet, und nicht alles: Jede Übersetzung belegt auf jedem Computer einige Megabyte.</value></data>
   <data name="Bibles.Download.KeepOpen" xml:space="preserve"><value>Lassen Sie diese Seite während des Herunterladens geöffnet.</value></data>
   <data name="Bibles.Download.Licence" xml:space="preserve"><value>Lizenz</value></data>
+  <data name="Bibles.Download.LiveNote" xml:space="preserve"><value>Dies ist die Liste von heute. Sie nennt die Gemeinfreiheit für die Vereinigten Staaten: In einem anderen Land kann ein Text noch geschützt sein, wenn seine Übersetzer vor weniger als 70 Jahren gestorben sind. Für andere Übersetzungen ist eine Lizenz des Verlags nötig: Laden Sie die Datei, die Sie erhalten, auf der Seite Bibeln hoch.</value></data>
   <data name="Bibles.Download.NoMatch" xml:space="preserve"><value>Keine Übersetzung passt zur Suche.</value></data>
   <data name="Bibles.Download.NoRight" xml:space="preserve"><value>Angehalten: Sie dürfen die Bibliothek nicht mehr ändern.</value></data>
   <data name="Bibles.Download.NotDone.Many" xml:space="preserve"><value>{0} Übersetzungen konnten nicht heruntergeladen werden; siehe Liste.</value></data>
@@ -55,12 +57,16 @@
   <data name="Bibles.Download.ProgressOf" xml:space="preserve"><value>Fortschritt von {0}</value></data>
   <data name="Bibles.Download.Search" xml:space="preserve"><value>Sprache, Name oder Übersetzungskürzel suchen</value></data>
   <data name="Bibles.Download.Source" xml:space="preserve"><value>Quelle:</value></data>
+  <data name="Bibles.Download.SourceBuiltIn" xml:space="preserve"><value>Integrierte Liste</value></data>
+  <data name="Bibles.Download.SourceLabel" xml:space="preserve"><value>Quelle</value></data>
+  <data name="Bibles.Download.SourceLive" xml:space="preserve"><value>{0} (große Liste)</value></data>
   <data name="Bibles.Download.Stopped" xml:space="preserve"><value>Angehalten.</value></data>
   <data name="Bibles.Download.Title" xml:space="preserve"><value>Freie Bibeln herunterladen</value></data>
   <data name="Bibles.Download.Translation" xml:space="preserve"><value>Übersetzung</value></data>
   <data name="Bibles.Download.Verifying" xml:space="preserve"><value>Datei wird geprüft</value></data>
   <data name="Bibles.Download.Waiting" xml:space="preserve"><value>Wartet</value></data>
   <data name="Bibles.Error.Conversion" xml:space="preserve"><value>Die Datei von {0} konnte nicht umgewandelt werden: {1}</value></data>
+  <data name="Bibles.Error.Licence" xml:space="preserve"><value>{0} wurde nicht gespeichert: In der Datei steht nicht die Lizenz, die die Liste nennt.</value></data>
   <data name="Bibles.Error.Mismatch" xml:space="preserve"><value>Download von {0} fehlgeschlagen: Die Datei passt nicht zum Katalog (Größe oder Prüfsumme).</value></data>
   <data name="Bibles.Error.NotHttps" xml:space="preserve"><value>{0}: Nur Downloads über HTTPS sind erlaubt.</value></data>
   <data name="Bibles.Error.NotStored" xml:space="preserve"><value>{0} konnte nicht auf dem Server gespeichert werden. Versuchen Sie es erneut; bleibt es dabei, prüfen Sie den freien Speicherplatz und das Protokoll des Servers.</value></data>

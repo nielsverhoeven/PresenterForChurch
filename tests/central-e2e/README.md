@@ -19,7 +19,7 @@ npm run report                      # open the HTML report
 | `PFC_E2E_ADMIN_EMAIL`, `PFC_E2E_ADMIN_PASSWORD` | required | A local administrator of it |
 | `PFC_E2E_EVIDENCE_DIR` | `evidence` | Screenshots (`NN-what.png`) and `junit.xml` |
 | `PFC_E2E_SSO_USER`, `PFC_E2E_SSO_PASSWORD`, `PFC_E2E_SSO_KIND` | off | Also sign in through the provider (`authentik`) |
-| `PFC_E2E_DOWNLOADS` | off | `1`: also download two real free translations, and delete them again (needs the internet; only on a server that does not have them) |
+| `PFC_E2E_DOWNLOADS` | off | `1`: also download three real free translations, and delete them again (needs the internet; only on a server that does not have them) |
 | `PFC_E2E_RUN_ID` | made per run | The id in the names of what a run creates |
 
 ## What is where

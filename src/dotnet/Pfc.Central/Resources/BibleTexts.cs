@@ -20,7 +20,8 @@ public static class BibleTexts
 
     /// <summary>What to know about the file, or null.</summary>
     public static string? Note(BibleCatalogEntry entry, UiText text) =>
-        string.IsNullOrWhiteSpace(entry.Note) ? null : Find("Bibles.Note." + entry.Id, text) ?? entry.Note;
+        string.IsNullOrWhiteSpace(entry.Note) ? null : Find("Bibles.Note." + entry.Id, text)
+            ?? (entry.Note == EbibleCatalog.UnitedKingdomNote ? text["Bibles.Note.KJV"] : entry.Note);
 
     /// <summary>Key of the text for a failed download, with the name and the detail as arguments; null when there is none.</summary>
     internal static string? ErrorKey(BibleDownloadError error) =>

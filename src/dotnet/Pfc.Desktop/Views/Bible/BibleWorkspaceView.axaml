@@ -136,7 +136,7 @@
     <!-- Download free Bibles -->
     <Grid x:Name="DownloadsPage" Grid.Row="0" Grid.RowSpan="3" RowDefinitions="Auto,*" Background="{StaticResource Bg0Brush}" IsVisible="{Binding Bible.IsDownloadsOpen}">
       <Border Classes="strip" Padding="12,6,8,6">
-        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="4">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="4">
           <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
             <Run Text="{res:T Bible.Download.Title}" FontSize="{StaticResource FontItemTitle}" FontWeight="SemiBold" Foreground="{StaticResource TextStrongBrush}" />
             <Run Text="  " />
@@ -151,51 +151,71 @@
             <Run Text="{res:T Bible.Download.Intro}" />
             <Run Text="{Binding Bible.Downloads.SourceLine}" />
           </TextBlock>
-          <TextBlock x:Name="DownloadResult" Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Bible.Downloads.Result}" Classes.error="{Binding Bible.Downloads.ResultIsError}"
+          <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="8" MaxWidth="700" HorizontalAlignment="Left">
+            <ComboBox x:Name="DownloadSourceBox" ItemsSource="{Binding Bible.Downloads.Sources}" SelectedIndex="{Binding Bible.Downloads.SourceIndex}"
+                      IsEnabled="{Binding Bible.Downloads.CanChooseSource}" AutomationProperties.Name="{res:T Bible.Download.SourceLabel}" ToolTip.Tip="{res:T Bible.Download.SourceLabel}" />
+            <TextBox x:Name="DownloadSearchBox" Grid.Column="1" MinWidth="260" Text="{Binding Bible.Downloads.SearchText}" PlaceholderText="{res:T Bible.Download.Search}"
+                     AutomationProperties.Name="{res:T Bible.Download.Search}" />
+          </Grid>
+          <TextBlock x:Name="DownloadResult" Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Bible.Downloads.Result}" Classes.error="{Binding Bible.Downloads.ResultIsError}"
                      TextWrapping="Wrap" IsVisible="{Binding Bible.Downloads.Result, Converter={x:Static c:Converters.NotEmpty}}" />
         </Grid>
       </Border>
-      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <ItemsControl x:Name="DownloadGroups" ItemsSource="{Binding Bible.Downloads.Groups}" MaxWidth="980" HorizontalAlignment="Left" Margin="0,0,0,12"
-                      AutomationProperties.Name="{res:T Bible.Download.Languages}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:BibleLanguageGroup">
-              <StackPanel>
-                <TextBlock Classes="header" Text="{Binding LanguageName}" Margin="12,12,12,4" />
-                <ItemsControl ItemsSource="{Binding Rows}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:BibleDownloadRowViewModel">
-                      <Border Classes="bibleDownload">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                          <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanInstall}" VerticalAlignment="Top" AutomationProperties.Name="{Binding CheckName}" />
-                          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Classes="strong" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Classes="muted" Text="{Binding Details}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" />
-                            <TextBlock Classes="muted" Text="{Binding Note}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
-                            <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasInstalledNote}">
-                              <Run Text="{res:T Bible.LicenceLabel}" Foreground="{StaticResource TextMutedBrush}" />
-                              <Run Text="{Binding InstalledLicenceNote}" />
-                            </TextBlock>
-                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsDownloading}" IsVisible="{Binding IsBusy}" Height="4" Margin="0,3,0,1" />
-                            <TextBlock Text="{Binding Status}" Classes.error="{Binding HasError}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasStatus}" />
-                          </StackPanel>
-                          <Panel Grid.Column="2" VerticalAlignment="Top" MinWidth="118">
-                            <Button Content="{res:T Bible.Download.Install}" HorizontalAlignment="Right" IsVisible="{Binding CanInstall}" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[ItemsControl;1].((vm:MainViewModel)DataContext).Bible.Downloads.InstallCommand}" />
-                            <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" Margin="0,5,2,0" IsVisible="{Binding IsInstalled}">
-                              <c:Icon Classes="ok" Data="{StaticResource BibleIconCheck}" Width="16" Height="16" />
-                              <TextBlock Text="{res:T Bible.Download.Installed}" />
+      <StackPanel Grid.Row="1" Margin="12" Spacing="8" HorizontalAlignment="Left">
+        <TextBlock Text="{res:T Bible.Download.Fetching}" IsVisible="{Binding Bible.Downloads.ShowFetching}" />
+        <TextBlock Text="{res:T Bible.Download.NoMatch}" IsVisible="{Binding Bible.Downloads.HasNoMatch}" />
+        <StackPanel Spacing="8" IsVisible="{Binding Bible.Downloads.FetchError, Converter={x:Static c:Converters.NotEmpty}}">
+          <TextBlock x:Name="FetchErrorText" Classes="error" Text="{Binding Bible.Downloads.FetchError}" TextWrapping="Wrap" />
+          <Button Content="{res:T Bible.Download.Retry}" Command="{Binding Bible.Downloads.LoadCommand}" />
+        </StackPanel>
+      </StackPanel>
+      <ScrollViewer x:Name="DownloadScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <!-- A column of its own: the width must not follow the rows that happen to be in view. -->
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="980" /></Grid.ColumnDefinitions>
+          <ItemsControl x:Name="DownloadGroups" ItemsSource="{Binding Bible.Downloads.Groups}" Margin="0,0,0,12"
+                        AutomationProperties.Name="{res:T Bible.Download.Languages}">
+            <!-- The live list has hundreds of rows: only the languages in view are built. -->
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BibleLanguageGroup">
+                <StackPanel>
+                  <TextBlock Classes="header" Text="{Binding LanguageName}" Margin="12,12,12,4" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:BibleDownloadRowViewModel">
+                        <Border Classes="bibleDownload">
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanInstall}" VerticalAlignment="Top" AutomationProperties.Name="{Binding CheckName}" />
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                              <TextBlock Classes="strong" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Classes="muted" Text="{Binding Details}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" />
+                              <TextBlock Classes="muted" Text="{Binding Note}" FontSize="{StaticResource FontSecondary}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                              <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasInstalledNote}">
+                                <Run Text="{res:T Bible.LicenceLabel}" Foreground="{StaticResource TextMutedBrush}" />
+                                <Run Text="{Binding InstalledLicenceNote}" />
+                              </TextBlock>
+                              <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding !IsDownloading}" IsVisible="{Binding IsBusy}" Height="4" Margin="0,3,0,1" />
+                              <TextBlock Text="{Binding Status}" Classes.error="{Binding HasError}" TextWrapping="Wrap" FontSize="{StaticResource FontSecondary}" IsVisible="{Binding HasStatus}" />
                             </StackPanel>
-                          </Panel>
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                            <Panel Grid.Column="2" VerticalAlignment="Top" MinWidth="118">
+                              <Button Content="{res:T Bible.Download.Install}" HorizontalAlignment="Right" IsVisible="{Binding CanInstall}" CommandParameter="{Binding}"
+                                      Command="{Binding $parent[ItemsControl;1].((vm:MainViewModel)DataContext).Bible.Downloads.InstallCommand}" />
+                              <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right" Margin="0,5,2,0" IsVisible="{Binding IsInstalled}">
+                                <c:Icon Classes="ok" Data="{StaticResource BibleIconCheck}" Width="16" Height="16" />
+                                <TextBlock Text="{res:T Bible.Download.Installed}" />
+                              </StackPanel>
+                            </Panel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
       </ScrollViewer>
     </Grid>
 

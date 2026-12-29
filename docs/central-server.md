@@ -200,14 +200,15 @@ service.
 
 ## Download free Bibles
 
-On the Bibles page, **Download free Bibles** shows the same catalogue as the application: translations in the public
+On the Bibles page, **Download free Bibles** shows the same two lists as the application, the built-in one and the much larger
+one of eBible.org: translations in the public
 domain or under a free Creative Commons licence ([the list](bible-downloads.md)). Tick what the church uses and press
-**Download**. The server fetches each file itself, compares size and SHA-256 with the catalogue and puts the translation
+**Download**. The server fetches each file itself, checks it and puts the translation
 in the library with its licence note; the computers get it at their next synchronisation. Keep the page open while it
 downloads: leaving it stops the rest, and what was added stays. A translation id that is in the library already is never
 overwritten.
 
-The server needs to reach `raw.githubusercontent.com` over HTTPS for this. The usual `HTTPS_PROXY` variable is honoured.
+The server needs to reach `raw.githubusercontent.com` (built-in list) and `ebible.org` over HTTPS for this. The usual `HTTPS_PROXY` variable is honoured.
 Without that access everything else keeps working, and the page says that the server has no connection.
 
 ## Connect the application

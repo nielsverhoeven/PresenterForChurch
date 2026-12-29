@@ -16,13 +16,17 @@ public sealed record BibleDownloadStatus(BibleCatalogEntry Entry, LibraryEntry? 
 /// conversion are the code of the desktop application; here the result becomes a Zefania file, the one format that the
 /// computers get, so an uploaded and a downloaded Bible are the same to them.
 /// </summary>
-public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, ILogger<BibleDownloadService> logger) : IDisposable
+public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, TimeProvider time, ILogger<BibleDownloadService> logger) : IDisposable
 {
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly Lock _httpLock = new();
+    private readonly SemaphoreSlim _listLock = new(1, 1);
     private HttpClient? _http;
+    private (BibleCatalog Catalog, DateTimeOffset RefreshAt)? _ebible;
+    private (CentralException Error, long Number)? _listFailure;
+    private long _listCalls;
 
-    /// <summary>The catalogue; tests put a synthetic one here.</summary>
+    /// <summary>The built-in catalogue; tests put a synthetic one here.</summary>
     public BibleCatalog Catalog { get; set; } = BibleCatalog.Default;
 
     /// <summary>Makes the HTTP client for the downloads; tests put a fake server here.</summary>
@@ -32,13 +36,58 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
     {
         _http?.Dispose();
         _oneAtATime.Dispose();
+        _listLock.Dispose();
     }
 
-    /// <summary>The catalogue with what is in the library. Touches no network.</summary>
-    public async Task<IReadOnlyList<BibleDownloadStatus>> GetStatusAsync(CancellationToken cancellationToken = default)
+    /// <summary>The live list of eBible.org, fetched at most twice a day. When it cannot be refreshed, the last one stays in use.</summary>
+    /// <exception cref="CentralException">The list could not be fetched.</exception>
+    public async Task<BibleCatalog> EbibleAsync(CancellationToken cancellationToken = default)
+    {
+        long call = Interlocked.Increment(ref _listCalls);
+        await _listLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_ebible is { } known && time.GetUtcNow() < known.RefreshAt)
+            {
+                return known.Catalog;
+            }
+
+            // Who was waiting during an attempt that failed gets that answer, instead of each trying in turn.
+            if (_ebible is null && _listFailure is { } failure && call <= failure.Number)
+            {
+                throw failure.Error;
+            }
+
+            try
+            {
+                BibleCatalog fetched = await EbibleCatalog.FetchAsync(Http(), cancellationToken);
+                _ebible = (fetched, time.GetUtcNow() + TimeSpan.FromHours(12));
+                return fetched;
+            }
+            catch (BibleDownloadException ex)
+            {
+                CentralException error = Failed(EbibleCatalog.SourceName, ex, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex));
+                if (_ebible is { } last)
+                {
+                    _ebible = (last.Catalog, time.GetUtcNow() + TimeSpan.FromMinutes(15));
+                    return last.Catalog;
+                }
+
+                _listFailure = (error, Interlocked.Read(ref _listCalls));
+                throw error;
+            }
+        }
+        finally
+        {
+            _listLock.Release();
+        }
+    }
+
+    /// <summary>A catalogue (the built-in one by default) with what is in the library. Touches no network.</summary>
+    public async Task<IReadOnlyList<BibleDownloadStatus>> GetStatusAsync(BibleCatalog? catalog = null, CancellationToken cancellationToken = default)
     {
         Dictionary<string, LibraryEntry> byId = await InstalledAsync(cancellationToken);
-        return [.. Catalog.Translations.Select(e => new BibleDownloadStatus(e, byId.GetValueOrDefault(e.Id)))];
+        return [.. (catalog ?? Catalog).Translations.Select(e => new BibleDownloadStatus(e, byId.GetValueOrDefault(e.Id)))];
     }
 
     /// <summary>
@@ -62,31 +111,31 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
         catch (BibleDownloadException ex)
         {
-            throw Failed(entry, ex, Explain(entry, ex));
+            throw Failed(entry.Id, ex, Explain(entry.Name, entry.Url, ex));
         }
         catch (Exception ex) when (ex is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
-            throw Failed(entry, ex, NotStored(entry));
+            throw Failed(entry.Id, ex, NotStored(entry.Name));
         }
     }
 
-    private CentralException Failed(BibleCatalogEntry entry, Exception ex, CentralException refusal)
+    private CentralException Failed(string id, Exception ex, CentralException refusal)
     {
 #pragma warning disable CA1848 // rare
-        logger.LogWarning(ex, "Downloading the Bible {Id} failed", entry.Id);
+        logger.LogWarning(ex, "Downloading the Bible {Id} failed", id);
 #pragma warning restore CA1848
         return refusal;
     }
 
-    private static CentralException NotStored(BibleCatalogEntry entry) => CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.NotStored", entry.Name);
+    private static CentralException NotStored(string name) => CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.NotStored", name);
 
     // The person at the page often is not the one who runs the server: say on which side the fault is.
-    private static CentralException Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.InnerException switch
+    private static CentralException Explain(string name, Uri url, BibleDownloadException ex) => ex.InnerException switch
     {
         HttpRequestException or HttpIOException or OperationCanceledException =>
-            CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.Unreachable", entry.Url.Host, ex.Detail),
-        IOException or UnauthorizedAccessException => NotStored(entry),
-        _ when BibleTexts.ErrorKey(ex.Error) is { } key => CentralException.Refused(ErrorCodes.BadRequest, key, entry.Name, ex.Detail),
+            CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.Unreachable", url.Host, ex.Detail),
+        IOException or UnauthorizedAccessException => NotStored(name),
+        _ when BibleTexts.ErrorKey(ex.Error) is { } key => CentralException.Refused(ErrorCodes.BadRequest, key, name, ex.Detail),
         _ => new CentralException(ex.Message, ex),
     };
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Bibles;
+using Pfc.Bibles.Fixtures;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
@@ -274,5 +275,76 @@ public class BibleDownloadsTests
         Assert.Equal(BibleCatalog.Default.Translations.Count, downloads.Groups.Sum(g => g.Rows.Count));
         Assert.Equal(BibleCatalog.Default.Translations.Select(t => t.LanguageName).Distinct(), downloads.Groups.Select(g => g.LanguageName));
         Assert.All(downloads.Groups.SelectMany(g => g.Rows), r => Assert.False(string.IsNullOrWhiteSpace(r.Details)));
+    }
+
+    [Fact]
+    public async Task The_live_list_is_fetched_when_it_is_chosen_searched_and_installed_from()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(language: "nl");
+        using var web = new EbibleFixture();
+        BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
+        downloads.HttpFactory = web.Client;
+        env.Main.OpenBibleDownloadsCommand.Execute(null);
+        await env.WaitForUiAsync(() => downloads.Groups.Count > 0);
+        Assert.Empty(web.Requests);
+
+        downloads.SourceIndex = 1;
+        await env.WaitForUiAsync(() => downloads.Groups.Count == 2 && !downloads.IsFetching);
+        Assert.Equal(["Nederlands", "Zedlandic"], downloads.Groups.Select(g => g.LanguageName));
+        BibleDownloadRowViewModel row = Row(downloads, "NLDTST");
+        Assert.Equal("Nieuwe Testament · CC BY-SA 4.0", row.Details);
+        Assert.Equal("Dutch Invented Text", row.Note);
+        Assert.Contains("eBible.org", downloads.SourceLine, StringComparison.Ordinal);
+
+        // A language is found under its name on the screen and in English; a hidden row that is ticked still counts.
+        row.IsChecked = true;
+        foreach ((string search, int groups) in new[] { ("zedlánd", 1), ("nederl", 1), ("DUTCH", 1), ("zzztst", 1), ("nothing like it", 0), (" ", 2), ("zedland", 1) })
+        {
+            downloads.SearchText = search;
+            Assert.Equal(groups, downloads.Groups.Count);
+            Assert.Equal(groups == 0, downloads.HasNoMatch);
+        }
+
+        await downloads.InstallCheckedCommand.ExecuteAsync(null);
+        await env.WaitForUiAsync(() => !downloads.IsInstalling);
+        Assert.True(row.IsInstalled, row.Status);
+        Assert.Contains("Nobody, Inc.", row.InstalledLicenceNote, StringComparison.Ordinal);
+
+        // Back and forth: the list is fetched once.
+        downloads.SourceIndex = 0;
+        downloads.SearchText = string.Empty;
+        await env.WaitForUiAsync(() => downloads.Groups.Sum(g => g.Rows.Count) == BibleCatalog.Default.Translations.Count);
+        downloads.SourceIndex = 1;
+        await env.WaitForUiAsync(() => downloads.Groups.Count == 2);
+        Assert.True(Row(downloads, "NLDTST").IsInstalled);
+        Assert.Single(web.Requests, r => r.EndsWith(".csv", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Without_the_internet_the_live_list_says_so_and_can_be_tried_again()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        using var web = new EbibleFixture();
+        web.Fail(EbibleCatalog.ListUrl.AbsoluteUri, null);
+        BibleDownloadsViewModel downloads = env.Main.Bible.Downloads;
+        downloads.HttpFactory = web.Client;
+        env.Main.OpenBibleDownloadsCommand.Execute(null);
+        await env.WaitForUiAsync(() => downloads.Groups.Count > 0);
+
+        downloads.SourceIndex = 1;
+        await env.WaitForUiAsync(() => downloads.FetchError.Length > 0);
+        Assert.Equal("Downloading eBible.org failed: No route to host", downloads.FetchError);
+        Assert.Empty(downloads.Groups);
+        Assert.False(downloads.ShowFetching);
+
+        // The other source is not affected by it.
+        downloads.SourceIndex = 0;
+        await env.WaitForUiAsync(() => downloads.Groups.Count > 0);
+        Assert.Empty(downloads.FetchError);
+
+        web.List(EbibleFixture.Row("nld", "nldtst", "Nederlands", "T", "T", "public domain", "Public Domain", 39, 27));
+        downloads.SourceIndex = 1;
+        await env.WaitForUiAsync(() => downloads.Groups.Count == 1 && !downloads.IsFetching);
+        Assert.Empty(downloads.FetchError);
     }
 }
