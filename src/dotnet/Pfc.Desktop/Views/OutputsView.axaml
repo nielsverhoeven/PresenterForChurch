@@ -22,7 +22,7 @@
       <StackPanel Margin="0,0,0,20">
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.OutputState}" />
         <StackPanel Margin="20,0">
-          <Grid ColumnDefinitions="22,140,90,60,70,125,*" Margin="0,2">
+          <Grid ColumnDefinitions="22,130,100,80,65,125,*" Margin="0,2">
             <TextBlock Grid.Column="1" Classes="header" Text="{res:T Outputs.Name}" />
             <TextBlock Grid.Column="3" Classes="header" Text="{res:T Outputs.Kind}" />
             <TextBlock Grid.Column="4" Classes="header" Text="{res:T Outputs.Profile}" />
@@ -33,7 +33,7 @@
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OutputRowViewModel">
-                <Grid ColumnDefinitions="22,140,90,60,70,125,*" Margin="0,5">
+                <Grid ColumnDefinitions="22,130,100,80,65,125,*" Margin="0,5">
                   <Ellipse Width="10" Height="10" Fill="{Binding Level, Converter={x:Static c:Converters.StatusBrush}}" HorizontalAlignment="Left" />
                   <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="3" Text="{Binding KindText}" />
@@ -48,28 +48,45 @@
           <TextBlock Text="{res:T Outputs.Empty}" Classes="muted" Margin="0,6" IsVisible="{Binding IsEmpty}" />
         </StackPanel>
 
-        <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Audience}" />
-        <s:SettingRow Classes="stacked" Title="{res:T Outputs.Monitor}" Help="{res:T Outputs.MonitorHint}">
-          <ComboBox ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" Width="300" HorizontalAlignment="Left" AutomationProperties.Name="{res:T Outputs.Monitor}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="hosting:MonitorInfo">
-                <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding Width}" /><Run Text="×" /><Run Text="{Binding Height}" /></TextBlock>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </s:SettingRow>
-        <s:SettingRow Title="{Binding SuggestionText}" IsVisible="{Binding HasSuggestion}">
-          <Button Content="{res:T Outputs.UseSuggested}" Command="{Binding UseSuggestedMonitorCommand}" />
-        </s:SettingRow>
+        <TextBlock Classes="settingsStatus muted" Text="{res:T Settings.Outputs.Help}" />
         <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.NoMonitors}" IsVisible="{Binding Monitors.Count, Converter={x:Static c:Converters.IsZero}}" />
-        <s:SettingRow Title="{res:T Outputs.AudienceEnabled}" Help="{res:T Settings.Row.AudienceHelp}">
-          <ToggleSwitch x:Name="AudienceSwitch" IsChecked="{Binding AudienceEnabled}" IsEnabled="{Binding CanSwitchAudience}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{res:T Outputs.AudienceEnabled}" />
-        </s:SettingRow>
-        <TextBlock Classes="settingsStatus muted" Text="{res:T Outputs.ChooseMonitorFirst}" IsVisible="{Binding NeedsMonitorChoice}" />
-        <TextBlock x:Name="MonitorAwayText" Classes="settingsStatus warn" Text="{Binding MonitorAwayText}" IsVisible="{Binding ChosenMonitorIsAway}" />
-        <s:SettingRow x:Name="ConfirmMonitorRow" Classes="stacked" Title="{res:T Outputs.ConfirmMonitor}" IsVisible="{Binding NeedsConfirmation}">
-          <Button Content="{res:T Outputs.ConfirmMonitorButton}" Command="{Binding ConfirmMonitorCommand}" />
-        </s:SettingRow>
+        <ItemsControl x:Name="RouteList" ItemsSource="{Binding Routes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:OutputRouteViewModel">
+              <StackPanel>
+                <TextBlock Classes="settingsGroup" Text="{Binding Heading}" />
+                <TextBlock Classes="muted" Margin="20,0,20,4" TextWrapping="Wrap" Text="{Binding Help}" />
+                <s:SettingRow Title="{res:T Outputs.OnScreen}" Help="{res:T Outputs.OnScreenHelp}">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <ComboBox Width="240" ItemsSource="{Binding Monitors}" SelectedItem="{Binding SelectedMonitor}" PlaceholderText="{res:T Shell.Output.Choose}"
+                              ToolTip.Tip="{res:T Outputs.MonitorHint}" AutomationProperties.Name="{Binding MonitorLabel}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="hosting:MonitorInfo">
+                          <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding Width}" /><Run Text="×" /><Run Text="{Binding Height}" /></TextBlock>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ToggleSwitch x:Name="ScreenSwitch" IsChecked="{Binding ScreenEnabled}" IsEnabled="{Binding CanSwitchScreen}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{Binding ScreenLabel}" />
+                  </StackPanel>
+                </s:SettingRow>
+                <s:SettingRow Title="{Binding SuggestionText}" IsVisible="{Binding HasSuggestion}">
+                  <Button Content="{res:T Outputs.UseSuggested}" Command="{Binding UseSuggestedMonitorCommand}" />
+                </s:SettingRow>
+                <TextBlock x:Name="ConflictText" Classes="settingsStatus warn" Margin="20,8" Text="{Binding ConflictText}" IsVisible="{Binding HasConflict}" />
+                <TextBlock x:Name="MonitorAwayText" Classes="settingsStatus warn" Margin="20,8" Text="{Binding MonitorAwayText}" IsVisible="{Binding ChosenMonitorIsAway}" />
+                <s:SettingRow x:Name="ConfirmMonitorRow" Classes="stacked" Title="{res:T Outputs.ConfirmMonitor}" IsVisible="{Binding NeedsConfirmation}">
+                  <Button Content="{res:T Outputs.ConfirmMonitorButton}" Command="{Binding ConfirmMonitorCommand}" />
+                </s:SettingRow>
+                <s:SettingRow Title="{res:T Outputs.OverNdi}" Help="{res:T Outputs.OverNdiHelp}">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBox Width="240" Text="{Binding NdiName}" IsEnabled="{Binding NdiEnabled}" AutomationProperties.Name="{Binding NdiNameLabel}" />
+                    <ToggleSwitch x:Name="NdiSwitch" IsChecked="{Binding NdiEnabled}" OnContent="{x:Null}" OffContent="{x:Null}" AutomationProperties.Name="{Binding NdiLabel}" />
+                  </StackPanel>
+                </s:SettingRow>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.SongLines}" />
         <TextBlock Classes="settingsStatus muted" Text="{res:T Settings.SongLines.Help}" TextWrapping="Wrap" />
@@ -83,17 +100,6 @@
           <ComboBox Classes="field" ItemsSource="{Binding SongLineOptions}" SelectedItem="{Binding StageLines}" AutomationProperties.Name="{res:T Settings.Row.SongLinesStage}" />
         </s:SettingRow>
 
-        <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Ndi}" />
-        <s:SettingRow Title="{res:T Settings.Row.NdiAudience}" Help="{res:T Settings.Row.NdiNameHelp}">
-          <TextBox Classes="field" Text="{Binding AudienceNdiName}" AutomationProperties.Name="{res:T Settings.Row.NdiAudience}" />
-        </s:SettingRow>
-        <s:SettingRow Title="{res:T Settings.Row.NdiStream}" Help="{res:T Settings.Row.NdiStreamHelp}">
-          <TextBox Classes="field" Text="{Binding StreamNdiName}" AutomationProperties.Name="{res:T Settings.Row.NdiStream}" />
-        </s:SettingRow>
-        <s:SettingRow Title="{res:T Settings.Row.NdiStage}" Help="{res:T Settings.Row.NdiStageHelp}">
-          <TextBox Classes="field" Text="{Binding StageNdiName}" AutomationProperties.Name="{res:T Settings.Row.NdiStage}" />
-        </s:SettingRow>
-
         <TextBlock Classes="settingsGroup" Text="{res:T Settings.Group.Engine}" />
         <s:SettingRow Title="{res:T Outputs.RestartEngine}" Help="{res:T Outputs.RestartEngineHint}">
           <Button Content="{res:T Outputs.RestartEngine}" Command="{Binding RestartEngineCommand}" />
@@ -104,8 +110,9 @@
     <Border Grid.Row="2" Background="{DynamicResource Bg2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,8">
       <Grid ColumnDefinitions="*,12,Auto">
         <StackPanel VerticalAlignment="Center">
-          <TextBlock x:Name="PendingNote" Classes="warn" Text="{res:T Settings.Row.Pending}" TextWrapping="Wrap" IsVisible="{Binding HasPendingChanges}" />
-          <TextBlock Text="{Binding ApplyStatus}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasPendingChanges}" />
+          <TextBlock x:Name="PendingNote" Classes="warn" Text="{res:T Settings.Row.Pending}" TextWrapping="Wrap" IsVisible="{Binding ShowPendingNote}" />
+          <TextBlock x:Name="ConflictNote" Classes="warn" Text="{res:T Outputs.ConflictNotApplied}" TextWrapping="Wrap" IsVisible="{Binding HasConflict}" />
+          <TextBlock Text="{Binding ApplyStatus}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding ShowApplyStatus}" />
         </StackPanel>
         <Button Grid.Column="2" Classes="primary" Content="{res:T Outputs.Apply}" Command="{Binding ApplyCommand}" />
       </Grid>

@@ -32,21 +32,20 @@
   <data name="Shell.About.Title" xml:space="preserve"><value>Over</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Versie {0}</value></data>
   <data name="Shell.About.What" xml:space="preserve"><value>Opensource-presentatiesoftware voor kerken: liederen, Bijbelgedeelten en teksten op het zaalscherm, via NDI en met een afstandsbedieningsapp voor telefoons.</value></data>
-  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Scherm kiezen…</value></data>
-  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Kies eerst een scherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
-  <data name="Shell.Audience.Off" xml:space="preserve"><value>Uit</value></data>
-  <data name="Shell.Audience.On" xml:space="preserve"><value>Aan</value></data>
-  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>Aan: {0}</value></data>
-  <data name="Shell.Audience.Problem" xml:space="preserve"><value>Er is een probleem met het zaalscherm.</value></data>
-  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Bezig met starten… nog niet bevestigd.</value></data>
-  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Uitzetten</value></data>
-  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Aanzetten</value></data>
+  <data name="Shell.Output.Choose" xml:space="preserve"><value>Scherm kiezen…</value></data>
+  <data name="Shell.Output.NoScreen" xml:space="preserve"><value>Kies eerst een scherm. Er opent niets op een scherm dat je niet hebt gekozen.</value></data>
+  <data name="Shell.Output.Off" xml:space="preserve"><value>Uit</value></data>
+  <data name="Shell.Output.On" xml:space="preserve"><value>Aan</value></data>
+  <data name="Shell.Output.OnAt" xml:space="preserve"><value>Aan: {0}</value></data>
+  <data name="Shell.Output.Problem" xml:space="preserve"><value>Er is een probleem met deze uitvoer.</value></data>
+  <data name="Shell.Output.Starting" xml:space="preserve"><value>Bezig met starten… nog niet bevestigd.</value></data>
+  <data name="Shell.Output.TurnOff" xml:space="preserve"><value>Uitzetten</value></data>
+  <data name="Shell.Output.TurnOn" xml:space="preserve"><value>Aanzetten</value></data>
   <data name="Shell.Menu.About" xml:space="preserve"><value>_Over Presenter for Church</value></data>
   <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Liedvolgorde</value></data>
   <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>_Volgordebalk</value></data>
   <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>_Zaalscherm</value></data>
   <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Leeg</value></data>
-  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Scherm kiezen…</value></data>
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles wissen</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Tekst wissen</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Dienst _verwijderen…</value></data>
@@ -68,7 +67,6 @@
   <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>Onderdeel _omlaag</value></data>
   <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Onderdeel om_hoog</value></data>
   <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>_Naam en functie…</value></data>
-  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>_NDI-bronnen…</value></data>
   <data name="Shell.Menu.NewService" xml:space="preserve"><value>_Nieuwe dienst</value></data>
   <data name="Shell.Menu.NewSong" xml:space="preserve"><value>Nieuw _lied</value></data>
   <data name="Shell.Menu.NewText" xml:space="preserve"><value>Nieuw _tekstonderdeel</value></data>
@@ -100,8 +98,7 @@
   <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>_Bijbel</value></data>
   <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>Be_werken</value></data>
   <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Presenteren</value></data>
-  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Uitvoer…</value></data>
-  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>NDI-bronnen…</value></data>
+  <data name="Shell.Popover.Outputs" xml:space="preserve"><value>Uitvoer instellen…</value></data>
   <data name="Shell.Popover.Phones" xml:space="preserve"><value>Telefoons koppelen of beheren…</value></data>
   <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>De dienst en zijn volgorde worden verwijderd. Liederen blijven in de bibliotheek. Dit kan niet ongedaan worden gemaakt.</value></data>
   <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>DIENST VERWIJDEREN</value></data>
@@ -116,7 +113,6 @@
   <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied opslaan</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Sneltoetsen</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Venster</value></data>
-  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefoons</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Zoeken</value></data>
   <data name="Shell.Why.Largest" xml:space="preserve"><value>De dia's zijn op hun grootst.</value></data>
@@ -128,4 +124,7 @@
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bijbel</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bewerken</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Presenteren</value></data>
+  <data name="Shell.Menu.StreamScreen" xml:space="preserve"><value>_Streamscherm</value></data>
+  <data name="Shell.Menu.StageScreen" xml:space="preserve"><value>_Podiumscherm</value></data>
+  <data name="Shell.Menu.OutputSettings" xml:space="preserve"><value>Schermen en _NDI…</value></data>
 </root>

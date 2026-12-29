@@ -81,7 +81,7 @@ public class ShellScreenshotTests
         }
     }
 
-    /// <summary>The popovers of the three output buttons of the tool bar, wide and on a small screen.</summary>
+    /// <summary>The popovers of the output buttons of the tool bar, wide and on a small screen.</summary>
     [AvaloniaTheory]
     [InlineData("en", 1600, 900)]
     [InlineData("nl", 1000, 700)]
@@ -94,13 +94,15 @@ public class ShellScreenshotTests
             env.Host.RemoteHost.ConnectedClients = [new Pfc.Desktop.Hosting.ConnectedClient("d1", "Tablet (minister)", Pfc.Domain.RemoteRole.Remote, DateTimeOffset.UtcNow)];
             env.Host.RemoteHost.Raise();
             Shots.Settle();
-            foreach (string name in new[] { "AudienceButton", "NdiButton", "PhonesButton" })
+            Button[] buttons = [.. window.Toolbar.GetVisualDescendants().OfType<Button>().Where(b => b.Name is "ToolButton" or "PhonesButton")];
+            string[] names = ["audience", "stream", "stage", "phones"];
+            Assert.Equal(names.Length, buttons.Length);
+            foreach ((string name, Button button) in names.Zip(buttons))
             {
-                Button button = window.Toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
                 button.Flyout!.ShowAt(button);
                 Shots.Settle();
                 Assert.True(button.Flyout.IsOpen);
-                Shots.Shot(window, $"shell-popover-{name[..^6].ToLowerInvariant()}-{language}");
+                Shots.Shot(window, $"shell-popover-{name}-{language}");
                 button.Flyout.Hide();
                 Shots.Settle();
             }

@@ -251,6 +251,24 @@ pub enum Stay {
     OnAnotherMonitor,
 }
 
+/// The output that already has its window on monitor `picked`, or `None`. Audience, stream and
+/// stage can each have a screen of their own; two of them on one monitor would cover each other,
+/// and which one is on top is up to the window system. The first one keeps the monitor. Monitors
+/// with the same rectangle are the same place on the desktop (mirrored outputs), so the
+/// rectangle decides and not the position in the list.
+pub fn occupant<'a>(
+    monitors: &[Present],
+    picked: usize,
+    open: impl IntoIterator<Item = (&'a str, Wanted<'a>)>,
+) -> Option<&'a str> {
+    let rect = monitors.get(picked)?.rect;
+    open.into_iter()
+        .find(|(_, wanted)| {
+            pick_monitor(monitors, *wanted).is_some_and(|i| monitors[i].rect == rect)
+        })
+        .map(|(id, _)| id)
+}
+
 /// Commands for the event loop.
 #[derive(Debug)]
 pub enum DisplayCommand {
@@ -347,8 +365,8 @@ struct App {
     /// The monitor list the client has; a change is reported without being asked.
     reported: Option<Vec<MonitorInfo>>,
     /// Outputs whose window did not stay on its own monitor, with the monitors that were
-    /// connected then. They are not opened again until the monitors change or the client
-    /// configures again: opening every two seconds would show the audience picture on the
+    /// connected then. They are not opened again until the monitors change or their
+    /// own configuration does (off and on again): opening every two seconds would show the audience picture on the
     /// wrong screen almost all the time.
     parked: Vec<(DisplayCfg, Vec<Present>)>,
 }
@@ -440,10 +458,16 @@ impl App {
             }
         }
         self.waiting.retain(|w| cfgs.contains(w));
-        // A new configuration is the operator (or the application) asking again.
-        self.parked.clear();
+        // A parked output stays parked while its own configuration is the same: every change of
+        // any output sends the whole list again, and switching the stage off must not put the
+        // audience picture on the wrong screen for a moment. Switching the output off and on
+        // again is the operator asking for another try.
+        self.parked.retain(|(c, _)| cfgs.contains(c));
         for cfg in cfgs {
-            if self.wins.values().any(|w| w.cfg == cfg) || self.waiting.contains(&cfg) {
+            if self.wins.values().any(|w| w.cfg == cfg)
+                || self.waiting.contains(&cfg)
+                || self.parked.iter().any(|(c, _)| *c == cfg)
+            {
                 continue;
             }
             self.try_open(el, cfg, true);
@@ -586,6 +610,17 @@ impl App {
                 "monitor {} not present",
                 cfg.monitor_index
             )));
+        }
+        if let Some(i) = picked.filter(|_| !cfg.windowed_debug) {
+            let open = self
+                .wins
+                .values()
+                .filter(|w| !w.cfg.windowed_debug)
+                .map(|w| (w.cfg.id.as_str(), w.cfg.wanted()));
+            if let Some(other) = occupant(&present, i, open) {
+                // Tried again like any other failure: the monitor may be given up later.
+                return Err(OpenError::Other(format!("{MONITOR_TAKEN} {other}")));
+            }
         }
         let monitor: Option<MonitorHandle> = picked.map(|i| monitors[i].clone());
         let on_primary = picked
@@ -742,6 +777,10 @@ pub const MONITOR_GONE: &str = "monitor not present any more; the window was clo
 /// own monitor although that monitor is connected.
 pub const MISPLACED: &str =
     "the window did not stay on its monitor and was closed; choose the monitor again";
+
+/// Start of the message of the `Failed` status of a window whose monitor already shows another
+/// output; the id of that output follows.
+pub const MONITOR_TAKEN: &str = "the monitor is in use by output";
 
 /// Message of the `Stopped` status that follows the operator closing a window.
 pub const WINDOW_CLOSED: &str = "window closed";
@@ -1074,6 +1113,27 @@ mod tests {
         assert_eq!(
             may_stay_open(&both, wanted, Some((200, 1500))),
             Stay::OnAnotherMonitor
+        );
+    }
+
+    #[test]
+    fn a_monitor_shows_one_output_only() {
+        let left = m("A", r(0, 0, 1920, 1080));
+        let right = m("B", r(1920, 0, 1920, 1080));
+        let both = [left.clone(), right.clone()];
+        let open = [("screen-audience", named(1, right.rect, "B"))];
+        assert_eq!(occupant(&both, 1, open), Some("screen-audience"));
+        assert_eq!(occupant(&both, 0, open), None);
+        assert_eq!(occupant(&both, 1, []), None);
+        assert_eq!(occupant(&both, 7, open), None);
+        // A window whose own monitor is gone holds none.
+        assert_eq!(occupant(&[left], 0, open), None);
+        // Mirrored outputs are one place on the desktop.
+        let twin = r(0, 0, 1920, 1080);
+        let mirrored = [m("A", twin), m("B", twin)];
+        assert_eq!(
+            occupant(&mirrored, 0, [("screen-stage", named(1, twin, "B"))]),
+            Some("screen-stage")
         );
     }
 }

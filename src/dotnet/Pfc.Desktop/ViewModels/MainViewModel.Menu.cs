@@ -8,28 +8,10 @@ using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Domain;
+using Pfc.Engine.Client;
 using Pfc.Storage;
 
 namespace Pfc.Desktop.ViewModels;
-
-/// <summary>What the audience screen really does, as the engine reports it (not what the operator asked for).</summary>
-public enum AudienceScreenState
-{
-    /// <summary>No monitor was chosen, or the chosen monitor is not connected: the screen cannot be switched on.</summary>
-    NoScreen,
-
-    /// <summary>Switched off.</summary>
-    Off,
-
-    /// <summary>Asked for, but the engine has not confirmed it yet.</summary>
-    Starting,
-
-    /// <summary>The engine shows the audience screen.</summary>
-    On,
-
-    /// <summary>The engine reports a problem with the audience screen.</summary>
-    Problem,
-}
 
 /// <summary>A question of the menu bar about the open service that needs a small form next to the menu.</summary>
 public enum ServicePromptKind
@@ -64,6 +46,7 @@ public sealed record StatusLine(StatusLevel Level, string Text);
 public sealed partial class MainViewModel
 {
     private MenuCommands? _menu;
+    private IReadOnlyList<OutputToolViewModel>? _outputTools;
     private ArrangementEditorViewModel? _menuArrangement;
     private IReadOnlyList<MenuEntry> _serviceMenu = [];
     private long? _menuServiceId;
@@ -85,6 +68,7 @@ public sealed partial class MainViewModel
     {
         PropertyChanged += OnMenuSourceChanged;
         Prefs.PropertyChanged += OnMenuSourceChanged;
+        Prefs.RouteChanged += OnRoutePrefsChanged;
         ServicePanel.PropertyChanged += OnMenuSourceChanged;
         ServicePanel.Services.CollectionChanged += OnServicesChanged;
         Grid.PropertyChanged += OnMenuSourceChanged;
@@ -97,6 +81,7 @@ public sealed partial class MainViewModel
     {
         PropertyChanged -= OnMenuSourceChanged;
         Prefs.PropertyChanged -= OnMenuSourceChanged;
+        Prefs.RouteChanged -= OnRoutePrefsChanged;
         ServicePanel.PropertyChanged -= OnMenuSourceChanged;
         ServicePanel.Services.CollectionChanged -= OnServicesChanged;
         Grid.PropertyChanged -= OnMenuSourceChanged;
@@ -178,9 +163,6 @@ public sealed partial class MainViewModel
                     OnPropertyChanged(nameof(CanSmallerSlides));
                     OnPropertyChanged(nameof(LargerSlidesHint));
                     OnPropertyChanged(nameof(SmallerSlidesHint));
-                    break;
-                case nameof(UiPreferences.AudienceScreenEnabled) or nameof(UiPreferences.AudienceMonitorId) or nameof(UiPreferences.AudienceMonitorRect) or nameof(UiPreferences.AudienceMonitorName) or nameof(UiPreferences.AudienceMonitorLayout):
-                    RaiseOutputState();
                     break;
             }
         }
@@ -279,144 +261,34 @@ public sealed partial class MainViewModel
 
     // ------------------------------------------------------------------ outputs and phones (tool bar)
 
-    private OutputInfo? AudienceDisplay => Host.Outputs.Outputs.FirstOrDefault(o => o is { Kind: OutputKind.Display, Profile: "Audience" });
+    /// <summary>The three outputs, in their fixed order: what each does on its screen and over NDI, and its switches.</summary>
+    public IReadOnlyList<OutputToolViewModel> OutputTools =>
+        _outputTools ??= [.. new[] { OutputProfile.Audience, OutputProfile.Stream, OutputProfile.Stage }.Select(o => new OutputToolViewModel(this, o, _ui))];
 
-    /// <summary>
-    /// The chosen monitor of the audience screen, when it is connected. Never a guess: a stored rectangle must be there
-    /// exactly (the number of a monitor shifts when one is unplugged), and without a stored choice there is none.
-    /// </summary>
-    private MonitorInfo? ChosenMonitor() =>
-        MonitorInfo.Chosen(Host.Outputs.GetMonitors(), Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName, Prefs.AudienceMonitorLayout);
+    /// <summary>The audience output.</summary>
+    public OutputToolViewModel AudienceOutput => OutputTools[0];
 
-    /// <summary>What was last asked of the engine: the preference, without an edit on the Outputs page that still waits for Apply.</summary>
-    private bool AudienceScreenAsked => (Settings.OutputsIfMade?.SettingsWithoutPendingEdits() ?? Prefs.ToOutputSettings()).AudienceScreenEnabled;
+    /// <summary>The stream output.</summary>
+    public OutputToolViewModel StreamOutput => OutputTools[1];
 
-    /// <summary>
-    /// What the audience screen does now. "On" is what the engine confirmed, not what was asked for: an engine that is still
-    /// starting reports a warning, and that is "starting". A screen the engine still shows is never called off.
-    /// </summary>
-    public AudienceScreenState AudienceState
-    {
-        get
-        {
-            OutputState? engine = AudienceDisplay?.State;
-            if (!AudienceScreenAsked)
-            {
-                return engine switch
-                {
-                    OutputState.Ok => AudienceScreenState.On,
-                    OutputState.Error => AudienceScreenState.Problem,
-                    _ => ChosenMonitor() is null ? AudienceScreenState.NoScreen : AudienceScreenState.Off,
-                };
-            }
-
-            return engine switch
-            {
-                OutputState.Ok => AudienceScreenState.On,
-                OutputState.Error => AudienceScreenState.Problem,
-                _ => AudienceScreenState.Starting,
-            };
-        }
-    }
-
-    /// <summary>True when the engine confirmed that the audience screen is on.</summary>
-    public bool IsAudienceScreenOn => AudienceState == AudienceScreenState.On;
-
-    /// <summary>The colour of the dot on the Audience button.</summary>
-    public StatusLevel AudienceLevel => AudienceState switch
-    {
-        AudienceScreenState.On => StatusLevel.Green,
-        AudienceScreenState.Starting => StatusLevel.Orange,
-        AudienceScreenState.Problem => StatusLevel.Red,
-        _ => StatusLevel.Grey,
-    };
-
-    /// <summary>The state of the audience screen in words.</summary>
-    public string AudienceStateText => AudienceState switch
-    {
-        AudienceScreenState.On => ChosenMonitor() is { } m ? Loc.Format("Shell.Audience.OnAt", m.Name) : Loc.Get("Shell.Audience.On"),
-        AudienceScreenState.Starting => AudienceDisplay?.Message is { Length: > 0 } waiting ? waiting : Loc.Get("Shell.Audience.Starting"),
-        AudienceScreenState.Problem => AudienceDisplay?.Message is { Length: > 0 } message ? message : Loc.Get("Shell.Audience.Problem"),
-        AudienceScreenState.Off => Loc.Get("Shell.Audience.Off"),
-        _ => Loc.Get("Shell.Audience.NoScreen"),
-    };
-
-    /// <summary>What the button in the Audience popover does: switch on, switch off, or choose a screen first.</summary>
-    public string AudienceActionText => AudienceState switch
-    {
-        AudienceScreenState.NoScreen => Loc.Get("Shell.Audience.Choose"),
-        AudienceScreenState.Off => Loc.Get("Shell.Audience.TurnOn"),
-        _ => Loc.Get("Shell.Audience.TurnOff"),
-    };
-
-    /// <summary>Tooltip of the menu item while no screen is chosen, or null.</summary>
-    public string? AudienceHint => AudienceState == AudienceScreenState.NoScreen ? Loc.Get("Shell.Audience.NoScreen") : null;
-
-    /// <summary>The NDI sources with their state, for the NDI popover.</summary>
-    public IReadOnlyList<StatusLine> NdiLines =>
-    [
-        .. Host.Outputs.Outputs.Where(o => o.Kind == OutputKind.Ndi).Select(o => new StatusLine(
-            o.State switch { OutputState.Ok => StatusLevel.Green, OutputState.Warning => StatusLevel.Orange, OutputState.Error => StatusLevel.Red, _ => StatusLevel.Grey },
-            o.Message is { Length: > 0 } message && o.State is OutputState.Warning or OutputState.Error ? o.Name + " · " + message : o.Name)),
-    ];
+    /// <summary>The stage output.</summary>
+    public OutputToolViewModel StageOutput => OutputTools[2];
 
     /// <summary>The phones that are connected now, for the Phones popover.</summary>
     public IReadOnlyList<StatusLine> PhoneLines =>
         [.. Host.Remote.ConnectedClients.Select(c => new StatusLine(StatusLevel.Green, c.Name))];
 
+    private void OnRoutePrefsChanged(RoutePreferences route, string property) => RaiseOutputState();
+
     private void RaiseOutputState()
     {
-        OnPropertyChanged(nameof(AudienceState));
-        OnPropertyChanged(nameof(IsAudienceScreenOn));
-        OnPropertyChanged(nameof(AudienceLevel));
-        OnPropertyChanged(nameof(AudienceStateText));
-        OnPropertyChanged(nameof(AudienceActionText));
-        OnPropertyChanged(nameof(AudienceHint));
-        OnPropertyChanged(nameof(NdiLines));
+        // All three: a monitor that one output takes or releases changes what another can do.
+        foreach (OutputToolViewModel output in OutputTools)
+        {
+            output.Raise();
+        }
+
         OnPropertyChanged(nameof(PhoneLines));
-    }
-
-    /// <summary>
-    /// Switches the audience screen on or off. Without a chosen, connected monitor it switches nothing on and opens the Outputs
-    /// page instead: the screen never opens on a monitor the operator did not choose. While edits on the Outputs page wait for
-    /// Apply it opens that page as well, so that nothing half-typed is sent along. The Outputs page hands the change to the
-    /// engine, in its own queue.
-    /// </summary>
-    [RelayCommand]
-    private async Task ToggleAudienceScreenAsync()
-    {
-        OutputsViewModel outputs = Settings.Outputs;
-        bool turnOn = AudienceState is AudienceScreenState.Off or AudienceScreenState.NoScreen;
-        if (outputs.HasPendingChanges || (turnOn && ChosenMonitor() is null))
-        {
-            await OpenSettings(SettingsPage.Outputs).ConfigureAwait(false);
-            return;
-        }
-
-        bool before = Prefs.AudienceScreenEnabled;
-        var failed = false;
-        void OnHostFailed() => failed = true;
-        Prefs.AudienceScreenEnabled = turnOn;
-        outputs.ApplyFailed += OnHostFailed;
-        try
-        {
-            await outputs.ApplyAtOnceAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            outputs.ApplyFailed -= OnHostFailed;
-        }
-
-        _ui.Post(() =>
-        {
-            if (failed)
-            {
-                // Not done: the preference says again what the engine was last told.
-                Prefs.AudienceScreenEnabled = before;
-            }
-
-            RaiseOutputState();
-        });
     }
 
     // ------------------------------------------------------------------ commands of the shell

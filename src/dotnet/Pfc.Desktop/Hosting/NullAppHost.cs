@@ -78,7 +78,7 @@ public sealed class NullOutputHost : IOutputHost
     }
 
     /// <inheritdoc />
-    public event Action? AudienceScreenClosed
+    public event Action<Pfc.Engine.Client.OutputProfile>? ScreenClosed
     {
         add { }
         remove { }
@@ -94,6 +94,9 @@ public sealed class NullOutputHost : IOutputHost
 
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task SwitchAsync(Pfc.Engine.Client.OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 /// <summary>A remote host that never pairs.</summary>

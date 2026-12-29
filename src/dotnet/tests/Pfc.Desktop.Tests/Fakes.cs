@@ -116,10 +116,10 @@ public sealed class FakeOutputHost : IOutputHost
     public void RestartEngine() => RestartCount++;
 
     /// <inheritdoc />
-    public event Action? AudienceScreenClosed;
+    public event Action<Pfc.Engine.Client.OutputProfile>? ScreenClosed;
 
-    /// <summary>Raises <see cref="AudienceScreenClosed"/>.</summary>
-    public void RaiseAudienceScreenClosed() => AudienceScreenClosed?.Invoke();
+    /// <summary>Raises <see cref="ScreenClosed"/>.</summary>
+    public void RaiseScreenClosed(Pfc.Engine.Client.OutputProfile output = Pfc.Engine.Client.OutputProfile.Audience) => ScreenClosed?.Invoke(output);
 
     /// <inheritdoc />
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
@@ -131,6 +131,27 @@ public sealed class FakeOutputHost : IOutputHost
 
         Applied = settings;
         return Task.CompletedTask;
+    }
+
+    /// <summary>When set, <see cref="SwitchAsync"/> waits for it and fails when it gives an exception.</summary>
+    public Func<Pfc.Engine.Client.OutputProfile, OutputKind, Task>? OnSwitch { get; set; }
+
+    /// <inheritdoc />
+    public async Task SwitchAsync(Pfc.Engine.Client.OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default)
+    {
+        if (OnSwitch is { } wait)
+        {
+            await wait(output, kind);
+        }
+
+        if (ApplyError is { } error)
+        {
+            throw error;
+        }
+
+        OutputSettings now = Applied ?? new OutputSettings();
+        OutputRouteSettings route = now.Of(output);
+        Applied = now.With(output, kind == OutputKind.Ndi ? route with { NdiEnabled = enabled } : route with { ScreenEnabled = enabled });
     }
 }
 

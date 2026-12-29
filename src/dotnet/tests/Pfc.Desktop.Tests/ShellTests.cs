@@ -50,11 +50,14 @@ public class ShellTests
         Shots.Settle();
     }
 
+    private static Button Tool(MainWindow window, string name) =>
+        window.Toolbar.GetVisualDescendants().OfType<Pfc.Desktop.Views.Shell.OutputToolView>().Single(v => v.Name == name).GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ToolButton");
+
     private static void ChooseProjector(TestEnv env)
     {
         MonitorInfo projector = env.Host.OutputHost.Monitors[1];
-        env.Prefs.AudienceMonitorId = projector.Id;
-        env.Prefs.AudienceMonitorRect = projector.Rect;
+        env.Prefs.Audience.MonitorId = projector.Id;
+        env.Prefs.Audience.MonitorRect = projector.Rect;
     }
 
     /// <summary>Accept: every item in the table works or is disabled with a reason.</summary>
@@ -173,8 +176,8 @@ public class ShellTests
             Button[] status = [.. window.StatusBar.GetVisualDescendants().OfType<Button>()];
             Assert.Contains(status, b => ReferenceEquals(b.Command, Item(window, "Shell.Menu.RestartEngine").Command));
             Assert.Contains(status, b => ReferenceEquals(b.Command, Item(window, "Shell.Menu.Phones").Command));
-            Assert.Contains(status, b => ReferenceEquals(b.Command, Item(window, "Shell.Menu.ChooseScreen").Command));
-            Assert.Same(vm.ToggleAudienceScreenCommand, Item(window, "Shell.Menu.AudienceScreen").Command);
+            Assert.Contains(status, b => ReferenceEquals(b.Command, Item(window, "Shell.Menu.OutputSettings").Command));
+            Assert.Same(vm.AudienceOutput.ToggleScreenCommand, Item(window, "Shell.Menu.AudienceScreen").Command);
 
             // And a pressed key really goes through that command.
             vm.Handle(new KeyAction(KeyCommand.Blank));
@@ -309,96 +312,220 @@ public class ShellTests
         outputs.Raise();
 
         // No screen chosen: the command opens the Outputs page and switches nothing on.
-        Assert.Equal(AudienceScreenState.NoScreen, vm.AudienceState);
-        Assert.Equal(Loc.Get("Shell.Audience.Choose"), vm.AudienceActionText);
-        Assert.Equal(Loc.Get("Shell.Audience.NoScreen"), vm.AudienceHint);
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.False(env.Prefs.AudienceScreenEnabled);
+        Assert.Equal(OutputScreenState.NoScreen, vm.AudienceOutput.ScreenState);
+        Assert.Equal(Loc.Get("Shell.Output.Choose"), vm.AudienceOutput.ScreenActionText);
+        Assert.Equal(Loc.Get("Shell.Output.NoScreen"), vm.AudienceOutput.ScreenHint);
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
         Assert.Single(env.Screens.Shown);
-        Assert.NotEqual(true, outputs.Applied?.AudienceScreenEnabled);
+        Assert.NotEqual(true, outputs.Applied?.Audience.ScreenEnabled);
 
         // A screen that is not connected (any more) is no chosen screen. Its stored number may now be the number of another
         // monitor (here the operator's own, "m1"): the rectangle decides, there is no fallback.
-        env.Prefs.AudienceMonitorId = "m1";
-        env.Prefs.AudienceMonitorRect = "9000,0,1920,1080";
-        Assert.Equal(AudienceScreenState.NoScreen, vm.AudienceState);
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.NotEqual(true, outputs.Applied?.AudienceScreenEnabled);
+        env.Prefs.Audience.MonitorId = "m1";
+        env.Prefs.Audience.MonitorRect = "9000,0,1920,1080";
+        Assert.Equal(OutputScreenState.NoScreen, vm.AudienceOutput.ScreenState);
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
+        Assert.NotEqual(true, outputs.Applied?.Audience.ScreenEnabled);
 
         // Chosen and connected: off, and the command asks the engine. Until the engine confirms it, the state is "starting", not "on".
         ChooseProjector(env);
-        Assert.Equal(AudienceScreenState.Off, vm.AudienceState);
-        Assert.Equal(Loc.Get("Shell.Audience.TurnOn"), vm.AudienceActionText);
-        Assert.Null(vm.AudienceHint);
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.True(env.Prefs.AudienceScreenEnabled);
-        Assert.Equal(true, outputs.Applied?.AudienceScreenEnabled);
-        Assert.Equal(env.Host.OutputHost.Monitors[1].Rect, outputs.Applied?.AudienceMonitorRect);
-        Assert.Equal(AudienceScreenState.Starting, vm.AudienceState);
-        Assert.False(vm.IsAudienceScreenOn);
-        Assert.Equal(StatusLevel.Orange, vm.AudienceLevel);
+        Assert.Equal(OutputScreenState.Off, vm.AudienceOutput.ScreenState);
+        Assert.Equal(Loc.Get("Shell.Output.TurnOn"), vm.AudienceOutput.ScreenActionText);
+        Assert.Null(vm.AudienceOutput.ScreenHint);
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings()); // as the application does with the stored settings at its start
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.True(env.Prefs.Audience.ScreenEnabled);
+        Assert.Equal(true, outputs.Applied?.Audience.ScreenEnabled);
+        Assert.Equal(env.Host.OutputHost.Monitors[1].Rect, outputs.Applied?.Audience.MonitorRect);
+        Assert.Equal(OutputScreenState.Starting, vm.AudienceOutput.ScreenState);
+        Assert.False(vm.AudienceOutput.IsScreenOn);
+        Assert.Equal(StatusLevel.Orange, vm.AudienceOutput.ScreenLevel);
 
         // An engine that is still starting reports a warning: that is not "on" either.
         outputs.Outputs = [display with { State = OutputState.Warning, Message = "Engine starting" }, .. ndi];
         outputs.Raise();
-        Assert.Equal(AudienceScreenState.Starting, vm.AudienceState);
-        Assert.False(vm.IsAudienceScreenOn);
-        Assert.Equal("Engine starting", vm.AudienceStateText);
+        Assert.Equal(OutputScreenState.Starting, vm.AudienceOutput.ScreenState);
+        Assert.False(vm.AudienceOutput.IsScreenOn);
+        Assert.Equal("Engine starting", vm.AudienceOutput.ScreenText);
 
         // The engine confirms: on, with the name of the screen.
         var changed = new List<string?>();
-        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.AudienceOutput.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         outputs.Outputs = [display, .. ndi];
         outputs.Raise();
-        Assert.Contains(nameof(MainViewModel.IsAudienceScreenOn), changed);
-        Assert.True(vm.IsAudienceScreenOn);
-        Assert.Equal(StatusLevel.Green, vm.AudienceLevel);
-        Assert.Contains("Projector (HDMI)", vm.AudienceStateText, StringComparison.Ordinal);
-        Assert.Equal(Loc.Get("Shell.Audience.TurnOff"), vm.AudienceActionText);
+        Assert.Contains(string.Empty, changed); // everything may have changed
+        Assert.True(vm.AudienceOutput.IsScreenOn);
+        Assert.Equal(StatusLevel.Green, vm.AudienceOutput.ScreenLevel);
+        Assert.Contains("Projector (HDMI)", vm.AudienceOutput.ScreenText, StringComparison.Ordinal);
+        Assert.Equal(Loc.Get("Shell.Output.TurnOff"), vm.AudienceOutput.ScreenActionText);
 
         // The engine reports a problem: red, with its message.
         outputs.Outputs = [display with { State = OutputState.Error, Message = "Monitor lost" }, .. ndi];
         outputs.Raise();
-        Assert.Equal(AudienceScreenState.Problem, vm.AudienceState);
-        Assert.Equal(StatusLevel.Red, vm.AudienceLevel);
-        Assert.Equal("Monitor lost", vm.AudienceStateText);
+        Assert.Equal(OutputScreenState.Problem, vm.AudienceOutput.ScreenState);
+        Assert.Equal(StatusLevel.Red, vm.AudienceOutput.ScreenLevel);
+        Assert.Equal("Monitor lost", vm.AudienceOutput.ScreenText);
 
         // Switching off fails in the host: the screen is still on and is shown as on, and the preference is put back.
         outputs.Outputs = [display, .. ndi];
         outputs.Raise();
         outputs.ApplyError = new IOException("engine busy");
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.True(env.Prefs.AudienceScreenEnabled);
-        Assert.Equal(true, outputs.Applied?.AudienceScreenEnabled);
-        Assert.True(vm.IsAudienceScreenOn);
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.True(env.Prefs.Audience.ScreenEnabled);
+        Assert.Equal(true, outputs.Applied?.Audience.ScreenEnabled);
+        Assert.True(vm.AudienceOutput.IsScreenOn);
         Assert.NotNull(vm.ErrorMessage);
 
         // Off again: the host is told, and "off" shows once the engine no longer shows the screen.
         outputs.ApplyError = null;
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
-        Assert.Equal(false, outputs.Applied?.AudienceScreenEnabled);
-        Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.True(vm.IsAudienceScreenOn);
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.Equal(false, outputs.Applied?.Audience.ScreenEnabled);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
+        Assert.True(vm.AudienceOutput.IsScreenOn);
         outputs.Outputs = ndi;
         outputs.Raise();
-        Assert.Equal(AudienceScreenState.Off, vm.AudienceState);
+        Assert.Equal(OutputScreenState.Off, vm.AudienceOutput.ScreenState);
 
         // An edit on the Outputs page that waits for Apply is never sent along: the command opens that page instead.
         int shown = env.Screens.Shown.Count;
-        vm.Settings.Outputs.StreamNdiName = "half ty";
+        vm.Settings.Outputs.Stream.NdiName = "half ty";
         Assert.True(vm.Settings.Outputs.HasPendingChanges);
-        await vm.ToggleAudienceScreenCommand.ExecuteAsync(null);
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
         Assert.Equal(shown + 1, env.Screens.Shown.Count);
-        Assert.False(env.Prefs.AudienceScreenEnabled);
-        Assert.NotEqual("half ty", outputs.Applied?.StreamNdiName);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
+        Assert.NotEqual("half ty", outputs.Applied?.Stream.NdiName);
 
-        // The popovers list what there is.
-        Assert.Equal(3, vm.NdiLines.Count);
-        Assert.Contains(vm.NdiLines, l => l.Level == StatusLevel.Orange && l.Text.Contains("No receiver", StringComparison.Ordinal));
+        // The NDI source is a line of its own, with what is the matter with it.
+        Assert.Equal(StatusLevel.Orange, vm.StreamOutput.NdiLevel);
+        Assert.Contains("No receiver", vm.StreamOutput.NdiText, StringComparison.Ordinal);
         env.Host.RemoteHost.ConnectedClients = [new ConnectedClient("d1", "Tablet (minister)", Pfc.Domain.RemoteRole.Remote, DateTimeOffset.UtcNow)];
         env.Host.RemoteHost.Raise();
         Assert.Equal("Tablet (minister)", Assert.Single(vm.PhoneLines).Text);
+    }
+
+    /// <summary>Stream and stage have the same two ways out as the audience: a screen and NDI, each with its own switch.</summary>
+    [Fact]
+    public async Task Every_output_goes_to_a_screen_or_over_ndi_from_the_tool_bar()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        OutputInfo[] ndi = [.. outputs.Outputs.Skip(1)];
+        outputs.Outputs = ndi;
+        outputs.Raise();
+        Assert.Equal(["Audience", "Stream", "Stage"], vm.OutputTools.Select(o => o.Name));
+
+        // The stage on a screen: the other outputs are not touched.
+        MonitorInfo projector = outputs.Monitors[1];
+        env.Prefs.Stage.MonitorId = projector.Id;
+        env.Prefs.Stage.MonitorRect = projector.Rect;
+        Assert.Equal(OutputScreenState.Off, vm.StageOutput.ScreenState);
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings());
+        await vm.StageOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.True(outputs.Applied!.Stage.ScreenEnabled);
+        Assert.Equal(projector.Rect, outputs.Applied.Stage.MonitorRect);
+        Assert.False(outputs.Applied.Audience.ScreenEnabled);
+        Assert.False(outputs.Applied.Stream.ScreenEnabled);
+        outputs.Outputs = [new OutputInfo("screen-stage", "Stage screen", OutputKind.Display, "Stage", 1920, 1080, 60, OutputState.Ok), .. ndi];
+        outputs.Raise();
+        Assert.True(vm.StageOutput.IsScreenOn);
+        Assert.Equal(StatusLevel.Green, vm.StageOutput.Level);
+        Assert.False(vm.AudienceOutput.IsScreenOn);
+
+        // That monitor is taken now: the audience cannot go there, and the command opens the page that says why.
+        ChooseProjector(env);
+        Assert.Contains("Stage", vm.AudienceOutput.ScreenHint, StringComparison.Ordinal);
+        int shown = env.Screens.Shown.Count;
+        await vm.AudienceOutput.ToggleScreenCommand.ExecuteAsync(null);
+        Assert.Equal(shown + 1, env.Screens.Shown.Count);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
+        Assert.False(outputs.Applied.Audience.ScreenEnabled);
+        Assert.True(vm.Settings.Outputs.Audience.HasConflict);
+
+        // The stream over NDI off and on again.
+        Assert.True(vm.StreamOutput.IsNdiOn);
+        Assert.Equal(StatusLevel.Orange, vm.StreamOutput.Level);
+        await vm.StreamOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Assert.False(outputs.Applied!.Stream.NdiEnabled);
+        Assert.True(outputs.Applied.Audience.NdiEnabled);
+        outputs.Outputs = [.. outputs.Outputs.Where(o => o.Id != "ndi-stream")];
+        outputs.Raise();
+        Assert.Equal(StatusLevel.Grey, vm.StreamOutput.Level);
+        Assert.Equal(Loc.Get("Shell.Output.Off"), vm.StreamOutput.NdiText);
+        await vm.StreamOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Assert.True(outputs.Applied!.Stream.NdiEnabled);
+
+        // The engine side closed the stage window: only that switch goes off.
+        outputs.RaiseScreenClosed(Pfc.Engine.Client.OutputProfile.Stage);
+        Assert.False(env.Prefs.Stage.ScreenEnabled);
+        Assert.True(env.Prefs.Stage.NdiEnabled);
+    }
+
+    /// <summary>Two switches right after each other: one that fails goes back alone, and the other one stands.</summary>
+    [Fact]
+    public async Task A_switch_that_fails_does_not_touch_another_one()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        outputs.Outputs = [];
+        var stream = new TaskCompletionSource();
+        outputs.OnSwitch = (output, _) => output == Pfc.Engine.Client.OutputProfile.Stream ? stream.Task : Task.CompletedTask;
+
+        Task first = vm.StreamOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Task second = vm.StageOutput.ToggleNdiCommand.ExecuteAsync(null);
+        Assert.False(env.Prefs.Stream.NdiEnabled);
+        Assert.False(env.Prefs.Stage.NdiEnabled);
+        stream.SetException(new IOException("engine busy"));
+        await Task.WhenAll(first, second);
+
+        Assert.True(env.Prefs.Stream.NdiEnabled);
+        Assert.False(env.Prefs.Stage.NdiEnabled);
+        Assert.True(outputs.Applied!.Stream.NdiEnabled);
+        Assert.False(outputs.Applied.Stage.NdiEnabled);
+    }
+
+    /// <summary>A window that the operator closed with Esc stays closed, also when a switch of another output was still waiting for its turn.</summary>
+    [Fact]
+    public async Task A_window_closed_on_the_engine_side_does_not_come_back_with_a_waiting_switch()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        ChooseProjector(env);
+        env.Prefs.Audience.ScreenEnabled = true;
+        await outputs.ApplyAsync(env.Prefs.ToOutputSettings());
+        var turn = new TaskCompletionSource();
+        outputs.OnSwitch = (_, _) => turn.Task;
+        Task waiting = vm.StageOutput.ToggleNdiCommand.ExecuteAsync(null);
+
+        // The application switched the window off already; the preference still says on, because the UI did not hear it yet.
+        await outputs.ApplyAsync(outputs.Applied! with { Audience = outputs.Applied!.Audience with { ScreenEnabled = false } });
+        turn.SetResult();
+        await waiting;
+        Assert.False(outputs.Applied!.Audience.ScreenEnabled);
+        Assert.False(outputs.Applied.Stage.NdiEnabled);
+    }
+
+    /// <summary>With an edit waiting on the Outputs page the tool bar says "off", not "starting", after the window was closed.</summary>
+    [Fact]
+    public async Task A_closed_window_shows_as_off_at_once_while_an_edit_waits()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        MainViewModel vm = env.Main;
+        FakeOutputHost outputs = env.Host.OutputHost;
+        outputs.Outputs = [];
+        ChooseProjector(env);
+        env.Prefs.Audience.ScreenEnabled = true;
+        vm.Settings.Outputs.Stream.NdiName = "half ty";
+        OutputScreenState shown = vm.AudienceOutput.ScreenState;
+        Assert.Equal(OutputScreenState.Starting, shown);
+        vm.AudienceOutput.PropertyChanged += (_, _) => shown = vm.AudienceOutput.ScreenState;
+        outputs.RaiseScreenClosed();
+        Assert.Equal(OutputScreenState.Off, shown);
+        Assert.True(vm.Settings.Outputs.HasPendingChanges);
     }
 
     /// <summary>File and Edit: services to open, the forms for rename and delete, a new text item, the arrangements of the song.</summary>
@@ -544,18 +671,18 @@ public class ShellTests
             ChooseProjector(env);
             Shots.Settle();
 
-            Button audience = Named(window.Toolbar, "AudienceButton");
+            Button audience = Tool(window, "AudienceTool");
             audience.Flyout!.ShowAt(audience);
             Shots.Settle();
-            Button action = Named(window, "AudienceAction");
-            Assert.Equal(Loc.Get("Shell.Audience.TurnOn"), action.Content);
+            Button action = Named(window, "ScreenAction");
+            Assert.Equal(Loc.Get("Shell.Output.TurnOn"), action.Content);
             Click(window, action);
             await env.WaitForUiAsync(() =>
             {
                 Shots.Settle();
-                return outputs.Applied?.AudienceScreenEnabled == true;
+                return outputs.Applied?.Audience.ScreenEnabled == true;
             });
-            Assert.True(env.Prefs.AudienceScreenEnabled);
+            Assert.True(env.Prefs.Audience.ScreenEnabled);
             Assert.False(audience.Flyout.IsOpen);
 
             Button phones = Named(window.Toolbar, "PhonesButton");

@@ -112,11 +112,6 @@ public class IntegrationOptionTests
     {
         Assert.Equal(Pfc.App.AppSettings.Language, SettingNames.Language);
         Assert.Equal(Pfc.App.AppSettings.LastServiceId, SettingNames.LastServiceId);
-        Assert.Equal(Pfc.App.AppSettings.AudienceEnabled, SettingNames.AudienceEnabled);
-        Assert.Equal(Pfc.App.AppSettings.AudienceMonitor, SettingNames.AudienceMonitor);
-        Assert.Equal(Pfc.App.AppSettings.NdiAudience, SettingNames.NdiAudience);
-        Assert.Equal(Pfc.App.AppSettings.NdiStream, SettingNames.NdiStream);
-        Assert.Equal(Pfc.App.AppSettings.NdiStage, SettingNames.NdiStage);
         Assert.Equal(Pfc.App.AppSettings.Transition, SettingNames.Transition);
         Assert.Equal(Pfc.App.AppSettings.TransitionMs, SettingNames.TransitionMs);
         Assert.Equal(Pfc.App.AppSettings.LogoPath, SettingNames.LogoPath);

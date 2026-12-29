@@ -143,10 +143,10 @@ internal sealed class AppOutputHost : IOutputHost
         _app = app;
         app.StatusChanged += () => Changed?.Invoke();
         app.MonitorsChanged += () => Changed?.Invoke();
-        app.AudienceScreenClosed += () => AudienceScreenClosed?.Invoke();
+        app.ScreenClosed += output => ScreenClosed?.Invoke(output);
     }
 
-    public event Action? AudienceScreenClosed;
+    public event Action<Pfc.Engine.Client.OutputProfile>? ScreenClosed;
 
     public void RestartEngine() => _app.RestartEngine();
 
@@ -170,7 +170,7 @@ internal sealed class AppOutputHost : IOutputHost
 
     public IReadOnlyList<MonitorInfo> GetMonitors()
     {
-        // The engine's own list is the truth (its index and rectangle are what the audience window is matched with);
+        // The engine's own list is the truth (its index and rectangle are what a window is matched with);
         // before it reported (or without an engine) the screens of the main window are the best guess.
         IReadOnlyList<EngineMonitor> engine = _app.EngineMonitors;
         if (engine.Count > 0)
@@ -189,10 +189,26 @@ internal sealed class AppOutputHost : IOutputHost
     public Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(settings.AudienceMonitorId, settings.AudienceMonitorRect, settings.AudienceMonitorLayout);
         return _app.ApplyOutputSettingsAsync(
-            new AppOutputSettings(settings.AudienceScreenEnabled, monitor, settings.AudienceNdiName, settings.StreamNdiName, settings.StageNdiName, settings.DefaultTransition, settings.TransitionMilliseconds, settings.LogoImagePath, rect, rect is null ? null : settings.AudienceMonitorName, rect is null ? null : settings.AudienceMonitorLayout),
+            new AppOutputSettings
+            {
+                Audience = Route(settings.Audience),
+                Stream = Route(settings.Stream),
+                Stage = Route(settings.Stage),
+                DefaultTransition = settings.DefaultTransition,
+                TransitionMilliseconds = settings.TransitionMilliseconds,
+                LogoImagePath = settings.LogoImagePath,
+            },
             cancellationToken);
+    }
+
+    public Task SwitchAsync(Pfc.Engine.Client.OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default) =>
+        kind == OutputKind.Ndi ? _app.SwitchNdiAsync(output, enabled, cancellationToken) : _app.SwitchScreenAsync(output, enabled, cancellationToken);
+
+    private static AppOutputRoute Route(OutputRouteSettings r)
+    {
+        (int? monitor, Pfc.Engine.Client.MonitorRect? rect) = AppSettings.ParseMonitor(r.MonitorId, r.MonitorRect, r.MonitorLayout);
+        return new AppOutputRoute(r.NdiName, r.NdiEnabled, r.ScreenEnabled, monitor, rect, rect is null ? null : r.MonitorName, rect is null ? null : r.MonitorLayout);
     }
 
     private static OutputState Map(AppOutputState s) => s switch

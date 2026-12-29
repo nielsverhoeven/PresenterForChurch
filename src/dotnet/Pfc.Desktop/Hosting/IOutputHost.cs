@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Engine.Client;
+
 namespace Pfc.Desktop.Hosting;
 
 /// <summary>Kind of output.</summary>
@@ -40,7 +42,7 @@ public enum OutputState
 public sealed record OutputInfo(string Id, string Name, OutputKind Kind, string Profile, int Width, int Height, double FrameRate, OutputState State, string? Message = null);
 
 /// <summary>
-/// A monitor the audience screen can be placed on. <see cref="Id"/> is the monitor's index in the engine's list;
+/// A monitor an output can be placed on. <see cref="Id"/> is the monitor's index in the engine's list;
 /// <see cref="X"/>/<see cref="Y"/>/<see cref="Width"/>/<see cref="Height"/> are its rectangle in physical pixels, which
 /// is what identifies the monitor together with <see cref="SystemName"/> (indices shift when a monitor is plugged in or
 /// out). <see cref="Name"/> is the label for the operator; <see cref="SystemName"/> is the name the engine reported
@@ -50,7 +52,7 @@ public sealed record MonitorInfo(string Id, string Name, int Width, int Height, 
 {
     /// <summary>The set of these monitors as stored in the settings (<c>Pfc.Engine.Client.MonitorLayout</c>).</summary>
     public static string LayoutOf(IEnumerable<MonitorInfo> monitors) =>
-        Pfc.Engine.Client.MonitorLayout.Format(monitors.Select(m => new Pfc.Engine.Client.MonitorRect(m.X, m.Y, m.Width, m.Height)));
+        MonitorLayout.Format(monitors.Select(m => new MonitorRect(m.X, m.Y, m.Width, m.Height)));
 
     /// <summary>The rectangle as stored in the settings: <c>x,y,width,height</c>.</summary>
     public string Rect => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{X},{Y},{Width},{Height}");
@@ -79,8 +81,8 @@ public sealed record MonitorInfo(string Id, string Name, int Width, int Height, 
         {
             monitors = [.. monitors];
             if (!string.IsNullOrWhiteSpace(storedLayout)
-                && !(Pfc.Engine.Client.MonitorLayout.TryParse(storedLayout, out IReadOnlyList<Pfc.Engine.Client.MonitorRect> then)
-                    && Pfc.Engine.Client.MonitorLayout.StillThere(monitors.Select(m => new Pfc.Engine.Client.MonitorRect(m.X, m.Y, m.Width, m.Height)), then)))
+                && !(MonitorLayout.TryParse(storedLayout, out IReadOnlyList<MonitorRect> then)
+                    && MonitorLayout.StillThere(monitors.Select(m => new MonitorRect(m.X, m.Y, m.Width, m.Height)), then)))
             {
                 return null;
             }
@@ -99,30 +101,60 @@ public sealed record MonitorInfo(string Id, string Name, int Width, int Height, 
 /// <param name="Message">Guidance or error text, or null.</param>
 public sealed record NdiSummary(bool RuntimeAvailable, int SourceCount, int ReceiverCount, string? Message = null);
 
+/// <summary>Where one output goes: a window on a local screen (for example over HDMI), an NDI source, both or neither.</summary>
+/// <param name="NdiName">NDI source name.</param>
+/// <param name="NdiEnabled">Whether the output is sent over NDI.</param>
+/// <param name="ScreenEnabled">Whether the window is open.</param>
+/// <param name="MonitorId">The number of the chosen monitor, or null when none was chosen.</param>
+/// <param name="MonitorRect">The chosen monitor's rectangle (<c>x,y,width,height</c>), or null.</param>
+/// <param name="MonitorName">The chosen monitor's system name, or null.</param>
+/// <param name="MonitorLayout">The set of monitors at the moment of choosing, or null.</param>
+public sealed record OutputRouteSettings(
+    string NdiName,
+    bool NdiEnabled = true,
+    bool ScreenEnabled = false,
+    string? MonitorId = null,
+    string? MonitorRect = null,
+    string? MonitorName = null,
+    string? MonitorLayout = null);
+
 /// <summary>The output settings the operator can change. Persisted by the desktop app in the library settings; applied by the host.</summary>
-/// <param name="AudienceScreenEnabled">Whether the audience screen window is open.</param>
-/// <param name="AudienceMonitorId">The monitor of the audience screen, or null for the default.</param>
-/// <param name="AudienceNdiName">NDI source name of the audience output.</param>
-/// <param name="StreamNdiName">NDI source name of the stream output (with alpha).</param>
-/// <param name="StageNdiName">NDI source name of the stage output.</param>
-/// <param name="DefaultTransition">"cut" or "fade".</param>
-/// <param name="TransitionMilliseconds">Duration of a fade.</param>
-/// <param name="LogoImagePath">The image shown by Logo (F2), or null.</param>
-/// <param name="AudienceMonitorRect">The chosen monitor's rectangle (<c>x,y,width,height</c>), or null.</param>
-/// <param name="AudienceMonitorName">The chosen monitor's system name, or null.</param>
-/// <param name="AudienceMonitorLayout">The set of monitors at the moment of choosing, or null.</param>
-public sealed record OutputSettings(
-    bool AudienceScreenEnabled = false,
-    string? AudienceMonitorId = null,
-    string AudienceNdiName = "PfC Audience",
-    string StreamNdiName = "PfC Stream",
-    string StageNdiName = "PfC Stage",
-    string DefaultTransition = "cut",
-    int TransitionMilliseconds = 400,
-    string? LogoImagePath = null,
-    string? AudienceMonitorRect = null,
-    string? AudienceMonitorName = null,
-    string? AudienceMonitorLayout = null);
+public sealed record OutputSettings
+{
+    /// <summary>What the audience sees.</summary>
+    public OutputRouteSettings Audience { get; init; } = new("PfC Audience");
+
+    /// <summary>The text for the stream: transparent over NDI, on black on a screen.</summary>
+    public OutputRouteSettings Stream { get; init; } = new("PfC Stream");
+
+    /// <summary>What the people on the stage see.</summary>
+    public OutputRouteSettings Stage { get; init; } = new("PfC Stage");
+
+    /// <summary>"cut" or "fade".</summary>
+    public string DefaultTransition { get; init; } = "cut";
+
+    /// <summary>Duration of a fade.</summary>
+    public int TransitionMilliseconds { get; init; } = 400;
+
+    /// <summary>The image shown by Logo (F2), or null.</summary>
+    public string? LogoImagePath { get; init; }
+
+    /// <summary>The settings of one output.</summary>
+    public OutputRouteSettings Of(OutputProfile output) => output switch
+    {
+        OutputProfile.Stream => Stream,
+        OutputProfile.Stage => Stage,
+        _ => Audience,
+    };
+
+    /// <summary>These settings with those of one output replaced.</summary>
+    public OutputSettings With(OutputProfile output, OutputRouteSettings route) => output switch
+    {
+        OutputProfile.Stream => this with { Stream = route },
+        OutputProfile.Stage => this with { Stage = route },
+        _ => this with { Audience = route },
+    };
+}
 
 /// <summary>Read-only view of the state of the outputs (status bar and Outputs screen).</summary>
 public interface IOutputStatusSource
@@ -146,9 +178,15 @@ public interface IOutputHost : IOutputStatusSource
     /// <summary>Starts a new engine at once, also when the engine failed and is waiting for its slow retry.</summary>
     void RestartEngine();
 
-    /// <summary>Raised (any thread) after the operator closed the audience window on the engine side (Esc or Alt+F4): it is switched off.</summary>
-    event Action? AudienceScreenClosed;
+    /// <summary>Raised (any thread) after the operator closed the window of an output on the engine side (Esc or Alt+F4): it is switched off.</summary>
+    event Action<OutputProfile>? ScreenClosed;
 
     /// <summary>Applies new output settings (also called once at start-up with the stored settings).</summary>
     Task ApplyAsync(OutputSettings settings, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Switches one way out of one output on or off and changes nothing else: what happened to the other outputs since the
+    /// click (a window the operator closed) stands.
+    /// </summary>
+    Task SwitchAsync(OutputProfile output, OutputKind kind, bool enabled, CancellationToken cancellationToken = default);
 }

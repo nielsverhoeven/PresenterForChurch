@@ -73,7 +73,7 @@ project.
 | File | New service (Ctrl+N), Open service ▸, Rename service, Delete service / New song, New text item* / Import ▸ (Songs and services, Bible) / Export usage report / Settings (Ctrl+,) / Exit |
 | Edit | Search (Ctrl+F) / Edit this song (Ctrl+E) / Move item up, down (Alt+↑ ↓), Remove item (Delete) / Arrangement ▸ |
 | Live | Next, Previous, Next item, Previous item / Blank (F1), Logo (F2), Clear text (F3), Clear all (F4) / Name and role (Ctrl+L), Stage message (Ctrl+M) / Preview mode, Take (Ctrl+Enter) / Stop at end of item |
-| Outputs | Audience screen on/off* / Choose screen…, NDI sources… / Phones… / Restart engine |
+| Outputs | Audience screen, Stream screen, Stage screen on/off* / Screens and NDI… / Phones… / Restart engine |
 | View | Show (Ctrl+1), Edit (Ctrl+2), Bible (Ctrl+3) / Slides as grid, text, list* / Larger, smaller slides / Source panel*, Arrangement bar*, Live column* |
 | Help | Shortcuts* / Open log folder / About* |
 
@@ -153,7 +153,8 @@ reachable; contrast test green; no literal colours left in views.
 **Owns:** `Views/Shell/*` except `BannersView`, `MainViewModel.Menu.cs`, `Styles/Shell.axaml`, strings `Shell`.
 
 The menu bar and tool bar described above, with access keys, shortcuts and check marks; shortcuts window and About; the status
-bar flat and compact. Audience button: on, off or "choose a screen first" (opens the Outputs page). Items disappear only by
+bar flat and compact. One button per output (Audience, Stream, Stage), with its screen and its NDI source in the popover: on, off or
+"choose a screen first" (opens the Outputs page); see D24. Items disappear only by
 design, otherwise they are disabled with a tooltip that says why.
 
 **Accept:** every item in the table works or is disabled with a reason; the menu can be operated with the keyboard alone;
@@ -207,7 +208,7 @@ CPU than in 0.1 (measure and report); no tab for timers, sound or macros.
 `MainViewModel.Screens.cs`.
 
 One window with a side list, a search field and pages: General (language, preview mode, stop at end), Slides (transition, section colours, logo), Outputs
-(audience screen, NDI names, state per output, restart engine), Phones (pair, devices, revoke), Import (songs, services, Bible), CCLI (licence, usage report), Logs. Rows
+(per output its screen, monitor, NDI source and name, state per output, restart engine), Phones (pair, devices, revoke), Import (songs, services, Bible), CCLI (licence, usage report), Logs. Rows
 with a name, one line of explanation and the control on the right. Settings apply at once, except the outputs, which keep Apply. Each page can be
 opened directly: `OpenSettings(page)`; the old commands for Outputs and Remote call it.
 

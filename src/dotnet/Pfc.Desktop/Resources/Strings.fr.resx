@@ -66,8 +66,6 @@
   <data name="OutputState.Warning" xml:space="preserve"><value>Avertissement</value></data>
   <data name="Outputs.Applied" xml:space="preserve"><value>Paramètres appliqués.</value></data>
   <data name="Outputs.Apply" xml:space="preserve"><value>Appliquer</value></data>
-  <data name="Outputs.AudienceEnabled" xml:space="preserve"><value>Afficher l’écran de la salle</value></data>
-  <data name="Outputs.AudienceScreen" xml:space="preserve"><value>Écran de la salle</value></data>
   <data name="Outputs.Empty" xml:space="preserve"><value>Aucune sortie pour l’instant. Elles apparaissent ici dès que le moteur fonctionne.</value></data>
   <data name="Outputs.Format" xml:space="preserve"><value>Résolution / ips</value></data>
   <data name="Outputs.Kind" xml:space="preserve"><value>Type</value></data>
@@ -79,8 +77,7 @@
   <data name="Outputs.Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Outputs.NdiMissingGuidance" xml:space="preserve"><value>Installez le runtime NDI (NDI Tools ou le runtime du SDK NDI) sur cet ordinateur et redémarrez Presenter for Church. Sans lui, rien n’est envoyé sur le réseau.</value></data>
   <data name="Outputs.NdiMissingTitle" xml:space="preserve"><value>Le runtime NDI est introuvable</value></data>
-  <data name="Outputs.NdiNames" xml:space="preserve"><value>Noms des sources NDI</value></data>
-  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Aucun moniteur signalé pour l’instant. L’écran de la salle reste éteint tant que vous n’en avez pas choisi un.</value></data>
+  <data name="Outputs.NoMonitors" xml:space="preserve"><value>Aucun moniteur signalé pour l’instant. Chaque écran reste éteint tant que vous ne lui avez pas choisi un moniteur.</value></data>
   <data name="Outputs.Profile" xml:space="preserve"><value>Profil</value></data>
   <data name="Outputs.State" xml:space="preserve"><value>État</value></data>
   <data name="Panel.Library" xml:space="preserve"><value>BIBLIOTHÈQUE</value></data>
@@ -256,12 +253,12 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Outputs.MonitorHint" xml:space="preserve"><value>Le numéro est la position du moniteur dans la liste du moteur (0 = premier). Sa position et sa taille sont aussi enregistrées : le choix reste donc valable si l’ordre des moniteurs change. Si l’image apparaît sur le mauvais écran, choisissez une autre entrée et appliquez.</value></data>
   <data name="Outputs.MonitorSuggestion" xml:space="preserve"><value>Suggestion : {0} ({1}×{2}) n’est pas votre écran principal. L’utiliser pour la salle ?</value></data>
   <data name="Outputs.UseSuggested" xml:space="preserve"><value>Utiliser ce moniteur</value></data>
-  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choisissez d’abord le moniteur de l’écran de la salle. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
+  <data name="Outputs.ChooseMonitorFirst" xml:space="preserve"><value>Choisissez d’abord un moniteur. Rien ne s’ouvre sur un écran que vous n’avez pas choisi.</value></data>
   <data name="Outputs.MonitorAway" xml:space="preserve"><value>Le moniteur choisi n’est pas connecté, ou les moniteurs sont disposés autrement qu’au moment du choix. Rien ne s’ouvre sur un autre écran.</value></data>
-  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>L’écran de la salle s’ouvre de lui-même dès que tout est comme avant. Sinon, choisissez à nouveau le moniteur.</value></data>
-  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Appliqué. L’écran de la salle attend son moniteur.</value></data>
-  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Ce moniteur a été choisi avant que PfC ne conserve ce qu’il faut pour le reconnaître de façon fiable. Confirmez une fois qu’il s’agit du moniteur de la salle.</value></data>
-  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>C’est le moniteur de la salle</value></data>
+  <data name="Outputs.MonitorAwayOpens" xml:space="preserve"><value>La sortie s’ouvre d’elle-même dès que tout est comme avant. Sinon, choisissez à nouveau le moniteur.</value></data>
+  <data name="Outputs.MonitorAwayApplied" xml:space="preserve"><value>Appliqué. Une sortie attend son moniteur.</value></data>
+  <data name="Outputs.ConfirmMonitor" xml:space="preserve"><value>Ce moniteur a été choisi avant que PfC ne conserve ce qu’il faut pour le reconnaître de façon fiable. Confirmez une fois qu’il s’agit du bon moniteur.</value></data>
+  <data name="Outputs.ConfirmMonitorButton" xml:space="preserve"><value>C’est le bon moniteur</value></data>
   <data name="Outputs.EngineRestarting" xml:space="preserve"><value>Redémarrage du moteur…</value></data>
   <data name="Outputs.NoLogo" xml:space="preserve"><value>Aucune image de logo définie. Le bouton Logo affiche alors seulement l’arrière-plan. Choisissez une image (PNG ou JPEG).</value></data>
   <data name="Outputs.RestartEngine" xml:space="preserve"><value>Redémarrer le moteur</value></data>
@@ -334,4 +331,11 @@ Deuxième ligne de la diapo d’exemple</value></data>
   <data name="Notice.SavedAsCopy" xml:space="preserve"><value>Une synchronisation de la bibliothèque a modifié ceci entre-temps. Votre version a été enregistrée sous « {0} » ; elle reste sur cet ordinateur.</value></data>
   <data name="Central.NeedAddressAndCode" xml:space="preserve"><value>Saisissez l’adresse du serveur et le code d’inscription.</value></data>
   <data name="Central.Failed" xml:space="preserve"><value>Cela n’a pas fonctionné : {0}</value></data>
+  <data name="Outputs.OnScreen" xml:space="preserve"><value>Sur un écran</value></data>
+  <data name="Outputs.OnScreenHelp" xml:space="preserve"><value>En plein écran sur un moniteur ou un projecteur de cet ordinateur, par exemple en HDMI.</value></data>
+  <data name="Outputs.OverNdi" xml:space="preserve"><value>Par NDI</value></data>
+  <data name="Outputs.OverNdiHelp" xml:space="preserve"><value>Par le réseau, sous ce nom, par exemple vers l’ordinateur qui réalise le stream.</value></data>
+  <data name="Outputs.NdiName" xml:space="preserve"><value>Nom NDI</value></data>
+  <data name="Outputs.MonitorInUse" xml:space="preserve"><value>{0} utilise déjà ce moniteur. Un moniteur montre une seule sortie : choisissez un autre moniteur ou désactivez d’abord l’écran de {0}.</value></data>
+  <data name="Outputs.ConflictNotApplied" xml:space="preserve"><value>Deux sorties utilisent le même moniteur. Rien n’est appliqué tant que ce n’est pas résolu.</value></data>
 </root>

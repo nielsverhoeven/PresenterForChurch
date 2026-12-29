@@ -6,14 +6,15 @@ using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
+using Pfc.Engine.Client;
 
 namespace Pfc.Desktop.ViewModels;
 
 /// <summary>One output in the list of the Outputs screen.</summary>
 public sealed record OutputRowViewModel(OutputInfo Info)
 {
-    /// <summary>Name.</summary>
-    public string Name => Info.Name;
+    /// <summary>Name: the NDI source name, or for a screen the output it shows.</summary>
+    public string Name => Info.Kind == OutputKind.Display ? ProfileText : Info.Name;
 
     /// <summary>Display or NDI.</summary>
     public string KindText => Loc.Get(Info.Kind == OutputKind.Ndi ? "Outputs.KindNdi" : "Outputs.KindDisplay");
@@ -47,16 +48,13 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     private readonly IUiDispatcher _ui;
     private readonly Action<Exception> _onError;
     private readonly Action _changed;
-    private readonly Action _audienceClosed;
+    private readonly Action<OutputProfile> _screenClosed;
 
     [ObservableProperty]
     private bool _ndiMissing;
 
     [ObservableProperty]
     private string _ndiMessage = string.Empty;
-
-    [ObservableProperty]
-    private MonitorInfo? _selectedMonitor;
 
     [ObservableProperty]
     private Choice<string> _transition;
@@ -75,18 +73,12 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         _transition = TransitionOptions.First(o => o.Value == prefs.DefaultTransition);
         _changed = () => _ui.Post(Refresh);
         host.Changed += _changed;
-        _audienceClosed = () => _ui.Post(() =>
-        {
-            // The engine closed the audience window: it is off, whatever an edit that still waits here was based on.
-            if (_beforeEdits is { } before)
-            {
-                _beforeEdits = before with { AudienceScreenEnabled = false };
-                OnPropertyChanged(nameof(HasPendingChanges));
-            }
-        });
-        host.AudienceScreenClosed += _audienceClosed;
+        Routes = [.. prefs.Routes.Select(r => new OutputRouteViewModel(this, r))];
+        _screenClosed = output => _ui.Post(() => OnScreenClosed(output));
+        host.ScreenClosed += _screenClosed;
         _prefsChanged = (_, e) => OnPrefsChanged(e.PropertyName);
         prefs.PropertyChanged += _prefsChanged;
+        prefs.RouteChanged += OnRouteChanged;
         ReloadMonitors();
         Refresh();
     }
@@ -102,7 +94,19 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     /// <summary>The file picker (logo image).</summary>
     public IFilePicker Picker { get; }
 
-    /// <summary>The outputs.</summary>
+    /// <summary>The three outputs with their screen and NDI source, in the fixed order Audience, Stream, Stage.</summary>
+    public IReadOnlyList<OutputRouteViewModel> Routes { get; }
+
+    /// <summary>The audience output.</summary>
+    public OutputRouteViewModel Audience => Routes[0];
+
+    /// <summary>The stream output.</summary>
+    public OutputRouteViewModel Stream => Routes[1];
+
+    /// <summary>The stage output.</summary>
+    public OutputRouteViewModel Stage => Routes[2];
+
+    /// <summary>The state of every output that runs.</summary>
     public ObservableCollection<OutputRowViewModel> Rows { get; } = [];
 
     /// <summary>The monitors.</summary>
@@ -149,21 +153,6 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     /// <summary>True when there are no outputs to list.</summary>
     public bool IsEmpty => Rows.Count == 0;
 
-    /// <summary>True when the operator chose a monitor; the audience screen cannot be switched on before.</summary>
-    public bool HasMonitor => SelectedMonitor is not null;
-
-    /// <summary>
-    /// The monitor suggested while none is chosen: the first one that is not the primary (the operator's own screen).
-    /// It is only a suggestion; nothing opens before the operator accepts it or picks another monitor.
-    /// </summary>
-    public MonitorInfo? SuggestedMonitor => SelectedMonitor is null ? Monitors.FirstOrDefault(m => !m.IsPrimary) : null;
-
-    /// <summary>True while a suggestion is on offer.</summary>
-    public bool HasSuggestion => SuggestedMonitor is not null;
-
-    /// <summary>Text of the suggestion.</summary>
-    public string SuggestionText => SuggestedMonitor is { } m ? Loc.Format("Outputs.MonitorSuggestion", m.Name, m.Width, m.Height) : string.Empty;
-
     /// <summary>True when no logo image is configured (the Logo button then shows the plain background).</summary>
     public bool NoLogo => string.IsNullOrWhiteSpace(Prefs.LogoImagePath);
 
@@ -174,43 +163,32 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     private bool _editing;
 
     /// <summary>
-    /// True while an edit on this page (audience screen on or off, its monitor, an NDI name) waits for Apply. The preferences
+    /// True while an edit on this page (a screen on or off, its monitor, NDI on or off, a source name) waits for Apply. The preferences
     /// hold the new values at once, as in version 0.1; the engine gets them on Apply (or at the next start).
     /// </summary>
     public bool HasPendingChanges => _beforeEdits is { } before && OutputPart(before) != OutputPart(Prefs.ToOutputSettings());
 
-    /// <summary>Whether the audience screen is on (waits for Apply).</summary>
-    public bool AudienceEnabled
-    {
-        get => Prefs.AudienceScreenEnabled;
-        set => Edit(() => Prefs.AudienceScreenEnabled = value);
-    }
+    /// <summary>True when two outputs that are on use the same monitor: Apply sends nothing until that is solved.</summary>
+    public bool HasConflict => Prefs.HasMonitorConflict(Monitors);
 
-    /// <summary>NDI name of the audience output (waits for Apply).</summary>
-    public string AudienceNdiName
-    {
-        get => Prefs.AudienceNdiName;
-        set => Edit(() => Prefs.AudienceNdiName = value ?? string.Empty);
-    }
+    /// <summary>True when the note about edits that wait is shown (a conflict is the more important note).</summary>
+    public bool ShowPendingNote => HasPendingChanges && !HasConflict;
 
-    /// <summary>NDI name of the stream output (waits for Apply).</summary>
-    public string StreamNdiName
-    {
-        get => Prefs.StreamNdiName;
-        set => Edit(() => Prefs.StreamNdiName = value ?? string.Empty);
-    }
+    /// <summary>True when the result of the last Apply is shown.</summary>
+    public bool ShowApplyStatus => !HasPendingChanges && !HasConflict;
 
-    /// <summary>NDI name of the stage output (waits for Apply).</summary>
-    public string StageNdiName
+    private void RaisePending()
     {
-        get => Prefs.StageNdiName;
-        set => Edit(() => Prefs.StageNdiName = value ?? string.Empty);
+        OnPropertyChanged(nameof(HasPendingChanges));
+        OnPropertyChanged(nameof(HasConflict));
+        OnPropertyChanged(nameof(ShowPendingNote));
+        OnPropertyChanged(nameof(ShowApplyStatus));
     }
 
     /// <summary>
     /// The settings to hand to the host when something that applies at once changed (transition, logo): the current
     /// preferences, but with the output part as it was before the edits that still wait for Apply. So a new fade duration
-    /// never switches the audience screen on behind the operator's back.
+    /// never switches a screen on behind the operator's back.
     /// </summary>
     public OutputSettings SettingsWithoutPendingEdits()
     {
@@ -221,7 +199,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     }
 
     // An edit made on this page: remember what the outputs were before the first one.
-    private void Edit(Action change)
+    internal void Edit(Action change)
     {
         _beforeEdits ??= Prefs.ToOutputSettings();
         _editing = true;
@@ -234,7 +212,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             _editing = false;
         }
 
-        OnPropertyChanged(nameof(HasPendingChanges));
+        RaisePending();
     }
 
     private static OutputSettings OutputPart(OutputSettings s) => s with { DefaultTransition = string.Empty, TransitionMilliseconds = 0, LogoImagePath = null };
@@ -255,55 +233,52 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             case nameof(UiPreferences.SongLinesStage):
                 OnPropertyChanged(nameof(StageLines));
                 return;
-            case nameof(UiPreferences.AudienceScreenEnabled):
-                OnPropertyChanged(nameof(AudienceEnabled));
-                RaiseMonitorState();
-                break;
-            case nameof(UiPreferences.AudienceNdiName):
-                OnPropertyChanged(nameof(AudienceNdiName));
-                break;
-            case nameof(UiPreferences.StreamNdiName):
-                OnPropertyChanged(nameof(StreamNdiName));
-                break;
-            case nameof(UiPreferences.StageNdiName):
-                OnPropertyChanged(nameof(StageNdiName));
-                break;
-            case nameof(UiPreferences.AudienceMonitorId):
-            case nameof(UiPreferences.AudienceMonitorRect):
-            case nameof(UiPreferences.AudienceMonitorName):
-            case nameof(UiPreferences.AudienceMonitorLayout):
-                RaiseMonitorState();
-                break;
-            default:
-                return;
         }
-
-        // An output preference that changed outside this page (the engine closed the audience window, a button elsewhere)
-        // is not an edit that waits here: what "before the edits" means moves along for that one value.
-        if (!_editing && _beforeEdits is { } before)
-        {
-            OutputSettings now = Prefs.ToOutputSettings();
-            _beforeEdits = property switch
-            {
-                nameof(UiPreferences.AudienceScreenEnabled) => before with { AudienceScreenEnabled = now.AudienceScreenEnabled },
-                nameof(UiPreferences.AudienceMonitorId) => before with { AudienceMonitorId = now.AudienceMonitorId },
-                nameof(UiPreferences.AudienceMonitorRect) => before with { AudienceMonitorRect = now.AudienceMonitorRect },
-                nameof(UiPreferences.AudienceMonitorName) => before with { AudienceMonitorName = now.AudienceMonitorName },
-                nameof(UiPreferences.AudienceMonitorLayout) => before with { AudienceMonitorLayout = now.AudienceMonitorLayout },
-                nameof(UiPreferences.AudienceNdiName) => before with { AudienceNdiName = now.AudienceNdiName },
-                nameof(UiPreferences.StreamNdiName) => before with { StreamNdiName = now.StreamNdiName },
-                _ => before with { StageNdiName = now.StageNdiName },
-            };
-        }
-
-        OnPropertyChanged(nameof(HasPendingChanges));
     }
 
-    /// <summary>Reads the monitor list of the host again, keeping the chosen monitor (<see cref="MonitorInfo.Chosen"/>).</summary>
+    /// <summary>The engine closed the window: it is off, whatever an edit that still waits here was based on (UI thread; twice does no harm).</summary>
+    internal void OnScreenClosed(OutputProfile output)
+    {
+        if (_beforeEdits is { } before)
+        {
+            _beforeEdits = before.With(output, before.Of(output) with { ScreenEnabled = false });
+            RaisePending();
+        }
+    }
+
+    private void OnRouteChanged(RoutePreferences route, string property)
+    {
+        // An output preference that changed outside this page (the engine closed a window, a button of the tool bar) is not
+        // an edit that waits here: what "before the edits" means moves along for that one value.
+        if (!_editing && _beforeEdits is { } before)
+        {
+            OutputRouteSettings now = route.ToSettings(), was = before.Of(route.Output);
+            _beforeEdits = before.With(route.Output, property switch
+            {
+                nameof(RoutePreferences.ScreenEnabled) => was with { ScreenEnabled = now.ScreenEnabled },
+                nameof(RoutePreferences.MonitorId) => was with { MonitorId = now.MonitorId },
+                nameof(RoutePreferences.MonitorRect) => was with { MonitorRect = now.MonitorRect },
+                nameof(RoutePreferences.MonitorName) => was with { MonitorName = now.MonitorName },
+                nameof(RoutePreferences.MonitorLayout) => was with { MonitorLayout = now.MonitorLayout },
+                nameof(RoutePreferences.NdiEnabled) => was with { NdiEnabled = now.NdiEnabled },
+                _ => was with { NdiName = now.NdiName },
+            });
+        }
+
+        Routes.First(r => r.Output == route.Output).OnPrefsChanged(property);
+        foreach (OutputRouteViewModel r in Routes)
+        {
+            r.RaiseMonitorState();
+        }
+
+        RaisePending();
+    }
+
+    /// <summary>Reads the monitor list of the host again, keeping the chosen monitors (<see cref="MonitorInfo.Chosen"/>).</summary>
     private void ReloadMonitors()
     {
         IReadOnlyList<MonitorInfo> now = _host.GetMonitors();
-        // The list is rebuilt with the stored choice kept: a list box that loses its item while the list is empty must not
+        // The list is rebuilt with the stored choices kept: a list box that loses its item while the list is empty must not
         // be taken for the operator choosing "no monitor".
         _reloading = true;
         try
@@ -319,37 +294,18 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
             _reloading = false;
         }
 
-        // No fallback to the primary monitor, and none to the stored number when the stored rectangle is gone: an
-        // unplugged monitor leaves nothing selected (the stored choice stays, so the monitor is chosen again when it is back).
-        MonitorInfo? chosen = MonitorInfo.Chosen(Monitors, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorId, Prefs.AudienceMonitorName, Prefs.AudienceMonitorLayout);
-        _reloading = true;
-        try
+        foreach (OutputRouteViewModel route in Routes)
         {
-            SelectedMonitor = chosen;
-        }
-        finally
-        {
-            _reloading = false;
+            route.SelectStoredMonitor();
         }
 
-        OnPropertyChanged(nameof(HasMonitor));
-        RaiseMonitorState();
-        OnPropertyChanged(nameof(SuggestedMonitor));
-        OnPropertyChanged(nameof(HasSuggestion));
-        OnPropertyChanged(nameof(SuggestionText));
+        RaisePending();
     }
 
     private bool _reloading;
 
-    /// <summary>Accepts the suggested monitor.</summary>
-    [RelayCommand]
-    private void UseSuggestedMonitor()
-    {
-        if (SuggestedMonitor is { } m)
-        {
-            SelectedMonitor = m;
-        }
-    }
+    /// <summary>True while the monitor list is being rebuilt: what a list box loses then is no choice of the operator.</summary>
+    internal bool IsReloading => _reloading;
 
     /// <summary>Starts a new engine at once (also when the engine failed and waits for its slow retry).</summary>
     [RelayCommand]
@@ -381,105 +337,42 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
 
     private static string Identity(MonitorInfo m) => $"{m.Rect}|{m.Id}|{m.SystemName}|{m.IsPrimary}";
 
-    /// <summary>
-    /// True when a monitor was chosen earlier and is not connected now. The choice is kept: the audience screen stays
-    /// asked for and opens by itself, on that monitor only, when it is back.
-    /// </summary>
-    public bool ChosenMonitorIsAway => SelectedMonitor is null
-        && Pfc.App.AppSettings.ParseMonitor(Prefs.AudienceMonitorId, Prefs.AudienceMonitorRect, Prefs.AudienceMonitorLayout).Rect is not null;
-
-    /// <summary>What the page says while the chosen monitor is away; the promise that the screen opens by itself only when it is switched on.</summary>
-    public string MonitorAwayText => Prefs.AudienceScreenEnabled
-        ? Loc.Get("Outputs.MonitorAway") + " " + Loc.Get("Outputs.MonitorAwayOpens")
-        : Loc.Get("Outputs.MonitorAway");
-
-    /// <summary>The switch works with a chosen monitor, and always for switching off (a screen that waits for a monitor that is away).</summary>
-    public bool CanSwitchAudience => HasMonitor || Prefs.AudienceScreenEnabled;
-
-    /// <summary>
-    /// True when the chosen monitor is connected but was stored without what recognises it reliably (its name and the set
-    /// of monitors): a choice from an earlier version, or one made before the engine reported its monitors. Nothing is
-    /// filled in silently, because the monitor at the stored place may not be the one that was meant; the operator
-    /// confirms it once (<see cref="ConfirmMonitorCommand"/>).
-    /// </summary>
-    public bool NeedsConfirmation => SelectedMonitor is { } m
-        && (string.IsNullOrWhiteSpace(Prefs.AudienceMonitorLayout) || (string.IsNullOrEmpty(Prefs.AudienceMonitorName) && m.SystemName.Length > 0));
-
-    /// <summary>Stores the name of the selected monitor and the set of monitors that is connected now.</summary>
-    [RelayCommand]
-    private void ConfirmMonitor()
-    {
-        if (SelectedMonitor is { } m)
-        {
-            Edit(() => StoreChoice(m));
-            RaiseMonitorState();
-        }
-    }
-
-    private void StoreChoice(MonitorInfo? value)
-    {
-        Prefs.AudienceMonitorId = value?.Id ?? string.Empty;
-        Prefs.AudienceMonitorRect = value?.Rect ?? string.Empty;
-        Prefs.AudienceMonitorName = value?.SystemName ?? string.Empty;
-        Prefs.AudienceMonitorLayout = value is null ? string.Empty : MonitorInfo.LayoutOf(Monitors);
-    }
-
-    private void RaiseMonitorState()
-    {
-        OnPropertyChanged(nameof(ChosenMonitorIsAway));
-        OnPropertyChanged(nameof(NeedsMonitorChoice));
-        OnPropertyChanged(nameof(MonitorAwayText));
-        OnPropertyChanged(nameof(CanSwitchAudience));
-        OnPropertyChanged(nameof(NeedsConfirmation));
-    }
-
-    /// <summary>True when no monitor was ever chosen (or the choice was cleared): the operator has to choose one first.</summary>
-    public bool NeedsMonitorChoice => SelectedMonitor is null && !ChosenMonitorIsAway;
-
-    partial void OnSelectedMonitorChanged(MonitorInfo? value)
-    {
-        OnPropertyChanged(nameof(HasMonitor));
-        RaiseMonitorState();
-        OnPropertyChanged(nameof(SuggestedMonitor));
-        OnPropertyChanged(nameof(HasSuggestion));
-        OnPropertyChanged(nameof(SuggestionText));
-        if (_reloading)
-        {
-            return;
-        }
-
-        Edit(() =>
-        {
-            StoreChoice(value);
-            if (value is null)
-            {
-                Prefs.AudienceScreenEnabled = false;
-            }
-        });
-    }
-
     partial void OnTransitionChanged(Choice<string> value) => Prefs.DefaultTransition = value.Value;
 
     /// <summary>Applies the output settings to the host.</summary>
     [RelayCommand]
     private Task ApplyAsync()
     {
+        if (Prefs.HasMonitorConflict(Monitors))
+        {
+            // Two windows on one monitor would cover each other. Which one goes is the operator's choice: nothing is sent, and the
+            // note next to the button says why.
+            return Task.CompletedTask;
+        }
+
         // Everything is read here, at the click and on the UI thread: an edit made while the host is busy is not sent along.
         // A monitor that was chosen and is unplugged for the moment is not "no monitor": the choice stands, the engine
         // opens nothing until exactly that monitor is back, and the operator does not have to switch the screen on again.
-        bool away = Prefs.AudienceScreenEnabled && ChosenMonitorIsAway;
-        bool refused = Prefs.AudienceScreenEnabled && SelectedMonitor is null && !away;
-        if (refused)
+        bool away = false, refused = false;
+        foreach (OutputRouteViewModel route in Routes.Where(r => r is { ScreenEnabled: true, HasMonitor: false }))
         {
-            // Never guess a monitor: a window that opens on the operator's own screen cannot be closed during a service.
-            Prefs.AudienceScreenEnabled = false;
+            if (route.ChosenMonitorIsAway)
+            {
+                away = true;
+            }
+            else
+            {
+                // Never guess a monitor: a window that opens on the operator's own screen cannot be closed during a service.
+                refused = true;
+                Prefs.Of(route.Output).ScreenEnabled = false;
+            }
         }
 
         OutputSettings settings = Prefs.ToOutputSettings();
         OutputSettings? before = _beforeEdits;
         // From this click on nothing waits: a setting that applies at once now sends the same outputs as this Apply, whichever arrives first.
         _beforeEdits = null;
-        OnPropertyChanged(nameof(HasPendingChanges));
+        RaisePending();
         return Enqueue(async () =>
         {
             try
@@ -494,7 +387,7 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
                 _ui.Post(() =>
                 {
                     _beforeEdits ??= before;
-                    OnPropertyChanged(nameof(HasPendingChanges));
+                    RaisePending();
                 });
                 _onError(ex);
             }
@@ -518,12 +411,57 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
             _onError(ex);
-            ApplyFailed?.Invoke();
         }
     });
 
-    /// <summary>Raised when the host refused what <see cref="ApplyAtOnceAsync"/> handed over (the error itself is reported as usual).</summary>
-    public event Action? ApplyFailed;
+    /// <summary>
+    /// Switches the window or the NDI source of one output on or off (a button of the tool bar), after everything that was asked
+    /// before. Only that one value goes to the host. When the host refuses, the preference goes back before the next work in
+    /// the queue reads the preferences. Call it on the UI thread, with no edits waiting on this page.
+    /// </summary>
+    public Task SwitchAsync(OutputProfile output, OutputKind kind, bool on)
+    {
+        RoutePreferences route = Prefs.Of(output);
+        bool before = kind == OutputKind.Ndi ? route.NdiEnabled : route.ScreenEnabled;
+        Set(on);
+        return Enqueue(async () =>
+        {
+            try
+            {
+                await Prefs.FlushAsync().ConfigureAwait(false);
+                await _host.SwitchAsync(output, kind, on).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                var undone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _ui.Post(() =>
+                {
+                    try
+                    {
+                        Set(before);
+                    }
+                    finally
+                    {
+                        undone.SetResult();
+                    }
+                });
+                await undone.Task.ConfigureAwait(false);
+                _onError(ex);
+            }
+        });
+
+        void Set(bool value)
+        {
+            if (kind == OutputKind.Ndi)
+            {
+                route.NdiEnabled = value;
+            }
+            else
+            {
+                route.ScreenEnabled = value;
+            }
+        }
+    }
 
     /// <summary>Waits until everything that was handed to the host so far is done.</summary>
     public Task HostWorkDoneAsync()
@@ -569,7 +507,8 @@ public sealed partial class OutputsViewModel : ObservableObject, IScreenViewMode
     public void Dispose()
     {
         _host.Changed -= _changed;
-        _host.AudienceScreenClosed -= _audienceClosed;
+        _host.ScreenClosed -= _screenClosed;
+        Prefs.RouteChanged -= OnRouteChanged;
         Prefs.PropertyChanged -= _prefsChanged;
     }
 }

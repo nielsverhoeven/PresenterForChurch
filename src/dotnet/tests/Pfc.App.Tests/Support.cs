@@ -183,7 +183,7 @@ internal sealed class AppFixture : IAsyncDisposable
         var options = new PfcApplicationOptions
         {
             LibraryPath = lib,
-            OutputSettings = new AppOutputSettings(AudienceScreenEnabled: false),
+            OutputSettings = new AppOutputSettings(),
             GatewayDryRun = true,
             BindAddress = IPAddress.Loopback,
             Port = 0,

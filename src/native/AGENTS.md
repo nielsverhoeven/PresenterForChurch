@@ -47,7 +47,8 @@ last `SetScene` again. Scope and deviations of v0.1 (CPU compositor D-1, stdio t
   the name is that of an output slot (`\\.\DISPLAY1`) that the remaining screen can take over. The index counts only
   without a rectangle (`pick_monitor`). There is
   **never a fallback** to another monitor (`OutputStatus FAILED "monitor N not present"`; retried every 2 s, also after a
-  window that could not be created). An open window whose monitor goes away is closed within 500 ms, reported as failed
+  window that could not be created). A monitor shows **one output**: a second window for it is refused (`MONITOR_TAKEN`, retried the same
+  way), whichever output has it keeps it; windowed debug windows are exempt (`occupant`). An open window whose monitor goes away is closed within 500 ms, reported as failed
   and reopened when the monitor is back (`may_stay_open`). A window found on another monitor than its own (by the place
   of its centre; its own monitor is tested first because rectangles can overlap) is closed too, but only after it has
   been open for 2 s and was seen there twice in a row: a window system may report a wrong place while it is placing a

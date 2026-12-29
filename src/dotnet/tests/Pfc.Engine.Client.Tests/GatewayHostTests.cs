@@ -39,6 +39,78 @@ public class GatewayHostTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The NDI source of the stage off and on: the process of the stream never stops.</summary>
+    [GatewayFact]
+    public async Task Changing_one_source_leaves_the_others_running()
+    {
+        using var rings = RingDirectory.Create();
+        var all = new OutputPlanOptions { Previews = false };
+        OutputPlan plan = OutputPlan.CreateDefault(rings, all);
+        await using var sup = new EngineSupervisor(Sup);
+        await sup.ConfigureAsync(plan.Outputs);
+        await sup.StartAsync();
+        await using NdiGatewayHost host = NdiGatewayHost.FromPlan(plan, Host(dry: true));
+        host.Start();
+        await host.WaitForAsync(s => s.State == GatewayState.Running, TimeSpan.FromSeconds(30));
+        int[] before = [.. host.ProcessIds];
+        Assert.Equal(3, before.Length);
+
+        OutputPlan noStage = OutputPlan.CreateDefault(rings, all with { Stage = new OutputRoute() });
+        await sup.ConfigureAsync(noStage.Outputs);
+        await host.UpdateAsync(noStage);
+        Assert.Equal(["PFC Audience", "PFC Stream"], host.Statuses.Select(s => s.Name));
+        Assert.Equal(before[..2], host.ProcessIds);
+
+        await sup.ConfigureAsync(plan.Outputs);
+        await host.UpdateAsync(plan);
+        await host.WaitForAsync(s => s.State == GatewayState.Running, TimeSpan.FromSeconds(30));
+        Assert.Equal(before[..2], host.ProcessIds.Take(2));
+        Assert.Equal(3, host.ProcessIds.Count);
+        Assert.All(host.Statuses, s => Assert.Equal(0, s.Restarts));
+    }
+
+    /// <summary>A source switched on at the moment the engine dies: its gateway starts anyway, and the next engine gets the new outputs.</summary>
+    [GatewayFact]
+    public async Task A_source_switched_on_while_the_engine_dies_still_starts()
+    {
+        var plan = new OutputPlanOptions { Previews = false };
+        await using PresentationOutputs outputs = await PresentationOutputs.StartAsync(new PresentationOutputsOptions
+        {
+            Plan = plan with { Stage = new OutputRoute() },
+            Supervisor = Sup,
+            Gateways = Host(dry: true),
+            Log = output.WriteLine,
+        });
+        Assert.Equal(2, outputs.Gateways!.Statuses.Count);
+        using (Process p = Process.GetProcessById(outputs.Engine.EngineProcessId!.Value))
+        {
+            p.Kill();
+        }
+
+        await outputs.ApplyPlanAsync(plan);
+        Assert.Equal(3, outputs.Gateways.Statuses.Count);
+        await outputs.Gateways.WaitForAsync(s => s.State == GatewayState.Running, TimeSpan.FromSeconds(30));
+        await Wait.UntilAsync(
+            () => outputs.Engine.Outputs.Any(o => o.OutputId == OutputPlan.Ids.NdiStage && o.State == Pfc.Engine.V1.OutputState.Running),
+            "the new engine runs the stage source",
+            TimeSpan.FromSeconds(20));
+    }
+
+    /// <summary>A gateway that gave up (its program was not there) is tried again at the next change, also of another source.</summary>
+    [Fact]
+    public async Task A_gateway_that_gave_up_is_tried_again_at_the_next_change()
+    {
+        using var rings = RingDirectory.Create();
+        OutputPlan plan = OutputPlan.CreateDefault(rings, new OutputPlanOptions { Previews = false });
+        await using NdiGatewayHost host = NdiGatewayHost.FromPlan(plan, Host(dry: true) with { GatewayPath = Path.Combine(rings.Path, "not-there") });
+        int gaveUp = 0;
+        host.StatusChanged += s => _ = s.State == GatewayState.Failed ? Interlocked.Increment(ref gaveUp) : 0;
+        host.Start();
+        await Wait.UntilAsync(() => Volatile.Read(ref gaveUp) == 3, "all three gave up");
+        await host.UpdateAsync(plan);
+        await Wait.UntilAsync(() => Volatile.Read(ref gaveUp) == 6, "all three were tried again");
+    }
+
     [GatewayFact]
     public async Task A_killed_gateway_is_started_again_within_a_second()
     {

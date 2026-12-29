@@ -49,10 +49,10 @@ free software under GPL-3.0-only.
 | ![Audience output: the text on the theme background with a footer line](docs/images/output-audience.png) | ![Stream output: only the text, the rest is transparent (drawn here as a checkerboard)](docs/images/output-stream.png) | ![Stage output: the current text large, the next text small, the item title and a clock](docs/images/output-stage.png) |
 | Everything, for the room | Text only, the rest is transparent (the checkerboard) | Current and next text, and the clock |
 
-Frames as the render engine draws them. Which monitor shows the audience screen, the names of the NDI sources, the
-transition (cut or fade) and the logo are set on the *Outputs* screen, which also shows the state of every output:
+Frames as the render engine draws them. Each output goes to a screen of the computer (a monitor or projector, for
+example over HDMI), over NDI, or both. That is set on the *Outputs* page, which also shows the state of every output:
 
-![The Outputs page of the settings window: the list of outputs with their profile, resolution and state, the choice of monitor for the audience screen, the logo and the engine](docs/images/outputs-screen.png)
+![The Outputs page of the settings window: the list of outputs with their profile, resolution and state, and per output the choice of monitor and the NDI source](docs/images/outputs-screen.png)
 
 ## Remote control
 

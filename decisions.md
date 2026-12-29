@@ -182,3 +182,13 @@ Choices made while building, for Niels to review: a personal key per program wit
 make keys; a key lasts a year unless chosen otherwise; no accounts, devices or activity log through the API; the assistant cannot
 upload files or edit themes, and cannot delete a song that a service uses. A key keeps working after a change of password and
 after its owner is removed at the identity provider; disabling the account stops it.
+
+## 2026-12-29 (three outputs, each on a screen or over NDI)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D24 | Outputs | **There are three outputs: Audience, Stream and Stage. Each can go to a local screen (such as HDMI) or over NDI** | The tool bar shows the three outputs instead of "Audience" and "NDI"; `design/03-outputs-and-ndi.md` |
+
+Choices made while building, for Niels to review: an output can also go both ways at the same time; every screen is off until a
+monitor is chosen for it and NDI stays on by default, so nothing changes for an existing installation; a monitor shows one output; the
+stream on a screen is text on black.

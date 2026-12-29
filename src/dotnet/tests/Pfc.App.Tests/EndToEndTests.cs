@@ -139,9 +139,12 @@ public class EndToEndTests
         PfcApplication app = f.App;
         await Wait.UntilAsync(() => app.Status.Outputs.Count == 3, "three NDI outputs, no screen");
         await Wait.UntilAsync(() => app.Status.Outputs.All(o => o.State == AppOutputState.Ok), "all outputs green (dry-run gateways count one receiver)");
-        await app.ApplyOutputSettingsAsync(app.OutputSettings with { AudienceNdiName = "Renamed Audience" });
+        await app.ApplyOutputSettingsAsync(app.OutputSettings with { Audience = app.OutputSettings.Audience with { NdiName = "Renamed Audience" } });
         await Wait.UntilAsync(() => app.Status.Outputs.Any(o => o.Name == "Renamed Audience" && o.State == AppOutputState.Ok), "renamed NDI source running");
         Assert.DoesNotContain(app.Status.Outputs, o => o.Name == "PfC Audience");
+        await app.ApplyOutputSettingsAsync(app.OutputSettings with { Stage = app.OutputSettings.Stage with { NdiEnabled = false } });
+        await Wait.UntilAsync(() => app.Status.Outputs.Count == 2 && app.Status.Outputs.All(o => o.State == AppOutputState.Ok), "stage no longer over NDI, the others still running");
+        Assert.DoesNotContain(app.Status.Outputs, o => o.Profile == "Stage");
         await app.ApplyOutputSettingsAsync(app.OutputSettings with { DefaultTransition = "fade", LogoImagePath = null });
         app.Show.Execute(new SlideNext(), CommandOrigin.Operator);
         await Previews.UntilAsync(app, PreviewKind.Audience, s => s.NonBlack > 200, "text after the transition setting changed");

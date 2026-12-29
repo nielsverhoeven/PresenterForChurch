@@ -32,21 +32,20 @@
   <data name="Shell.About.Title" xml:space="preserve"><value>Über</value></data>
   <data name="Shell.About.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Shell.About.What" xml:space="preserve"><value>Open-Source-Präsentationssoftware für Kirchen: Lieder, Bibelstellen und Texte auf dem Saalbildschirm, über NDI und mit einer Fernbedienungs-App für Telefone.</value></data>
-  <data name="Shell.Audience.Choose" xml:space="preserve"><value>Bildschirm wählen…</value></data>
-  <data name="Shell.Audience.NoScreen" xml:space="preserve"><value>Wählen Sie zuerst einen Bildschirm. Auf einem Bildschirm, den Sie nicht ausgewählt haben, wird nichts geöffnet.</value></data>
-  <data name="Shell.Audience.Off" xml:space="preserve"><value>Aus</value></data>
-  <data name="Shell.Audience.On" xml:space="preserve"><value>Ein</value></data>
-  <data name="Shell.Audience.OnAt" xml:space="preserve"><value>Ein: {0}</value></data>
-  <data name="Shell.Audience.Problem" xml:space="preserve"><value>Es gibt ein Problem mit dem Saalbildschirm.</value></data>
-  <data name="Shell.Audience.Starting" xml:space="preserve"><value>Wird gestartet… noch nicht bestätigt.</value></data>
-  <data name="Shell.Audience.TurnOff" xml:space="preserve"><value>Ausschalten</value></data>
-  <data name="Shell.Audience.TurnOn" xml:space="preserve"><value>Einschalten</value></data>
+  <data name="Shell.Output.Choose" xml:space="preserve"><value>Bildschirm wählen…</value></data>
+  <data name="Shell.Output.NoScreen" xml:space="preserve"><value>Wählen Sie zuerst einen Bildschirm. Auf einem Bildschirm, den Sie nicht ausgewählt haben, wird nichts geöffnet.</value></data>
+  <data name="Shell.Output.Off" xml:space="preserve"><value>Aus</value></data>
+  <data name="Shell.Output.On" xml:space="preserve"><value>Ein</value></data>
+  <data name="Shell.Output.OnAt" xml:space="preserve"><value>Ein: {0}</value></data>
+  <data name="Shell.Output.Problem" xml:space="preserve"><value>Es gibt ein Problem mit dieser Ausgabe.</value></data>
+  <data name="Shell.Output.Starting" xml:space="preserve"><value>Wird gestartet… noch nicht bestätigt.</value></data>
+  <data name="Shell.Output.TurnOff" xml:space="preserve"><value>Ausschalten</value></data>
+  <data name="Shell.Output.TurnOn" xml:space="preserve"><value>Einschalten</value></data>
   <data name="Shell.Menu.About" xml:space="preserve"><value>_Über Presenter for Church</value></data>
   <data name="Shell.Menu.Arrangement" xml:space="preserve"><value>_Liedablauf</value></data>
   <data name="Shell.Menu.ArrangementBar" xml:space="preserve"><value>Liedabl_aufleiste</value></data>
   <data name="Shell.Menu.AudienceScreen" xml:space="preserve"><value>_Saalbildschirm</value></data>
   <data name="Shell.Menu.Blank" xml:space="preserve"><value>_Leer</value></data>
-  <data name="Shell.Menu.ChooseScreen" xml:space="preserve"><value>_Bildschirm wählen…</value></data>
   <data name="Shell.Menu.ClearAll" xml:space="preserve"><value>_Alles ausblenden</value></data>
   <data name="Shell.Menu.ClearText" xml:space="preserve"><value>_Text ausblenden</value></data>
   <data name="Shell.Menu.DeleteService" xml:space="preserve"><value>Gottesdienst _löschen…</value></data>
@@ -68,7 +67,6 @@
   <data name="Shell.Menu.MoveDown" xml:space="preserve"><value>Eintrag nach _unten</value></data>
   <data name="Shell.Menu.MoveUp" xml:space="preserve"><value>Eintrag nach _oben</value></data>
   <data name="Shell.Menu.NameAndRole" xml:space="preserve"><value>Name und _Funktion…</value></data>
-  <data name="Shell.Menu.NdiSources" xml:space="preserve"><value>_NDI-Quellen…</value></data>
   <data name="Shell.Menu.NewService" xml:space="preserve"><value>_Neuer Gottesdienst</value></data>
   <data name="Shell.Menu.NewSong" xml:space="preserve"><value>Neues L_ied</value></data>
   <data name="Shell.Menu.NewText" xml:space="preserve"><value>Neuer _Texteintrag</value></data>
@@ -100,8 +98,7 @@
   <data name="Shell.Menu.WorkspaceBible" xml:space="preserve"><value>B_ibel</value></data>
   <data name="Shell.Menu.WorkspaceEdit" xml:space="preserve"><value>_Bearbeiten</value></data>
   <data name="Shell.Menu.WorkspaceShow" xml:space="preserve"><value>_Präsentieren</value></data>
-  <data name="Shell.Popover.ChooseScreen" xml:space="preserve"><value>Ausgaben…</value></data>
-  <data name="Shell.Popover.NdiSources" xml:space="preserve"><value>NDI-Quellen…</value></data>
+  <data name="Shell.Popover.Outputs" xml:space="preserve"><value>Ausgaben einrichten…</value></data>
   <data name="Shell.Popover.Phones" xml:space="preserve"><value>Telefone koppeln oder verwalten…</value></data>
   <data name="Shell.Service.DeleteHelp" xml:space="preserve"><value>Der Gottesdienst und sein Ablauf werden gelöscht. Lieder bleiben in der Bibliothek. Dies kann nicht rückgängig gemacht werden.</value></data>
   <data name="Shell.Service.DeleteTitle" xml:space="preserve"><value>GOTTESDIENST LÖSCHEN</value></data>
@@ -116,7 +113,6 @@
   <data name="Shell.Shortcuts.SaveSong" xml:space="preserve"><value>Lied speichern</value></data>
   <data name="Shell.Shortcuts.Title" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Shell.Shortcuts.Window" xml:space="preserve"><value>Fenster</value></data>
-  <data name="Shell.Tool.Ndi" xml:space="preserve"><value>NDI</value></data>
   <data name="Shell.Tool.Phones" xml:space="preserve"><value>Telefone</value></data>
   <data name="Shell.Tool.Search" xml:space="preserve"><value>Suchen</value></data>
   <data name="Shell.Why.Largest" xml:space="preserve"><value>Die Folien sind bereits so groß wie möglich.</value></data>
@@ -128,4 +124,7 @@
   <data name="Shell.Workspace.Bible" xml:space="preserve"><value>Bibel</value></data>
   <data name="Shell.Workspace.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
   <data name="Shell.Workspace.Show" xml:space="preserve"><value>Präsentieren</value></data>
+  <data name="Shell.Menu.StreamScreen" xml:space="preserve"><value>St_ream-Bildschirm</value></data>
+  <data name="Shell.Menu.StageScreen" xml:space="preserve"><value>_Bühnenbildschirm</value></data>
+  <data name="Shell.Menu.OutputSettings" xml:space="preserve"><value>Bildschirme und _NDI…</value></data>
 </root>

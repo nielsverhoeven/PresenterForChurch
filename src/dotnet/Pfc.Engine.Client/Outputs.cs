@@ -32,7 +32,7 @@ public abstract record OutputTarget;
 public readonly record struct MonitorRect(int X, int Y, int Width, int Height);
 
 /// <summary>
-/// The set of monitors that was connected when the operator chose the audience monitor, as text: the rectangles
+/// The set of monitors that was connected when the operator chose the monitor of an output, as text: the rectangles
 /// <c>x,y,width,height</c> joined with <c>;</c>, sorted. The chosen monitor only counts while all of these monitors are
 /// still connected at their place (one that was added since does not matter): that is what keeps the audience picture off the operator's screen when that screen takes over the place
 /// (and, on some systems, the name) of an unplugged monitor.
@@ -170,41 +170,30 @@ public sealed record OutputDefinition(string Id, string Name, OutputProfile Prof
     }
 }
 
+/// <summary>
+/// Where one of the three outputs goes: a window on a local screen (HDMI, DisplayPort, ...), an NDI source, both or neither.
+/// </summary>
+/// <param name="Screen">The window, or null for none.</param>
+/// <param name="NdiName">The NDI source name, or null for no NDI source.</param>
+public sealed record OutputRoute(ScreenTarget? Screen = null, string? NdiName = null);
+
 /// <summary>Options of <see cref="OutputPlan.CreateDefault"/>.</summary>
 public sealed record OutputPlanOptions
 {
-    /// <summary>Add a fullscreen Audience window.</summary>
-    public bool AudienceScreen { get; init; }
+    /// <summary>Where the audience output goes.</summary>
+    public OutputRoute Audience { get; init; } = new(NdiName: "PFC Audience");
 
-    /// <summary>Monitor for the audience window; only used when no <see cref="AudienceMonitorRect"/> is given.</summary>
-    public int AudienceMonitorIndex { get; init; }
+    /// <summary>Where the stream output goes: over NDI with alpha, on a screen on black.</summary>
+    public OutputRoute Stream { get; init; } = new(NdiName: "PFC Stream");
 
-    /// <summary>Position and size of the chosen monitor; when given, the only thing the engine matches.</summary>
-    public MonitorRect? AudienceMonitorRect { get; init; }
+    /// <summary>Where the stage output goes.</summary>
+    public OutputRoute Stage { get; init; } = new(NdiName: "PFC Stage");
 
-    /// <summary>The system's name of the chosen monitor; with a rectangle given, the engine wants both to agree.</summary>
-    public string? AudienceMonitorName { get; init; }
-
-    /// <summary>The set of monitors at the moment of choosing (<see cref="MonitorLayout"/>); the engine wants it unchanged.</summary>
-    public string? AudienceMonitorLayout { get; init; }
-
-    /// <summary>Open the audience window as a normal window instead of fullscreen (debugging).</summary>
-    public bool AudienceScreenWindowed { get; init; }
-
-    /// <summary>Add the three NDI sources.</summary>
+    /// <summary>False leaves out every NDI source.</summary>
     public bool Ndi { get; init; } = true;
 
     /// <summary>Add the three small preview rings.</summary>
     public bool Previews { get; init; } = true;
-
-    /// <summary>NDI name of the audience source.</summary>
-    public string AudienceSourceName { get; init; } = "PFC Audience";
-
-    /// <summary>NDI name of the stream (alpha) source.</summary>
-    public string StreamSourceName { get; init; } = "PFC Stream";
-
-    /// <summary>NDI name of the stage source.</summary>
-    public string StageSourceName { get; init; } = "PFC Stage";
 
     /// <summary>Width of the preview rings (even).</summary>
     public int PreviewWidth { get; init; } = 480;
@@ -221,6 +210,12 @@ public sealed class OutputPlan
     {
         /// <summary>Audience window.</summary>
         public const string AudienceScreen = "screen-audience";
+
+        /// <summary>Stream window.</summary>
+        public const string StreamScreen = "screen-stream";
+
+        /// <summary>Stage window.</summary>
+        public const string StageScreen = "screen-stage";
 
         /// <summary>NDI audience source.</summary>
         public const string NdiAudience = "ndi-audience";
@@ -239,6 +234,15 @@ public sealed class OutputPlan
 
         /// <summary>Stage preview ring.</summary>
         public const string PreviewStage = "preview-stage";
+
+        /// <summary>The output whose window has this id, or null when it is not a window.</summary>
+        public static OutputProfile? ProfileOfScreen(string id) => id switch
+        {
+            AudienceScreen => OutputProfile.Audience,
+            StreamScreen => OutputProfile.Stream,
+            StageScreen => OutputProfile.Stage,
+            _ => null,
+        };
     }
 
     private OutputPlan(IReadOnlyList<OutputDefinition> outputs) => Outputs = outputs;
@@ -270,29 +274,38 @@ public sealed class OutputPlan
     }
 
     /// <summary>
-    /// The v0.1 default (design 03): optional Audience screen; NDI "PFC Audience" 1080p30 UYVY, "PFC Stream" 1080p60
-    /// UYVA, "PFC Stage" 1080p30 UYVY; three preview rings. Ring files are created in <paramref name="rings"/>.
+    /// The three outputs (design 03), each on a screen, over NDI, both or neither; plus three preview rings. NDI: Audience
+    /// 1080p30 UYVY, Stream 1080p60 UYVA, Stage 1080p30 UYVY. Ring files are created in <paramref name="rings"/>.
+    /// The audience window comes first, so that it gets the monitor when two outputs name the same one (the engine
+    /// refuses the second).
     /// </summary>
     public static OutputPlan CreateDefault(RingDirectory rings, OutputPlanOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(rings);
         options ??= new OutputPlanOptions();
         var list = new List<OutputDefinition>();
-        if (options.AudienceScreen)
+        void Screen(string id, string name, OutputProfile profile, OutputRoute route)
         {
-            list.Add(new OutputDefinition(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, 1920, 1080, FrameRate.Fps60,
-                new ScreenTarget(options.AudienceMonitorIndex, Fullscreen: !options.AudienceScreenWindowed, Windowed: options.AudienceScreenWindowed, Rect: options.AudienceMonitorRect, MonitorName: options.AudienceMonitorName, Layout: options.AudienceMonitorLayout)));
+            if (route.Screen is { } screen)
+            {
+                list.Add(new OutputDefinition(id, name, profile, 1920, 1080, FrameRate.Fps60, screen));
+            }
         }
 
-        if (options.Ndi)
+        void Ndi(string id, OutputProfile profile, FrameRate fps, OutputRoute route)
         {
-            list.Add(new OutputDefinition(Ids.NdiAudience, options.AudienceSourceName, OutputProfile.Audience, 1920, 1080, FrameRate.Fps30,
-                new NdiTarget(options.AudienceSourceName, false, rings.PathFor(Ids.NdiAudience))));
-            list.Add(new OutputDefinition(Ids.NdiStream, options.StreamSourceName, OutputProfile.Stream, 1920, 1080, FrameRate.Fps60,
-                new NdiTarget(options.StreamSourceName, true, rings.PathFor(Ids.NdiStream))));
-            list.Add(new OutputDefinition(Ids.NdiStage, options.StageSourceName, OutputProfile.Stage, 1920, 1080, FrameRate.Fps30,
-                new NdiTarget(options.StageSourceName, false, rings.PathFor(Ids.NdiStage))));
+            if (options.Ndi && route.NdiName is { } name)
+            {
+                list.Add(new OutputDefinition(id, name, profile, 1920, 1080, fps, new NdiTarget(name, Alpha: profile == OutputProfile.Stream, rings.PathFor(id))));
+            }
         }
+
+        Screen(Ids.AudienceScreen, "Audience screen", OutputProfile.Audience, options.Audience);
+        Screen(Ids.StreamScreen, "Stream screen", OutputProfile.Stream, options.Stream);
+        Screen(Ids.StageScreen, "Stage screen", OutputProfile.Stage, options.Stage);
+        Ndi(Ids.NdiAudience, OutputProfile.Audience, FrameRate.Fps30, options.Audience);
+        Ndi(Ids.NdiStream, OutputProfile.Stream, FrameRate.Fps60, options.Stream);
+        Ndi(Ids.NdiStage, OutputProfile.Stage, FrameRate.Fps30, options.Stage);
 
         if (options.Previews)
         {

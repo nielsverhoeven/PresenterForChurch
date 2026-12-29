@@ -29,12 +29,12 @@ public class LogAndSettingsTests
     }
 
     [Fact]
-    public void The_audience_screen_is_off_and_has_no_monitor_by_default()
+    public void Every_output_goes_over_ndi_and_to_no_screen_by_default()
     {
         var d = new AppOutputSettings();
-        Assert.False(d.AudienceScreenEnabled);
-        Assert.Null(d.AudienceMonitorIndex);
-        Assert.Null(d.AudienceMonitorRect);
+        Assert.Equal(new AppOutputRoute("PfC Audience", NdiEnabled: true, ScreenEnabled: false, MonitorIndex: null, MonitorRect: null), d.Audience);
+        Assert.Equal(new AppOutputRoute("PfC Stream"), d.Stream);
+        Assert.Equal(new AppOutputRoute("PfC Stage"), d.Stage);
     }
 
     [Theory]

@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
 
     partial void OnLiveCreated()
     {
-        Host.Outputs.AudienceScreenClosed += OnAudienceScreenClosed;
+        Host.Outputs.ScreenClosed += OnScreenClosed;
         Inputs = new[] { PromptKind.StageMessage, PromptKind.LowerThird, PromptKind.Announcement, PromptKind.Message }
             .Select(kind => new PromptViewModel(kind, Show, () => Prompt = null))
             .ToList();
@@ -98,7 +98,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ToggleStripInputs() => StripInputsOpen = !StripInputsOpen;
 
-    partial void DisposeLive() => Host.Outputs.AudienceScreenClosed -= OnAudienceScreenClosed;
+    partial void DisposeLive() => Host.Outputs.ScreenClosed -= OnScreenClosed;
 
     partial void RenderLive(ShowState s)
     {
@@ -120,8 +120,14 @@ public sealed partial class MainViewModel
             : null;
     }
 
-    /// <summary>The operator closed the audience window (Esc / Alt+F4 on the primary monitor): the switch goes off in the UI as well.</summary>
-    private void OnAudienceScreenClosed() => _ui.Post(() => Prefs.AudienceScreenEnabled = false);
+    /// <summary>The operator closed the window of an output (Esc / Alt+F4 on the primary monitor): the switch goes off in the UI as well.</summary>
+    private void OnScreenClosed(Pfc.Engine.Client.OutputProfile output) => _ui.Post(() =>
+    {
+        Prefs.Of(output).ScreenEnabled = false;
+        // The Outputs page first: the tool bar reads there what was last asked while an edit waits.
+        Settings.OutputsIfMade?.OnScreenClosed(output);
+        RaiseOutputState();
+    });
 
     private void RenderPairing()
     {

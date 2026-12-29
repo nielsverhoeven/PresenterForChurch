@@ -225,7 +225,7 @@ public class ScreenViewModelTests
         Assert.Equal("1920×1080 @ 60", vm.Rows[0].Format);
         Assert.False(vm.NdiMissing);
         Assert.Equal(2, vm.Monitors.Count);
-        Assert.Null(vm.SelectedMonitor); // nothing is chosen for the operator, not even the primary monitor
+        Assert.Null(vm.Audience.SelectedMonitor); // nothing is chosen for the operator, not even the primary monitor
 
         env.Host.OutputHost.Outputs = [];
         env.Host.OutputHost.Ndi = new NdiSummary(false, 0, 0);
@@ -234,18 +234,18 @@ public class ScreenViewModelTests
         Assert.True(vm.NdiMissing);
         Assert.Contains("NDI", vm.NdiMessage, StringComparison.Ordinal);
 
-        vm.SelectedMonitor = vm.Monitors[1];
-        vm.Prefs.StreamNdiName = "Church Stream";
-        vm.Prefs.AudienceScreenEnabled = false;
+        vm.Audience.SelectedMonitor = vm.Monitors[1];
+        vm.Prefs.Stream.NdiName = "Church Stream";
+        vm.Prefs.Audience.ScreenEnabled = false;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.Equal("m2", env.Host.OutputHost.Applied!.AudienceMonitorId);
-        Assert.Equal("1920,0,1920,1080", env.Host.OutputHost.Applied.AudienceMonitorRect);
-        Assert.Equal("Church Stream", env.Host.OutputHost.Applied.StreamNdiName);
-        Assert.False(env.Host.OutputHost.Applied.AudienceScreenEnabled);
+        Assert.Equal("m2", env.Host.OutputHost.Applied!.Audience.MonitorId);
+        Assert.Equal("1920,0,1920,1080", env.Host.OutputHost.Applied.Audience.MonitorRect);
+        Assert.Equal("Church Stream", env.Host.OutputHost.Applied.Stream.NdiName);
+        Assert.False(env.Host.OutputHost.Applied.Audience.ScreenEnabled);
 
         // Stored in the library settings.
         IReadOnlyDictionary<string, string> all = await env.Db.Settings.GetAllAsync();
-        Assert.Equal("Church Stream", all[SettingNames.NdiStream]);
+        Assert.Equal("Church Stream", all[Pfc.App.AppSettings.Stream.NdiName]);
         vm.Dispose();
     }
 
@@ -254,7 +254,7 @@ public class ScreenViewModelTests
     {
         await using TestEnv env = await TestEnv.CreateAsync();
         Assert.NotNull(env.Host.OutputHost.Applied);
-        Assert.Equal("PfC Audience", env.Host.OutputHost.Applied!.AudienceNdiName);
+        Assert.Equal("PfC Audience", env.Host.OutputHost.Applied!.Audience.NdiName);
         Assert.Equal("cut", env.Host.OutputHost.Applied.DefaultTransition);
     }
 
@@ -473,28 +473,28 @@ public class ScreenViewModelTests
     public async Task The_audience_screen_is_off_and_needs_an_explicitly_chosen_monitor()
     {
         await using TestEnv env = await TestEnv.CreateAsync();
-        Assert.False(env.Prefs.AudienceScreenEnabled);
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
         var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
 
         // The first monitor that is not the primary one is suggested, but not chosen.
-        Assert.False(vm.HasMonitor);
-        Assert.Equal("m2", vm.SuggestedMonitor!.Id);
-        Assert.Null(vm.SelectedMonitor);
+        Assert.False(vm.Audience.HasMonitor);
+        Assert.Equal("m2", vm.Audience.SuggestedMonitor!.Id);
+        Assert.Null(vm.Audience.SelectedMonitor);
 
         // Switching on without a choice is refused at apply time.
-        vm.Prefs.AudienceScreenEnabled = true;
+        vm.Prefs.Audience.ScreenEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.False(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.False(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
         Assert.Equal(Loc.Get("Outputs.ChooseMonitorFirst"), vm.ApplyStatus);
 
         // Accepting the suggestion is an explicit choice; it stores index and rectangle.
-        vm.UseSuggestedMonitorCommand.Execute(null);
-        Assert.True(vm.HasMonitor);
-        Assert.Null(vm.SuggestedMonitor);
-        Assert.Equal("1920,0,1920,1080", env.Prefs.AudienceMonitorRect);
-        vm.Prefs.AudienceScreenEnabled = true;
+        vm.Audience.UseSuggestedMonitorCommand.Execute(null);
+        Assert.True(vm.Audience.HasMonitor);
+        Assert.Null(vm.Audience.SuggestedMonitor);
+        Assert.Equal("1920,0,1920,1080", env.Prefs.Audience.MonitorRect);
+        vm.Prefs.Audience.ScreenEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.True(env.Host.OutputHost.Applied.AudienceScreenEnabled);
+        Assert.True(env.Host.OutputHost.Applied.Audience.ScreenEnabled);
         vm.Dispose();
     }
 
@@ -504,18 +504,18 @@ public class ScreenViewModelTests
         await using TestEnv env = await TestEnv.CreateAsync();
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Only", 1920, 1080, true, 0, 0)];
         var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
-        Assert.Null(vm.SuggestedMonitor);
-        Assert.False(vm.HasSuggestion);
+        Assert.Null(vm.Audience.SuggestedMonitor);
+        Assert.False(vm.Audience.HasSuggestion);
 
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Projector", 1280, 720, false, 3840, 0), new MonitorInfo("1", "Main", 1920, 1080, true, 0, 0)];
         env.Host.OutputHost.Raise();
-        vm.SelectedMonitor = vm.Monitors[0];
+        vm.Audience.SelectedMonitor = vm.Monitors[0];
 
         // The engine reports the same monitors in another order: the chosen one is found by its rectangle.
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, 3840, 0)];
         env.Host.OutputHost.Raise();
-        Assert.Equal("Projector", vm.SelectedMonitor!.Name);
-        Assert.Equal("1", vm.SelectedMonitor.Id);
+        Assert.Equal("Projector", vm.Audience.SelectedMonitor!.Name);
+        Assert.Equal("1", vm.Audience.SelectedMonitor.Id);
         vm.Dispose();
     }
 
@@ -526,41 +526,40 @@ public class ScreenViewModelTests
         // The projector is the first monitor of the engine, the operator's own screen the second.
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Projector", 1280, 720, false, -1280, 0), new MonitorInfo("1", "Main", 1920, 1080, true, 0, 0)];
         using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
-        vm.SelectedMonitor = vm.Monitors[0];
-        vm.AudienceEnabled = true;
+        vm.Audience.SelectedMonitor = vm.Monitors[0];
+        vm.Audience.ScreenEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
+        Assert.True(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
 
         // The projector is unplugged: the operator's screen is the only one left and takes number 0.
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0)];
         env.Host.OutputHost.Raise();
-        Assert.Null(vm.SelectedMonitor);
-        Assert.False(vm.HasMonitor);
-        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId));
+        Assert.Null(vm.Audience.SelectedMonitor);
+        Assert.False(vm.Audience.HasMonitor);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.Audience.MonitorRect, env.Prefs.Audience.MonitorId));
         // The stored choice is kept, so the projector is the chosen monitor again when it is back.
-        Assert.Equal("-1280,0,1280,720", env.Prefs.AudienceMonitorRect);
+        Assert.Equal("-1280,0,1280,720", env.Prefs.Audience.MonitorRect);
 
         // Applying something else now does not switch the audience screen off for good, and never points it at another
         // monitor: what is sent still names the projector (its rectangle), which the engine waits for.
-        Assert.True(vm.ChosenMonitorIsAway);
-        Assert.False(vm.NeedsMonitorChoice);
-        vm.AudienceNdiName = "Hall";
+        Assert.True(vm.Audience.ChosenMonitorIsAway);
+        vm.Audience.NdiName = "Hall";
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.True(env.Host.OutputHost.Applied!.AudienceScreenEnabled);
-        Assert.Equal("-1280,0,1280,720", env.Host.OutputHost.Applied.AudienceMonitorRect);
-        Assert.True(env.Prefs.AudienceScreenEnabled);
+        Assert.True(env.Host.OutputHost.Applied!.Audience.ScreenEnabled);
+        Assert.Equal("-1280,0,1280,720", env.Host.OutputHost.Applied.Audience.MonitorRect);
+        Assert.True(env.Prefs.Audience.ScreenEnabled);
         Assert.Equal(Loc.Get("Outputs.MonitorAwayApplied"), vm.ApplyStatus);
         // The switch is on and can be switched off, although no monitor is selected.
-        Assert.True(vm.CanSwitchAudience);
-        Assert.Contains(Loc.Get("Outputs.MonitorAwayOpens"), vm.MonitorAwayText, StringComparison.Ordinal);
-        vm.AudienceEnabled = false;
-        Assert.DoesNotContain(Loc.Get("Outputs.MonitorAwayOpens"), vm.MonitorAwayText, StringComparison.Ordinal);
-        Assert.False(vm.CanSwitchAudience);
-        vm.AudienceEnabled = true;
+        Assert.True(vm.Audience.CanSwitchScreen);
+        Assert.Contains(Loc.Get("Outputs.MonitorAwayOpens"), vm.Audience.MonitorAwayText, StringComparison.Ordinal);
+        vm.Audience.ScreenEnabled = false;
+        Assert.DoesNotContain(Loc.Get("Outputs.MonitorAwayOpens"), vm.Audience.MonitorAwayText, StringComparison.Ordinal);
+        Assert.False(vm.Audience.CanSwitchScreen);
+        vm.Audience.ScreenEnabled = true;
 
         env.Host.OutputHost.Monitors = [new MonitorInfo("0", "Main", 1920, 1080, true, 0, 0), new MonitorInfo("1", "Projector", 1280, 720, false, -1280, 0)];
         env.Host.OutputHost.Raise();
-        Assert.Equal("Projector", vm.SelectedMonitor!.Name);
+        Assert.Equal("Projector", vm.Audience.SelectedMonitor!.Name);
     }
 
     [Fact]
@@ -572,29 +571,29 @@ public class ScreenViewModelTests
         MonitorInfo laptop = new("1", "#1 LAPTOP", 1920, 1080, false, 1920, 0, "LAPTOP");
         env.Host.OutputHost.Monitors = [projector, laptop];
         using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
-        vm.SelectedMonitor = vm.Monitors[0];
-        vm.AudienceEnabled = true;
+        vm.Audience.SelectedMonitor = vm.Monitors[0];
+        vm.Audience.ScreenEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.Equal("PROJECTOR", env.Prefs.AudienceMonitorName);
-        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+        Assert.Equal("PROJECTOR", env.Prefs.Audience.MonitorName);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.Audience.MonitorName);
 
         // The projector is unplugged: the laptop screen becomes primary and has exactly the stored rectangle and number.
         env.Host.OutputHost.Monitors = [laptop with { Id = "0", Name = "#0 LAPTOP (primary)", IsPrimary = true, X = 0 }];
         env.Host.OutputHost.Raise();
         Assert.Equal(projector.Rect, env.Host.OutputHost.Monitors[0].Rect);
-        Assert.Null(vm.SelectedMonitor);
-        Assert.True(vm.ChosenMonitorIsAway);
-        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId, env.Prefs.AudienceMonitorName));
+        Assert.Null(vm.Audience.SelectedMonitor);
+        Assert.True(vm.Audience.ChosenMonitorIsAway);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.Audience.MonitorRect, env.Prefs.Audience.MonitorId, env.Prefs.Audience.MonitorName));
 
         // What is applied in the meantime still names the projector, so the engine opens nothing on the laptop screen.
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.AudienceMonitorName);
+        Assert.Equal("PROJECTOR", env.Host.OutputHost.Applied!.Audience.MonitorName);
 
         // Back again: chosen again, without the operator doing anything.
         env.Host.OutputHost.Monitors = [projector, laptop];
         env.Host.OutputHost.Raise();
-        Assert.Equal("PROJECTOR", vm.SelectedMonitor!.SystemName);
-        Assert.False(vm.ChosenMonitorIsAway);
+        Assert.Equal("PROJECTOR", vm.Audience.SelectedMonitor!.SystemName);
+        Assert.False(vm.Audience.ChosenMonitorIsAway);
     }
 
     [Fact]
@@ -606,34 +605,34 @@ public class ScreenViewModelTests
         MonitorInfo laptop = new("1", "#1 DISPLAY2", 1920, 1080, false, 1920, 0, "DISPLAY2");
         env.Host.OutputHost.Monitors = [projector, laptop];
         using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
-        vm.SelectedMonitor = vm.Monitors[0];
-        vm.AudienceEnabled = true;
+        vm.Audience.SelectedMonitor = vm.Monitors[0];
+        vm.Audience.ScreenEnabled = true;
         await vm.ApplyCommand.ExecuteAsync(null);
-        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Prefs.AudienceMonitorLayout);
-        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Host.OutputHost.Applied!.AudienceMonitorLayout);
-        Assert.False(vm.NeedsConfirmation);
+        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Prefs.Audience.MonitorLayout);
+        Assert.Equal("0,0,1920,1080;1920,0,1920,1080", env.Host.OutputHost.Applied!.Audience.MonitorLayout);
+        Assert.False(vm.Audience.NeedsConfirmation);
 
         // Unplugged: the laptop screen has the projector's number, name and rectangle.
         env.Host.OutputHost.Monitors = [projector];
         env.Host.OutputHost.Raise();
-        Assert.Null(vm.SelectedMonitor);
-        Assert.True(vm.ChosenMonitorIsAway);
-        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.AudienceMonitorRect, env.Prefs.AudienceMonitorId, env.Prefs.AudienceMonitorName, env.Prefs.AudienceMonitorLayout));
+        Assert.Null(vm.Audience.SelectedMonitor);
+        Assert.True(vm.Audience.ChosenMonitorIsAway);
+        Assert.Null(MonitorInfo.Chosen(env.Host.OutputHost.Monitors, env.Prefs.Audience.MonitorRect, env.Prefs.Audience.MonitorId, env.Prefs.Audience.MonitorName, env.Prefs.Audience.MonitorLayout));
 
         // As it was (in another order): chosen again.
         env.Host.OutputHost.Monitors = [laptop with { Id = "0" }, projector with { Id = "1" }];
         env.Host.OutputHost.Raise();
-        Assert.Equal("DISPLAY1", vm.SelectedMonitor!.SystemName);
+        Assert.Equal("DISPLAY1", vm.Audience.SelectedMonitor!.SystemName);
 
         // A monitor that is plugged in besides does not take the choice away (a service is not darkened by it).
         env.Host.OutputHost.Monitors = [projector, laptop, new MonitorInfo("2", "#2 DISPLAY3", 1280, 720, false, 3840, 0, "DISPLAY3")];
         env.Host.OutputHost.Raise();
-        Assert.Equal("DISPLAY1", vm.SelectedMonitor!.SystemName);
+        Assert.Equal("DISPLAY1", vm.Audience.SelectedMonitor!.SystemName);
 
         // The other monitor at another resolution: not the monitors of then.
         env.Host.OutputHost.Monitors = [projector, laptop with { Width = 1280, Height = 720 }];
         env.Host.OutputHost.Raise();
-        Assert.Null(vm.SelectedMonitor);
+        Assert.Null(vm.Audience.SelectedMonitor);
     }
 
     [Fact]
@@ -643,18 +642,18 @@ public class ScreenViewModelTests
         MonitorInfo main = new("0", "#0 A (primary)", 1920, 1080, true, 0, 0, "A");
         MonitorInfo projector = new("1", "#1 B", 1920, 1080, false, 1920, 0, "B");
         env.Host.OutputHost.Monitors = [main, projector];
-        env.Prefs.AudienceMonitorId = "1";
-        env.Prefs.AudienceMonitorRect = projector.Rect;
+        env.Prefs.Audience.MonitorId = "1";
+        env.Prefs.Audience.MonitorRect = projector.Rect;
         using var vm = new OutputsViewModel(env.Host.OutputHost, env.Prefs, env.Picker, new ImmediateUiDispatcher(), _ => { });
-        Assert.Same(projector, vm.SelectedMonitor);
-        Assert.True(vm.NeedsConfirmation);
-        Assert.Equal(string.Empty, env.Prefs.AudienceMonitorName);
-        Assert.Equal(string.Empty, env.Prefs.AudienceMonitorLayout);
+        Assert.Same(projector, vm.Audience.SelectedMonitor);
+        Assert.True(vm.Audience.NeedsConfirmation);
+        Assert.Equal(string.Empty, env.Prefs.Audience.MonitorName);
+        Assert.Equal(string.Empty, env.Prefs.Audience.MonitorLayout);
 
-        vm.ConfirmMonitorCommand.Execute(null);
-        Assert.False(vm.NeedsConfirmation);
-        Assert.Equal("B", env.Prefs.AudienceMonitorName);
-        Assert.Equal(MonitorInfo.LayoutOf([main, projector]), env.Prefs.AudienceMonitorLayout);
+        vm.Audience.ConfirmMonitorCommand.Execute(null);
+        Assert.False(vm.Audience.NeedsConfirmation);
+        Assert.Equal("B", env.Prefs.Audience.MonitorName);
+        Assert.Equal(MonitorInfo.LayoutOf([main, projector]), env.Prefs.Audience.MonitorLayout);
     }
 
     [Fact]
@@ -701,9 +700,9 @@ public class ScreenViewModelTests
         Assert.Equal(1, env.Host.OutputHost.RestartCount);
         vm.Dispose();
 
-        env.Prefs.AudienceScreenEnabled = true;
-        env.Host.OutputHost.RaiseAudienceScreenClosed();
-        Assert.False(env.Prefs.AudienceScreenEnabled);
+        env.Prefs.Audience.ScreenEnabled = true;
+        env.Host.OutputHost.RaiseScreenClosed();
+        Assert.False(env.Prefs.Audience.ScreenEnabled);
     }
 
     [Fact]

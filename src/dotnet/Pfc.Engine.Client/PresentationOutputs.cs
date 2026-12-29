@@ -57,10 +57,10 @@ public sealed class PresentationOutputs : IAsyncDisposable
     /// <summary>The supervised engine: state, per-output status, events.</summary>
     public EngineSupervisor Engine { get; }
 
-    /// <summary>The NDI gateways, or null when not started (replaced by <see cref="ApplyPlanAsync"/> when NDI names change).</summary>
+    /// <summary>The NDI gateways, or null when not started or no NDI source was ever on (made by <see cref="ApplyPlanAsync"/> when the first one is switched on).</summary>
     public NdiGatewayHost? Gateways { get; private set; }
 
-    /// <summary>Raised after the gateways were replaced (their status events then come from the new host).</summary>
+    /// <summary>Raised when <see cref="Gateways"/> was made after the start (status events come from it).</summary>
     public event Action? GatewaysReplaced;
 
     /// <summary>Starts the engine (restarted automatically when it dies) and, optionally, the gateways. Returns when the engine runs or failed to start (check <see cref="EngineSupervisor.State"/>).</summary>
@@ -102,8 +102,8 @@ public sealed class PresentationOutputs : IAsyncDisposable
     }
 
     /// <summary>
-    /// Changes the set of outputs while running: the engine is reconfigured (screen window on/off, other monitor) and the
-    /// gateways are restarted when the NDI sources changed (names). Preview rings keep their paths.
+    /// Changes the set of outputs while running: the engine is reconfigured (screen windows on/off, other monitors) and
+    /// the gateways of the NDI sources that changed are started, stopped or restarted; the others keep sending. Preview rings keep their paths.
     /// </summary>
     public async Task ApplyPlanAsync(OutputPlanOptions planOptions, CancellationToken cancellationToken = default)
     {
@@ -112,27 +112,33 @@ public sealed class PresentationOutputs : IAsyncDisposable
         try
         {
             OutputPlan next = OutputPlan.CreateDefault(_rings, planOptions);
-            static string Key(OutputPlan p) => string.Join('|', p.NdiOutputs.Select(o => $"{o.Id}={((NdiTarget)o.Target).SourceName}"));
-            bool ndiChanged = Key(Plan) != Key(next);
             Plan = next;
-            await Engine.ConfigureAsync(next.Outputs, _options.FontDirs).ConfigureAwait(false);
-            if (ndiChanged && _options.StartGateways)
+            try
             {
-                NdiGatewayHost? old = Gateways;
-                if (old is not null)
-                {
-                    await old.DisposeAsync().ConfigureAwait(false);
-                }
+                await Engine.ConfigureAsync(next.Outputs, _options.FontDirs).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException)
+            {
+                // The engine went away just now. The supervisor kept the new outputs and hands them to the next engine, so
+                // the change is not lost; the gateways are separate programs and must follow it too.
+                _options.Log?.Invoke($"the engine did not take the new outputs, it gets them after its restart: {e.Message}");
+            }
 
-                NdiGatewayHost? fresh = null;
-                if (next.NdiOutputs.Any())
-                {
-                    fresh = NdiGatewayHost.FromPlan(next, _options.Gateways.Log is null ? _options.Gateways with { Log = _options.Log } : _options.Gateways);
-                    fresh.Start();
-                }
+            if (!_options.StartGateways)
+            {
+                return;
+            }
 
+            if (Gateways is { } running)
+            {
+                await running.UpdateAsync(next).ConfigureAwait(false);
+            }
+            else if (next.NdiOutputs.Any())
+            {
+                NdiGatewayHost fresh = NdiGatewayHost.FromPlan(next, _options.Gateways.Log is null ? _options.Gateways with { Log = _options.Log } : _options.Gateways);
                 Gateways = fresh;
                 GatewaysReplaced?.Invoke();
+                fresh.Start();
             }
         }
         finally

@@ -136,8 +136,11 @@ public class WindowLayoutTests
             Button[] tools = [.. window.Toolbar.GetVisualDescendants().OfType<Button>()];
             Assert.Contains(tools, b => ReferenceEquals(b.Command, vm.SearchCommand));
             Assert.NotNull(Named<Button>(window.Toolbar, "ThemesButton"));
-            Assert.NotNull(Named<Button>(window.Toolbar, "AudienceButton").Flyout);
-            Assert.NotNull(Named<Button>(window.Toolbar, "NdiButton").Flyout);
+            foreach (string tool in new[] { "AudienceTool", "StreamTool", "StageTool" })
+            {
+                Assert.NotNull(Named<Button>(Named<Pfc.Desktop.Views.Shell.OutputToolView>(window.Toolbar, tool), "ToolButton").Flyout);
+            }
+
             Assert.NotNull(Named<Button>(window.Toolbar, "PhonesButton").Flyout);
             MenuItem[] menus = [.. window.MenuBar.GetVisualDescendants().OfType<Menu>().Single().Items.OfType<MenuItem>()];
             MenuItem[] items = [.. menus.SelectMany(m => m.Items.OfType<MenuItem>())];
