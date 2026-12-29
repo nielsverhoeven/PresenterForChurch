@@ -76,6 +76,8 @@ public class DropPicturesTests
             await UntilAsync(() => env.Main.Sources.IsServiceChosen && env.Main.ServicePanel.Items.Count > 1);
             int before = env.Main.ServicePanel.Items.Count;
             string? live = env.Show.State.Live?.ToString();
+            string? selected = env.Main.ServicePanel.SelectedRow?.ItemId;
+            Assert.NotNull(selected);
             ListBox items = Named<ListBox>(window.Sources, "ServiceList");
             Point second = In(items.ContainerFromIndex(1)!, window, 0.2);
             DataTransfer files = Files(Picture(env, "slide 10.PNG", 10), Picture(env, "slide 2.jpg", 2));
@@ -92,6 +94,7 @@ public class DropPicturesTests
             await UntilAsync(() => env.Main.ServicePanel.Items.Count == before + 2);
             Assert.Equal(["slide 2.jpg", "slide 10.PNG"], env.Show.State.Service!.Items.Skip(1).Take(2).Select(i => i.Title));
             Assert.Equal(live, env.Show.State.Live?.ToString());
+            Assert.Equal(selected, env.Main.ServicePanel.SelectedRow?.ItemId); // the section keys stay with the running song
 
             // The service keeps its pictures when the stick is gone.
             Directory.Delete(Path.Combine(env.Dir, "usb-stick"), true);
@@ -200,14 +203,38 @@ public class DropPicturesTests
     }
 
     [Fact]
+    public async Task Pictures_for_a_service_that_is_gone_or_changed_during_the_copy()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync();
+        (string song, string passage, _) = await env.BuildServiceAsync();
+        long id = env.Main.Workspace.Current!.Id;
+
+        // The place is an item, not a number: it holds when the order changes, and becomes the end when the item is gone.
+        await env.Main.Workspace.MoveItemsToAsync([song], 3);
+        await env.Main.Library.AddPicturesAsync([Picture(env, "one.png")], passage);
+        Assert.Equal("one.png", env.Show.State.Service!.Items[0].Title);
+        await env.Main.Workspace.RemoveItemAsync(passage);
+        await env.Main.Library.AddPicturesAsync([Picture(env, "two.png")], passage);
+        Assert.Equal("two.png", env.Show.State.Service!.Items[^1].Title);
+
+        await env.Main.Workspace.CreateAsync("Other");
+        await env.Main.Library.AddPicturesAsync([Picture(env, "three.png")], serviceId: id);
+        Assert.Empty(env.Main.Workspace.Current!.Items);
+        await env.Main.Workspace.DeleteServiceAsync(id, "New");
+        await env.Main.Library.AddPicturesAsync([Picture(env, "four.png")], serviceId: id);
+        Assert.Contains("no longer exists", env.Main.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_same_picture_is_kept_once_and_two_with_one_name_both()
     {
         string dir = Directory.CreateTempSubdirectory("pfc-media-").FullName;
         try
         {
             string library = Path.Combine(dir, "library.db");
-            string one = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "1")).FullName, "a.png");
-            string two = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "2")).FullName, "a.png");
+            string name = new string('a', OperatingSystem.IsWindows() ? 60 : 240) + ".png";
+            string one = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "1")).FullName, name);
+            string two = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "2")).FullName, name);
             await File.WriteAllBytesAsync(one, [1]);
             await File.WriteAllBytesAsync(two, [2]);
 

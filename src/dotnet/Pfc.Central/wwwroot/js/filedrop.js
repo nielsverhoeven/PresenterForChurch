@@ -18,6 +18,9 @@ export function attach(root, wholePage) {
 
     document.addEventListener('dragstart', () => { ownDrag = true; }, options);
     document.addEventListener('dragend', () => { ownDrag = false; }, options);
+    // No dragend comes when the dragged element was removed from the page meanwhile.
+    document.addEventListener('pointerdown', () => { ownDrag = false; }, options);
+    document.addEventListener('pointermove', () => { ownDrag = false; }, options);
 
     document.addEventListener('dragover', (event) => {
         if (!hasFiles(event) || isOtherField(event)) {

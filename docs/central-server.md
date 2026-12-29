@@ -179,10 +179,11 @@ your own SongSelect terms and licence. The desktop application reads the same fi
 
 ## Add media
 
-On the page **Media**, drop files from your computer anywhere on the page, or choose them. In a service, do the same on the
-tabs **Order** and **Media** (for people who may change both the library and services): the files go to the media library and
-to the end of the order. At most 100 files at a time; folders are refused. The application shows only pictures; the **Check**
-tab names a video or sound file in a service.
+On the page **Media**, drop files from your computer anywhere on the page, or choose them. In a service, do the
+same (the box is on the tabs **Order** and **Media**; for people who may change both the library and services): the files go to
+the media library and to the end of the order. Stay on the page until every file is listed as added. At most 100 files at a
+time; folders are refused. The application shows only PNG, JPG and WebP pictures; the **Check** tab names other files in a
+service.
 
 ## Connect the application
 

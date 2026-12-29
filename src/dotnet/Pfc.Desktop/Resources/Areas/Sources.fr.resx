@@ -55,4 +55,5 @@
   <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Ajouter à « {0} »</value></data>
   <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Non ajouté : {0}. Seules les images (PNG, JPG, WebP) peuvent être affichées.</value></data>
   <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Impossible de lire ou de copier : {0}.</value></data>
+  <data name="Sources.Drop.ServiceGone" xml:space="preserve"><value>Les images n’ont pas été ajoutées : le culte n’existe plus.</value></data>
 </root>

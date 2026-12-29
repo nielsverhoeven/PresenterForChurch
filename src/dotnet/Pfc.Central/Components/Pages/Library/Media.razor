@@ -197,7 +197,8 @@ else
             _progress.Add($"{file.Name}: uploading…");
             StateHasChanged();
             MediaUploadResult result = await Uploads.AddAsync(file, actor);
-            _progress[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem : "added.");
+            _progress[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem : result.MediaType == "image" && !MediaFiles.IsShownByApplication(result.Name)
+                ? "added, but the application shows only PNG, JPG and WebP pictures." : "added.");
             StateHasChanged();
         }
 

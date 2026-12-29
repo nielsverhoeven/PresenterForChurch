@@ -55,4 +55,5 @@
   <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Add to “{0}”</value></data>
   <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Not added: {0}. Only pictures (PNG, JPG, WebP) can be shown.</value></data>
   <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Could not be read or copied: {0}.</value></data>
+  <data name="Sources.Drop.ServiceGone" xml:space="preserve"><value>The pictures were not added: the service no longer exists.</value></data>
 </root>

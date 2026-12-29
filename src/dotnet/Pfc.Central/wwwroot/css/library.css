@@ -196,6 +196,7 @@ label.filedrop-box, .block label.filedrop-box {
     background: var(--bg);
     cursor: pointer;
 }
+.filedrop-box[hidden], .block label.filedrop-box[hidden] { display: none; }
 .filedrop-box:hover { border-color: var(--muted); }
 .filedrop-box input[type="file"] { max-width: 100%; padding: 0; border: 0; background: none; }
 .filedrop-over .filedrop-box { border-color: var(--accent); background: var(--raised); }

@@ -644,11 +644,11 @@ public sealed partial class SourcesView : UserControl
         // The last move and the drop can be at different places.
         OnFilesOver(sender, e);
         long? service = (_dropTarget?.DataContext as SourceRowViewModel)?.ServiceId;
-        int? index = _dropIndex >= 0 ? _dropIndex : null;
+        string? before = _dropIndex >= 0 && _dropIndex < ServiceList.ItemCount ? (ServiceList.Items[_dropIndex] as ServiceRowViewModel)?.ItemId : null;
         HideDropFeedback();
         if (_vm is not null && DroppedFiles.Paths(e) is { Count: > 0 } paths)
         {
-            _ = _vm.Library.AddPicturesAsync(paths, index, service);
+            _ = _vm.Library.AddPicturesAsync(paths, before, service);
         }
     }
 

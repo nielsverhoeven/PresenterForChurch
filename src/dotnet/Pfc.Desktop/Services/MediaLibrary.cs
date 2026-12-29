@@ -45,7 +45,7 @@ public static class MediaLibrary
 
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         // Under another name first: a copy that is cut off must not pass for the picture.
-        string part = target + "." + Guid.NewGuid().ToString("N") + ".part";
+        string part = Path.Combine(Path.GetDirectoryName(target)!, Guid.NewGuid().ToString("N") + ".part");
         try
         {
             from.Position = 0;

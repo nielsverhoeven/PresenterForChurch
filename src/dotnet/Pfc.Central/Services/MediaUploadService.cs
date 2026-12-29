@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Data.Common;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop;
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
@@ -59,6 +61,10 @@ public sealed class MediaUploadService(LibraryStore store, BlobStore blobs)
         {
             // Also when the person leaves the page while the browser is still sending.
             return NotAdded("the upload did not finish.");
+        }
+        catch (Exception ex) when (ex is DbUpdateException or DbException or UnauthorizedAccessException)
+        {
+            return NotAdded("the server could not store it.");
         }
     }
 }

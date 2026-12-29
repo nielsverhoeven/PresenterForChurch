@@ -55,4 +55,5 @@
   <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Zu „{0}“ hinzufügen</value></data>
   <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Nicht hinzugefügt: {0}. Nur Bilder (PNG, JPG, WebP) können gezeigt werden.</value></data>
   <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Konnte nicht gelesen oder kopiert werden: {0}.</value></data>
+  <data name="Sources.Drop.ServiceGone" xml:space="preserve"><value>Die Bilder wurden nicht hinzugefügt: Den Gottesdienst gibt es nicht mehr.</value></data>
 </root>

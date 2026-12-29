@@ -13,7 +13,7 @@ export class FileDrag {
   ) {}
 
   static async over(page: Page, target: Locator, files: string[]): Promise<FileDrag> {
-    await page.locator('.filedrop[data-ready]').waitFor();
+    await page.locator('.filedrop[data-ready]').waitFor({ state: 'attached' });
     await target.scrollIntoViewIfNeeded();
     const box = (await target.boundingBox())!;
     const drag = new FileDrag(

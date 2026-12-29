@@ -65,7 +65,7 @@ test('a folder is refused, and a drop beside the page does not leave it', async 
 });
 
 test('pictures dropped on a service go to the library and to the order', async ({ page }) => {
-  const names = ['a', 'b', 'c'].map((n) => `${prefix} service drop ${test.info().retry} ${n}.png`);
+  const names = ['a', 'b', 'c', 'd'].map((n) => `${prefix} service drop ${test.info().retry} ${n}.png`);
   const url = await createService(page, `${prefix} drop service ${test.info().retry}`);
   await openService(page, url);
   const titles = page.locator('ol.svc-order .svc-what strong');
@@ -80,13 +80,23 @@ test('pictures dropped on a service go to the library and to the order', async (
   await expect(titles).toHaveText([names[1], names[0]]);
 
   await tab(page, 'Media');
-  await (await FileDrag.over(page, page.locator('#svc-panel .filedrop-box'), [file(names[2], 112)])).drop();
+  await (await FileDrag.over(page, page.locator('.filedrop-box'), [file(names[2], 112)])).drop();
   await expect(page.locator('ul.svc-list > li')).toHaveCount(3);
   await evidence(page, 'service-pictures-dropped');
+  // On another tab the box is hidden and dropping still works; an upload goes on when the tab changes.
+  await tab(page, 'Songs');
+  await expect(page.locator('.filedrop-box')).toBeHidden();
+  const films = [path.join(folder, `${prefix} film ${test.info().retry}.mp4`), file(names[3], 113)];
+  fs.writeFileSync(films[0], Buffer.alloc(3_000_000, 1));
+  await (await FileDrag.over(page, page.locator('main h1'), films)).drop();
+  await tab(page, 'Order');
+  await expect(page.getByText(`${path.basename(films[0])}: added, but the application shows only`)).toBeVisible();
+  await expect(titles).toHaveCount(5);
   await expectStored(page, url, async (fresh) => {
-    await expect(fresh.locator('ol.svc-order .svc-what strong')).toHaveText([names[1], names[0], names[2]], { timeout: 2000 });
+    await expect(fresh.locator('ol.svc-order .svc-what strong')).toHaveText([names[1], names[0], names[2], path.basename(films[0]), names[3]], { timeout: 2000 });
   });
   await openService(page, url);
   await deleteOpenService(page);
+  await deleteMedia(page, path.basename(films[0]));
   for (const name of names) await deleteMedia(page, name);
 });

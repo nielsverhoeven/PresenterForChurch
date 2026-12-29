@@ -55,4 +55,5 @@
   <data name="Sources.Drop.AddTo" xml:space="preserve"><value>Toevoegen aan “{0}”</value></data>
   <data name="Sources.Drop.NotPictures" xml:space="preserve"><value>Niet toegevoegd: {0}. Alleen afbeeldingen (PNG, JPG, WebP) kunnen worden getoond.</value></data>
   <data name="Sources.Drop.Unreadable" xml:space="preserve"><value>Niet te lezen of te kopiëren: {0}.</value></data>
+  <data name="Sources.Drop.ServiceGone" xml:space="preserve"><value>De afbeeldingen zijn niet toegevoegd: de dienst bestaat niet meer.</value></data>
 </root>

@@ -7,15 +7,15 @@
 @inject IJSRuntime JS
 
 <div class="filedrop" @ref="_root">
-    <label class="filedrop-box">
+    <label class="filedrop-box" hidden="@HideBox">
         <span><strong>@Label</strong></span>
         @if (Hint is not null)
         {
             <span class="muted">@Hint</span>
         }
         <InputFile @key="_inputKey" id="@InputId" multiple="@Multiple" accept="@Accept" disabled="@(Disabled || _busy)" OnChange="ChangeAsync" />
-        <span class="filedrop-folder-note" role="alert">A folder cannot be added. Open it and drop the files that are in it.</span>
     </label>
+    <p class="filedrop-folder-note" role="alert">A folder cannot be added. Open it and drop the files that are in it.</p>
 </div>
 
 @code {
@@ -44,6 +44,10 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    /// <summary>Hides the box; dropping goes on working (with <see cref="WholePage"/>).</summary>
+    [Parameter]
+    public bool HideBox { get; set; }
 
     /// <summary>Files were chosen or dropped. The field takes no other files until this is done.</summary>
     [Parameter, EditorRequired]

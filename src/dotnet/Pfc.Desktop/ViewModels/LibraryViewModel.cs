@@ -372,45 +372,51 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Adds picture files, in the order given: to the open service at <paramref name="index"/> (null = at the end), or at the end
-    /// of the service with <paramref name="serviceId"/>. Each file is copied next to the library first. Files that cannot be shown
-    /// or read are left out, and <see cref="NoticeRaised"/> says which.
+    /// Adds picture files, in the order given: to the open service before the item with <paramref name="beforeItemId"/> (null = at
+    /// the end), or at the end of the service with <paramref name="serviceId"/>. Each file is copied next to the library first.
+    /// Files that cannot be shown or read are left out, and <see cref="NoticeRaised"/> says which.
     /// </summary>
-    public async Task AddPicturesAsync(IReadOnlyList<string> paths, int? index = null, long? serviceId = null)
+    public async Task AddPicturesAsync(IReadOnlyList<string> paths, string? beforeItemId = null, long? serviceId = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
 
         // The service that is open now: the copying may take a while, and another one may be opened meanwhile.
-        long? target = serviceId ?? _workspace.Current?.Id;
+        if ((serviceId ?? _workspace.Current?.Id) is not { } target)
+        {
+            return;
+        }
+
         var items = new List<ServiceItem>();
         var otherKind = new List<string>();
         var unreadable = new List<string>();
-        foreach (string path in paths)
-        {
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
-            if (!MediaLibrary.IsPicture(path) || Directory.Exists(path))
-            {
-                otherKind.Add(name);
-                continue;
-            }
-
-            try
-            {
-                items.Add(new ImageItem(await Task.Run(() => MediaLibrary.KeepAsync(_db.Path, path)).ConfigureAwait(false)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-            {
-                unreadable.Add($"{name} ({ex.Message})");
-            }
-        }
-
+        bool added = true;
         try
         {
-            if (items.Count > 0 && target is { } id)
+            // In the background from the first look at the files: they may be on a disk or a share that does not answer.
+            await Task.Run(async () =>
             {
-                await (id == _workspace.Current?.Id
-                    ? _workspace.AddItemsAsync(items, index)
-                    : _workspace.AddItemsToServiceAsync(id, items)).ConfigureAwait(false);
+                foreach (string path in paths)
+                {
+                    string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+                    if (!MediaLibrary.IsPicture(path) || Directory.Exists(path))
+                    {
+                        otherKind.Add(name);
+                        continue;
+                    }
+
+                    try
+                    {
+                        items.Add(new ImageItem(await MediaLibrary.KeepAsync(_db.Path, path).ConfigureAwait(false)));
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+                    {
+                        unreadable.Add($"{name} ({ex.Message})");
+                    }
+                }
+            }).ConfigureAwait(false);
+            if (items.Count > 0)
+            {
+                added = await _workspace.InsertItemsAsync(target, items, beforeItemId).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is StorageException or Microsoft.Data.Sqlite.SqliteException)
@@ -421,6 +427,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IDisposable
 
         string[] notices =
         [
+            .. added ? [] : new[] { Loc.Get("Sources.Drop.ServiceGone") },
             .. otherKind.Count > 0 ? new[] { Loc.Format("Sources.Drop.NotPictures", string.Join(", ", otherKind)) } : [],
             .. unreadable.Count > 0 ? new[] { Loc.Format("Sources.Drop.Unreadable", string.Join(", ", unreadable)) } : [],
         ];
