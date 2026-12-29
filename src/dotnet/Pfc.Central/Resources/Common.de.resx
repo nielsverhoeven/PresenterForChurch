@@ -28,7 +28,10 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Common.Actions" xml:space="preserve"><value>Aktionen</value></data>
   <data name="Common.Active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Common.Authors" xml:space="preserve"><value>Autoren</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Common.Copyright" xml:space="preserve"><value>Copyright</value></data>
   <data name="Common.Count.Bible.Many" xml:space="preserve"><value>{0} Bibeln</value></data>
   <data name="Common.Count.Bible.One" xml:space="preserve"><value>{0} Bibel</value></data>
   <data name="Common.Count.Entry.Many" xml:space="preserve"><value>{0} Einträge</value></data>
@@ -37,19 +40,46 @@
   <data name="Common.Count.File.One" xml:space="preserve"><value>{0} Datei</value></data>
   <data name="Common.Count.Item.Many" xml:space="preserve"><value>{0} Einträge</value></data>
   <data name="Common.Count.Item.One" xml:space="preserve"><value>{0} Eintrag</value></data>
+  <data name="Common.Count.Problem.Many" xml:space="preserve"><value>{0} Probleme</value></data>
+  <data name="Common.Count.Problem.One" xml:space="preserve"><value>{0} Problem</value></data>
+  <data name="Common.Count.Section.Many" xml:space="preserve"><value>{0} Abschnitte</value></data>
+  <data name="Common.Count.Section.One" xml:space="preserve"><value>{0} Abschnitt</value></data>
+  <data name="Common.Count.Slide.Many" xml:space="preserve"><value>{0} Folien</value></data>
+  <data name="Common.Count.Slide.One" xml:space="preserve"><value>{0} Folie</value></data>
   <data name="Common.Count.Song.Many" xml:space="preserve"><value>{0} Lieder</value></data>
   <data name="Common.Count.Song.One" xml:space="preserve"><value>{0} Lied</value></data>
   <data name="Common.Count.Theme.Many" xml:space="preserve"><value>{0} Designs</value></data>
   <data name="Common.Count.Theme.One" xml:space="preserve"><value>{0} Design</value></data>
+  <data name="Common.Count.Warning.Many" xml:space="preserve"><value>{0} Warnungen</value></data>
+  <data name="Common.Count.Warning.One" xml:space="preserve"><value>{0} Warnung</value></data>
   <data name="Common.Crash" xml:space="preserve"><value>Etwas ist schiefgelaufen.</value></data>
+  <data name="Common.Date" xml:space="preserve"><value>Datum</value></data>
+  <data name="Common.Day.Friday" xml:space="preserve"><value>Fr</value></data>
+  <data name="Common.Day.Monday" xml:space="preserve"><value>Mo</value></data>
+  <data name="Common.Day.Saturday" xml:space="preserve"><value>Sa</value></data>
+  <data name="Common.Day.Sunday" xml:space="preserve"><value>So</value></data>
+  <data name="Common.Day.Thursday" xml:space="preserve"><value>Do</value></data>
+  <data name="Common.Day.Tuesday" xml:space="preserve"><value>Di</value></data>
+  <data name="Common.Day.Wednesday" xml:space="preserve"><value>Mi</value></data>
   <data name="Common.Delete" xml:space="preserve"><value>Löschen</value></data>
   <data name="Common.DeleteItem" xml:space="preserve"><value>{0} löschen</value></data>
+  <data name="Common.DeletedItem" xml:space="preserve"><value>„{0}“ ist gelöscht.</value></data>
   <data name="Common.Discard" xml:space="preserve"><value>Änderungen verwerfen</value></data>
   <data name="Common.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
   <data name="Common.EditItem" xml:space="preserve"><value>{0} bearbeiten</value></data>
   <data name="Common.Email" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Common.LastChanged" xml:space="preserve"><value>Zuletzt geändert</value></data>
   <data name="Common.LeaveQuestion" xml:space="preserve"><value>Seite ohne Speichern verlassen?</value></data>
   <data name="Common.Loading" xml:space="preserve"><value>Wird geladen…</value></data>
+  <data name="Common.MediaType.audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Common.MediaType.image" xml:space="preserve"><value>Bild</value></data>
+  <data name="Common.MediaType.missing" xml:space="preserve"><value>fehlt</value></data>
+  <data name="Common.MediaType.other" xml:space="preserve"><value>Sonstiges</value></data>
+  <data name="Common.MediaType.video" xml:space="preserve"><value>Video</value></data>
+  <data name="Common.MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="Common.MoveItemDown" xml:space="preserve"><value>{0} nach unten</value></data>
+  <data name="Common.MoveItemUp" xml:space="preserve"><value>{0} nach oben</value></data>
+  <data name="Common.MoveUp" xml:space="preserve"><value>Nach oben</value></data>
   <data name="Common.Name" xml:space="preserve"><value>Name</value></data>
   <data name="Common.Nav.Account" xml:space="preserve"><value>Mein Konto</value></data>
   <data name="Common.Nav.Activity" xml:space="preserve"><value>Aktivität</value></data>
@@ -67,16 +97,22 @@
   <data name="Common.Next" xml:space="preserve"><value>Weiter</value></data>
   <data name="Common.No" xml:space="preserve"><value>Nein</value></data>
   <data name="Common.NotSaved" xml:space="preserve"><value>Die Änderungen auf dieser Seite sind nicht gespeichert.</value></data>
+  <data name="Common.NothingChanged" xml:space="preserve"><value>Es wurde nichts geändert.</value></data>
   <data name="Common.Notice.Error" xml:space="preserve"><value>Problem</value></data>
   <data name="Common.Notice.Info" xml:space="preserve"><value>Hinweis</value></data>
   <data name="Common.Notice.Success" xml:space="preserve"><value>Erledigt</value></data>
   <data name="Common.Notice.Warning" xml:space="preserve"><value>Achtung</value></data>
+  <data name="Common.OverwriteMine" xml:space="preserve"><value>Mit meiner überschreiben</value></data>
   <data name="Common.PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
   <data name="Common.Password" xml:space="preserve"><value>Passwort</value></data>
   <data name="Common.Previous" xml:space="preserve"><value>Zurück</value></data>
   <data name="Common.Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
   <data name="Common.RefreshList" xml:space="preserve"><value>Liste aktualisieren</value></data>
   <data name="Common.Reload" xml:space="preserve"><value>Neu laden</value></data>
+  <data name="Common.ReloadTheirs" xml:space="preserve"><value>Diese Version laden</value></data>
+  <data name="Common.Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Common.RemoveItem" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Common.RemovedForAll" xml:space="preserve"><value>„{0}“ wird für die ganze Gemeinde gelöscht.</value></data>
   <data name="Common.Role.Admin" xml:space="preserve"><value>Administrator</value></data>
   <data name="Common.Role.LibraryEditor" xml:space="preserve"><value>Bibliotheksbearbeiter</value></data>
   <data name="Common.Role.None" xml:space="preserve"><value>Kein Zugriff</value></data>
@@ -85,8 +121,12 @@
   <data name="Common.Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Common.Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="Common.Saved" xml:space="preserve"><value>Gespeichert.</value></data>
+  <data name="Common.SavedItem" xml:space="preserve"><value>„{0}“ ist gespeichert.</value></data>
+  <data name="Common.Saving" xml:space="preserve"><value>Wird gespeichert…</value></data>
+  <data name="Common.Search" xml:space="preserve"><value>Suchen</value></data>
   <data name="Common.SignOut" xml:space="preserve"><value>Abmelden</value></data>
   <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Common.ThemePreview" xml:space="preserve"><value>Vorschau des Designs {0}</value></data>
+  <data name="Common.Title" xml:space="preserve"><value>Titel</value></data>
   <data name="Common.YesDelete" xml:space="preserve"><value>Ja, löschen</value></data>
 </root>

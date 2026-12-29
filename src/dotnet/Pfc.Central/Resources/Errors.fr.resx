@@ -38,11 +38,20 @@
   <data name="Errors.LastAdmin" xml:space="preserve"><value>C’est le dernier administrateur actif ; créez-en d’abord un autre.</value></data>
   <data name="Errors.LastAdminWithPassword" xml:space="preserve"><value>C’est le dernier administrateur actif avec un mot de passe, l’accès de secours si le fournisseur d’identité est en panne ; donnez d’abord un mot de passe à un autre.</value></data>
   <data name="Errors.Name" xml:space="preserve"><value>Donnez un nom de 100 caractères au plus.</value></data>
+  <data name="Errors.Needs.Bible" xml:space="preserve"><value>Une bible a besoin d’un nom.</value></data>
+  <data name="Errors.Needs.File" xml:space="preserve"><value>Un fichier média a besoin d’un nom de fichier.</value></data>
+  <data name="Errors.Needs.Service" xml:space="preserve"><value>Un culte a besoin d’un nom.</value></data>
+  <data name="Errors.Needs.Song" xml:space="preserve"><value>Un chant a besoin d’un titre.</value></data>
+  <data name="Errors.Needs.Theme" xml:space="preserve"><value>Un thème a besoin d’un nom.</value></data>
   <data name="Errors.NoAccount" xml:space="preserve"><value>Ce compte n’existe pas.</value></data>
   <data name="Errors.NoDevice" xml:space="preserve"><value>Cet appareil n’existe pas.</value></data>
   <data name="Errors.NoPassword" xml:space="preserve"><value>Ce compte se connecte par le fournisseur d’identité et n’a pas de mot de passe.</value></data>
   <data name="Errors.NoVerses" xml:space="preserve"><value>Le fichier ne contient aucun verset ; ce n’est pas une bible Zefania XML.</value></data>
+  <data name="Errors.NotXmlBible" xml:space="preserve"><value>Le fichier n’est pas une bible XML lisible (ligne {0}).</value></data>
   <data name="Errors.PasswordLength" xml:space="preserve"><value>Un mot de passe compte entre {0} et {1} caractères.</value></data>
   <data name="Errors.SongChanged" xml:space="preserve"><value>Le chant a été modifié par quelqu’un d’autre pendant l’importation. Réessayez.</value></data>
+  <data name="Errors.TooDeep" xml:space="preserve"><value>Le fichier imbrique des éléments sur plus de {0} niveaux ; ce n’est pas une bible Zefania XML.</value></data>
+  <data name="Errors.TooManyVerses" xml:space="preserve"><value>Le fichier a plus de {0} versets.</value></data>
   <data name="Errors.UnknownRole" xml:space="preserve"><value>Rôle inconnu.</value></data>
+  <data name="Errors.VerseTooLong" xml:space="preserve"><value>Un verset ou un champ du fichier dépasse {0} caractères.</value></data>
 </root>

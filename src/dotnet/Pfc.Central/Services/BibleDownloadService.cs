@@ -3,6 +3,7 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Pfc.Bibles;
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 
 namespace Pfc.Central.Services;
@@ -61,32 +62,32 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         }
         catch (BibleDownloadException ex)
         {
-            throw Failed(entry, Explain(entry, ex), ex);
+            throw Failed(entry, ex, Explain(entry, ex));
         }
         catch (Exception ex) when (ex is DbException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
-            throw Failed(entry, NotStored(entry), ex);
+            throw Failed(entry, ex, NotStored(entry));
         }
     }
 
-    private CentralException Failed(BibleCatalogEntry entry, string message, Exception ex)
+    private CentralException Failed(BibleCatalogEntry entry, Exception ex, CentralException refusal)
     {
 #pragma warning disable CA1848 // rare
         logger.LogWarning(ex, "Downloading the Bible {Id} failed", entry.Id);
 #pragma warning restore CA1848
-        return new CentralException(message, ex);
+        return refusal;
     }
 
-    private static string NotStored(BibleCatalogEntry entry) =>
-        $"{entry.Name} could not be stored on the server. Try again; if it stays so, look at the free disk space and the log of the server.";
+    private static CentralException NotStored(BibleCatalogEntry entry) => CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.NotStored", entry.Name);
 
     // The person at the page often is not the one who runs the server: say on which side the fault is.
-    private static string Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.InnerException switch
+    private static CentralException Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.InnerException switch
     {
         HttpRequestException or HttpIOException or OperationCanceledException =>
-            $"The server could not reach {entry.Url.Host}. Check that the server itself has access to the internet. ({ex.Detail})",
+            CentralException.Refused(ErrorCodes.BadRequest, "Bibles.Error.Unreachable", entry.Url.Host, ex.Detail),
         IOException or UnauthorizedAccessException => NotStored(entry),
-        _ => ex.Message,
+        _ when BibleTexts.ErrorKey(ex.Error) is { } key => CentralException.Refused(ErrorCodes.BadRequest, key, entry.Name, ex.Detail),
+        _ => new CentralException(ex.Message, ex),
     };
 
     // One at a time: a translation is held in memory while it is converted.

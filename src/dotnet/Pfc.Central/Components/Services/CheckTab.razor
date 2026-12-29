@@ -1,9 +1,9 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 <section class="svc-card">
-    <h2>Check</h2>
+    <h2>@T["Services.Tab.check"]</h2>
     @if (Issues.Count == 0)
     {
-        <p>Nothing is missing.</p>
+        <p>@T["Services.Check.Nothing"]</p>
     }
     else
     {
@@ -11,7 +11,7 @@
             @foreach (ServiceIssue issue in Issues.OrderBy(i => i.Severity))
             {
                 <li class="@($"svc-issue-{issue.Severity.ToString().ToLowerInvariant()}")">
-                    <span class="svc-severity">@issue.Severity</span>
+                    <span class="svc-severity">@T["Services.Severity." + issue.Severity]</span>
                     <span>@issue.Message</span>
                 </li>
             }
@@ -20,7 +20,7 @@
 </section>
 
 <section class="svc-card">
-    <h2>Songs for licence reporting</h2>
+    <h2>@T["Services.Licence"]</h2>
     @{
         List<SongPayload> songs = [.. Context.State.Entries
             .Where(e => e.Kind == ServiceEntryKind.Song && e.SongId is { } id && Context.References.Songs.ContainsKey(id))
@@ -28,13 +28,13 @@
     }
     @if (songs.Count == 0)
     {
-        <p>No songs.</p>
+        <p>@T["Services.NoSongs"]</p>
     }
     else
     {
         <div class="svc-scroll">
             <table>
-                <thead><tr><th>Title</th><th>CCLI number</th><th>Authors</th><th>Copyright</th></tr></thead>
+                <thead><tr><th>@T["Common.Title"]</th><th>@T["Services.CcliNumber"]</th><th>@T["Common.Authors"]</th><th>@T["Common.Copyright"]</th></tr></thead>
                 <tbody>
                     @foreach (SongPayload song in songs)
                     {

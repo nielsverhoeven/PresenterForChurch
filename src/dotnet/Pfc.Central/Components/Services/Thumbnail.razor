@@ -5,7 +5,7 @@
 }
 else
 {
-    <span class="svc-thumb svc-thumb-none">@(Media?.Payload.MediaType ?? "missing")</span>
+    <span class="svc-thumb svc-thumb-none">@T["Common.MediaType." + (Media?.Payload.MediaType ?? "missing")]</span>
 }
 
 @code {

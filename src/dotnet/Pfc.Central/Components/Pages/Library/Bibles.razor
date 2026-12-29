@@ -5,19 +5,16 @@
 @inject BlobStore Blobs
 @inject BibleFileReader Reader
 
-<PageTitle>Bibles</PageTitle>
+<PageTitle>@T["Common.Nav.Bibles"]</PageTitle>
 <div class="page-head">
-    <h1>Bibles</h1>
+    <h1>@T["Common.Nav.Bibles"]</h1>
     @if (CanWrite)
     {
-        <span class="tools"><a class="button primary" href="/bibles/download">Download free Bibles</a></span>
+        <span class="tools"><a class="button primary" href="/bibles/download">@T["Bibles.Download.Title"]</a></span>
     }
 </div>
 
-<Notice Kind="info">
-    The church is responsible for the licence of every translation it puts here. Upload only translations you may use, and
-    write the licence or copyright terms in the licence note.
-</Notice>
+<Notice Kind="info">@T["Bibles.LicenceDuty"]</Notice>
 
 @if (_message is not null)
 {
@@ -38,7 +35,7 @@
 @if (CanWrite && _form is null)
 {
     <div class="block">
-        <label>Add a Bible (Zefania XML file, at most @Format.Size(Blobs.MaxBytes))
+        <label>@T["Bibles.Add", Format.Size(Blobs.MaxBytes)]
             <InputFile @key="_inputKey" id="bible-file" accept=".xml,text/xml,application/xml" OnChange="UploadAsync" disabled="@_busy" />
         </label>
         @if (_busy)
@@ -51,56 +48,56 @@
 @if (_form is not null)
 {
     <form class="block" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-        <h2>@(_editing is null ? "New Bible" : "Edit " + _editing.Name)</h2>
-        <p class="muted">@_verses verses in the file.</p>
+        <h2>@(_editing is null ? T["Bibles.New"] : T["Common.EditItem", _editing.Name])</h2>
+        <p class="muted">@T.Count("Bibles.InFile", _verses)</p>
         <div class="form-grid">
-            <label>Translation id (letters, digits, dash)
+            <label>@T["Bibles.TranslationIdHelp"]
                 <input id="bible-id" @bind="_form.TranslationId" maxlength="32" readonly="@(_editing is not null)" />
             </label>
-            <label>Name <input id="bible-name" @bind="_form.Name" maxlength="200" /></label>
-            <label>Language code <input @bind="_form.Language" maxlength="12" /></label>
-            <label class="wide">Licence note <textarea rows="3" @bind="_form.LicenceNote"></textarea></label>
+            <label>@T["Common.Name"] <input id="bible-name" @bind="_form.Name" maxlength="200" /></label>
+            <label>@T["Bibles.LanguageCode"] <input @bind="_form.Language" maxlength="12" /></label>
+            <label class="wide">@T["Bibles.LicenceNote"] <textarea rows="3" @bind="_form.LicenceNote"></textarea></label>
         </div>
         @if (_editing is not null)
         {
-            <p class="muted">Services refer to the translation id, so it cannot be changed. To change it, delete the Bible and upload it again.</p>
+            <p class="muted">@T["Bibles.IdFixed"]</p>
         }
         <div class="actions">
-            <button type="submit" class="primary" disabled="@_busy">Save</button>
-            <button type="button" @onclick="CancelAsync">Cancel</button>
+            <button type="submit" class="primary" disabled="@_busy">@T["Common.Save"]</button>
+            <button type="button" @onclick="CancelAsync">@T["Common.Cancel"]</button>
         </div>
     </form>
 }
 
-<SearchBox Label="Search name, translation id or language" Value="@_search" ValueChanged="SearchAsync" />
+<SearchBox Label="@T["Bibles.Search"]" Value="@_search" ValueChanged="SearchAsync" />
 @if (_list is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (_list.Total == 0)
 {
-    <p>@(_search.Length == 0 ? "There are no Bibles yet." : "No Bible matches the search.")</p>
+    <p>@(_search.Length == 0 ? T["Bibles.None"] : T["Bibles.NoMatch"])</p>
 }
 else
 {
     <table class="rows">
-        <thead><tr><th>Name</th><th>Translation id</th><th>Language</th><th>Verses</th><th>Licence note</th><th>Last changed</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>@T["Common.Name"]</th><th>@T["Bibles.TranslationId"]</th><th>@T["Bibles.LanguageColumn"]</th><th>@T["Bibles.Verses"]</th><th>@T["Bibles.LicenceNote"]</th><th>@T["Common.LastChanged"]</th><th><span class="sr-only">@T["Common.Actions"]</span></th></tr></thead>
         <tbody>
             @foreach (LibraryEntry entry in _list.Items)
             {
                 BiblePayload? bible = entry.Payload<BiblePayload>();
                 <tr @key="entry.Id">
-                    <td data-label="Name">@entry.Name</td>
-                    <td data-label="Translation id">@bible?.TranslationId</td>
-                    <td data-label="Language">@bible?.Language</td>
-                    <td data-label="Verses">@bible?.VerseCount</td>
-                    <td data-label="Licence note">@(string.IsNullOrWhiteSpace(bible?.LicenceNote) ? "none" : bible.LicenceNote)</td>
-                    <td data-label="Last changed">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
+                    <td data-label="@T["Common.Name"]">@entry.Name</td>
+                    <td data-label="@T["Bibles.TranslationId"]">@bible?.TranslationId</td>
+                    <td data-label="@T["Bibles.LanguageColumn"]">@bible?.Language</td>
+                    <td data-label="@T["Bibles.Verses"]">@bible?.VerseCount</td>
+                    <td data-label="@T["Bibles.LicenceNote"]">@(string.IsNullOrWhiteSpace(bible?.LicenceNote) ? T["Bibles.NoLicenceNote"] : bible.LicenceNote)</td>
+                    <td data-label="@T["Common.LastChanged"]">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
                     <td class="row-actions">
                         @if (CanWrite)
                         {
-                            <button type="button" disabled="@_busy" aria-label="@("Edit " + entry.Name)" @onclick="() => EditAsync(entry)">Edit</button>
-                            <button type="button" class="danger" disabled="@_busy" aria-label="@("Delete " + entry.Name)" @onclick="() => _deleting = entry">Delete</button>
+                            <button type="button" disabled="@_busy" aria-label="@T["Common.EditItem", entry.Name]" @onclick="() => EditAsync(entry)">@T["Common.Edit"]</button>
+                            <button type="button" class="danger" disabled="@_busy" aria-label="@T["Common.DeleteItem", entry.Name]" @onclick="() => _deleting = entry">@T["Common.Delete"]</button>
                         }
                     </td>
                 </tr>
@@ -112,8 +109,8 @@ else
 
 @if (_deleting is not null)
 {
-    <ConfirmDialog Title="Delete this Bible?" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
-        <p>"@_deleting.Name" is removed for the whole church. Readings that use it can no longer be shown.</p>
+    <ConfirmDialog Title="@T["Bibles.DeleteQuestion"]" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
+        <p>@T["Common.RemovedForAll", _deleting.Name] @T["Bibles.DeleteResult"]</p>
     </ConfirmDialog>
 }
 
@@ -193,13 +190,13 @@ else
         IBrowserFile file = e.File;
         if (file.Size > Blobs.MaxBytes)
         {
-            _problems = [$"The file is larger than {Format.Size(Blobs.MaxBytes)}."];
+            _problems = [T["Bibles.TooLarge", Format.Size(Blobs.MaxBytes)]];
             _inputKey++;
             return;
         }
 
         _busy = true;
-        _progress = $"Uploading and reading {file.Name}…";
+        _progress = T["Bibles.Reading", file.Name];
         try
         {
             await using (Stream content = file.OpenReadStream(Blobs.MaxBytes))
@@ -224,7 +221,7 @@ else
         }
         catch (Exception ex) when (ex is CentralException or IOException)
         {
-            _problems = [ex is CentralException refusal ? T.Of(refusal) : "The file could not be uploaded. Try again."];
+            _problems = [ex is CentralException refusal ? T.Of(refusal) : T["Bibles.UploadFailed"]];
             await DiscardUploadAsync();
         }
         finally
@@ -277,7 +274,7 @@ else
         }
 
         _busy = true;
-        _progress = "Saving…";
+        _progress = T["Common.Saving"];
         try
         {
             string? hash = _editing?.BlobHash ?? _blobHash;
@@ -286,7 +283,7 @@ else
                 ItemKinds.Bible, _editing?.Id,
                 new BiblePayload(_form.TranslationId.Trim(), _form.Name.Trim(), _form.Language.Trim(),
                     string.IsNullOrWhiteSpace(_form.LicenceNote) ? null : _form.LicenceNote.Trim(), _verses),
-                hash, actor, _editing?.Revision));
+                hash, actor, _editing?.Revision), T);
             if (_problems.Count > 0)
             {
                 return;
@@ -294,11 +291,11 @@ else
 
             if (result!.Status == UpsertStatus.Conflict)
             {
-                _problems = ["Not saved: this Bible was changed by someone else. Cancel and open it again."];
+                _problems = [T["Bibles.Conflict"]];
                 return;
             }
 
-            _message = $"\"{result.Item!.Name}\" is saved.";
+            _message = T["Common.SavedItem", result.Item!.Name];
             _form = null;
             _editing = null;
             _blobHash = null;
@@ -328,11 +325,11 @@ else
         UpsertResult result = await Store.DeleteAsync(entry.Id, actor, entry.Revision);
         if (result.Status == UpsertStatus.Conflict)
         {
-            _problems = ["Not deleted: this Bible was changed by someone else. Look at it again."];
+            _problems = [T["Bibles.DeleteConflict"]];
         }
         else
         {
-            _message = $"\"{entry.Name}\" is deleted.";
+            _message = T["Common.DeletedItem", entry.Name];
             if (_editing?.Id == entry.Id)
             {
                 await CancelAsync();

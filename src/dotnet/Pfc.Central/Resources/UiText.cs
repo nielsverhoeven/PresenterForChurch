@@ -17,7 +17,7 @@ public static class UiStrings
 {
     /// <summary>The tables.</summary>
     public static IReadOnlyList<string> Areas { get; } =
-        ["Common", "Account", "Admin", "Errors", "Themes"];
+        ["Common", "Account", "Admin", "Errors", "Songs", "SongSelect", "Bibles", "Media", "Services", "Themes"];
 
     private static readonly Dictionary<string, Lazy<FrozenDictionary<string, string>>> Merged = UiLanguages.All.ToDictionary(
         l => l.Code,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 
 namespace Pfc.Central.Editing;
@@ -127,15 +128,16 @@ public sealed class SongEditModel
         }
     }
 
-    public ArrangementEdit AddArrangement()
+    public ArrangementEdit AddArrangement(UiText text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         int n = Arrangements.Count + 1;
-        while (Arrangements.Any(a => string.Equals(a.Name, "Arrangement " + n.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)))
+        while (Arrangements.Any(a => string.Equals(a.Name, text["Songs.Arrangement", n], StringComparison.OrdinalIgnoreCase)))
         {
             n++;
         }
 
-        var arrangement = new ArrangementEdit { Name = "Arrangement " + n.ToString(CultureInfo.InvariantCulture) };
+        var arrangement = new ArrangementEdit { Name = text["Songs.Arrangement", n] };
         arrangement.Sections.AddRange(Sections.Select(s => s.Key));
         Arrangements.Add(arrangement);
         return arrangement;
@@ -155,43 +157,44 @@ public sealed class SongEditModel
     public string LabelOf(Guid key) => Sections.FirstOrDefault(s => s.Key == key)?.Label ?? string.Empty;
 
     /// <summary>What stops the song from being saved; empty when it may be saved.</summary>
-    public IReadOnlyList<string> Validate()
+    public IReadOnlyList<string> Validate(UiText text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         var problems = new List<string>();
         if (string.IsNullOrWhiteSpace(Title))
         {
-            problems.Add("Give the song a title.");
+            problems.Add(text["Songs.Problem.Title"]);
         }
 
         if (!string.IsNullOrWhiteSpace(SongbookNumber) && ParseNumber(SongbookNumber) is null)
         {
-            problems.Add("The number in the songbook must be a whole number.");
+            problems.Add(text["Songs.Problem.Number"]);
         }
 
         if (Sections.Any(s => s.Number < 1 || s.Number > 999))
         {
-            problems.Add("Section numbers are between 1 and 999.");
+            problems.Add(text["Songs.Problem.SectionNumber"]);
         }
 
         foreach (IGrouping<string, SectionEdit> group in Sections.GroupBy(s => s.Label, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
-            problems.Add($"More than one section has the label {group.Key}. Give each section its own number or name.");
+            problems.Add(text["Songs.Problem.SameLabel", group.Key]);
         }
 
         if (Arrangements.Any(a => string.IsNullOrWhiteSpace(a.Name)))
         {
-            problems.Add("Give every arrangement a name.");
+            problems.Add(text["Songs.Problem.ArrangementName"]);
         }
 
         foreach (IGrouping<string, ArrangementEdit> group in Arrangements.Where(a => !string.IsNullOrWhiteSpace(a.Name))
             .GroupBy(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
-            problems.Add($"More than one arrangement is called \"{group.Key}\".");
+            problems.Add(text["Songs.Problem.SameArrangement", group.Key]);
         }
 
         foreach (ArrangementEdit empty in Arrangements.Where(a => a.Sections.Count == 0))
         {
-            problems.Add($"The arrangement \"{empty.Name}\" has no sections.");
+            problems.Add(text["Songs.Problem.EmptyArrangement", empty.Name]);
         }
 
         return problems;

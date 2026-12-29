@@ -180,4 +180,4 @@ label.filedrop-box, .block label.filedrop-box {
 .download-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: .6rem 0; background: var(--bg); }
 table.rows tr.group th { padding-top: 1rem; text-align: left; color: var(--accent); }
 table.rows progress { width: 100%; max-width: 12rem; accent-color: var(--accent); }
-@media (min-width: 48.01rem) { table.catalogue td:last-child { width: 13rem; } }
+@media (min-width: 48.01rem) { table.catalogue td:last-child { width: 13rem; } table.catalogue td:nth-child(3) { min-width: 8.5rem; } }

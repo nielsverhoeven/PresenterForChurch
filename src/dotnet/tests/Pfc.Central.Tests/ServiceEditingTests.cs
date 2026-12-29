@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Net;
 using System.Text;
+using Pfc.Central.Resources;
 using Pfc.Central.Contracts;
 using Pfc.Central.Services;
 using Pfc.Domain;
@@ -102,6 +103,25 @@ public sealed class ServiceEditStateTests
     }
 }
 
+public sealed class ServiceTextTests
+{
+    [Theory]
+    [InlineData("en", "Sun 2027-01-03", "John 3:16-21")]
+    [InlineData("nl", "zo 2027-01-03", "Johannes 3:16-21")]
+    [InlineData("de", "So 2027-01-03", "Johannes 3,16-21")]
+    [InlineData("fr", "dim. 2027-01-03", "Jean 3:16-21")]
+    public void Dates_and_references_are_in_the_language_of_the_person_and_can_be_typed_back(string language, string date, string reference)
+    {
+        var text = new UiText();
+        text.Use(language);
+        Assert.Equal(date, ServiceText.Date(new DateOnly(2027, 1, 3), text));
+        Assert.Equal(reference, ServiceText.Reference("John 3:16-21", text));
+        Assert.True(BibleReference.TryParse(reference, out BibleReference? again));
+        Assert.Equal("John 3:16-21", again.ToString());
+        Assert.Equal("nonsense", ServiceText.Reference("nonsense", text));
+    }
+}
+
 public sealed class ServiceCheckerTests
 {
     private static readonly DateOnly Today = new(2027, 1, 3);
@@ -126,7 +146,7 @@ public sealed class ServiceCheckerTests
     };
 
     private static IReadOnlyList<ServiceIssue> Check(ServiceReferences references, params ServiceEntry[] entries) =>
-        ServiceChecker.Check(new ServicePayload { Name = "S", Date = Today, Entries = entries }, references, Today);
+        ServiceChecker.Check(new ServicePayload { Name = "S", Date = Today, Entries = entries }, references, Today, new UiText());
 
     private static ServiceEntry Song(Guid id) => new() { Kind = ServiceEntryKind.Song, SongId = id };
 
@@ -155,7 +175,7 @@ public sealed class ServiceCheckerTests
         Assert.StartsWith("Item 1 (Missing song)", issues[0].Message, StringComparison.Ordinal);
 
         var service = new ServicePayload { Name = "S", Date = Today, DefaultThemeId = Guid.NewGuid(), Entries = [Song(SongId)] };
-        Assert.Contains("default theme", Assert.Single(ServiceChecker.Check(service, References(), Today)).Message, StringComparison.Ordinal);
+        Assert.Contains("default theme", Assert.Single(ServiceChecker.Check(service, References(), Today, new UiText())).Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -192,7 +212,7 @@ public sealed class ServiceCheckerTests
     public void A_past_date_is_only_information()
     {
         var service = new ServicePayload { Name = "S", Date = Today.AddDays(-1), Entries = [Song(SongId)] };
-        Assert.Equal(IssueSeverity.Info, Assert.Single(ServiceChecker.Check(service, References(), Today)).Severity);
+        Assert.Equal(IssueSeverity.Info, Assert.Single(ServiceChecker.Check(service, References(), Today, new UiText())).Severity);
     }
 
     [Theory]
@@ -217,7 +237,7 @@ public sealed class ServiceEditSessionTests
     {
         LibraryStore store = server.Get<LibraryStore>();
         Guid id = (await store.UpsertAsync(ItemKinds.Service, null, New(), null, "first@example.org")).Item!.Id;
-        var session = new ServiceEditSession(store, id, "editor@example.org", debounce);
+        var session = new ServiceEditSession(store, id, "editor@example.org", new UiText(), debounce);
         await session.LoadAsync();
         return (id, session);
     }
@@ -288,7 +308,7 @@ public sealed class ServiceEditSessionTests
         Guid id = (await store.UpsertAsync(ItemKinds.Service, null, New(), null, "first@example.org")).Item!.Id;
         ServiceEditSession? session = null;
         Task typing = Task.CompletedTask;
-        using var opened = session = new ServiceEditSession(store, id, "editor@example.org", TimeSpan.FromMilliseconds(300), () =>
+        using var opened = session = new ServiceEditSession(store, id, "editor@example.org", new UiText(), TimeSpan.FromMilliseconds(300), () =>
         {
             typing = session!.ChangeAsync(s => s.Notes = "typed", immediate: false);
             return Task.CompletedTask;

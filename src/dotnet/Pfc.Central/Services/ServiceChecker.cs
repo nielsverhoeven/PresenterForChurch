@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using System.Globalization;
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
+using Pfc.Central.Resources;
 using Pfc.Domain;
 
 namespace Pfc.Central.Services;
@@ -25,30 +25,31 @@ public sealed record ServiceIssue(IssueSeverity Severity, string Message, string
 /// <summary>What is missing before a service is ready.</summary>
 public static class ServiceChecker
 {
-    public static IReadOnlyList<ServiceIssue> Check(ServicePayload service, ServiceReferences references, DateOnly today)
+    public static IReadOnlyList<ServiceIssue> Check(ServicePayload service, ServiceReferences references, DateOnly today, UiText text)
     {
         ArgumentNullException.ThrowIfNull(service);
         ArgumentNullException.ThrowIfNull(references);
+        ArgumentNullException.ThrowIfNull(text);
         var issues = new List<ServiceIssue>();
         if (service.Entries.Count == 0)
         {
-            issues.Add(new ServiceIssue(IssueSeverity.Problem, "The service is empty."));
+            issues.Add(new ServiceIssue(IssueSeverity.Problem, text["Services.Check.Empty"]));
         }
 
         if (service.DefaultThemeId is { } defaultTheme && !references.Themes.ContainsKey(defaultTheme))
         {
-            issues.Add(new ServiceIssue(IssueSeverity.Problem, "The default theme of the service is not on the server any more."));
+            issues.Add(new ServiceIssue(IssueSeverity.Problem, text["Services.Check.DefaultTheme"]));
         }
 
         for (int i = 0; i < service.Entries.Count; i++)
         {
             ServiceEntry entry = service.Entries[i];
-            string name = string.Create(CultureInfo.InvariantCulture, $"Item {i + 1} ({ServiceText.Describe(entry, references).Title})");
-            void Add(IssueSeverity severity, string message) => issues.Add(new ServiceIssue(severity, $"{name}: {message}", entry.Id));
+            (int number, string title) = (i + 1, ServiceText.Describe(entry, references, text).Title);
+            void Add(IssueSeverity severity, string message) => issues.Add(new ServiceIssue(severity, text["Services.Check.Item", number, title, message], entry.Id));
 
             if (entry.ThemeId is { } theme && !references.Themes.ContainsKey(theme))
             {
-                Add(IssueSeverity.Problem, "its theme is not on the server any more.");
+                Add(IssueSeverity.Problem, text["Services.Check.Theme"]);
             }
 
             switch (entry.Kind)
@@ -56,18 +57,18 @@ public static class ServiceChecker
                 case ServiceEntryKind.Song:
                     if (entry.SongId is not { } songId || !references.Songs.TryGetValue(songId, out SongPayload? song))
                     {
-                        Add(IssueSeverity.Problem, "the song is deleted or missing.");
+                        Add(IssueSeverity.Problem, text["Services.Check.Song"]);
                         break;
                     }
 
                     if (string.IsNullOrWhiteSpace(song.CcliNumber) && string.IsNullOrWhiteSpace(song.Copyright))
                     {
-                        Add(IssueSeverity.Warning, "no CCLI number and no copyright line.");
+                        Add(IssueSeverity.Warning, text["Services.Check.NoCcli"]);
                     }
 
                     if (entry.Arrangement is { } wanted && !song.Arrangements.Any(a => string.Equals(a.Name, wanted, StringComparison.OrdinalIgnoreCase)))
                     {
-                        Add(IssueSeverity.Warning, "the chosen arrangement does not exist any more; the default is used.");
+                        Add(IssueSeverity.Warning, text["Services.Check.Arrangement"]);
                     }
 
                     break;
@@ -75,12 +76,12 @@ public static class ServiceChecker
                 case ServiceEntryKind.Bible:
                     if (string.IsNullOrEmpty(entry.TranslationId) || !references.Bibles.ContainsKey(entry.TranslationId))
                     {
-                        Add(IssueSeverity.Problem, $"the translation \"{entry.TranslationId}\" is not on the server.");
+                        Add(IssueSeverity.Problem, text["Services.Check.Translation", entry.TranslationId]);
                     }
 
                     if (!BibleReference.TryParse(entry.Reference, out _))
                     {
-                        Add(IssueSeverity.Problem, "the reference cannot be read.");
+                        Add(IssueSeverity.Problem, text["Services.Check.Reference"]);
                     }
 
                     break;
@@ -88,15 +89,15 @@ public static class ServiceChecker
                 case ServiceEntryKind.Media:
                     if (entry.MediaId is not { } mediaId || !references.Media.TryGetValue(mediaId, out MediaRef? media))
                     {
-                        Add(IssueSeverity.Problem, "the media file is deleted or missing.");
+                        Add(IssueSeverity.Problem, text["Services.Check.Media"]);
                     }
                     else if (media.Payload.MediaType != "image")
                     {
-                        Add(IssueSeverity.Problem, "not an image; the application shows only images.");
+                        Add(IssueSeverity.Problem, text["Services.Check.NotImage"]);
                     }
                     else if (!MediaFiles.IsShownByApplication(media.Payload.FileName))
                     {
-                        Add(IssueSeverity.Problem, "the application shows only PNG, JPG and WebP pictures.");
+                        Add(IssueSeverity.Problem, text["Services.Check.ImageType"]);
                     }
 
                     break;
@@ -105,7 +106,7 @@ public static class ServiceChecker
 
         if (service.Date < today)
         {
-            issues.Add(new ServiceIssue(IssueSeverity.Info, "The date is in the past."));
+            issues.Add(new ServiceIssue(IssueSeverity.Info, text["Services.Check.Past"]));
         }
 
         return issues;

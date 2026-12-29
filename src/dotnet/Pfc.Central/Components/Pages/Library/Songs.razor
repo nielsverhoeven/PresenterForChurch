@@ -5,17 +5,17 @@
 @inherits LibraryPageBase
 @inject NavigationManager Navigation
 
-<PageTitle>Songs</PageTitle>
+<PageTitle>@T["Common.Nav.Songs"]</PageTitle>
 
 @if (Id is null)
 {
     <div class="page-head">
-        <h1>Songs</h1>
+        <h1>@T["Common.Nav.Songs"]</h1>
         @if (CanWrite)
         {
             <span class="tools">
-                <a class="button" href="/songs/import">Import from SongSelect</a>
-                <a class="button primary" href="/songs/new">New song</a>
+                <a class="button" href="/songs/import">@T["Songs.Import"]</a>
+                <a class="button primary" href="/songs/new">@T["Songs.New"]</a>
             </span>
         }
     </div>
@@ -23,28 +23,28 @@
     {
         <Notice Kind="success">@_deletedNotice</Notice>
     }
-    <SearchBox Label="Search title, first line, songbook, number or author" Value="@_search" ValueChanged="SearchAsync" />
+    <SearchBox Label="@T["Songs.Search"]" Value="@_search" ValueChanged="SearchAsync" />
     @if (_list is null)
     {
-        <p>Loading…</p>
+        <p>@T["Common.Loading"]</p>
     }
     else if (_list.Total == 0)
     {
-        <p>@(_search.Length == 0 ? "There are no songs yet." : "No song matches the search.")</p>
+        <p>@(_search.Length == 0 ? T["Songs.None"] : T["Songs.NoMatch"])</p>
     }
     else
     {
         <table class="rows">
-            <thead><tr><th>Title</th><th>Songbook</th><th>First line</th><th>Last changed</th></tr></thead>
+            <thead><tr><th>@T["Common.Title"]</th><th>@T["Songs.Songbook"]</th><th>@T["Songs.FirstLine"]</th><th>@T["Common.LastChanged"]</th></tr></thead>
             <tbody>
                 @foreach (LibraryEntry entry in _list.Items)
                 {
                     SongPayload? song = entry.Payload<SongPayload>();
                     <tr @key="entry.Id">
-                        <td data-label="Title"><a href="/songs/@entry.Id">@entry.Name</a></td>
-                        <td data-label="Songbook">@song?.Songbook @song?.SongbookNumber</td>
-                        <td data-label="First line">@FirstLine(song)</td>
-                        <td data-label="Last changed">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
+                        <td data-label="@T["Common.Title"]"><a href="/songs/@entry.Id">@entry.Name</a></td>
+                        <td data-label="@T["Songs.Songbook"]">@song?.Songbook @song?.SongbookNumber</td>
+                        <td data-label="@T["Songs.FirstLine"]">@FirstLine(song)</td>
+                        <td data-label="@T["Common.LastChanged"]">@entry.UpdatedBy<br /><span class="muted">@Format.When(entry.UpdatedAt)</span></td>
                     </tr>
                 }
             </tbody>
@@ -54,12 +54,12 @@
 }
 else
 {
-    <p><a href="/songs">← All songs</a></p>
-    <h1>@(_revision == 0 ? "New song" : "Edit song")</h1>
+    <p><a href="/songs">@T["Songs.All"]</a></p>
+    <h1>@(_revision == 0 ? T["Songs.New"] : T["Songs.Edit"])</h1>
 
     @if (_model is null)
     {
-        <p>@(_missing ? "This song does not exist (any more)." : "Loading…")</p>
+        <p>@(_missing ? T["Songs.Missing"] : T["Common.Loading"])</p>
     }
     else
     {
@@ -67,29 +67,29 @@ else
         @if (_changedElsewhere && !_conflict)
         {
             <Notice Kind="warning">
-                This song was changed by someone else while you had it open.
-                <button type="button" @onclick="ReloadAsync">Reload</button>
+                @T["Songs.ChangedElsewhere"]
+                <button type="button" @onclick="ReloadAsync">@T["Common.Reload"]</button>
             </Notice>
         }
         <fieldset class="plain" disabled="@(!CanWrite || _busy)">
             <div class="form-grid">
-                <label class="wide">Title <input id="song-title" @bind="_model.Title" /></label>
-                <label class="wide">Authors (one per line) <textarea rows="2" @bind="_model.Authors"></textarea></label>
-                <label class="wide">Copyright <input @bind="_model.Copyright" /></label>
-                <label>CCLI song number <input @bind="_model.CcliNumber" inputmode="numeric" /></label>
-                <label>Songbook <input @bind="_model.Songbook" /></label>
-                <label>Number in songbook <input @bind="_model.SongbookNumber" inputmode="numeric" /></label>
-                <label>Language code <input @bind="_model.Language" placeholder="en" maxlength="12" /></label>
+                <label class="wide">@T["Common.Title"] <input id="song-title" @bind="_model.Title" /></label>
+                <label class="wide">@T["Songs.AuthorsPerLine"] <textarea rows="2" @bind="_model.Authors"></textarea></label>
+                <label class="wide">@T["Common.Copyright"] <input @bind="_model.Copyright" /></label>
+                <label>@T["Songs.CcliNumber"] <input @bind="_model.CcliNumber" inputmode="numeric" /></label>
+                <label>@T["Songs.Songbook"] <input @bind="_model.Songbook" /></label>
+                <label>@T["Songs.SongbookNumber"] <input @bind="_model.SongbookNumber" inputmode="numeric" /></label>
+                <label>@T["Songs.LanguageCode"] <input @bind="_model.Language" placeholder="en" maxlength="12" /></label>
             </div>
 
-            <h2>Sections</h2>
+            <h2>@T["Songs.Sections"]</h2>
             @foreach (SectionEdit part in _model.Sections)
             {
                 int index = _model.Sections.IndexOf(part);
-                <div class="block song-section" @key="part.Key" role="group" aria-label="@("Section " + part.Label)">
+                <div class="block song-section" @key="part.Key" role="group" aria-label="@T["Songs.Section", part.Label]">
                     <div class="block-head">
                         <span class="badge">@part.Label</span>
-                        <label>Kind
+                        <label>@T["Songs.Kind"]
                             <select value="@part.Kind" @onchange="e => SetKind(part, e)">
                                 @foreach (SectionKind kind in Enum.GetValues<SectionKind>())
                                 {
@@ -97,36 +97,36 @@ else
                                 }
                             </select>
                         </label>
-                        <label class="narrow">Number <input type="number" min="1" max="999" @bind="part.Number" /></label>
+                        <label class="narrow">@T["Songs.Number"] <input type="number" min="1" max="999" @bind="part.Number" /></label>
                         @if (part.Kind == SectionKind.Other)
                         {
-                            <label>Own name <input @bind="part.CustomName" maxlength="40" /></label>
+                            <label>@T["Songs.OwnName"] <input @bind="part.CustomName" maxlength="40" /></label>
                         }
                         <span class="tools">
-                            <button type="button" disabled="@(index == 0)" aria-label="@($"Move {part.Label} up")" @onclick="() => Move(_model.Sections, index, -1)">↑</button>
-                            <button type="button" disabled="@(index == _model.Sections.Count - 1)" aria-label="@($"Move {part.Label} down")" @onclick="() => Move(_model.Sections, index, 1)">↓</button>
-                            <button type="button" aria-label="@($"Remove {part.Label}")" @onclick="() => _model.RemoveSection(part)">Remove</button>
+                            <button type="button" disabled="@(index == 0)" aria-label="@T["Common.MoveItemUp", part.Label]" @onclick="() => Move(_model.Sections, index, -1)">↑</button>
+                            <button type="button" disabled="@(index == _model.Sections.Count - 1)" aria-label="@T["Common.MoveItemDown", part.Label]" @onclick="() => Move(_model.Sections, index, 1)">↓</button>
+                            <button type="button" aria-label="@T["Common.RemoveItem", part.Label]" @onclick="() => _model.RemoveSection(part)">@T["Common.Remove"]</button>
                         </span>
                     </div>
-                    <label>Text of @part.Label <textarea rows="5" @bind="part.Text"></textarea></label>
+                    <label>@T["Songs.TextOf", part.Label] <textarea rows="5" @bind="part.Text"></textarea></label>
                 </div>
             }
             <div class="actions">
-                <button type="button" @onclick="() => _model.AddSection(SectionKind.Verse)">+ Verse</button>
-                <button type="button" @onclick="() => _model.AddSection(SectionKind.Chorus)">+ Chorus</button>
-                <button type="button" @onclick="() => _model.AddSection(SectionKind.Bridge)">+ Bridge</button>
-                <button type="button" @onclick="() => _model.AddSection(SectionKind.Other)">+ Other section</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Verse)">+ @T["Songs.Kind.Verse"]</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Chorus)">+ @T["Songs.Kind.Chorus"]</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Bridge)">+ @T["Songs.Kind.Bridge"]</button>
+                <button type="button" @onclick="() => _model.AddSection(SectionKind.Other)">@T["Songs.AddOther"]</button>
             </div>
 
-            <h2>Arrangements</h2>
-            <p class="muted">An arrangement is an order in which sections are sung; a section may return.</p>
+            <h2>@T["Songs.Arrangements"]</h2>
+            <p class="muted">@T["Songs.ArrangementsHelp"]</p>
             @foreach (ArrangementEdit arrangement in _model.Arrangements)
             {
-                <div class="block arrangement" @key="arrangement.Key" role="group" aria-label="@("Arrangement " + arrangement.Name)">
+                <div class="block arrangement" @key="arrangement.Key" role="group" aria-label="@T["Songs.Arrangement", arrangement.Name]">
                     <div class="block-head">
-                        <label>Name <input @bind="arrangement.Name" maxlength="60" /></label>
+                        <label>@T["Common.Name"] <input @bind="arrangement.Name" maxlength="60" /></label>
                         <span class="tools">
-                            <button type="button" @onclick="() => _model.RemoveArrangement(arrangement)">Remove arrangement</button>
+                            <button type="button" @onclick="() => _model.RemoveArrangement(arrangement)">@T["Songs.RemoveArrangement"]</button>
                         </span>
                     </div>
                     <ol class="chips">
@@ -136,28 +136,28 @@ else
                             string label = _model.LabelOf(arrangement.Sections[at]);
                             <li>
                                 <span class="badge">@label</span>
-                                <button type="button" disabled="@(at == 0)" aria-label="@($"Move {label} at position {at + 1} earlier")" @onclick="() => Move(arrangement.Sections, at, -1)">←</button>
-                                <button type="button" disabled="@(at == arrangement.Sections.Count - 1)" aria-label="@($"Move {label} at position {at + 1} later")" @onclick="() => Move(arrangement.Sections, at, 1)">→</button>
-                                <button type="button" aria-label="@($"Remove {label} at position {at + 1}")" @onclick="() => arrangement.Sections.RemoveAt(at)">×</button>
+                                <button type="button" disabled="@(at == 0)" aria-label="@T["Songs.PartEarlier", label, at + 1]" @onclick="() => Move(arrangement.Sections, at, -1)">←</button>
+                                <button type="button" disabled="@(at == arrangement.Sections.Count - 1)" aria-label="@T["Songs.PartLater", label, at + 1]" @onclick="() => Move(arrangement.Sections, at, 1)">→</button>
+                                <button type="button" aria-label="@T["Songs.PartRemove", label, at + 1]" @onclick="() => arrangement.Sections.RemoveAt(at)">×</button>
                             </li>
                         }
                     </ol>
                     <div class="actions">
-                        <span>Add:</span>
+                        <span>@T["Songs.Add"]</span>
                         @foreach (SectionEdit part in _model.Sections)
                         {
-                            <button type="button" aria-label="@($"Add {part.Label} to {arrangement.Name}")" @onclick="() => arrangement.Sections.Add(part.Key)">@part.Label</button>
+                            <button type="button" aria-label="@T["Songs.AddTo", part.Label, arrangement.Name]" @onclick="() => arrangement.Sections.Add(part.Key)">@part.Label</button>
                         }
                     </div>
                 </div>
             }
             <div class="actions">
-                <button type="button" @onclick="() => _model.AddArrangement()">+ Arrangement</button>
+                <button type="button" @onclick="() => _model.AddArrangement(T)">@T["Songs.AddArrangement"]</button>
             </div>
             <div class="form-grid">
-                <label class="wide">Default arrangement
+                <label class="wide">@T["Songs.DefaultArrangement"]
                     <select value="@_model.DefaultArrangement?.ToString()" @onchange="SetDefault">
-                        <option value="">Sections in their own order</option>
+                        <option value="">@T["Songs.OwnOrder"]</option>
                         @foreach (ArrangementEdit arrangement in _model.Arrangements)
                         {
                             <option value="@arrangement.Key.ToString()">@arrangement.Name</option>
@@ -182,9 +182,9 @@ else
             @if (_conflict)
             {
                 <Notice Kind="warning">
-                    <p>Not saved: this song was changed by someone else after you opened it.</p>
-                    <button type="button" @onclick="ReloadAsync">Reload their version</button>
-                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">Overwrite with mine</button>
+                    <p>@T["Songs.Conflict"]</p>
+                    <button type="button" @onclick="ReloadAsync">@T["Common.ReloadTheirs"]</button>
+                    <button type="button" @onclick="() => SaveAsync(overwrite: true)">@T["Common.OverwriteMine"]</button>
                 </Notice>
             }
             @if (_message is not null)
@@ -195,18 +195,18 @@ else
             @if (CanWrite)
             {
                 <div class="actions">
-                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">Save</button>
+                    <button type="button" class="primary" disabled="@_busy" @onclick="() => SaveAsync(overwrite: false)">@T["Common.Save"]</button>
                     @if (_revision != 0)
                     {
-                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">Delete</button>
+                        <button type="button" class="danger" disabled="@_busy" @onclick="() => _confirmDelete = true">@T["Common.Delete"]</button>
                     }
                 </div>
             }
         </div>
         @if (_confirmDelete)
         {
-            <ConfirmDialog Title="Delete this song?" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
-                <p>"@_model.Title" is removed for the whole church.</p>
+            <ConfirmDialog Title="@T["Songs.DeleteQuestion"]" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false">
+                <p>@T["Common.RemovedForAll", _model.Title]</p>
             </ConfirmDialog>
         }
     }
@@ -272,7 +272,7 @@ else
     private static string FirstLine(SongPayload? song) =>
         song?.Sections.SelectMany(s => s.Lines).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)) ?? string.Empty;
 
-    private static string KindName(SectionKind kind) => kind == SectionKind.PreChorus ? "Pre-chorus" : kind.ToString();
+    private string KindName(SectionKind kind) => T["Songs.Kind." + kind];
 
     private static void Move<T>(List<T> list, int index, int by)
     {
@@ -377,7 +377,7 @@ else
         }
 
         _message = null;
-        _problems = _model.Validate();
+        _problems = _model.Validate(T);
         if (_problems.Count > 0)
         {
             return;
@@ -399,7 +399,7 @@ else
             _songId = result.Item!.Id;
             _revision = result.Item.Revision;
             _baseline = snapshot;
-            _message = result.Status == UpsertStatus.Unchanged ? "Nothing had changed." : "Saved.";
+            _message = result.Status == UpsertStatus.Unchanged ? T["Common.NothingChanged"] : T["Common.Saved"];
             if (Id == "new")
             {
                 _loaded = _songId.Value.ToString();
@@ -430,13 +430,13 @@ else
             UpsertResult result = await Store.DeleteAsync(id, actor, _revision);
             if (result.Status == UpsertStatus.Conflict)
             {
-                _problems = ["Not deleted: this song was changed by someone else. Reload it first."];
+                _problems = [T["Songs.NotDeleted"]];
                 _changedElsewhere = true;
                 return;
             }
 
             _baseline = Snapshot();
-            _deletedNotice = "The song is deleted.";
+            _deletedNotice = T["Songs.Deleted"];
             Navigation.NavigateTo("/songs");
         }
         finally

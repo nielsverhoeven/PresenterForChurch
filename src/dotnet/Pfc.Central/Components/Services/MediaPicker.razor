@@ -1,14 +1,14 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @inject LibraryStore Store
 
-<Dialog Title="Add media from the library" OnClose="OnClose">
+<Dialog Title="@T["Services.PickMedia"]" OnClose="OnClose">
     <label class="svc-field">
-        <span>Search by file name or tag</span>
+        <span>@T["Services.SearchMedia"]</span>
         <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
     </label>
     @if (_media.Count == 0)
     {
-        <p>No media found.</p>
+        <p>@T["Services.NoMediaFound"]</p>
     }
     else
     {
@@ -25,7 +25,7 @@
         </ul>
         @if (_total > _media.Count)
         {
-            <p class="svc-muted">@_media.Count of @_total shown; search to narrow down.</p>
+            <p class="svc-muted">@T["Services.Shown", _media.Count, _total]</p>
         }
     }
 </Dialog>

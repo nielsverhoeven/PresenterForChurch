@@ -5,41 +5,35 @@
 @using Pfc.Bibles
 @inject BibleDownloadService Downloads
 
-<PageTitle>Download free Bibles</PageTitle>
+<PageTitle>@T["Bibles.Download.Title"]</PageTitle>
 
-<p><a href="/bibles">← All Bibles</a></p>
-<h1>Download free Bibles</h1>
-<p>
-    These translations are in the public domain or under a Creative Commons licence that allows free use, also on a screen
-    and in a stream. The server fetches the files itself, checks them and puts them in the library; the computers get them
-    at their next synchronisation. Choose what the church uses rather than everything: each one is a few megabytes on
-    every computer.
-</p>
+<p><a href="/bibles">← @T["Bibles.Download.All"]</a></p>
+<h1>@T["Bibles.Download.Title"]</h1>
+<p>@T["Bibles.Download.Intro"]</p>
 <p class="muted">
-    Source: <a href="@Downloads.Catalog.Source.Url" target="_blank" rel="noopener noreferrer">@Downloads.Catalog.Source.Name</a>,
-    licences checked on @Downloads.Catalog.Source.LicencesCheckedOn. Other translations need a licence from the publisher:
-    upload the file you receive on the page <a href="/bibles">Bibles</a>.
+    @T["Bibles.Download.Source"] <a href="@Downloads.Catalog.Source.Url" target="_blank" rel="noopener noreferrer">@Downloads.Catalog.Source.Name</a>.
+    @T["Bibles.Download.Checked", Downloads.Catalog.Source.LicencesCheckedOn]
 </p>
 
 @if (_rows.Count == 0)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else
 {
-    <SearchBox Label="Search language, name or translation id" Value="@_search" ValueChanged="value => _search = value" />
+    <SearchBox Label="@T["Bibles.Download.Search"]" Value="@_search" ValueChanged="value => _search = value" />
     <div class="download-bar">
         <button type="button" class="primary" id="bibles-download" disabled="@(_busy || Chosen == 0)" @onclick="DownloadChosenAsync">
-            @(Chosen switch { 0 => "Download", 1 => "Download 1 translation", _ => $"Download {Chosen} translations" })
+            @(Chosen == 0 ? T["Bibles.Download.Button"] : T.Count("Bibles.Download.ButtonFor", Chosen))
         </button>
         @if (_busy)
         {
-            <button type="button" id="bibles-cancel" @onclick="Cancel">Cancel</button>
-            <span role="status">Keep this page open while it downloads.</span>
+            <button type="button" id="bibles-cancel" @onclick="Cancel">@T["Common.Cancel"]</button>
+            <span role="status">@T["Bibles.Download.KeepOpen"]</span>
         }
         else
         {
-            <span class="muted">@_rows.Count(r => r.Installed is not null) of @_rows.Count are in the library.</span>
+            <span class="muted">@T["Bibles.Download.InLibraryCount", _rows.Count(r => r.Installed is not null), _rows.Count]</span>
         }
     </div>
     @if (_summary is not null)
@@ -47,15 +41,15 @@ else
         <Notice Kind="@(_failed ? "warning" : "success")">@_summary</Notice>
     }
 
-    List<IGrouping<string, Row>> groups = [.. _rows.Where(Matches).GroupBy(r => r.Entry.LanguageName)];
+    List<IGrouping<string, Row>> groups = [.. _rows.Where(Matches).GroupBy(r => BibleTexts.Language(r.Entry, T)).OrderBy(g => TextFolding.Fold(g.Key), StringComparer.Ordinal)];
     @if (groups.Count == 0)
     {
-        <p>No translation matches the search.</p>
+        <p>@T["Bibles.Download.NoMatch"]</p>
     }
     else
     {
         <table class="rows catalogue" id="bibles-catalogue">
-            <thead><tr><th><span class="sr-only">Choose</span></th><th>Translation</th><th>Contains</th><th>Licence</th><th>State</th></tr></thead>
+            <thead><tr><th><span class="sr-only">@T["Bibles.Download.Choose"]</span></th><th>@T["Bibles.Download.Translation"]</th><th>@T["Bibles.Download.Contains"]</th><th>@T["Bibles.Download.Licence"]</th><th>@T["Common.Status"]</th></tr></thead>
             @foreach (IGrouping<string, Row> group in groups)
             {
                 <tbody @key="group.Key">
@@ -66,35 +60,35 @@ else
                             <td>
                                 @if (row.Installed is null)
                                 {
-                                    <input type="checkbox" aria-label="@("Choose " + row.Entry.Name)" disabled="@_busy" @bind="row.Chosen" />
+                                    <input type="checkbox" aria-label="@T["Bibles.Download.ChooseItem", row.Entry.Name]" disabled="@_busy" @bind="row.Chosen" />
                                 }
                             </td>
-                            <td data-label="Translation">
+                            <td data-label="@T["Bibles.Download.Translation"]">
                                 @row.Entry.Name <span class="muted">(@row.Entry.Id)</span>
-                                @if (!string.IsNullOrWhiteSpace(row.Entry.Note))
+                                @if (BibleTexts.Note(row.Entry, T) is { } note)
                                 {
-                                    <br /><span class="muted">@row.Entry.Note</span>
+                                    <br /><span class="muted">@note</span>
                                 }
                             </td>
-                            <td data-label="Contains">@row.Entry.Scope<br /><span class="muted">@Format.Size(row.Entry.Bytes)</span></td>
-                            <td data-label="Licence">
+                            <td data-label="@T["Bibles.Download.Contains"]">@BibleTexts.Scope(row.Entry, T)<br /><span class="muted">@Format.Size(row.Entry.Bytes)</span></td>
+                            <td data-label="@T["Bibles.Download.Licence"]">
                                 @if (row.Entry.LicenceUrl is { } licence)
                                 {
-                                    <a href="@licence" target="_blank" rel="noopener noreferrer">@row.Entry.Licence</a>
+                                    <a href="@licence" target="_blank" rel="noopener noreferrer">@BibleTexts.Licence(row.Entry, T)</a>
                                 }
                                 else
                                 {
-                                    @row.Entry.Licence
+                                    @BibleTexts.Licence(row.Entry, T)
                                 }
                                 @if (!string.IsNullOrWhiteSpace(row.Entry.Attribution))
                                 {
                                     <br /><span class="muted">@row.Entry.Attribution</span>
                                 }
                             </td>
-                            <td data-label="State">
+                            <td data-label="@T["Common.Status"]">
                                 @if (row.Installed is not null)
                                 {
-                                    <span class="badge">In the library</span>
+                                    <span class="badge">@T["Bibles.Download.InLibrary"]</span>
                                 }
                                 else if (row.Error is not null)
                                 {
@@ -102,7 +96,7 @@ else
                                 }
                                 else if (row.Percent is { } percent)
                                 {
-                                    <progress max="100" value="@percent" aria-label="@("Progress of " + row.Entry.Name)"></progress>
+                                    <progress max="100" value="@percent" aria-label="@T["Bibles.Download.ProgressOf", row.Entry.Name]"></progress>
                                     <br /><span class="muted">@row.Status</span>
                                 }
                                 else if (row.Status is not null)
@@ -166,7 +160,7 @@ else
     {
         string wanted = TextFolding.Fold(_search);
         return wanted.Length == 0 ? string.IsNullOrWhiteSpace(_search)
-            : new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }.Any(t => TextFolding.Fold(t).Contains(wanted, StringComparison.Ordinal));
+            : new[] { BibleTexts.Language(row.Entry, T), row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }.Any(t => TextFolding.Fold(t).Contains(wanted, StringComparison.Ordinal));
     }
 
     private void Cancel() => _cancel?.Cancel();
@@ -183,7 +177,7 @@ else
         (_summary, _failed) = (null, false);
         foreach (Row row in chosen)
         {
-            (row.Status, row.Error, row.Percent) = ("Waiting", null, null);
+            (row.Status, row.Error, row.Percent) = (T["Bibles.Download.Waiting"], null, null);
         }
 
         using var cancel = new CancellationTokenSource();
@@ -211,19 +205,19 @@ else
                 }
                 catch (CentralException ex)
                 {
-                    row.Error = ex.Message;
+                    row.Error = T.Of(ex);
                     failed++;
                 }
 
                 StateHasChanged();
             }
 
-            _summary = $"{Count(added)} added to the library." + (failed > 0 ? $" {Count(failed)} could not be downloaded; see the list." : string.Empty)
-                + (refused ? " Stopped: you may no longer change the library." : string.Empty);
+            _summary = T.Count("Bibles.Download.Added", added) + (failed > 0 ? " " + T.Count("Bibles.Download.NotDone", failed) : string.Empty)
+                + (refused ? " " + T["Bibles.Download.NoRight"] : string.Empty);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
-            _summary = $"Stopped. {Count(added)} added to the library.";
+            _summary = T["Bibles.Download.Stopped"] + " " + T.Count("Bibles.Download.Added", added);
         }
         finally
         {
@@ -237,8 +231,6 @@ else
         }
     }
 
-    private static string Count(int n) => n == 1 ? "1 translation" : $"{n} translations";
-
     private void Show(Row row, BibleInstallProgress progress)
     {
         if (!_busy)
@@ -248,9 +240,9 @@ else
 
         (row.Percent, row.Status) = progress.Stage switch
         {
-            BibleInstallStage.Downloading => ((int)Math.Clamp(100 * progress.BytesDone / Math.Max(1, progress.BytesTotal), 0, 100), "Downloading"),
-            BibleInstallStage.Verifying => (100, "Checking the file"),
-            BibleInstallStage.Importing => (100, "Putting it in the library"),
+            BibleInstallStage.Downloading => ((int)Math.Clamp(100 * progress.BytesDone / Math.Max(1, progress.BytesTotal), 0, 100), T["Bibles.Download.Downloading"]),
+            BibleInstallStage.Verifying => (100, T["Bibles.Download.Verifying"]),
+            BibleInstallStage.Importing => (100, T["Bibles.Download.Importing"]),
             _ => (row.Percent, row.Status),
         };
         StateHasChanged();

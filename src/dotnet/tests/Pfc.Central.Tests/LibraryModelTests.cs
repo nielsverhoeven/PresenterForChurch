@@ -33,7 +33,7 @@ public sealed class LibraryModelTests
     {
         SongPayload again = SongEditModel.From(Stored).ToPayload();
         Assert.Equal(CentralJson.ContentHash(ItemKinds.Song, Stored), CentralJson.ContentHash(ItemKinds.Song, again));
-        Assert.Empty(SongEditModel.From(Stored).Validate());
+        Assert.Empty(SongEditModel.From(Stored).Validate(new UiText()));
     }
 
     [Fact]
@@ -81,9 +81,9 @@ public sealed class LibraryModelTests
         model.Title = " ";
         model.SongbookNumber = "twelve";
         model.AddSection(SectionKind.Verse).Number = 1;
-        model.AddArrangement().Name = "short";
-        model.AddArrangement().Sections.Clear();
-        IReadOnlyList<string> problems = model.Validate();
+        model.AddArrangement(new UiText()).Name = "short";
+        model.AddArrangement(new UiText()).Sections.Clear();
+        IReadOnlyList<string> problems = model.Validate(new UiText());
         Assert.Contains(problems, p => p.Contains("title", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("whole number", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("label V1", StringComparison.Ordinal));
@@ -245,9 +245,9 @@ public sealed class LibraryModelTests
     public void A_bible_needs_a_new_translation_id()
     {
         var form = new BibleForm { TranslationId = "inv-1", Name = "Invented", Language = "en" };
-        Assert.Empty(form.Validate(["OTHER"]));
-        Assert.Single(form.Validate(["INV-1"]));
+        Assert.Empty(form.Validate(["OTHER"], new UiText()));
+        Assert.Single(form.Validate(["INV-1"], new UiText()));
         form.TranslationId = "in valid";
-        Assert.Single(form.Validate([]));
+        Assert.Single(form.Validate([], new UiText()));
     }
 }

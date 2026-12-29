@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Media.Added" xml:space="preserve"><value>{0} : ajouté.</value></data>
+  <data name="Media.AddedNotInOrder" xml:space="preserve"><value>{0} : dans la médiathèque, mais pas dans le déroulement.</value></data>
+  <data name="Media.AddedNotShown" xml:space="preserve"><value>{0} : ajouté, mais l’application n’affiche que les images PNG, JPG et WebP.</value></data>
+  <data name="Media.Conflict" xml:space="preserve"><value>Non enregistré : ce fichier a été modifié par quelqu’un d’autre. Annulez et rouvrez-le.</value></data>
+  <data name="Media.DeleteConflict" xml:space="preserve"><value>Non supprimé : ce fichier a été modifié par quelqu’un d’autre. Vérifiez-le de nouveau.</value></data>
+  <data name="Media.DeleteQuestion" xml:space="preserve"><value>Supprimer ce fichier ?</value></data>
+  <data name="Media.Download" xml:space="preserve"><value>Télécharger</value></data>
+  <data name="Media.DownloadItem" xml:space="preserve"><value>Télécharger {0}</value></data>
+  <data name="Media.Drop" xml:space="preserve"><value>Déposez des fichiers ici ou choisissez-les</value></data>
+  <data name="Media.DropHint" xml:space="preserve"><value>Images, vidéos et sons, {0} au maximum chacun.</value></data>
+  <data name="Media.DropPictures" xml:space="preserve"><value>Déposez des images ici ou choisissez-les</value></data>
+  <data name="Media.DropPicturesHint" xml:space="preserve"><value>Elles sont ajoutées à la médiathèque et à la fin du déroulement. {0} au maximum chacune.</value></data>
+  <data name="Media.NeedsName" xml:space="preserve"><value>Donnez un nom au fichier.</value></data>
+  <data name="Media.NoFolder" xml:space="preserve"><value>Un dossier ne peut pas être ajouté. Ouvrez-le et déposez les fichiers qu’il contient.</value></data>
+  <data name="Media.NoMatch" xml:space="preserve"><value>Aucun fichier ne correspond à la recherche.</value></data>
+  <data name="Media.None" xml:space="preserve"><value>Il n’y a pas encore de fichier média.</value></data>
+  <data name="Media.NotAdded" xml:space="preserve"><value>{0} : non ajouté. {1}</value></data>
+  <data name="Media.NotAllowed" xml:space="preserve"><value>Vous n’avez pas le droit d’ajouter des fichiers à la bibliothèque.</value></data>
+  <data name="Media.Problem.NotFinished" xml:space="preserve"><value>L’envoi ne s’est pas terminé.</value></data>
+  <data name="Media.Problem.NotStored" xml:space="preserve"><value>Le serveur n’a pas pu l’enregistrer.</value></data>
+  <data name="Media.Problem.TooLarge" xml:space="preserve"><value>Le fichier dépasse {0}.</value></data>
+  <data name="Media.Search" xml:space="preserve"><value>Rechercher un nom ou une étiquette</value></data>
+  <data name="Media.StillUsed" xml:space="preserve"><value>Attention, il est encore utilisé par :</value></data>
+  <data name="Media.Tags" xml:space="preserve"><value>Étiquettes : {0}</value></data>
+  <data name="Media.TagsLabel" xml:space="preserve"><value>Étiquettes (séparées par des virgules)</value></data>
+  <data name="Media.TooMany" xml:space="preserve"><value>Ajoutez {0} fichiers au maximum à la fois.</value></data>
+  <data name="Media.Uploading" xml:space="preserve"><value>{0} : envoi en cours…</value></data>
+  <data name="Media.UsedByService" xml:space="preserve"><value>le culte « {0} »</value></data>
+  <data name="Media.UsedByTheme" xml:space="preserve"><value>le thème « {0} » comme arrière-plan</value></data>
+</root>

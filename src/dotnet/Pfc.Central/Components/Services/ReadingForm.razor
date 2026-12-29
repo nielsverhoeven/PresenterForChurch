@@ -2,12 +2,12 @@
 <form @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
     @if (References.Bibles.Count == 0)
     {
-        <p>There are no Bibles on the server yet. Add one under <a href="bibles">Bibles</a>.</p>
+        <p>@T["Services.NoBibles"] <a href="bibles">@T["Common.Nav.Bibles"]</a>.</p>
     }
     else
     {
         <label class="svc-field">
-            <span>Translation</span>
+            <span>@T["Services.Translation"]</span>
             <select @bind="_translation">
                 @foreach (BibleRef bible in References.Bibles.Values.OrderBy(b => b.Payload.Name, StringComparer.OrdinalIgnoreCase))
                 {
@@ -16,14 +16,14 @@
             </select>
         </label>
         <label class="svc-field">
-            <span>Reference, for example John 3:16-21</span>
+            <span>@T["Services.ReferenceExample"]</span>
             <input @bind="_reference" @bind:event="oninput" autocomplete="off" />
         </label>
         @if (_error is not null)
         {
             <p class="error" role="alert">@_error</p>
         }
-        <div class="svc-add"><button type="submit" class="primary">Add to the order</button></div>
+        <div class="svc-add"><button type="submit" class="primary">@T["Services.AddToOrder"]</button></div>
     }
 </form>
 
@@ -45,7 +45,7 @@
     {
         if (!BibleReference.TryParse(_reference, out BibleReference? reference))
         {
-            _error = "This reference cannot be read. Write it like John 3:16-21 or Psalm 23.";
+            _error = T["Services.ReferenceBad"];
             return;
         }
 

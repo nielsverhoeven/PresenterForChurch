@@ -7,7 +7,7 @@
     }
     @if (Value is { } current && !Themes.ContainsKey(current))
     {
-        <option value="@current">Missing theme</option>
+        <option value="@current">@T["Services.MissingTheme"]</option>
     }
 </select>
 
