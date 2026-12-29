@@ -315,7 +315,7 @@ internal static class LibraryEndpoints
         var form = new BibleForm { TranslationId = change.TranslationId ?? string.Empty, Name = change.Name ?? string.Empty, Language = change.Language ?? string.Empty };
         string? note = string.IsNullOrWhiteSpace(change.LicenceNote) ? null : change.LicenceNote.Trim();
         UpsertResult? saved = null;
-        IReadOnlyList<string> problems = await BibleCatalog.SaveAsync(store, form, id, async () => saved = await store.UpsertAsync(
+        IReadOnlyList<string> problems = await BibleIds.SaveAsync(store, form, id, async () => saved = await store.UpsertAsync(
             ItemKinds.Bible, id, new BiblePayload(form.TranslationId.Trim(), form.Name.Trim(), form.Language.Trim(), note, verses),
             hash, Actor(context), revision, context.RequestAborted), context.RequestAborted);
         return problems.Count > 0
