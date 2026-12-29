@@ -182,7 +182,7 @@ public static class EbibleCatalog
             "Public Domain" => (BibleCatalog.PublicDomain, null),
             "Creative Commons Attribution" => ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
             "Creative Commons Attribution Share Alike" => ("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
-            _ => ((string?)null, (string?)null),
+            _ => default((string?, string?)),
         };
         string copyright = field("Copyright");
         string shortTitle = field("shortTitle");
