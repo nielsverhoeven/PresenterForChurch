@@ -545,7 +545,34 @@ iframe as an idea.
   or with a real phone.
 
 
-## 2026-12-29 (session 25: Bible download on the central server)
+## 2026-12-29 (session 25: imported songs whole again)
+
+- Niels chose to import the pilot site's songs again after a backup, and to add the songs that were new in the legacy
+  system since then.
+- Found in the trial on a copy: a song with two different "Tag" labels lost lines in its order; fixed in `LyricsParser` (PR 52).
+- Done with `pfc-sync` (counts only): the old import linked to the songs on the central server, the new import over the same
+  library, then a push. 424 songs updated, 8 added, no conflicts; one new song was left out because it is probably on the
+  server already. Read back from the server: 1403 songs, the sung text of the songs that were there is unchanged.
+- The number of songs that changed is 424, not the 534 measured in session 24.
+- To remember: the first sync links songs by equal content only. A library made with a changed importer must therefore not be
+  pushed as a new library, or every changed song comes in twice.
+- Open: the songs have not been looked at in the application yet.
+
+
+## 2026-12-29 (session 26: profile photo)
+
+- Ask from Niels: as a user I want to be able to set a profile photo.
+- Built in the central server: choose, cut out (drag, arrow keys, zoom), save and remove under **My account**; the photo or
+  the initials in the menu and on the Users page. Database schema version 3 (`users.PhotoVersion`, table `user_photos`).
+- Verified: unit tests on SQLite and PostgreSQL (also the upgrade from versions 1 and 2) and an end-to-end test in Chromium.
+  Not verified: a real phone, Safari and Firefox.
+- Found by an independent review and fixed: dragging relied on a browser property that older phones lack (it could save a
+  blank photo), and a large picture that loaded late could replace a later choice.
+- Open: the deployed server must be updated; make a fresh backup of its database first, because the version before
+  this one refuses the upgraded database.
+
+
+## 2026-12-29 (session 27: Bible download on the central server)
 
 - Ask from Niels: a tool that downloads Bibles straight from the internet, in the web pages and in the application. The
   application had one since session 18; the central server had only the upload of a file.

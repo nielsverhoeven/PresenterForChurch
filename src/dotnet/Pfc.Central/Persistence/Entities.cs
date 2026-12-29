@@ -67,11 +67,23 @@ public sealed class User
     /// <summary>Whether the identity provider vouched for <see cref="Email"/>; null for an account it never signed in to.</summary>
     public bool? EmailVerified { get; set; }
 
+    /// <summary>Changes with every new profile photo; null without one. The picture itself is in <see cref="UserPhoto"/>.</summary>
+    public string? PhotoVersion { get; set; }
+
     public bool Disabled { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }
     public int FailedCount { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
+}
+
+/// <summary>The profile photo of an account, apart from <see cref="User"/> because accounts are read at every request.</summary>
+public sealed class UserPhoto
+{
+    public Guid UserId { get; set; }
+
+    /// <summary>A small square JPEG.</summary>
+    public byte[] Content { get; set; } = [];
 }
 
 /// <summary>An enrolled application.</summary>

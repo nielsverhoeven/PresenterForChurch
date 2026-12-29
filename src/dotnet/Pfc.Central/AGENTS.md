@@ -34,7 +34,7 @@ Accounts
 - No lock-out: after 5 failures an address (known or not) is looked at once per 1 to 30 seconds (`UserService`).
 - A sign-in has an id and an absolute end as claims (`CentralClaims`, `Auth/SessionRegistry`): 24 h for passwords (cookie:
   12 h idle), 12 h through the provider; sign-out revokes the id, so open circuits end at their next check.
-- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 2).
+- A schema change adds a step in `Persistence/DatabaseInitializer` (now version 3).
 - `Central:Oidc` (`OidcOptions` in `CentralOptions.cs`) is any OpenID Connect provider; nothing is vendor specific.
   `Auth/OidcSetup` is the handler, `Auth/ExternalSignIn` turns claims into an account. The cookie principal is the same as
   for passwords. Only the ID token is kept (in the cookie), as `id_token_hint` for sign-out.
@@ -51,9 +51,11 @@ End to end in a browser: `tests/central-e2e/run-local.sh` (Playwright); it finds
 
 ## Pages
 - `Components/Pages/Library/` (songs, Bibles, themes, media, devices, activity) with plain, tested models in `Editing/`; `Components/Pages/Services/` + `Components/Services/` (the service editor) with its logic in `Services/ServiceEditing/` and `Services/ServiceChecker.cs`. Keep logic out of the `.razor` files.
+- `/songs/import` (`SongSelectImport.razor`, `Services/SongSelectImportService.cs`): reading the download and the merge rule come from `Pfc.Import.Songs`, shared with the desktop application; only finding the song by CCLI song number and storing it are here. The server never contacts SongSelect. `wwwroot/js/songselect.js` (the CSP allows `'self'` only) opens SongSelect in a window beside the page, watches a folder the user picks (File System Access, Chromium only) and reads the clipboard; a watched file reaches the page through `ReceiveDownloadAsync` in one connection message, hence the 24 KB limit. SongSelect cannot be shown in an iframe (its framing headers).
 - `/songs/import` (`SongSelectImport.razor`, `Services/SongSelectImportService.cs`): reading the download and the merge rule come from `Pfc.Import.Songs`, shared with the desktop application; only finding the song by CCLI song number and storing it are here. The server never contacts SongSelect. `wwwroot/js/songselect.js` (the only script of our own; the CSP allows `'self'` only) opens SongSelect in a window beside the page, watches a folder the user picks (File System Access, Chromium only) and reads the clipboard; a watched file reaches the page through `ReceiveDownloadAsync` in one connection message, hence the 24 KB limit. SongSelect cannot be shown in an iframe (its framing headers).
 - `/bibles/download` (`BibleDownload.razor`, `Services/BibleDownloadService.cs`): catalogue, download, checks and conversion come from `Pfc.Bibles.Catalog`, shared with the desktop application; only storing the result as a Zefania blob is here. The only outgoing connection of the server besides the identity provider.
 - The look follows the suite: logo and icons in `wwwroot/brand/` are copies of `design/brand/`, the colours in `wwwroot/app.css` follow `Pfc.Desktop/Styles/Tokens.axaml`.
 - `GET /files/{hash}` (`Web/BlobEndpoints.cs`) serves files to signed-in people; only an allow-list of types is shown inline, everything else is a download.
+- Profile photos: `wwwroot/js/photo.js` (custom element `pfc-photo` on `/account`) cuts a 256 x 256 JPEG that fits in the 64 KB limit of the account forms; `UserService` accepts nothing else. `Avatar.razor` shows a person everywhere.
 - The Content-Security-Policy allows no inline scripts and no external resources: no CDN, no script libraries.
 - `pfc-central --healthcheck` asks the running server for `/healthz` (the container health check).

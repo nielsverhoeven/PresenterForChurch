@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using Pfc.Central.Auth;
 using Pfc.Central.Services;
 
@@ -15,6 +17,7 @@ namespace Pfc.Central.Web;
 internal static partial class AccountEndpoints
 {
     public const string SignInRateLimit = "login";
+    public const string PhotoRateLimit = "photo";
 
     private const string Cookies = CookieAuthenticationDefaults.AuthenticationScheme;
 
@@ -23,6 +26,9 @@ internal static partial class AccountEndpoints
         endpoints.MapPost("/account/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/setup", SetupAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/password", ChangePasswordAsync).RequireAuthorization().RequireRateLimiting(SignInRateLimit);
+        endpoints.MapPost("/account/photo", SetPhotoAsync).RequireAuthorization().RequireRateLimiting(PhotoRateLimit);
+        endpoints.MapPost("/account/photo/remove", RemovePhotoAsync).RequireAuthorization().RequireRateLimiting(PhotoRateLimit);
+        endpoints.MapGet("/users/{id:guid}/photo", GetPhotoAsync).RequireAuthorization();
         endpoints.MapPost("/logout", LogoutAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         if (endpoints.ServiceProvider.GetRequiredService<IOptions<CentralOptions>>().Value.Oidc.Enabled)
         {
@@ -133,6 +139,61 @@ internal static partial class AccountEndpoints
         bool viaProvider = context.User.HasClaim(CentralClaims.ViaProvider, "true");
         await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user, time.GetUtcNow(), viaProvider, context.User), properties);
         return Results.LocalRedirect("/account?changed=1");
+    }
+
+    private static async Task<IResult> SetPhotoAsync(HttpContext context, IAntiforgery antiforgery, UserService users)
+    {
+        IFormCollection? form = await ReadFormAsync(context, antiforgery);
+        if (form is null || !Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
+        {
+            return Results.LocalRedirect("/account?error=expired");
+        }
+
+        if (form.Files.GetFile("photo") is not { Length: > 0 and <= UserService.MaxPhotoBytes } file)
+        {
+            return Results.LocalRedirect("/account?error=photo");
+        }
+
+        byte[] content = new byte[file.Length];
+        await using (Stream stream = file.OpenReadStream())
+        {
+            await stream.ReadExactlyAsync(content, context.RequestAborted);
+        }
+
+        try
+        {
+            await users.SetOwnPhotoAsync(id, content, context.RequestAborted);
+            return Results.LocalRedirect("/account?changed=photo");
+        }
+        catch (CentralException)
+        {
+            return Results.LocalRedirect("/account?error=photo");
+        }
+    }
+
+    private static async Task<IResult> RemovePhotoAsync(HttpContext context, IAntiforgery antiforgery, UserService users)
+    {
+        if (await ReadFormAsync(context, antiforgery) is null || !Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id))
+        {
+            return Results.LocalRedirect("/account?error=expired");
+        }
+
+        await users.RemoveOwnPhotoAsync(id, context.RequestAborted);
+        return Results.LocalRedirect("/account?changed=photo-removed");
+    }
+
+    // The own photo, and every photo for those who manage the accounts. The same "not found" for the rest.
+    private static async Task<IResult> GetPhotoAsync(Guid id, HttpContext context, UserService users, IAuthorizationService authorization)
+    {
+        bool own = context.User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString();
+        if ((!own && !(await authorization.AuthorizeAsync(context.User, Policies.ManageUsers)).Succeeded)
+            || await users.GetPhotoAsync(id, context.RequestAborted) is not { } photo)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "private, no-cache"; // asked again every time, so a sign-out counts; the ETag gives 304
+        return Results.File(photo.Content, "image/jpeg", entityTag: new EntityTagHeaderValue($"\"{photo.Version}\""));
     }
 
     private static async Task<IResult> LogoutAsync(
