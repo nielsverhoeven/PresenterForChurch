@@ -623,8 +623,9 @@ public sealed partial class ThemeDraft
     private void Toggle(ThemeColor which, Action change)
     {
         change();
-        if (!HasColor(which) && (_typed.Remove(which) | _invalid.Remove(which)))
+        if (!HasColor(which) && _typed.Remove(which))
         {
+            _invalid.Remove(which); // only typed text can be invalid
             Changed?.Invoke();
         }
     }

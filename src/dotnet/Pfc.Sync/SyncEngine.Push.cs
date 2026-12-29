@@ -299,12 +299,10 @@ public sealed partial class SyncEngine
                     {
                         s.DeleteLink(o.Link.Kind, o.Link.LocalKey);
                         // The blocks keep their file and offer it again at the next sync.
-                        foreach (Theme theme in o.Link.Kind == ItemKinds.Media ? s.ListThemes() : [])
+                        bool Refused(ThemeBlock b) => o.Link.Kind == ItemKinds.Media && b.MediaId == o.Link.CentralId;
+                        foreach (Theme theme in s.ListThemes().Where(t => ThemeLayout.AllBlocks(t).Any(Refused)))
                         {
-                            if (ThemeLayout.AllBlocks(theme).Any(b => b.MediaId == o.Link.CentralId))
-                            {
-                                s.SaveTheme(ThemeLayout.MapBlocks(theme, b => b.MediaId == o.Link.CentralId ? b with { MediaId = null } : b));
-                            }
+                            s.SaveTheme(ThemeLayout.MapBlocks(theme, b => Refused(b) ? b with { MediaId = null } : b));
                         }
 
                         return true;
