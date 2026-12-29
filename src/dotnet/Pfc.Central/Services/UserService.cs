@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Pfc.Central.Auth;
 using Pfc.Central.Contracts;
+using Pfc.Central.Editing;
 using Pfc.Central.Persistence;
 
 namespace Pfc.Central.Services;
@@ -15,7 +16,7 @@ namespace Pfc.Central.Services;
 public sealed record UserInfo(
     Guid Id, string Email, string DisplayName, UserRoles Roles, bool Disabled, DateTimeOffset CreatedAt,
     DateTimeOffset? LastSignInAt, DateTimeOffset? LockedUntil, string Stamp, bool HasPassword, bool IsExternal,
-    bool? EmailVerified = null, string? Language = null);
+    bool? EmailVerified = null, string? PhotoVersion = null, string? Language = null);
 
 /// <summary>Outcome of a sign-in.</summary>
 public enum SignInStatus
@@ -50,6 +51,12 @@ public sealed partial class UserService(
 {
     public const int MinPasswordLength = 12;
     public const int MaxPasswordLength = 256;
+
+    /// <summary>Width and height of a profile photo; the browser makes it this size (<c>wwwroot/js/photo.js</c>).</summary>
+    public const int PhotoSize = 256;
+
+    /// <summary>Leaves room for the rest of the form under <see cref="Web.SecurityMiddleware.MaxFormBytes"/>.</summary>
+    public const int MaxPhotoBytes = 48 * 1024;
     /// <summary>Failures in a row after which further attempts for the address are spaced out.</summary>
     public const int MaxFailures = 5;
 
@@ -208,6 +215,63 @@ public sealed partial class UserService(
         audit.Append(db, user.Email, "password changed", Kind, user.Email);
         await db.SaveChangesAsync(cancellationToken);
         return PasswordChange.Changed;
+    }
+
+    /// <summary>The profile photo of an account (a JPEG) with its version, or null.</summary>
+    public async Task<(byte[] Content, string Version)?> GetPhotoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
+        var found = await db.UserPhotos.AsNoTracking().Where(p => p.UserId == id)
+            .Join(db.Users, p => p.UserId, u => u.Id, (p, u) => new { p.Content, u.PhotoVersion }).FirstOrDefaultAsync(cancellationToken);
+        return found?.PhotoVersion is null ? null : (found.Content, found.PhotoVersion);
+    }
+
+    /// <summary>
+    /// Sets the profile photo of the signed-in person. Throws <see cref="CentralException"/> unless it is a JPEG of
+    /// <see cref="PhotoSize"/> by <see cref="PhotoSize"/> and at most <see cref="MaxPhotoBytes"/>.
+    /// </summary>
+    public async Task SetOwnPhotoAsync(Guid id, byte[] content, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        using var stream = new MemoryStream(content, writable: false);
+        if (content.Length > MaxPhotoBytes || !content.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF])
+            || await ImageHeader.ReadSizeAsync(stream, cancellationToken) != (PhotoSize, PhotoSize))
+        {
+            throw new CentralException(ErrorCodes.BadRequest, "This is not a usable photo.");
+        }
+
+        using IDisposable held = await gate.EnterAsync(cancellationToken);
+        await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
+        User user = await FindAsync(db, id, cancellationToken);
+        user.PhotoVersion = Convert.ToHexStringLower(SHA256.HashData(content))[..16];
+        if (await db.UserPhotos.FindAsync([id], cancellationToken) is { } photo)
+        {
+            photo.Content = content;
+        }
+        else
+        {
+            db.UserPhotos.Add(new UserPhoto { UserId = id, Content = content });
+        }
+
+        audit.Append(db, user.Email, "photo set", Kind, user.Email);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Removes the profile photo of the signed-in person, when there is one.</summary>
+    public async Task RemoveOwnPhotoAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        using IDisposable held = await gate.EnterAsync(cancellationToken);
+        await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
+        User user = await FindAsync(db, id, cancellationToken);
+        if (await db.UserPhotos.FindAsync([id], cancellationToken) is not { } photo)
+        {
+            return;
+        }
+
+        user.PhotoVersion = null;
+        db.UserPhotos.Remove(photo);
+        audit.Append(db, user.Email, "photo removed", Kind, user.Email);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -510,7 +574,7 @@ public sealed partial class UserService(
 
     internal static UserInfo Info(User u) =>
         new(u.Id, u.Email, u.DisplayName, u.Roles, u.Disabled, u.CreatedAt, u.LastSignInAt, u.LockedUntil, Secrets.Sha256(u.PasswordHash)[..16],
-            u.PasswordHash.Length > 0, u.ExternalIssuer is not null, u.EmailVerified, Language: u.Language);
+            u.PasswordHash.Length > 0, u.ExternalIssuer is not null, u.EmailVerified, u.PhotoVersion, u.Language);
 
     private User NewUser(string email, string displayName, string password, UserRoles roles)
     {

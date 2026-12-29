@@ -36,6 +36,8 @@
   <data name="Admin.Action.linked_to_the_identity_provider" xml:space="preserve"><value>mit dem Identitätsanbieter verknüpft</value></data>
   <data name="Admin.Action.password_changed" xml:space="preserve"><value>Passwort geändert</value></data>
   <data name="Admin.Action.password_set" xml:space="preserve"><value>Passwort gesetzt</value></data>
+  <data name="Admin.Action.photo_removed" xml:space="preserve"><value>Foto entfernt</value></data>
+  <data name="Admin.Action.photo_set" xml:space="preserve"><value>Foto festgelegt</value></data>
   <data name="Admin.Action.recovered" xml:space="preserve"><value>wiederhergestellt</value></data>
   <data name="Admin.Action.renamed" xml:space="preserve"><value>umbenannt</value></data>
   <data name="Admin.Action.revoked" xml:space="preserve"><value>gesperrt</value></data>

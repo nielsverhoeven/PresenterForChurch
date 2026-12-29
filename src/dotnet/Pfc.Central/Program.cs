@@ -66,6 +66,7 @@ builder.Services.AddRateLimiter(limiter =>
     };
     PerAddress(limiter, SyncApi.EnrolRateLimit);
     PerAddress(limiter, AccountEndpoints.SignInRateLimit);
+    PerAddress(limiter, AccountEndpoints.PhotoRateLimit);
 });
 
 WebApplication app = builder.Build();

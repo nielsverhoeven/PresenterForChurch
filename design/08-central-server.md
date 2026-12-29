@@ -215,6 +215,9 @@ the Settings page. It is only a default: every person can choose another one.
   Users page. The first admin through the provider needs a mapping to Admin; nobody becomes admin by being first.
   Local sign-in can be switched off, with a way back in for admins (`BreakGlassLocalAdmin`) for when the provider is
   down. An account created with an address the provider did not vouch for is marked on the Users page. Settings are under `Central:Oidc` (see `docs/central-server.md`).
+- **Profile photo.** Everyone sets their own under **My account**: a JPEG of 256 x 256 that the browser cuts out, in the
+  database table `user_photos` (not in the blob folder, which belongs to the library). Only the person and
+  administrators can fetch it. It is not taken from the identity provider and not sent to applications.
 - **Licensed content.** Bible translations and song texts are usually under licence. The server only gives them to
   signed-in people and enrolled devices of the same church; it has no public pages. The church stays responsible
   for its licences, as with the application itself.

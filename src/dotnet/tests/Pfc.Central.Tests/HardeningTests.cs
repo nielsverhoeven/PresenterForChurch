@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using System.Diagnostics;
 using System.Net;
 using System.Security.Claims;
@@ -124,21 +125,55 @@ public sealed class AdminRecoveryTests
 
     [Theory]
     [MemberData(nameof(AccountTests.AllProviders), MemberType = typeof(AccountTests))]
-    public async Task A_database_of_the_first_schema_is_upgraded(string provider)
+    public async Task A_database_of_the_first_schema_is_upgraded(string provider) => await UpgradesAsync(provider, 1);
+
+    [Theory]
+    [MemberData(nameof(AccountTests.AllProviders), MemberType = typeof(AccountTests))]
+    public async Task A_database_from_before_the_photos_is_upgraded(string provider) => await UpgradesAsync(provider, 2);
+
+    [Theory]
+    [MemberData(nameof(AccountTests.AllProviders), MemberType = typeof(AccountTests))]
+    public async Task A_database_from_before_the_languages_is_upgraded(string provider) => await UpgradesAsync(provider, 3);
+
+    private static async Task UpgradesAsync(string provider, int from)
     {
         await using var server = new CentralFactory(provider);
         IDbContextFactory<CentralDbContext> contexts = server.Get<IDbContextFactory<CentralDbContext>>();
         await using (CentralDbContext db = await contexts.CreateDbContextAsync())
         {
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"EmailVerified\"");
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"Language\"");
-            await db.State.Where(s => s.Key == DatabaseInitializer.SchemaKey).ExecuteUpdateAsync(u => u.SetProperty(s => s.Value, "1"));
+            if (from < 3)
+            {
+                await db.Database.ExecuteSqlRawAsync("DROP TABLE user_photos");
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"PhotoVersion\"");
+            }
+
+            if (from < 2)
+            {
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"EmailVerified\"");
+            }
+
+            string value = from.ToString(CultureInfo.InvariantCulture);
+            await db.State.Where(s => s.Key == DatabaseInitializer.SchemaKey).ExecuteUpdateAsync(u => u.SetProperty(s => s.Value, value));
         }
 
         await server.Get<DatabaseInitializer>().InitializeAsync();
-        UserInfo user = Assert.Single(await server.Get<UserService>().ListAsync());
+        await server.Get<DatabaseInitializer>().InitializeAsync();
+        UserService users = server.Get<UserService>();
+        UserInfo user = Assert.Single(await users.ListAsync());
         Assert.Null(user.EmailVerified);
+        Assert.Null(user.PhotoVersion);
         Assert.Null(user.Language);
+        await users.SetLanguageAsync(user.Id, "nl");
+        Assert.Equal("nl", (await users.GetAsync(user.Id))!.Language);
+
+        // The upgraded table works like a new one, also when the account goes.
+        UserInfo other = await users.CreateAsync("other@example.org", "Other", CentralFactory.AdminPassword, UserRoles.Viewer, "test");
+        await users.SetOwnPhotoAsync(other.Id, PhotoTests.Jpeg());
+        Assert.NotNull(await users.GetPhotoAsync(other.Id));
+        await users.DeleteAsync(other.Id, "test");
+        await using CentralDbContext after = await contexts.CreateDbContextAsync();
+        Assert.False(await after.UserPhotos.AnyAsync());
     }
 }
 

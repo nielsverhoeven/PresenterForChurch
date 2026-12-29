@@ -36,6 +36,8 @@
   <data name="Admin.Action.linked_to_the_identity_provider" xml:space="preserve"><value>gekoppeld aan de identiteitsprovider</value></data>
   <data name="Admin.Action.password_changed" xml:space="preserve"><value>wachtwoord gewijzigd</value></data>
   <data name="Admin.Action.password_set" xml:space="preserve"><value>wachtwoord ingesteld</value></data>
+  <data name="Admin.Action.photo_removed" xml:space="preserve"><value>foto verwijderd</value></data>
+  <data name="Admin.Action.photo_set" xml:space="preserve"><value>foto ingesteld</value></data>
   <data name="Admin.Action.recovered" xml:space="preserve"><value>hersteld</value></data>
   <data name="Admin.Action.renamed" xml:space="preserve"><value>hernoemd</value></data>
   <data name="Admin.Action.revoked" xml:space="preserve"><value>ingetrokken</value></data>

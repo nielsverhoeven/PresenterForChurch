@@ -25,6 +25,16 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
 
     private const int SchemaVersion = 4;
 
+    private const string CreatePhotosSqlite =
+        "CREATE TABLE user_photos (\"UserId\" TEXT NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" BLOB NOT NULL, "
+        + "CONSTRAINT \"FK_user_photos_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private const string CreatePhotosPostgres =
+        "CREATE TABLE user_photos (\"UserId\" uuid NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" bytea NOT NULL, "
+        + "CONSTRAINT \"FK_user_photos_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private static readonly string Latest = SchemaVersion.ToString(CultureInfo.InvariantCulture);
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await using CentralDbContext db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -36,32 +46,40 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
         ServerState? schema = await db.State.FindAsync([SchemaKey], cancellationToken);
         if (schema is null)
         {
-            db.State.Add(new ServerState { Key = SchemaKey, Value = SchemaVersion.ToString(CultureInfo.InvariantCulture) });
+            db.State.Add(new ServerState { Key = SchemaKey, Value = Latest });
             db.State.Add(new ServerState { Key = ServerIdKey, Value = Guid.NewGuid().ToString() });
             db.State.Add(new ServerState { Key = RevisionKey, Value = "0" });
             await db.SaveChangesAsync(cancellationToken);
         }
-        else if (int.TryParse(schema.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int version) && version >= 1 && version < SchemaVersion)
+        else if (!int.TryParse(schema.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int version) || version is < 1 or > SchemaVersion)
         {
-            // Every step in turn, so that a database of any earlier version ends at the newest.
+            throw new InvalidOperationException($"The database has schema version {schema.Value}; this server knows version {SchemaVersion}. Run a newer server.");
+        }
+        else if (version < SchemaVersion)
+        {
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             if (version < 2)
             {
+                // 2: users.EmailVerified.
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"EmailVerified\" boolean NULL", cancellationToken);
+            }
+
+            if (version < 3)
+            {
+                // 3: profile photos. The column types are those that EnsureCreated gives a new database.
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"PhotoVersion\" text NULL", cancellationToken);
+                await db.Database.ExecuteSqlRawAsync(db.Database.IsNpgsql() ? CreatePhotosPostgres : CreatePhotosSqlite, cancellationToken);
             }
 
             if (version < 4)
             {
+                // 4: the own language of a person. The church's language is a server_state row and needs no step.
                 await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"Language\" text NULL", cancellationToken);
             }
 
-            schema.Value = SchemaVersion.ToString(CultureInfo.InvariantCulture);
+            schema.Value = Latest;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-        }
-        else if (schema.Value != SchemaVersion.ToString(CultureInfo.InvariantCulture))
-        {
-            throw new InvalidOperationException($"The database has schema version {schema.Value}; this server knows version {SchemaVersion}. Run a newer server.");
         }
     }
 }

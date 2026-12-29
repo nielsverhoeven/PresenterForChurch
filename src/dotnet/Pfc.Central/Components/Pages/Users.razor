@@ -77,7 +77,7 @@ else
             @foreach (UserInfo user in _users)
             {
                 <tr @key="user.Id">
-                    <td>@user.DisplayName</td>
+                    <td><span class="person"><Avatar User="user" /> <span>@user.DisplayName</span></span></td>
                     <td>
                         @user.Email
                         @if (user is { IsExternal: true, EmailVerified: false })

@@ -81,6 +81,12 @@ An account can have several roles. Admins manage accounts under **Users**; every
 under **My account**. An account without a role sees only a page that says so. The last admin cannot be removed, and
 with an identity provider switched on neither can the last admin with a password.
 
+**Profile photo.** Under **My account** everyone can choose a photo, move and enlarge it in a circle, and save or remove
+it. It shows next to the own name in the menu and, for admins, on the Users page; without a photo the initials show. The
+browser cuts the photo to a small square (256 x 256) before sending it, so the original and the place and time a phone
+stores in it stay on the device. Photos are in the database, so a copy of the database has them too. The first start of this version
+upgrades the database; an older version of the server then refuses it, so make a backup first.
+
 After 5 wrong passwords in a row an address has to wait between attempts, from 1 up to 30 seconds ("Too many attempts;
 try again in a moment"). Accounts are never locked. A sign-in lasts at most 24 hours (12 through the identity provider,
 and 12 without use).

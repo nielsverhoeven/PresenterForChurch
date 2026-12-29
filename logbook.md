@@ -559,7 +559,20 @@ iframe as an idea.
 - Open: the songs have not been looked at in the application yet.
 
 
-## 2026-12-29 (session 26: preferred language of the church)
+## 2026-12-29 (session 26: profile photo)
+
+- Ask from Niels: as a user I want to be able to set a profile photo.
+- Built in the central server: choose, cut out (drag, arrow keys, zoom), save and remove under **My account**; the photo or
+  the initials in the menu and on the Users page. Database schema version 3 (`users.PhotoVersion`, table `user_photos`).
+- Verified: unit tests on SQLite and PostgreSQL (also the upgrade from versions 1 and 2) and an end-to-end test in Chromium.
+  Not verified: a real phone, Safari and Firefox.
+- Found by an independent review and fixed: dragging relied on a browser property that older phones lack (it could save a
+  blank photo), and a large picture that loaded late could replace a later choice.
+- Open: the deployed server must be updated; make a fresh backup of its database first, because the version before
+  this one refuses the upgraded database.
+
+
+## 2026-12-29 (session 27: preferred language of the church)
 
 - Ask from Niels: set one language for a church. Made precise by him: for the web pages and the application, the
   administrator chooses only the preferred language, and every user can choose another (D19).

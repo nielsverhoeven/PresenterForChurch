@@ -124,3 +124,12 @@ readings and text items; the import keeps a labelled verse whole when the source
 
 Choices made while building, for Niels to review: the application shows a changed language at its next start; a computer that
 already had a language chosen keeps it; the sign-in page has a button per language.
+
+## 2026-12-29 (profile photo)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| — | Profile photo | **A user can set a profile photo** | In the web pages of the central server, the only part of the suite with user accounts; `docs/central-server.md`, "Profile photo" |
+
+Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
+it; it is not taken from the identity provider.

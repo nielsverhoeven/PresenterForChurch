@@ -17,6 +17,14 @@
 {
     <p role="status">@T["Account.LanguageChanged"]</p>
 }
+@if (Changed == "photo")
+{
+    <p role="status">@T["Account.PhotoSaved"]</p>
+}
+@if (Changed == "photo-removed")
+{
+    <p role="status">@T["Account.PhotoRemoved"]</p>
+}
 @if (Error is not null)
 {
     <p class="error" role="alert">
@@ -25,6 +33,7 @@
             "current" => T["Account.Error.Current"],
             "mismatch" => T["Account.Error.Mismatch"],
             "length" => T["Errors.PasswordLength", UserService.MinPasswordLength, UserService.MaxPasswordLength],
+            "photo" => T["Account.Error.Photo"],
             "throttled" => T["Account.Error.Throttled"],
             _ => T["Account.Error.Expired"],
         })
@@ -56,6 +65,40 @@
         </label>
         <button type="submit" class="primary">@T["Account.SaveLanguage"]</button>
     </form>
+
+    <h2>@T["Account.Photo"]</h2>
+    <div class="card account-card">
+        <div class="photo-now">
+            <Avatar User="_user" Large="true" />
+            <p>@T["Account.PhotoHelp"]</p>
+        </div>
+        <pfc-photo data-size="@UserService.PhotoSize" data-max-bytes="@UserService.MaxPhotoBytes">
+            <form method="post" action="/account/photo" enctype="multipart/form-data" data-enhance="false">
+                <AntiforgeryToken />
+                <input type="file" name="photo" hidden aria-hidden="true" tabindex="-1" />
+                <label>@(_user.PhotoVersion is null ? T["Account.PhotoChoose"] : T["Account.PhotoChooseOther"])
+                    <input type="file" data-photo="choose" accept="image/jpeg,image/png,image/webp" />
+                </label>
+                <p class="error" role="alert" data-photo="error" hidden>@T["Account.PhotoUnreadable"]</p>
+                <div data-photo="crop" class="photo-crop" hidden>
+                    <canvas width="@UserService.PhotoSize" height="@UserService.PhotoSize" tabindex="0" role="application"
+                            aria-label="@T["Account.PhotoCrop"]"></canvas>
+                    <label>@T["Account.PhotoZoom"] <input type="range" min="1" max="4" step="0.01" value="1" /></label>
+                    <div class="actions">
+                        <button type="submit" class="primary">@T["Account.PhotoSave"]</button>
+                        <button type="button" data-photo="cancel">@T["Common.Cancel"]</button>
+                    </div>
+                </div>
+            </form>
+        </pfc-photo>
+        @if (_user.PhotoVersion is not null)
+        {
+            <form method="post" action="/account/photo/remove">
+                <AntiforgeryToken />
+                <button type="submit">@T["Account.PhotoRemove"]</button>
+            </form>
+        }
+    </div>
 
     @if (_user.HasPassword)
     {

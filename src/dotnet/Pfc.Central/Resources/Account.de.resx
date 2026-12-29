@@ -39,6 +39,7 @@
   <data name="Account.Error.Input" xml:space="preserve"><value>Prüfen Sie Ihre Eingaben.</value></data>
   <data name="Account.Error.Mismatch" xml:space="preserve"><value>Die beiden neuen Passwörter stimmen nicht überein.</value></data>
   <data name="Account.Error.NoEmail" xml:space="preserve"><value>Der Identitätsanbieter hat keine E-Mail-Adresse übermittelt, daher kann es kein Konto geben. Fragen Sie einen Administrator.</value></data>
+  <data name="Account.Error.Photo" xml:space="preserve"><value>Dieses Foto konnte nicht verwendet werden. Wählen Sie ein anderes.</value></data>
   <data name="Account.Error.Provider" xml:space="preserve"><value>Die Anmeldung über den Identitätsanbieter hat nicht funktioniert. Versuchen Sie es erneut oder fragen Sie einen Administrator.</value></data>
   <data name="Account.Error.SetupCode" xml:space="preserve"><value>Der Einrichtungscode ist nicht richtig.</value></data>
   <data name="Account.Error.Throttled" xml:space="preserve"><value>Zu viele Versuche; versuchen Sie es gleich noch einmal.</value></data>
@@ -60,6 +61,17 @@
   <data name="Account.PasswordAtLeast" xml:space="preserve"><value>Passwort (mindestens {0} Zeichen)</value></data>
   <data name="Account.PasswordAtProvider" xml:space="preserve"><value>Sie melden sich über den Identitätsanbieter an; dort wird auch Ihr Passwort verwaltet.</value></data>
   <data name="Account.PasswordChanged" xml:space="preserve"><value>Ihr Passwort ist geändert. An anderen Stellen, an denen Sie angemeldet waren, müssen Sie sich neu anmelden.</value></data>
+  <data name="Account.Photo" xml:space="preserve"><value>Profilfoto</value></data>
+  <data name="Account.PhotoChoose" xml:space="preserve"><value>Foto auswählen</value></data>
+  <data name="Account.PhotoChooseOther" xml:space="preserve"><value>Anderes Foto auswählen</value></data>
+  <data name="Account.PhotoCrop" xml:space="preserve"><value>Ihr Foto, wie andere es sehen. Ziehen Sie es oder verwenden Sie die Pfeiltasten, um es zu verschieben.</value></data>
+  <data name="Account.PhotoHelp" xml:space="preserve"><value>Wird neben Ihrem Namen angezeigt und für Administratoren in der Benutzerliste.</value></data>
+  <data name="Account.PhotoRemove" xml:space="preserve"><value>Foto entfernen</value></data>
+  <data name="Account.PhotoRemoved" xml:space="preserve"><value>Ihr Profilfoto ist entfernt.</value></data>
+  <data name="Account.PhotoSave" xml:space="preserve"><value>Foto speichern</value></data>
+  <data name="Account.PhotoSaved" xml:space="preserve"><value>Ihr Profilfoto ist gespeichert.</value></data>
+  <data name="Account.PhotoUnreadable" xml:space="preserve"><value>Diese Datei kann nicht als Foto gelesen werden. Wählen Sie ein JPEG-, PNG- oder WebP-Bild.</value></data>
+  <data name="Account.PhotoZoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Account.SaveLanguage" xml:space="preserve"><value>Sprache speichern</value></data>
   <data name="Account.Setup" xml:space="preserve"><value>Ersteinrichtung</value></data>
   <data name="Account.SetupCode" xml:space="preserve"><value>Einrichtungscode</value></data>
