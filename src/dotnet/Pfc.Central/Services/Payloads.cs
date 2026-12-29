@@ -70,9 +70,9 @@ internal static class Payloads
 
     private static CanonicalPayload Theme(ThemePayload p, string? blobHash)
     {
-        Theme? t = p.Theme;
-        Require(t is not null && IsStyle(t.Text) && IsStyle(t.FooterStyle) && t.Margins is not null && t.BackgroundColor is not null && Enum.IsDefined(t.VerticalAlignment), "theme");
-        Require(Enum.IsDefined(t!.Kind) && ThemeLayout.AreValid(t.Blocks) && ThemeLayout.AreValid(t.TitleBlocks), "theme");
+        Theme t = p.Theme ?? throw InvalidField("theme");
+        Require(IsStyle(t.Text) && IsStyle(t.FooterStyle) && t.Margins is not null && t.BackgroundColor is not null && Enum.IsDefined(t.VerticalAlignment), "theme");
+        Require(Enum.IsDefined(t.Kind) && ThemeLayout.AreValid(t.Blocks) && ThemeLayout.AreValid(t.TitleBlocks), "theme");
         string name = RequireName(t.Name, "Errors.Needs.Theme");
 
         // A theme travels without the local id and image path.
@@ -140,9 +140,11 @@ internal static class Payloads
     {
         if (!ok)
         {
-            throw Invalid($"The value of \"{field}\" is missing or not valid.");
+            throw InvalidField(field);
         }
     }
+
+    private static CentralException InvalidField(string field) => Invalid($"The value of \"{field}\" is missing or not valid.");
 
     private static CentralException Invalid(string message) => new(ErrorCodes.InvalidPayload, message);
 }
