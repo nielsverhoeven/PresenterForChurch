@@ -51,8 +51,9 @@ WizardStyle=modern
 UninstallDisplayName={#AppName}
 SetupIconFile=..\..\src\dotnet\Pfc.Desktop\Assets\pfc.ico
 UninstallDisplayIcon={app}\{#AppExe}
-; Close a running app before files are replaced (upgrades).
-CloseApplications=yes
+; Close a running app before files are replaced (upgrades). "force": pfc-desktop also runs without a window while an AI tool is
+; open ("pfc-desktop mcp"); that one has no window to close. The application itself is still asked first.
+CloseApplications=force
 RestartApplications=no
 
 [Languages]

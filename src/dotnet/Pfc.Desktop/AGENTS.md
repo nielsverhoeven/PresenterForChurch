@@ -8,7 +8,7 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 - Project references: `Pfc.Domain`, `Pfc.Show`, `Pfc.Storage`, `Pfc.Import` (as a library), `Pfc.Bibles`, `Pfc.App`. View models and views reach the
   engine, NDI, remote server and sync server only through the host interfaces in `Hosting/`; `IntegratedAppHost` implements them over `Pfc.App`.
 - G-5: the UI thread does no I/O (everything goes through `IUiDispatcher` / background tasks).
-- G-6: live actions go only through `ShowController.Execute(..., CommandOrigin.Operator)`.
+- G-6: live actions go only through `ShowController.Execute(..., CommandOrigin.Operator)`; those of AI tools use `CommandOrigin.Api`.
 - Strings: the general table `Resources/Strings*.resx` plus one table per area, `Resources/Areas/<Area>*.resx` (Shell, Sources, Slides, Live,
   Settings, Edit, Bible), each in EN (no suffix), `.nl`, `.de`, `.fr`. A key lives in one table; keys of an area table start with `<Area>.`.
   Used in XAML as `{res:T Key}`, in code as `Loc.Get/Format`. `ResourceTests` checks key parity, placeholders and hard-coded XAML text; it does not
@@ -24,6 +24,7 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 | `ViewModels/`, `Controls/` | View models per area; own controls (slide thumbnail, output picture, icon, section brushes) |
 | `Services/` | `KeyMap`, `UiPreferences`, `ServiceWorkspace` (the open service), `SectionColors`, `AppLog`, file picker, dispatcher |
 | `Hosting/` | Host interfaces and their implementations |
+| `Ai/` | The connection with AI tools (MCP), see below |
 
 `MainViewModel` is cut into partial files. An area hooks into construction, rendering and disposal through `On…Created`, `Render…`, `Dispose…`.
 
@@ -33,6 +34,7 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 | `.Live.cs` | Output buttons, paging, layer rail, quick inputs, pairing banner |
 | `.Screens.cs` | Settings window, its notice, SongSelect import |
 | `.Menu.cs` | Menu and tool bar state and commands, `CommandFor`, `MenuCommands`, audience screen button |
+| `.Ai.cs` | `AiTools`: the access for AI tools and its settings page |
 | `.Sources.cs`, `.Edit.cs`, `.Bible.cs` | `Sources`; `EditWorkspace`, themes, song editor; `Bible`, `BibleWorkspace`, downloads |
 
 ## Commands and shortcuts
@@ -46,13 +48,22 @@ window. Specs: `design/02-operator-ui.md`, `design/07-ui-refresh.md` (layout, co
 `WorkspaceKind` (Show, Edit, Bible), changed only through `SelectWorkspace`. The Live column stays in all three.
 
 ## Settings window
-- Pages (`SettingsPage`): General, Slides, Outputs, Phones, Import, Central library, CCLI, Logs. `SettingsIndex` (`SettingsViewModel.Pages.cs`)
+- Pages (`SettingsPage`): General, Slides, Outputs, Phones, Import, Central library, AI tools, CCLI, Logs. `SettingsIndex` (`SettingsViewModel.Pages.cs`)
   holds name, icon, view and searchable strings of each; the search looks through all four languages.
 - Settings apply at once (transition and logo reach the engine immediately). Outputs keep **Apply**; a setting that applies at once never carries a
   waiting output edit along (`OutputsViewModel.SettingsWithoutPendingEdits`).
 - `MainViewModel.Settings` lives as long as the application, so imports go on when the window is closed; `ShowSettingsNotice` puts the result in a
   strip in the main window. `Settings.OutputsIfMade` reads output state without creating the Outputs page before the host is ready.
 - A new page: a `SettingsPage` value, a line in `SettingsIndex.Pages`, a view in `Views/Settings`, a line in `SettingsView.axaml`, strings. `SettingsTests` checks it.
+
+## AI tools (`Ai/`, user guide `docs/ai-tools.md`)
+- `pfc-desktop mcp` (`AiBridge`, first thing in `Main`) = MCP over stdin/stdout, passes calls over a per-user named pipe (`AiPipe`) to `AiAccess` in the
+  running application. Nothing but the protocol may go to standard output there: no log, no Avalonia.
+- `DesktopTools` (+ `.Prepare`, `.Live`): one method per tool, found by its attribute. A new tool: name `desktop_<verb>_<noun>`, title, all hints, a description
+  per argument, and errors as `McpException` that say what to do next. `docs/ai-tools.md` lists them; `AiToolsTests` runs them over the whole chain.
+- Rules: `ai.enabled` and `ai.live_control` are off by default. A tool that changes the screens goes through `Live(...)`; one that changes the open
+  service or its songs through `GuardOpenService()`. No tool deletes songs or services. The log gets tool names, never contents.
+- The package stays on 2.4.x while the application is on .NET 10 (`publish-app.sh` refuses the libraries of a later one).
 
 ## Live column
 - One picture with tabs Audience, Stream, Stage (or all three). Preview frames are copied only for pictures on screen (`AddWatcher` / `IsWatched`).

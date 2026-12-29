@@ -29,6 +29,7 @@ public partial class ResourceTests
         [
             "ThemesViewModel.cs: await _db.Themes.SaveAsync(copy)", // "New theme": a copy with id 0
             "ServiceWorkspace.cs: await _db.Services.SaveAsync(new Service { Name = name.Trim() }, ct)",
+            "ServiceWorkspace.cs: await _db.Services.SaveAsync(new Service { Name = name.Trim(), Date = date }, ct)",
             "ServiceWorkspace.cs: await _db.Services.SaveAsync(new Service { Name = newServiceName.Trim() }, ct)",
         ];
         var found = new List<string>();
