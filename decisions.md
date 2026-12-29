@@ -120,7 +120,7 @@ readings and text items; the import keeps a labelled verse whole when the source
 
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
-| D19 | Language per church | An administrator chooses only the **preferred language** of the church; it holds for the **web pages and the application**. **Every user can always choose another language** | `design/08-central-server.md`, "Language"; the web pages get English, Dutch, German and French, as the application has (D15) |
+| D20 | Language per church | An administrator chooses only the **preferred language** of the church; it holds for the **web pages and the application**. **Every user can always choose another language** | `design/08-central-server.md`, "Language"; the web pages get English, Dutch, German and French, as the application has (D15) |
 
 Choices made while building, for Niels to review: the application shows a changed language at its next start; a computer that
 already had a language chosen keeps it; the sign-in page has a button per language.
@@ -133,3 +133,12 @@ already had a language chosen keeps it; the sign-in page has a button per langua
 
 Choices made while building, for Niels to review: only the person and administrators see a photo; only the person changes
 it; it is not taken from the identity provider.
+
+## 2026-12-29 (adding media)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Adding media | **Drag and drop in the web pages and in the desktop application** | Web: the media page and the page of a service. Desktop: the items of a service, a service in the list, and the slides |
+
+Choice made while building, for Niels to review: the desktop application keeps its own copy of every picture that is added
+(also with the file dialog) in `media` next to the library; before, a service pointed to the original file.

@@ -51,4 +51,5 @@
   <data name="Slides.View.Grid" xml:space="preserve"><value>Dia's als raster</value></data>
   <data name="Slides.View.List" xml:space="preserve"><value>Dia's als lijst</value></data>
   <data name="Slides.View.Text" xml:space="preserve"><value>Dia's alleen als tekst</value></data>
+  <data name="Slides.Drop.Pictures" xml:space="preserve"><value>Laat los om de afbeeldingen toe te voegen aan “{0}”</value></data>
 </root>

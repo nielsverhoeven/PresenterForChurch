@@ -28,6 +28,10 @@ public static partial class MediaFiles
     public static bool IsShowableImage(string? contentType) =>
         MayShowInline(contentType) && contentType!.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>True for the pictures that the engine of the application can read; it tells them by the extension.</summary>
+    public static bool IsShownByApplication(string fileName) =>
+        ByExtension.GetValueOrDefault(Path.GetExtension(fileName)) is "image/png" or "image/jpeg" or "image/webp";
+
     /// <summary>The content type by extension; else what the browser said, when it looks like one.</summary>
     public static string ContentType(string fileName, string? reported)
     {

@@ -197,6 +197,12 @@
         <TextBlock Text="{res:T Grid.Empty}" Classes="muted" FontSize="{StaticResource FontItemTitle}" HorizontalAlignment="Center" />
         <TextBlock Classes="warn" Text="{Binding Grid.Problem}" HorizontalAlignment="Center" />
       </StackPanel>
+      <!-- Pictures dragged in from a folder. -->
+      <Border x:Name="DropHint" Classes="drophint" IsVisible="False" IsHitTestVisible="False">
+        <Border Classes="drophintlabel" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock x:Name="DropHintText" TextWrapping="Wrap" />
+        </Border>
+      </Border>
     </Panel>
   </Grid>
 </UserControl>

@@ -54,6 +54,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Workspace = new ServiceWorkspace(host.Library, host.Show);
         ServicePanel = new ServicePanelViewModel(Workspace, host.Show, ui, ReportError);
         Library = new LibraryViewModel(host.Library, Workspace, picker, ui, ReportError);
+        Library.NoticeRaised += text => _ui.Post(() => ErrorMessage = text);
         CentralSync = new CentralSyncViewModel(host.Sync, ui);
         Grid = new SlideGridViewModel(host.Show, Themes, prefs, Workspace, host.Library, ui, ReportError);
         Live = new LivePanelViewModel(host.Preview, _time);

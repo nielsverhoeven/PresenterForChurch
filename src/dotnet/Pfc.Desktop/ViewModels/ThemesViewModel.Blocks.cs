@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pfc.Desktop.Resources;
+using Pfc.Desktop.Services;
 using Pfc.Domain;
 
 namespace Pfc.Desktop.ViewModels;
@@ -486,7 +487,7 @@ public sealed partial class ThemesViewModel
         }
     }
 
-    private Task<string?> PickAsync() => _picker.PickFileAsync(Loc.Get("Library.PickImage"), ["*.png", "*.jpg", "*.jpeg", "*.webp"]);
+    private Task<string?> PickAsync() => _picker.PickFileAsync(Loc.Get("Library.PickImage"), MediaLibrary.PicturePatterns);
 
     // ------------------------------------------------------------------ properties of the theme
 
