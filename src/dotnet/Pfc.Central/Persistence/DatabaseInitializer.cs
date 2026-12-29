@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -19,7 +20,17 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
     /// <summary>Key of the hash of the one-time setup code.</summary>
     public const string SetupCodeKey = "setup_code_hash";
 
-    private const string SchemaVersion = "2";
+    private const int SchemaVersion = 3;
+
+    private const string CreatePhotosSqlite =
+        "CREATE TABLE user_photos (\"UserId\" TEXT NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" BLOB NOT NULL, "
+        + "CONSTRAINT \"FK_user_photos_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private const string CreatePhotosPostgres =
+        "CREATE TABLE user_photos (\"UserId\" uuid NOT NULL CONSTRAINT \"PK_user_photos\" PRIMARY KEY, \"Content\" bytea NOT NULL, "
+        + "CONSTRAINT \"FK_user_photos_users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES users (\"Id\") ON DELETE CASCADE)";
+
+    private static readonly string Latest = SchemaVersion.ToString(CultureInfo.InvariantCulture);
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -32,23 +43,34 @@ public sealed class DatabaseInitializer(IDbContextFactory<CentralDbContext> cont
         ServerState? schema = await db.State.FindAsync([SchemaKey], cancellationToken);
         if (schema is null)
         {
-            db.State.Add(new ServerState { Key = SchemaKey, Value = SchemaVersion });
+            db.State.Add(new ServerState { Key = SchemaKey, Value = Latest });
             db.State.Add(new ServerState { Key = ServerIdKey, Value = Guid.NewGuid().ToString() });
             db.State.Add(new ServerState { Key = RevisionKey, Value = "0" });
             await db.SaveChangesAsync(cancellationToken);
         }
-        else if (schema.Value == "1")
-        {
-            // 2: users.EmailVerified.
-            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"EmailVerified\" boolean NULL", cancellationToken);
-            schema.Value = SchemaVersion;
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        else if (schema.Value != SchemaVersion)
+        else if (!int.TryParse(schema.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int version) || version is < 1 or > SchemaVersion)
         {
             throw new InvalidOperationException($"The database has schema version {schema.Value}; this server knows version {SchemaVersion}. Run a newer server.");
+        }
+        else if (version < SchemaVersion)
+        {
+            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            if (version < 2)
+            {
+                // 2: users.EmailVerified.
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"EmailVerified\" boolean NULL", cancellationToken);
+            }
+
+            if (version < 3)
+            {
+                // 3: profile photos. The column types are those that EnsureCreated gives a new database.
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE users ADD COLUMN \"PhotoVersion\" text NULL", cancellationToken);
+                await db.Database.ExecuteSqlRawAsync(db.Database.IsNpgsql() ? CreatePhotosPostgres : CreatePhotosSqlite, cancellationToken);
+            }
+
+            schema.Value = Latest;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
     }
 }

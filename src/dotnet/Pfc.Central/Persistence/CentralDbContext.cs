@@ -10,6 +10,7 @@ public sealed class CentralDbContext(DbContextOptions<CentralDbContext> options)
     public DbSet<LibraryItem> Items => Set<LibraryItem>();
     public DbSet<BlobRecord> Blobs => Set<BlobRecord>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserPhoto> UserPhotos => Set<UserPhoto>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<EnrolmentCode> EnrolmentCodes => Set<EnrolmentCode>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -45,6 +46,12 @@ public sealed class CentralDbContext(DbContextOptions<CentralDbContext> options)
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.Email).IsUnique();
             e.HasIndex(x => new { x.ExternalIssuer, x.ExternalSubject }).IsUnique();
+        });
+        modelBuilder.Entity<UserPhoto>(e =>
+        {
+            e.ToTable("user_photos");
+            e.HasKey(x => x.UserId);
+            e.HasOne<User>().WithOne().HasForeignKey<UserPhoto>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Device>(e =>
         {

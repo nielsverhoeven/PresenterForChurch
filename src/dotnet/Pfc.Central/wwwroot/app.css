@@ -93,7 +93,7 @@ button.primary:hover { background: var(--accent-fill-hover); border-color: var(-
 .account-brand .brand-product { font-size: .85rem; }
 
 .signout { margin-top: auto; display: flex; flex-direction: column; gap: .4rem; }
-.who { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.who { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 
 .content { flex: 1; margin-left: var(--nav-width); padding: 1.5rem; min-width: 0; }
 
@@ -162,3 +162,27 @@ th { color: var(--muted); font-weight: 600; overflow-wrap: normal; }
 dt { color: var(--muted); }
 dd { margin: 0 0 .5rem; }
 .signout form { display: contents; }
+
+/* Profile photos */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--raised);
+    color: var(--strong);
+    font-size: .75rem;
+    font-weight: 600;
+}
+.avatar.large { width: 6rem; height: 6rem; font-size: 2rem; }
+.person { display: flex; align-items: center; gap: .6rem; }
+.photo-now { display: flex; align-items: center; gap: 1rem; }
+.photo-now p { margin: 0; color: var(--muted); }
+.photo-crop { display: flex; flex-direction: column; align-items: center; gap: .9rem; margin-top: .9rem; }
+.photo-crop[hidden] { display: none; }
+.photo-crop canvas { width: 16rem; height: 16rem; max-width: 100%; border-radius: 50%; cursor: grab; touch-action: none; }
+.photo-crop label { align-self: stretch; }
