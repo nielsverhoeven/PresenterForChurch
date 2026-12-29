@@ -1,38 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Data.Common;
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Xml;
 using Pfc.Domain;
 using Pfc.Storage;
 
 namespace Pfc.Bibles;
-
-/// <summary>What the downloader is doing for one translation.</summary>
-public enum BibleInstallStage
-{
-    /// <summary>Fetching the file.</summary>
-    Downloading,
-
-    /// <summary>Checking the SHA-256 of the downloaded file.</summary>
-    Verifying,
-
-    /// <summary>Converting and writing the verses into the library.</summary>
-    Importing,
-
-    /// <summary>Installed.</summary>
-    Done,
-
-    /// <summary>Failed; nothing was changed in the library.</summary>
-    Failed,
-}
-
-/// <summary>Progress of one translation.</summary>
-/// <param name="TranslationId">Catalogue id.</param>
-/// <param name="Stage">Current stage.</param>
-/// <param name="BytesDone">Bytes downloaded so far.</param>
-/// <param name="BytesTotal">Size of the file.</param>
-public readonly record struct BibleInstallProgress(string TranslationId, BibleInstallStage Stage, long BytesDone, long BytesTotal);
 
 /// <summary>Outcome of one translation in a batch.</summary>
 /// <param name="Entry">The catalogue entry.</param>
@@ -56,82 +27,6 @@ public sealed record BibleCatalogStatus(BibleCatalogEntry Entry, Bible? Installe
     public bool IsInstalled => Installed is not null;
 }
 
-/// <summary>Why a download or conversion failed, so that a user interface can say it in its own language.</summary>
-public enum BibleDownloadError
-{
-    /// <summary>No reason recorded; show the exception's message.</summary>
-    Unknown,
-
-    /// <summary>The download address is not HTTPS.</summary>
-    NotHttps,
-
-    /// <summary>The server answered with an error; the detail is the status code.</summary>
-    ServerStatus,
-
-    /// <summary>The download was redirected to another server.</summary>
-    Redirected,
-
-    /// <summary>The server stopped sending data.</summary>
-    Stalled,
-
-    /// <summary>The file is larger than the catalogue says.</summary>
-    TooLarge,
-
-    /// <summary>The size or SHA-256 does not match the catalogue.</summary>
-    Mismatch,
-
-    /// <summary>The network or the temporary file failed; the detail is the technical message.</summary>
-    Network,
-
-    /// <summary>The file could not be converted; the detail is the technical message.</summary>
-    Conversion,
-
-    /// <summary>The library could not be written; the detail is the technical message.</summary>
-    Storage,
-}
-
-/// <summary>
-/// A download or conversion that failed. The message is in English and fit to show to the operator; <see cref="Error"/> with
-/// <see cref="TranslationName"/> and <see cref="Detail"/> lets a user interface say the same in another language.
-/// </summary>
-public sealed class BibleDownloadException : Exception
-{
-    /// <summary>Creates the exception.</summary>
-    public BibleDownloadException()
-    {
-    }
-
-    /// <summary>Creates the exception.</summary>
-    public BibleDownloadException(string message)
-        : base(message)
-    {
-    }
-
-    /// <summary>Creates the exception.</summary>
-    public BibleDownloadException(string message, Exception innerException)
-        : base(message, innerException)
-    {
-    }
-
-    internal BibleDownloadException(BibleDownloadError error, string translationName, string message, string? detail = null,
-        Exception? innerException = null)
-        : base(message, innerException)
-    {
-        Error = error;
-        TranslationName = translationName;
-        Detail = detail;
-    }
-
-    /// <summary>Why it failed.</summary>
-    public BibleDownloadError Error { get; }
-
-    /// <summary>Name of the translation, or null when no reason was recorded.</summary>
-    public string? TranslationName { get; }
-
-    /// <summary>Technical detail (HTTP status code, inner exception message), or null.</summary>
-    public string? Detail { get; }
-}
-
 /// <summary>
 /// Downloads translations of the <see cref="BibleCatalog"/> and stores them in the PfC library. A file is fetched over HTTPS to a
 /// temporary file, must have exactly the size and SHA-256 the catalogue records, and is only then converted and written in one
@@ -140,9 +35,6 @@ public sealed class BibleDownloadException : Exception
 /// </summary>
 public sealed class BibleDownloader
 {
-    /// <summary>Upper bound for one Bible file.</summary>
-    public const long MaxFileBytes = 64L * 1024 * 1024;
-
     private readonly BibleRepository _bibles;
     private readonly HttpClient _http;
 
@@ -163,16 +55,8 @@ public sealed class BibleDownloader
         _http = http;
     }
 
-    /// <summary>An HTTP client for Bible downloads: no cookies, at most five redirects, a neutral user agent.</summary>
-    public static HttpClient CreateHttpClient()
-    {
-#pragma warning disable CA2000 // The HttpClient owns and disposes the handler.
-        var handler = new SocketsHttpHandler { UseCookies = false, MaxAutomaticRedirections = 5, ConnectTimeout = TimeSpan.FromSeconds(20) };
-#pragma warning restore CA2000
-        var client = new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(60) }; // until the headers arrive
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("PresenterForChurch-BibleDownload/1");
-        return client;
-    }
+    /// <inheritdoc cref="BibleFileFetcher.CreateHttpClient"/>
+    public static HttpClient CreateHttpClient() => BibleFileFetcher.CreateHttpClient();
 
     /// <summary>The catalogue with, per entry, whether the library already has that translation.</summary>
     public async Task<IReadOnlyList<BibleCatalogStatus>> GetStatusAsync(BibleCatalog? catalog = null, CancellationToken cancellationToken = default)
@@ -190,34 +74,13 @@ public sealed class BibleDownloader
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        string temp = Path.Combine(TempDirectory, "pfc-bible-" + Guid.NewGuid().ToString("N") + ".tmp");
-        try
+        var fetcher = new BibleFileFetcher(_http) { TempDirectory = TempDirectory, IdleTimeout = IdleTimeout };
+        return await fetcher.UseFileAsync(entry, (file, ct) => ImportFileAsync(_bibles, entry, file, ct), progress, static ex => ex switch
         {
-            await DownloadAsync(entry, temp, progress, cancellationToken).ConfigureAwait(false);
-            progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Importing, entry.Bytes, entry.Bytes));
-            Bible bible = await ImportFileAsync(_bibles, entry, temp, cancellationToken).ConfigureAwait(false);
-            progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Done, entry.Bytes, entry.Bytes));
-            return bible;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Failed, 0, entry.Bytes));
-            throw ex switch
-            {
-                BibleDownloadException => ex,
-                HttpRequestException or IOException or OperationCanceledException =>
-                    new BibleDownloadException(BibleDownloadError.Network, entry.Name, $"Downloading {entry.Name} failed: {ex.Message}", ex.Message, ex),
-                XmlException or StorageException or InvalidDataException =>
-                    new BibleDownloadException(BibleDownloadError.Conversion, entry.Name, $"The file of {entry.Name} could not be converted: {ex.Message}", ex.Message, ex),
-                DbException or UnauthorizedAccessException =>
-                    new BibleDownloadException(BibleDownloadError.Storage, entry.Name, $"Storing {entry.Name} failed: {ex.Message}", ex.Message, ex),
-                _ => ex,
-            };
-        }
-        finally
-        {
-            TryDelete(temp);
-        }
+            StorageException => BibleDownloadError.Conversion,
+            DbException => BibleDownloadError.Storage,
+            _ => null,
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -271,99 +134,6 @@ public sealed class BibleDownloader
             }
 
             return await bibles.ImportVersesAsync(bible, BibleFileReader.Read(stream, entry.Format), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async Task DownloadAsync(BibleCatalogEntry entry, string temp, IProgress<BibleInstallProgress>? progress, CancellationToken ct)
-    {
-        if (entry.Url.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new BibleDownloadException(BibleDownloadError.NotHttps, entry.Name, $"{entry.Name}: only HTTPS downloads are allowed.");
-        }
-
-        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, 0, entry.Bytes));
-        using var request = new HttpRequestMessage(HttpMethod.Get, entry.Url);
-        using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new BibleDownloadException(BibleDownloadError.ServerStatus, entry.Name,
-                $"Downloading {entry.Name} failed: the server answered {(int)response.StatusCode}.",
-                ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture));
-        }
-
-        if (response.RequestMessage?.RequestUri is { } final
-            && (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, entry.Url.Host, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new BibleDownloadException(BibleDownloadError.Redirected, entry.Name, $"Downloading {entry.Name} failed: redirected to another server.");
-        }
-
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        long total = 0;
-        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        Stream body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-        await using (body.ConfigureAwait(false))
-        {
-            FileStream file = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.Asynchronous);
-            await using (file.ConfigureAwait(false))
-            {
-                byte[] buffer = new byte[1 << 16];
-                long lastReport = 0;
-                while (true)
-                {
-                    int read;
-                    idle.CancelAfter(IdleTimeout);
-                    try
-                    {
-                        read = await body.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-                    {
-                        throw new BibleDownloadException(BibleDownloadError.Stalled, entry.Name, $"Downloading {entry.Name} failed: the server stopped sending data.");
-                    }
-
-                    if (read == 0)
-                    {
-                        break;
-                    }
-
-                    total += read;
-                    if (total > entry.Bytes || total > MaxFileBytes)
-                    {
-                        throw new BibleDownloadException(BibleDownloadError.TooLarge, entry.Name, $"Downloading {entry.Name} failed: the file is larger than the catalogue says.");
-                    }
-
-                    hash.AppendData(buffer, 0, read);
-                    await file.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                    if (total - lastReport >= 256 * 1024)
-                    {
-                        lastReport = total;
-                        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Downloading, total, entry.Bytes));
-                    }
-                }
-            }
-        }
-
-        progress?.Report(new BibleInstallProgress(entry.Id, BibleInstallStage.Verifying, total, entry.Bytes));
-        string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
-        if (total != entry.Bytes || !string.Equals(actual, entry.Sha256, StringComparison.Ordinal))
-        {
-            throw new BibleDownloadException(BibleDownloadError.Mismatch, entry.Name, $"Downloading {entry.Name} failed: the file does not match the catalogue (size or checksum).");
-        }
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (IOException)
-        {
-            // best effort; the file is in the temp folder
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // best effort
         }
     }
 }

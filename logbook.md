@@ -612,6 +612,20 @@ iframe as an idea.
 - The server keeps the pictures in blocks when an older version of the application sends a theme without them.
 - Open: the deployed server must be updated, before the computers; not tried on a real phone, in Safari or in Firefox.
 
+
+## 2026-12-29 (session 31: Bible download on the central server)
+
+- Ask from Niels: a tool that downloads Bibles straight from the internet, in the web pages and in the application. The
+  application had one since session 18; the central server had only the upload of a file.
+- Built: page **Bibles ▸ Download free Bibles** on the central server (search, choose several, progress, cancel, licence per
+  translation). What both need moved out of `Pfc.Bibles` into the shared project `Pfc.Bibles.Catalog`; the server stores
+  the result as a Zefania file, the one format of the sync protocol, so nothing changes for the computers.
+- Verified with the real files: all 41 translations through the route of the server and through the route of the
+  application give the same 1,144,820 verses, names and licence notes; unit tests including download, sync and import on a
+  computer; end-to-end test in the browser with two real downloads.
+- Open: a larger catalogue (the source has no French translation and one Dutch one).
+
+
 ## 2026-12-29 (session 29: AI tools operate the desktop application)
 
 - Ask from Niels: give the desktop application a good integration with AI tools such as Claude, so that it is easy to operate.

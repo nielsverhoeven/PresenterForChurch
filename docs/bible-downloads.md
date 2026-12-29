@@ -2,8 +2,9 @@
 # Downloading Bible translations
 
 PfC can download Bible translations that anyone may use freely and put them in the library, ready for the Bible workspace.
-In the app this is **File ▸ Import ▸ Download free Bibles…** (also reachable from the Bible workspace). The same is
-available as a console tool:
+In the app this is **File ▸ Import ▸ Download free Bibles…** (also reachable from the Bible workspace). A church with a
+central server can download them there once for all computers: **Bibles ▸ Download free Bibles** in the web pages
+([central-server.md](central-server.md)). The same is available as a console tool:
 
     pfc-bibles list                                   # the catalogue: id, language, size, name, licence
     pfc-bibles list --language nl
@@ -34,7 +35,7 @@ the catalogue before it is read; a file that does not match is refused and the l
 
 Source of the files and of the licence statements: [Open Bibles collection](https://github.com/seven1m/open-bibles), revision `3c3298f0e12b`.
 The licence per translation was checked against that collection's own statements on 2026-12-21.
-The catalogue itself is `src/dotnet/Pfc.Bibles/catalog.json`.
+The catalogue itself is `src/dotnet/Pfc.Bibles.Catalog/catalog.json`.
 
 | Id | Language | Translation | Contains | Licence | Copyright line and remarks |
 |---|---|---|---|---|---|

@@ -152,6 +152,12 @@ Choice made while building, for Niels to review: the desktop application keeps i
 Choices made while building, for Niels to review: pictures in blocks now go along with the sync, because a theme made in
 the web pages has no other way to show them on a computer; a new theme starts from a template, as in the application.
 
+## 2026-12-29 (Bible download on the central server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D21 | Downloading Bibles | **The download of Bibles from the internet is available in the web pages as well as in the application** | Page `/bibles/download` on the central server; catalogue, download and conversion are shared code (`Pfc.Bibles.Catalog`) |
+
 ## 2026-12-29 (AI tools)
 
 | # | Decision | Choice | Consequence |
