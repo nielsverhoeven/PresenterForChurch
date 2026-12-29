@@ -240,6 +240,11 @@ public sealed class BibleFileFetcher
                     {
                         throw new BibleDownloadException(BibleDownloadError.Stalled, entry.Name, $"Downloading {entry.Name} failed: the server stopped sending data.");
                     }
+                    catch (IOException ex)
+                    {
+                        // Not to be taken for a failure of the disk, which is an IOException as well.
+                        throw new HttpRequestException(ex.Message, ex);
+                    }
 
                     if (read == 0)
                     {

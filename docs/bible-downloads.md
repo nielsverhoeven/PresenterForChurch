@@ -15,7 +15,7 @@ central server can download them there once for all computers: **Bibles ▸ Down
 ## Two lists
 
 - The **built-in list** ships with the application: the 41 translations in the table below, each looked at by us.
-- **eBible.org** is a much larger list (in December 2026 over 450 translations in about 285 languages, among them five Dutch
+- **eBible.org** is a much larger list (in December 2026 over 450 translations in about 280 languages, among them five Dutch
   and five French ones). It is fetched from [eBible.org](https://ebible.org/) when you choose it, so it needs the internet
   and it is as new as the site. Choose it under *Source* on the download page, and use the search box for a language, a name
   or an id. On the console: `pfc-bibles list --source ebible --language nl`, `pfc-bibles install NLDOV --source ebible
@@ -49,8 +49,9 @@ instead, a file is refused when its text does not match the checksum that comes 
 file is not the licence in the list.
 
 eBible.org states "public domain" for the United States. In the European Union a text is protected until 70 years after the
-death of its translators. Two texts of which we know that they are not free here are left out: the Bible in Basic English and
-the Croatian translation by Ivan Šarić (1960). For other texts of the twentieth century, check it before you use them.
+death of its translators. Three texts of which we know that they are not free here are left out: the Bible in Basic English,
+the Croatian translation by Ivan Šarić (died 1960) and the Romanian one by Dumitru Cornilescu (died 1975). For other
+texts of the twentieth century, check it before you use them.
 
 ## The built-in list
 

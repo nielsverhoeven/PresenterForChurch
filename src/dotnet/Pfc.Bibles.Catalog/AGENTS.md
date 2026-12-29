@@ -22,11 +22,11 @@ Boundaries
 - **No Bible text in this repository** (not even public-domain text): the catalogue holds links and checksums only, and the
   tests use invented text.
 - eBible.org makes its files again every few weeks, so nothing can be pinned. The list gives the licence without a version;
-  the file must state exactly that licence with version 4.0 (`copr.htm`) and hold the SHA-256 of the text
+  the file must state the same licence (`copr.htm`; Creative Commons with version 4.0, public domain without words that contradict it) and hold the SHA-256 of the text
   (`signature.txt.asc`), else it is refused. In December 2026 this held for all 150 archives that were tried. The checksum is
   from the same server: it finds damage, not a hacked site. A public-domain claim there is for the United States:
   `EbibleCatalog.Withheld` names the texts that are known to be protected in the European Union.
-- Esther and Daniel are taken from the Greek form (`ESG`, `DAG`) when a file has no other one.
+- Esther and Daniel are taken from the Greek form (`ESG`, `DAG`) when the file has no other one before it; the two forms are never mixed.
 - Downloads of the built-in catalogue: HTTPS only, URLs on hosts from `BibleCatalog.AllowedHosts` only (a redirect to another host is refused), every URL pinned to a revision, and the file must have
   exactly the recorded size and SHA-256 before it is parsed. XML is read with DTD processing off and no resolver.
 - Only the 66 books in `Pfc.Domain.BibleBooks` are stored; other books in a file are skipped. Footnotes, cross-references,

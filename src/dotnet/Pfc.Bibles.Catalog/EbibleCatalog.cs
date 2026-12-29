@@ -22,8 +22,11 @@ public static class EbibleCatalog
     internal const int MaxListBytes = 8 * 1024 * 1024;
 
     // eBible.org states the public domain for the United States. These translators died less than 70 years ago, so that the text
-    // is probably still protected in the European Union: S. H. Hooke (1968) and I. Šarić (1960).
-    private static readonly HashSet<string> Withheld = new(StringComparer.OrdinalIgnoreCase) { "engBBE", "hrv" };
+    // is probably still protected in the European Union: S. H. Hooke (1968), I. Šarić (1960) and D. Cornilescu (1975).
+    private static readonly HashSet<string> Withheld = new(StringComparer.OrdinalIgnoreCase) { "engBBE", "hrv", "ron1924" };
+
+    // The Crown's rights in the King James Version; the built-in catalogue gives the same note.
+    private static readonly HashSet<string> NotFreeInUnitedKingdom = new(StringComparer.OrdinalIgnoreCase) { "eng-kjv", "eng-kjv2006", "engkjvcpb" };
 
     // ISO 639-3 code: the tag that the library uses, and one English name (the list spells names in several ways).
     private static readonly Dictionary<string, (string Tag, string Name)> Languages = new(StringComparer.Ordinal)
@@ -97,7 +100,9 @@ public static class EbibleCatalog
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            throw new BibleDownloadException(BibleDownloadError.Network, SourceName, $"Downloading the list of {SourceName} failed: {ex.Message}", ex.Message, ex);
+            // Nothing is written to a disk here, so an IOException is a broken connection too.
+            throw new BibleDownloadException(BibleDownloadError.Network, SourceName, $"Downloading the list of {SourceName} failed: {ex.Message}", ex.Message,
+                ex is IOException ? new HttpRequestException(ex.Message, ex) : ex);
         }
     }
 
@@ -207,7 +212,8 @@ public static class EbibleCatalog
             Licence = licence,
             LicenceUrl = url,
             Attribution = url is null ? null : copyright,
-            Note = string.Equals(shortTitle, name, StringComparison.OrdinalIgnoreCase) || shortTitle.Length == 0 ? null : shortTitle,
+            Note = NotFreeInUnitedKingdom.Contains(id) ? "Public domain outside the United Kingdom."
+                : string.Equals(shortTitle, name, StringComparison.OrdinalIgnoreCase) || shortTitle.Length == 0 ? null : shortTitle,
             Format = BibleFileFormat.Usfx,
             Url = new Uri("https://ebible.org/Scriptures/" + id + "_usfx.zip"),
             Bytes = 0,

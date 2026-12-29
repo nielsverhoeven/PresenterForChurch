@@ -53,7 +53,7 @@ internal static partial class EbibleArchive
         string[] licences = [.. LicenceLink().Matches(statement).Select(m => m.Groups[1].Value.ToLowerInvariant()).Distinct()];
         if (entry.IsPublicDomain)
         {
-            return licences.Length == 0 && (statement.Contains("Public Domain", StringComparison.OrdinalIgnoreCase)
+            return licences.Length == 0 && !Restriction().IsMatch(Tag().Replace(statement, " ")) && (statement.Contains("Public Domain", StringComparison.OrdinalIgnoreCase)
                                             || statement.Contains("creativecommons.org/publicdomain/", StringComparison.OrdinalIgnoreCase));
         }
 
@@ -64,6 +64,14 @@ internal static partial class EbibleArchive
 
     [GeneratedRegex(@"creativecommons\.org/licenses/([a-z-]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LicenceLink();
+
+    [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant)]
+    private static partial Regex Tag();
+
+    // Words that contradict a public-domain claim. Not "copyright" or "permission": free texts explain those words.
+    [GeneratedRegex(@"all\s+rights\s+reserved|non-?\s?commercial|not\s+(in|under)\s+the\s+public\s+domain|used\s+(by|with)\s+permission",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Restriction();
 
     // Lines of the sha256sum tool: "<64 hex digits>  <file name>".
     private static string? ChecksumOf(string list, string file)

@@ -59,6 +59,7 @@ public static class BibleFileReader
         int book = 0;
         int chapter = 0;
         var seen = new HashSet<int>();
+        var fromGreek = new HashSet<int>();
         while (!reader.EOF)
         {
             switch (reader.NodeType)
@@ -75,12 +76,19 @@ public static class BibleFileReader
                         // Some Catholic Bibles hold Esther or Daniel only in the longer Greek form, under a code of its own.
                         string? code = reader.GetAttribute("id");
                         int greek = code switch { "ESG" => BookCodes.Find("EST"), "DAG" => BookCodes.Find("DAN"), _ => 0 };
-                        book = greek > 0 && !seen.Contains(greek) ? greek : BookCodes.Find(code);
+                        // Whichever form comes first counts: the two number their verses differently and must not mix.
+                        book = greek > 0 ? greek : BookCodes.Find(code);
                         chapter = 0;
-                        if (book == 0 || !seen.Add(book))
+                        if (book == 0 || (greek > 0 ? seen.Contains(book) : fromGreek.Contains(book)))
                         {
                             reader.Skip();
                             continue;
+                        }
+
+                        seen.Add(book);
+                        if (greek > 0)
+                        {
+                            fromGreek.Add(book);
                         }
                     }
                     else if (name == "c")

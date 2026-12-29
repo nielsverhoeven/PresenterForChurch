@@ -161,6 +161,7 @@ else
     private bool _busy;
     private bool _failed;
     private CancellationTokenSource? _cancel;
+    private readonly CancellationTokenSource _left = new();
 
     private int Chosen => _rows.Count(r => r is { Chosen: true, Installed: null });
 
@@ -179,6 +180,8 @@ else
         if (disposing)
         {
             _cancel?.Cancel();
+            _left.Cancel();
+            _left.Dispose();
         }
 
         base.Dispose(disposing);
@@ -202,11 +205,17 @@ else
         IReadOnlyList<BibleDownloadStatus> status;
         try
         {
-            status = await Downloads.GetStatusAsync(_ebible ? await Downloads.EbibleAsync() : null);
+            CancellationToken left = _left.Token;
+            status = await Downloads.GetStatusAsync(_ebible ? await Downloads.EbibleAsync(left) : null, left);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException && _left.IsCancellationRequested)
+        {
+            return;
         }
         catch (CentralException ex)
         {
-            if (load == _load)
+            // A download that runs keeps its rows, with the progress and the button to stop it.
+            if (load == _load && !_busy)
             {
                 (_rows, _listError) = ([], ex.Message);
             }

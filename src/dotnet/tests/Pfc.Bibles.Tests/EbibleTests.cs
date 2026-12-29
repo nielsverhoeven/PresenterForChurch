@@ -52,6 +52,7 @@ public class EbibleTests
             EbibleFixture.Row("eng", "engempty", "English", "T", "T", "public domain", "Public Domain", 0, 0),
             EbibleFixture.Row("eng", "../eng", "English", "T", "T", "public domain", "Public Domain", 39, 27),
             EbibleFixture.Row("eng", "engBBE", "English", "T", "T", "public domain", "Public Domain", 39, 27),
+            EbibleFixture.Row("ron", "ron1924", "Romanian", "T", "T", "public domain", "Public Domain", 39, 27),
             EbibleFixture.Row("hrv", "hrv", "Croatian", "T", "T", "public domain", "Public Domain", 39, 27),
             "\"eng\",\"engshort\"\r\n",
         ];
@@ -101,6 +102,18 @@ public class EbibleTests
         await Refused(server, expected);
     }
 
+    [Theory]
+    [InlineData("<b>Public Domain</b> You need permission to print it in the United Kingdom.", true)]
+    [InlineData("(c) 2020 X. All rights <i>reserved</i>. This text is not in the Public Domain.", false)]
+    [InlineData("Public Domain in the United States only. Non-commercial use only.", false)]
+    [InlineData("Free to use", false)]
+    public void A_public_domain_statement_must_not_contradict_itself(string statement, bool accepted) =>
+        Assert.Equal(accepted, EbibleArchive.HasLicence(Parse(EbibleFixture.Row("eng", "eng1", "English", "T", "T", "public domain", "Public Domain", 39, 27)).Translations[0], statement));
+
+    [Fact]
+    public void The_King_James_Version_says_that_it_is_not_free_in_the_United_Kingdom() =>
+        Assert.Contains("United Kingdom", Parse(EbibleFixture.Row("eng", "eng-kjv", "English", "KJV", "King James", "public domain", "Public Domain", 39, 27)).Translations[0].Note, StringComparison.Ordinal);
+
     [Fact]
     public async Task Something_that_is_not_an_archive_with_one_text_is_refused()
     {
@@ -140,13 +153,15 @@ public class EbibleTests
     }
 
     [Fact]
-    public void Daniel_in_the_Greek_form_counts_only_when_the_file_has_no_other_Daniel()
+    public void Daniel_in_the_Greek_form_counts_only_when_no_other_Daniel_came_before_it()
     {
         static string Book(string code, string text) => $"<book id=\"{code}\"><c id=\"1\"/><p><v id=\"1\"/>{text}<ve/></p></book>";
         static string[] Read(params string[] books) =>
             [.. BibleFileReader.ReadUsfx(new MemoryStream(Fixtures.Bytes("<usfx>" + string.Concat(books) + "</usfx>"))).Select(v => v.Book + " " + v.Text)];
         Assert.Equal(["27 greek"], Read(Book("DAG", "greek")));
         Assert.Equal(["27 own", "17 greek"], Read(Book("DAN", "own"), Book("DAG", "greek"), Book("ESG", "greek")));
+        Assert.Equal(["27 greek"], Read(Book("DAG", "greek"), Book("DAN", "own")));
+        Assert.Equal(["19 one", "19 two"], Read(Book("PSA", "one"), Book("PSA", "two")));
     }
 
     [Fact]

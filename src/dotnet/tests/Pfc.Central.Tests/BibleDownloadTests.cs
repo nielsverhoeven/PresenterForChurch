@@ -197,6 +197,13 @@ public sealed class BibleDownloadTests
         Assert.Same(list, await downloads.EbibleAsync());
         Assert.Equal(2, web.Requests.Count);
 
+        // A list that cannot be refreshed stays in use, and the next try waits a while.
+        server.Clock.Advance(TimeSpan.FromHours(13));
+        web.Fail(EbibleCatalog.ListUrl.AbsoluteUri, null);
+        Assert.Same(list, await downloads.EbibleAsync());
+        Assert.Same(list, await downloads.EbibleAsync());
+        Assert.Equal(3, web.Requests.Count);
+
         BiblePayload bible = (await downloads.InstallAsync(list.Find("NLDTST")!, Actor)).Payload<BiblePayload>()!;
         Assert.Equal(("NLDTST", "Verzonnen tekst", "nl", 2), (bible.TranslationId, bible.Name, bible.Language, bible.VerseCount));
         Assert.Contains("© Nobody", bible.LicenceNote, StringComparison.Ordinal);

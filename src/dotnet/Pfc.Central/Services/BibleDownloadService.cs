@@ -15,13 +15,15 @@ public sealed record BibleDownloadStatus(BibleCatalogEntry Entry, LibraryEntry? 
 /// conversion are the code of the desktop application; here the result becomes a Zefania file, the one format that the
 /// computers get, so an uploaded and a downloaded Bible are the same to them.
 /// </summary>
-public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, ILogger<BibleDownloadService> logger) : IDisposable
+public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, TimeProvider time, ILogger<BibleDownloadService> logger) : IDisposable
 {
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly Lock _httpLock = new();
     private readonly SemaphoreSlim _listLock = new(1, 1);
     private HttpClient? _http;
-    private (BibleCatalog Catalog, DateTimeOffset Fetched)? _ebible;
+    private (BibleCatalog Catalog, DateTimeOffset RefreshAt)? _ebible;
+    private (CentralException Error, long Number)? _listFailure;
+    private long _listCalls;
 
     /// <summary>The built-in catalogue; tests put a synthetic one here.</summary>
     public BibleCatalog Catalog { get; set; } = BibleCatalog.Default;
@@ -36,23 +38,43 @@ public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, Bi
         _listLock.Dispose();
     }
 
-    /// <summary>The live list of eBible.org, fetched at most twice a day.</summary>
+    /// <summary>The live list of eBible.org, fetched at most twice a day. When it cannot be refreshed, the last one stays in use.</summary>
     /// <exception cref="CentralException">The list could not be fetched.</exception>
     public async Task<BibleCatalog> EbibleAsync(CancellationToken cancellationToken = default)
     {
+        long call = Interlocked.Increment(ref _listCalls);
         await _listLock.WaitAsync(cancellationToken);
         try
         {
-            if (_ebible is not { } known || DateTimeOffset.UtcNow - known.Fetched > TimeSpan.FromHours(12))
+            if (_ebible is { } known && time.GetUtcNow() < known.RefreshAt)
             {
-                _ebible = known = (await EbibleCatalog.FetchAsync(Http(), cancellationToken), DateTimeOffset.UtcNow);
+                return known.Catalog;
             }
 
-            return known.Catalog;
-        }
-        catch (BibleDownloadException ex)
-        {
-            throw Failed(EbibleCatalog.SourceName, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex), ex);
+            // Who was waiting during an attempt that failed gets that answer, instead of each trying in turn.
+            if (_ebible is null && _listFailure is { } failure && call <= failure.Number)
+            {
+                throw new CentralException(failure.Error.Message, failure.Error);
+            }
+
+            try
+            {
+                BibleCatalog fetched = await EbibleCatalog.FetchAsync(Http(), cancellationToken);
+                _ebible = (fetched, time.GetUtcNow() + TimeSpan.FromHours(12));
+                return fetched;
+            }
+            catch (BibleDownloadException ex)
+            {
+                CentralException error = Failed(EbibleCatalog.SourceName, Explain(EbibleCatalog.SourceName, EbibleCatalog.ListUrl, ex), ex);
+                if (_ebible is { } last)
+                {
+                    _ebible = (last.Catalog, time.GetUtcNow() + TimeSpan.FromMinutes(15));
+                    return last.Catalog;
+                }
+
+                _listFailure = (error, Interlocked.Read(ref _listCalls));
+                throw error;
+            }
         }
         finally
         {
