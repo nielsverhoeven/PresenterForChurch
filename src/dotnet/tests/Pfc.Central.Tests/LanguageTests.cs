@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Pfc.Bibles;
 using Pfc.Central.Contracts;
 using Pfc.Central.Persistence;
 using Pfc.Central.Resources;
@@ -196,11 +197,55 @@ public sealed partial class LanguageTests
 
     private static string Placeholders(string s) => string.Join(',', Placeholder().Matches(s).Select(m => m.Value).Distinct().Order(StringComparer.Ordinal));
 
+    private static readonly string[] MediaTypes = ["image", "video", "audio", "other", "missing"];
+
+    private static readonly string[] ServiceTabs = ["order", "songs", "readings", "look", "media", "people", "check"];
+
+    [Fact]
+    public void Keys_that_are_put_together_from_a_value_exist_for_every_value()
+    {
+        string[] keys =
+        [
+            .. Enum.GetNames<SectionKind>().Select(k => "Songs.Kind." + k),
+            .. Enum.GetNames<ServiceEntryKind>().Select(k => "Services.Kind." + k),
+            .. Enum.GetNames<ServiceStatus>().Select(k => "Services.Status." + k),
+            .. Enum.GetNames<IssueSeverity>().Select(k => "Services.Severity." + k),
+            .. Enum.GetNames<DayOfWeek>().Select(k => "Common.Day." + k),
+            .. MediaTypes.Select(k => "Common.MediaType." + k),
+            .. ServiceTabs.Select(k => "Services.Tab." + k),
+        ];
+        Assert.DoesNotContain(keys, k => UiStrings.Get(k, "en") == k);
+    }
+
+    [Theory]
+    [InlineData("nl")]
+    [InlineData("de")]
+    [InlineData("fr")]
+    public void The_catalogue_of_free_Bibles_is_translated(string language)
+    {
+        var text = new UiText();
+        text.Use(language);
+        foreach (BibleCatalogEntry entry in BibleCatalog.Default.Translations)
+        {
+            // Names of languages can be the same in two languages; then the key must still be there.
+            Assert.NotEqual("Bibles.Language." + entry.Language, text["Bibles.Language." + entry.Language]);
+            Assert.NotEqual(entry.Scope, BibleTexts.Scope(entry, text));
+            Assert.True(entry.Note is null || BibleTexts.Note(entry, text) != entry.Note, entry.Id);
+
+            // The English table is a copy: a correction in the catalogue must reach it.
+            Assert.Equal(entry.LanguageName, BibleTexts.Language(entry, new UiText()));
+            Assert.Equal(entry.Note, BibleTexts.Note(entry, new UiText()));
+        }
+
+        BibleDownloadError[] elsewhere = [BibleDownloadError.Unknown, BibleDownloadError.Network, BibleDownloadError.Storage];
+        Assert.DoesNotContain(Enum.GetValues<BibleDownloadError>().Except(elsewhere), e => BibleTexts.ErrorKey(e) is null);
+    }
+
     [GeneratedRegex(@"\{\d+\}")]
     private static partial Regex Placeholder();
 
     // A whole key in quotes; "Admin.Kind." + kind and the like end with a dot and are not keys.
-    [GeneratedRegex(@"""((?:Common|Account|Admin|Errors|Songs|Import|Bibles|Media|Services|Themes)\.[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9])""")]
+    [GeneratedRegex(@"""((?:Common|Account|Admin|Errors|Songs|SongSelect|Bibles|Media|Services|Themes)\.[A-Za-z][A-Za-z0-9_.-]*[A-Za-z0-9])""")]
     private static partial Regex Key();
 
     [GeneratedRegex("[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}")]

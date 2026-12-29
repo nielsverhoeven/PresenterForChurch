@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Songs.Add" xml:space="preserve"><value>Ajouter :</value></data>
+  <data name="Songs.AddArrangement" xml:space="preserve"><value>+ Ordre</value></data>
+  <data name="Songs.AddOther" xml:space="preserve"><value>+ Autre section</value></data>
+  <data name="Songs.AddTo" xml:space="preserve"><value>Ajouter {0} à {1}</value></data>
+  <data name="Songs.All" xml:space="preserve"><value>← Tous les chants</value></data>
+  <data name="Songs.Arrangement" xml:space="preserve"><value>Ordre {0}</value></data>
+  <data name="Songs.Arrangements" xml:space="preserve"><value>Ordres du chant</value></data>
+  <data name="Songs.ArrangementsHelp" xml:space="preserve"><value>Un ordre du chant est l’ordre dans lequel les sections sont chantées ; une section peut revenir.</value></data>
+  <data name="Songs.AuthorsPerLine" xml:space="preserve"><value>Auteurs (un par ligne)</value></data>
+  <data name="Songs.CcliNumber" xml:space="preserve"><value>Numéro de chant CCLI</value></data>
+  <data name="Songs.ChangedElsewhere" xml:space="preserve"><value>Ce chant a été modifié par quelqu’un d’autre pendant que vous l’aviez ouvert.</value></data>
+  <data name="Songs.Conflict" xml:space="preserve"><value>Non enregistré : ce chant a été modifié par quelqu’un d’autre après son ouverture.</value></data>
+  <data name="Songs.DefaultArrangement" xml:space="preserve"><value>Ordre par défaut</value></data>
+  <data name="Songs.DeleteQuestion" xml:space="preserve"><value>Supprimer ce chant ?</value></data>
+  <data name="Songs.Deleted" xml:space="preserve"><value>Le chant est supprimé.</value></data>
+  <data name="Songs.Edit" xml:space="preserve"><value>Modifier le chant</value></data>
+  <data name="Songs.FirstLine" xml:space="preserve"><value>Première ligne</value></data>
+  <data name="Songs.Import" xml:space="preserve"><value>Importer de SongSelect</value></data>
+  <data name="Songs.Kind" xml:space="preserve"><value>Type</value></data>
+  <data name="Songs.Kind.Bridge" xml:space="preserve"><value>Pont</value></data>
+  <data name="Songs.Kind.Chorus" xml:space="preserve"><value>Refrain</value></data>
+  <data name="Songs.Kind.Ending" xml:space="preserve"><value>Final</value></data>
+  <data name="Songs.Kind.Intro" xml:space="preserve"><value>Intro</value></data>
+  <data name="Songs.Kind.Other" xml:space="preserve"><value>Autre</value></data>
+  <data name="Songs.Kind.PreChorus" xml:space="preserve"><value>Pré-refrain</value></data>
+  <data name="Songs.Kind.Verse" xml:space="preserve"><value>Couplet</value></data>
+  <data name="Songs.LanguageCode" xml:space="preserve"><value>Code de langue</value></data>
+  <data name="Songs.Missing" xml:space="preserve"><value>Ce chant n’existe pas (ou plus).</value></data>
+  <data name="Songs.New" xml:space="preserve"><value>Nouveau chant</value></data>
+  <data name="Songs.NoMatch" xml:space="preserve"><value>Aucun chant ne correspond à la recherche.</value></data>
+  <data name="Songs.None" xml:space="preserve"><value>Il n’y a pas encore de chants.</value></data>
+  <data name="Songs.NotDeleted" xml:space="preserve"><value>Non supprimé : ce chant a été modifié par quelqu’un d’autre. Rechargez-le d’abord.</value></data>
+  <data name="Songs.Number" xml:space="preserve"><value>Numéro</value></data>
+  <data name="Songs.OwnName" xml:space="preserve"><value>Nom personnalisé</value></data>
+  <data name="Songs.OwnOrder" xml:space="preserve"><value>Sections à la suite</value></data>
+  <data name="Songs.PartEarlier" xml:space="preserve"><value>Avancer {0} (actuellement en position {1})</value></data>
+  <data name="Songs.PartLater" xml:space="preserve"><value>Reculer {0} (actuellement en position {1})</value></data>
+  <data name="Songs.PartRemove" xml:space="preserve"><value>Retirer {0} (position {1})</value></data>
+  <data name="Songs.Problem.ArrangementName" xml:space="preserve"><value>Donnez un nom à chaque ordre du chant.</value></data>
+  <data name="Songs.Problem.EmptyArrangement" xml:space="preserve"><value>L’ordre du chant « {0} » n’a aucune section.</value></data>
+  <data name="Songs.Problem.Number" xml:space="preserve"><value>Le numéro dans le recueil doit être un nombre entier.</value></data>
+  <data name="Songs.Problem.SameArrangement" xml:space="preserve"><value>Plusieurs ordres du chant s’appellent « {0} ».</value></data>
+  <data name="Songs.Problem.SameLabel" xml:space="preserve"><value>Plusieurs sections portent l’étiquette {0}. Donnez à chacune son numéro ou son nom.</value></data>
+  <data name="Songs.Problem.SectionNumber" xml:space="preserve"><value>Les numéros des sections vont de 1 à 999.</value></data>
+  <data name="Songs.Problem.Title" xml:space="preserve"><value>Donnez un titre au chant.</value></data>
+  <data name="Songs.RemoveArrangement" xml:space="preserve"><value>Retirer l’ordre</value></data>
+  <data name="Songs.Search" xml:space="preserve"><value>Rechercher un titre, une première ligne, un recueil, un numéro ou un auteur</value></data>
+  <data name="Songs.Section" xml:space="preserve"><value>Section {0}</value></data>
+  <data name="Songs.Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Songs.Songbook" xml:space="preserve"><value>Recueil</value></data>
+  <data name="Songs.SongbookNumber" xml:space="preserve"><value>Numéro dans le recueil</value></data>
+  <data name="Songs.TextOf" xml:space="preserve"><value>Texte de {0}</value></data>
+</root>

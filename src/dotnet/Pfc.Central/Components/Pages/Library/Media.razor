@@ -5,14 +5,14 @@
 @inject BlobStore Blobs
 @inject MediaUploadService Uploads
 
-<PageTitle>Media</PageTitle>
-<h1>Media</h1>
+<PageTitle>@T["Common.Nav.Media"]</PageTitle>
+<h1>@T["Common.Nav.Media"]</h1>
 
 @if (CanWrite)
 {
     <div class="block">
-        <FileDrop InputId="media-files" Multiple Label="Drop files here, or choose them"
-                  Hint="@($"Pictures, video and sound, at most {Format.Size(Uploads.MaxBytes)} each.")" WholePage OnFiles="UploadAsync" />
+        <FileDrop InputId="media-files" Multiple Label="@T["Media.Drop"]"
+                  Hint="@T["Media.DropHint", Format.Size(Uploads.MaxBytes)]" WholePage OnFiles="UploadAsync" />
         @if (_progress.Count > 0)
         {
             <ul class="progress" role="status">
@@ -37,26 +37,26 @@
 @if (_editing is not null)
 {
     <form class="block" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-        <h2>Edit @_editing.Name</h2>
+        <h2>@T["Common.EditItem", _editing.Name]</h2>
         <div class="form-grid">
-            <label>Name <input id="media-name" @bind="_name" maxlength="200" /></label>
-            <label>Tags (separated by commas) <input id="media-tags" @bind="_tags" /></label>
+            <label>@T["Common.Name"] <input id="media-name" @bind="_name" maxlength="200" /></label>
+            <label>@T["Media.TagsLabel"] <input id="media-tags" @bind="_tags" /></label>
         </div>
         <div class="actions">
-            <button type="submit" class="primary">Save</button>
-            <button type="button" @onclick="() => _editing = null">Cancel</button>
+            <button type="submit" class="primary">@T["Common.Save"]</button>
+            <button type="button" @onclick="() => _editing = null">@T["Common.Cancel"]</button>
         </div>
     </form>
 }
 
-<SearchBox Label="Search name or tag" Value="@_search" ValueChanged="SearchAsync" />
+<SearchBox Label="@T["Media.Search"]" Value="@_search" ValueChanged="SearchAsync" />
 @if (_list is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (_list.Total == 0)
 {
-    <p>@(_search.Length == 0 ? "There are no media files yet." : "No file matches the search.")</p>
+    <p>@(_search.Length == 0 ? T["Media.None"] : T["Media.NoMatch"])</p>
 }
 else
 {
@@ -73,27 +73,27 @@ else
                     }
                     else
                     {
-                        <span>@media?.MediaType</span>
+                        <span>@TypeOf(media)</span>
                     }
                 </div>
                 <strong class="tile-name">@entry.Name</strong>
                 <span class="muted">
-                    @media?.MediaType@(blob is null ? "" : " · " + Format.Size(blob.Size))@(media is { Width: { } w, Height: { } height } ? $" · {w} × {height}" : "")
+                    @TypeOf(media)@(blob is null ? "" : " · " + Format.Size(blob.Size))@(media is { Width: { } w, Height: { } height } ? $" · {w} × {height}" : "")
                 </span>
                 @if (media is { Tags.Count: > 0 })
                 {
-                    <span>Tags: @string.Join(", ", media.Tags)</span>
+                    <span>@T["Media.Tags", string.Join(", ", media.Tags)]</span>
                 }
                 <span class="muted">@entry.UpdatedBy · @Format.When(entry.UpdatedAt)</span>
                 <span class="row-actions">
                     @if (entry.BlobHash is not null)
                     {
-                        <a class="button" href="/files/@entry.BlobHash" download="@entry.Name" aria-label="@("Download " + entry.Name)">Download</a>
+                        <a class="button" href="/files/@entry.BlobHash" download="@entry.Name" aria-label="@T["Media.DownloadItem", entry.Name]">@T["Media.Download"]</a>
                     }
                     @if (CanWrite)
                     {
-                        <button type="button" aria-label="@("Edit " + entry.Name)" @onclick="() => Edit(entry)">Edit</button>
-                        <button type="button" class="danger" aria-label="@("Delete " + entry.Name)" @onclick="() => AskDeleteAsync(entry)">Delete</button>
+                        <button type="button" aria-label="@T["Common.EditItem", entry.Name]" @onclick="() => Edit(entry)">@T["Common.Edit"]</button>
+                        <button type="button" class="danger" aria-label="@T["Common.DeleteItem", entry.Name]" @onclick="() => AskDeleteAsync(entry)">@T["Common.Delete"]</button>
                     }
                 </span>
             </li>
@@ -104,11 +104,11 @@ else
 
 @if (_deleting is not null)
 {
-    <ConfirmDialog Title="Delete this file?" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
-        <p>"@_deleting.Name" is removed for the whole church.</p>
+    <ConfirmDialog Title="@T["Media.DeleteQuestion"]" OnConfirm="DeleteAsync" OnCancel="() => _deleting = null">
+        <p>@T["Common.RemovedForAll", _deleting.Name]</p>
         @if (_uses.Count > 0)
         {
-            <p><strong>Attention:</strong> it is still used by:</p>
+            <p><strong>@T["Media.StillUsed"]</strong></p>
             <ul>
                 @foreach (string use in _uses)
                 {
@@ -165,6 +165,8 @@ else
         (_files, _list) = (files, list);
     }
 
+    private string TypeOf(MediaPayload? media) => T["Common.MediaType." + (media?.MediaType ?? "missing")];
+
     private Task SearchAsync(string value)
     {
         (_search, _page) = (value, 0);
@@ -183,7 +185,7 @@ else
         _progress.Clear();
         if (e.FileCount > MediaUploadService.MaxFiles)
         {
-            _problem = $"Add at most {MediaUploadService.MaxFiles} files at a time.";
+            _problem = T["Media.TooMany", MediaUploadService.MaxFiles];
             return;
         }
 
@@ -194,11 +196,11 @@ else
                 break;
             }
 
-            _progress.Add($"{file.Name}: uploading…");
+            _progress.Add(T["Media.Uploading", file.Name]);
             StateHasChanged();
-            MediaUploadResult result = await Uploads.AddAsync(file, actor);
-            _progress[^1] = $"{result.Name}: " + (result.Problem is { } problem ? "not added, " + problem : result.MediaType == "image" && !MediaFiles.IsShownByApplication(result.Name)
-                ? "added, but the application shows only PNG, JPG and WebP pictures." : "added.");
+            MediaUploadResult result = await Uploads.AddAsync(file, actor, T);
+            _progress[^1] = result.Problem is { } problem ? T["Media.NotAdded", result.Name, problem]
+                : T[result.MediaType == "image" && !MediaFiles.IsShownByApplication(result.Name) ? "Media.AddedNotShown" : "Media.Added", result.Name];
             StateHasChanged();
         }
 
@@ -224,7 +226,7 @@ else
         _message = _problem = null;
         if (string.IsNullOrWhiteSpace(_name))
         {
-            _problem = "Give the file a name.";
+            _problem = T["Media.NeedsName"];
             return;
         }
 
@@ -236,11 +238,11 @@ else
                 media with { FileName = name, Tags = MediaFiles.Tags(_tags) }, _editing.BlobHash, actor, _editing.Revision);
             if (result.Status == UpsertStatus.Conflict)
             {
-                _problem = "Not saved: this file was changed by someone else. Cancel and open it again.";
+                _problem = T["Media.Conflict"];
                 return;
             }
 
-            _message = $"\"{name}\" is saved.";
+            _message = T["Common.SavedItem", name];
             _editing = null;
             await LoadAsync();
         }
@@ -258,7 +260,7 @@ else
             ThemePayload? payload = theme.Payload<ThemePayload>();
             if (payload?.BackgroundMediaId == entry.Id)
             {
-                uses.Add($"the theme \"{theme.Name}\" as its background");
+                uses.Add(T["Media.UsedByTheme", theme.Name]);
             }
 
             if (payload is not null && ThemeLayout.AllBlocks(payload.Theme).Any(b => b.MediaId == entry.Id))
@@ -271,7 +273,7 @@ else
         {
             if (service.Payload<ServicePayload>()?.Entries.Any(x => x.MediaId == entry.Id) == true)
             {
-                uses.Add($"the service \"{service.Name}\"");
+                uses.Add(T["Media.UsedByService", service.Name]);
             }
         }
 
@@ -292,11 +294,11 @@ else
         UpsertResult result = await Store.DeleteAsync(entry.Id, actor, entry.Revision);
         if (result.Status == UpsertStatus.Conflict)
         {
-            _problem = "Not deleted: this file was changed by someone else. Look at it again.";
+            _problem = T["Media.DeleteConflict"];
         }
         else
         {
-            _message = $"\"{entry.Name}\" is deleted.";
+            _message = T["Common.DeletedItem", entry.Name];
             if (_editing?.Id == entry.Id)
             {
                 _editing = null;

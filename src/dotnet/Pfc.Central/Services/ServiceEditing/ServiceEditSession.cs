@@ -2,6 +2,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 
 namespace Pfc.Central.Services;
 
@@ -21,7 +22,7 @@ public enum SaveState
 /// <c>afterRead</c> is for tests: it runs between reading a change from elsewhere and taking it over.
 /// </summary>
 public sealed class ServiceEditSession(
-    LibraryStore store, Guid id, string actor, TimeSpan? debounce = null, Func<Task>? afterRead = null) : IDisposable
+    LibraryStore store, Guid id, string actor, UiText text, TimeSpan? debounce = null, Func<Task>? afterRead = null) : IDisposable
 {
     private bool _disposed;
     private readonly SemaphoreSlim _saving = new(1, 1);
@@ -115,12 +116,12 @@ public sealed class ServiceEditSession(
                 }
                 catch (CentralException ex)
                 {
-                    Fail(ex.Message);
+                    Fail(text.Of(ex));
                     break;
                 }
                 catch (Exception ex) when (ex is DbException or DbUpdateException or IOException)
                 {
-                    Fail("The server could not store the change.");
+                    Fail(text["Services.StoreFailed"]);
                     break;
                 }
 
@@ -128,8 +129,8 @@ public sealed class ServiceEditSession(
                 {
                     await ApplyAsync(result.Item);
                     Notice = Exists
-                        ? $"Changed by {result.Item!.UpdatedBy}; you now see the newest version. Your last change was not saved."
-                        : $"This service was deleted{(result.Item is { } gone ? " by " + gone.UpdatedBy : string.Empty)}.";
+                        ? text["Services.Changed", result.Item!.UpdatedBy]
+                        : DeletedText(result.Item);
                     break;
                 }
 
@@ -185,7 +186,7 @@ public sealed class ServiceEditSession(
                 await ApplyAsync(item);
                 if (!Exists)
                 {
-                    Notice = $"This service was deleted{(item is null ? string.Empty : " by " + item.UpdatedBy)}.";
+                    Notice = DeletedText(item);
                 }
             }
             finally
@@ -216,7 +217,7 @@ public sealed class ServiceEditSession(
             if (result.Status == UpsertStatus.Conflict)
             {
                 await ApplyAsync(result.Item);
-                Notice = $"Changed by {result.Item?.UpdatedBy}; you now see the newest version. The service was not deleted.";
+                Notice = text["Services.ChangedNotDeleted", result.Item?.UpdatedBy];
                 Updated?.Invoke();
                 return false;
             }
@@ -237,6 +238,9 @@ public sealed class ServiceEditSession(
         _disposed = true;
         _saving.Dispose();
     }
+
+    private string DeletedText(LibraryEntry? item) =>
+        item is null ? text["Services.WasDeleted"] : text["Services.WasDeletedBy", item.UpdatedBy];
 
     private void Fail(string message)
     {

@@ -1,6 +1,6 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 <label class="svc-field">
-    <span>Title</span>
+    <span>@T["Common.Title"]</span>
     <input @bind:get="Title" @bind:set="v => TitleChanged.InvokeAsync(v ?? string.Empty)" @bind:event="oninput" />
 </label>
 @for (int i = 0; i < Slides.Count; i++)
@@ -8,16 +8,16 @@
     int index = i;
     <div class="svc-slide-edit">
         <label class="svc-field">
-            <span>Slide @(index + 1)</span>
+            <span>@T["Services.Slide", index + 1]</span>
             <textarea rows="4" @bind:get="Slides[index]" @bind:set="v => EditAsync(index, v ?? string.Empty)" @bind:event="oninput"></textarea>
         </label>
         @if (Slides.Count > 1)
         {
-            <button type="button" @onclick="() => RemoveAsync(index)">Remove slide @(index + 1)</button>
+            <button type="button" @onclick="() => RemoveAsync(index)">@T["Services.RemoveSlide", index + 1]</button>
         }
     </div>
 }
-<button type="button" @onclick="AddAsync">+ Slide</button>
+<button type="button" @onclick="AddAsync">@T["Services.AddSlide"]</button>
 
 @code {
     [Parameter]

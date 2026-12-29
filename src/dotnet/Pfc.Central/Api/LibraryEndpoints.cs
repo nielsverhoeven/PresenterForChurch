@@ -9,6 +9,7 @@ using Microsoft.Net.Http.Headers;
 using Pfc.Central.Auth;
 using Pfc.Central.Contracts;
 using Pfc.Central.Editing;
+using Pfc.Central.Resources;
 using Pfc.Central.Services;
 using Pfc.Domain;
 
@@ -218,9 +219,10 @@ internal static class LibraryEndpoints
         LibraryEntry entry = await FindAsync(store, ItemKinds.Service, id, cancellationToken);
         ServicePayload service = entry.Payload<ServicePayload>()!;
         ServiceReferences references = await ServiceReferences.LoadAsync(store, [service], cancellationToken);
-        List<ApiServiceIssue> issues = [.. ServiceChecker.Check(service, references, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
+        var text = new UiText(); // The API speaks English, whatever the language of the church.
+        List<ApiServiceIssue> issues = [.. ServiceChecker.Check(service, references, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime), text)
             .Select(i => new ApiServiceIssue(i.Severity switch { IssueSeverity.Problem => "problem", IssueSeverity.Warning => "warning", _ => "info" }, i.Message, i.EntryId))];
-        return ApiResults.Ok(new ApiServiceCheck(issues, service.Entries.DistinctBy(e => e.Id).ToDictionary(e => e.Id, e => ServiceText.Describe(e, references).Title)));
+        return ApiResults.Ok(new ApiServiceCheck(issues, service.Entries.DistinctBy(e => e.Id).ToDictionary(e => e.Id, e => ServiceText.Describe(e, references, text).Title)));
     }
 
     private static async Task<IResult> DuplicateServiceAsync(Guid id, HttpContext context, LibraryStore store, TimeProvider time)
@@ -317,7 +319,7 @@ internal static class LibraryEndpoints
         UpsertResult? saved = null;
         IReadOnlyList<string> problems = await BibleIds.SaveAsync(store, form, id, async () => saved = await store.UpsertAsync(
             ItemKinds.Bible, id, new BiblePayload(form.TranslationId.Trim(), form.Name.Trim(), form.Language.Trim(), note, verses),
-            hash, Actor(context), revision, context.RequestAborted), context.RequestAborted);
+            hash, Actor(context), revision, context.RequestAborted), new UiText(), context.RequestAborted);
         return problems.Count > 0
             ? throw new CentralException(ErrorCodes.InvalidPayload, string.Join(" ", problems))
             : saved!.Status == UpsertStatus.Conflict ? throw Changed(saved.Item) : saved.Item!;

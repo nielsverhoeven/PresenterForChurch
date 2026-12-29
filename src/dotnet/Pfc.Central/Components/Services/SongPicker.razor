@@ -1,14 +1,14 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @inject LibraryStore Store
 
-<Dialog Title="Add a song" OnClose="OnClose">
+<Dialog Title="@T["Services.AddSong"]" OnClose="OnClose">
     <label class="svc-field">
-        <span>Search by title, first line or songbook number</span>
+        <span>@T["Services.SearchSong"]</span>
         <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
     </label>
     @if (_songs.Count == 0)
     {
-        <p>No songs found.</p>
+        <p>@T["Services.NoSongsFound"]</p>
     }
     else
     {
@@ -25,7 +25,7 @@
         </ul>
         @if (_total > _songs.Count)
         {
-            <p class="svc-muted">@_songs.Count of @_total shown; search to narrow down.</p>
+            <p class="svc-muted">@T["Services.Shown", _songs.Count, _total]</p>
         }
     }
 </Dialog>

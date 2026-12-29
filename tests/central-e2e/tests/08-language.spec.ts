@@ -53,6 +53,12 @@ test('the church language is the start for everyone, and a person can choose ano
   await expect(heading(page, 'Instellingen')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
   await evidence(page, 'language-settings-nl');
+  for (const [url, name] of [['/songs', 'Liederen'], ['/songs/new', 'Nieuw lied'], ['/songs/import', 'Importeren uit SongSelect'], ['/services', 'Diensten'],
+    ['/bibles', 'Bijbels'], ['/bibles/download', 'Gratis bijbels downloaden'], ['/media', 'Media']]) {
+    await page.goto(url);
+    await expect(heading(page, name)).toBeVisible();
+    await evidence(page, `language${url.replaceAll('/', '-')}-nl`);
+  }
 
   await own.goto('/account');
   await expect(heading(own, 'Mijn account')).toBeVisible();

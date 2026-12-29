@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SongSelect.AddAtOnce" xml:space="preserve"><value>Ajouter aussitôt les nouveaux chants à la bibliothèque (un chant déjà présent attend votre contrôle)</value></data>
+  <data name="SongSelect.Added" xml:space="preserve"><value>Ajouté</value></data>
+  <data name="SongSelect.CannotWatch" xml:space="preserve"><value>Ce navigateur ne peut pas reprendre les téléchargements de lui-même (Chrome et Edge le peuvent). Ajoutez le téléchargement ou le texte copié ci-dessous.</value></data>
+  <data name="SongSelect.Check" xml:space="preserve"><value>3. Vérifier et importer</value></data>
+  <data name="SongSelect.ChooseFolder" xml:space="preserve"><value>Choisir le dossier des téléchargements SongSelect</value></data>
+  <data name="SongSelect.Clear" xml:space="preserve"><value>Vider la liste</value></data>
+  <data name="SongSelect.Clipboard" xml:space="preserve"><value>Coller les paroles copiées depuis le presse-papiers</value></data>
+  <data name="SongSelect.Files" xml:space="preserve"><value>Fichiers téléchargés : choisissez-les ou déposez-les ici ({0} au plus à la fois)</value></data>
+  <data name="SongSelect.FolderFailed" xml:space="preserve"><value>Le dossier n’a pas pu être ouvert. Choisissez-en un autre ou ajoutez vous-même le téléchargement.</value></data>
+  <data name="SongSelect.FolderGone" xml:space="preserve"><value>Le dossier des téléchargements n’est plus lisible. Choisissez-le de nouveau.</value></data>
+  <data name="SongSelect.FolderHelp" xml:space="preserve"><value>Les navigateurs n’autorisent pas une page à lire le dossier Téléchargements lui-même. Créez-y un dossier (par exemple « SongSelect »), choisissez-le ici et enregistrez-y les téléchargements : définissez-le comme emplacement de téléchargement du navigateur, ou laissez le navigateur demander où enregistrer ; il retient le dossier.</value></data>
+  <data name="SongSelect.Get" xml:space="preserve"><value>2. Récupérer le chant ici</value></data>
+  <data name="SongSelect.Import.Many" xml:space="preserve"><value>Importer {0} chants</value></data>
+  <data name="SongSelect.Import.One" xml:space="preserve"><value>Importer {0} chant</value></data>
+  <data name="SongSelect.InLibrary" xml:space="preserve"><value>Dans la bibliothèque</value></data>
+  <data name="SongSelect.LeaveOut" xml:space="preserve"><value>Écarter</value></data>
+  <data name="SongSelect.NewTab" xml:space="preserve"><value>ou dans un nouvel onglet</value></data>
+  <data name="SongSelect.NoClipboard" xml:space="preserve"><value>Le presse-papiers est illisible ou ne contient pas de texte. Collez les paroles dans le champ ci-dessous.</value></data>
+  <data name="SongSelect.NoFolder" xml:space="preserve"><value>Aucun dossier choisi. Les navigateurs refusent le dossier Téléchargements lui-même : choisissez un dossier à l’intérieur.</value></data>
+  <data name="SongSelect.NoNumber" xml:space="preserve"><value>aucun</value></data>
+  <data name="SongSelect.NoSong" xml:space="preserve"><value>{0} : aucun chant n’a pu en être lu. Téléchargez les paroles en fichier texte, .usr ou ChordPro.</value></data>
+  <data name="SongSelect.NotLyrics" xml:space="preserve"><value>{0} : ce n’est pas un fichier de paroles (vide ou de plus de {1}).</value></data>
+  <data name="SongSelect.OnlyFirst" xml:space="preserve"><value>Seuls les {0} premiers fichiers sur {1} ont été lus.</value></data>
+  <data name="SongSelect.Open" xml:space="preserve"><value>1. Ouvrir SongSelect</value></data>
+  <data name="SongSelect.OpenBeside" xml:space="preserve"><value>Ouvrir SongSelect à côté de cette page</value></data>
+  <data name="SongSelect.OpenHelp" xml:space="preserve"><value>SongSelect ne peut pas s’afficher dans un autre site ; il s’ouvre donc dans sa propre fenêtre, à côté de cette page. Connectez-vous-y avec votre propre compte. Ce serveur ne contacte jamais SongSelect : il lit seulement les fichiers et le texte que vous fournissez ici.</value></data>
+  <data name="SongSelect.OrPaste" xml:space="preserve"><value>Ou collez les paroles copiées ici</value></data>
+  <data name="SongSelect.PasteFirst" xml:space="preserve"><value>Collez d’abord les paroles.</value></data>
+  <data name="SongSelect.Pasted" xml:space="preserve"><value>Texte collé</value></data>
+  <data name="SongSelect.ReadFailed" xml:space="preserve"><value>Un fichier n’a pas pu être lu. Réessayez.</value></data>
+  <data name="SongSelect.ReadText" xml:space="preserve"><value>Lire ce texte</value></data>
+  <data name="SongSelect.ReplaceHelp" xml:space="preserve"><value>Un chant remplacé garde sa place dans les cultes, son recueil, sa langue et les ordres du chant qui conviennent encore au nouveau texte.</value></data>
+  <data name="SongSelect.Replaces" xml:space="preserve"><value>Remplace le texte de</value></data>
+  <data name="SongSelect.StopWatching" xml:space="preserve"><value>Arrêter la surveillance</value></data>
+  <data name="SongSelect.Summary" xml:space="preserve"><value>Ajoutés : {0}, remplacés : {1}, déjà à jour : {2}.</value></data>
+  <data name="SongSelect.SummaryFailed.Many" xml:space="preserve"><value>{0} n’ont pas pu être importés ; voir la liste.</value></data>
+  <data name="SongSelect.SummaryFailed.One" xml:space="preserve"><value>{0} n’a pas pu être importé ; voir la liste.</value></data>
+  <data name="SongSelect.Text" xml:space="preserve"><value>Texte</value></data>
+  <data name="SongSelect.TooMuch" xml:space="preserve"><value>C’est trop de texte pour un seul chant.</value></data>
+  <data name="SongSelect.UpToDate" xml:space="preserve"><value>Déjà à jour</value></data>
+  <data name="SongSelect.Updated" xml:space="preserve"><value>Texte remplacé</value></data>
+  <data name="SongSelect.WatchHelp" xml:space="preserve"><value>Indiquez une fois un dossier pour vos téléchargements SongSelect. Ensuite, chaque texte de chant (fichier texte, .usr ou ChordPro) qui y arrive est repris ici de lui-même, sans téléversement.</value></data>
+  <data name="SongSelect.Watching" xml:space="preserve"><value>Le dossier « {0} » est surveillé.</value></data>
+  <data name="SongSelect.WatchingHelp" xml:space="preserve"><value>Téléchargez les paroles d’un chant dans SongSelect (fichier texte, .usr ou ChordPro) et enregistrez-les dans ce dossier : elles apparaissent ci-dessous d’elles-mêmes. Gardez cette page ouverte. Seuls les fichiers avec un numéro de chant CCLI sont pris.</value></data>
+  <data name="SongSelect.Yourself" xml:space="preserve"><value>Ajouter soi-même un téléchargement ou un texte copié</value></data>
+</root>

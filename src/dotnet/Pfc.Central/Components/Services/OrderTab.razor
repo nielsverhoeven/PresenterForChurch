@@ -1,21 +1,21 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @if (Context.State.Entries.Count == 0)
 {
-    <p>Nothing in the order of service yet.</p>
+    <p>@T["Services.NothingYet"]</p>
 }
 <ol class="svc-order">
     @for (int i = 0; i < Context.State.Entries.Count; i++)
     {
         int index = i;
         ServiceEntry entry = Context.State.Entries[index];
-        (string title, string summary) = ServiceText.Describe(entry, Context.References);
+        (string title, string summary) = ServiceText.Describe(entry, Context.References, T);
         <li @key="entry.Id" class="svc-row @(_dragging == entry.Id ? "svc-dragging" : null)"
             @ondragover:preventDefault="Context.CanWrite" @ondrop="() => DropAsync(entry.Id)" @ondrop:preventDefault="true">
             <div class="svc-row-head">
                 <span class="svc-number">@(index + 1)</span>
                 @if (Context.CanWrite)
                 {
-                    <span class="svc-handle" draggable="true" title="Drag to move" aria-hidden="true"
+                    <span class="svc-handle" draggable="true" title="@T["Services.Drag"]" aria-hidden="true"
                           @ondragstart="() => _dragging = entry.Id" @ondragend="() => _dragging = null">≡</span>
                 }
                 <span class="svc-kind">@KindName(entry.Kind)</span>
@@ -23,11 +23,11 @@
                 @if (Context.CanWrite)
                 {
                     <span class="svc-actions">
-                        <button type="button" disabled="@(index == 0)" aria-label="@($"Move {title} up")" title="Move up"
+                        <button type="button" disabled="@(index == 0)" aria-label="@T["Common.MoveItemUp", title]" title="@T["Common.MoveUp"]"
                                 @onclick="() => Context.ChangeAsync(s => s.Move(entry.Id, -1))">↑</button>
-                        <button type="button" disabled="@(index == Context.State.Entries.Count - 1)" aria-label="@($"Move {title} down")" title="Move down"
+                        <button type="button" disabled="@(index == Context.State.Entries.Count - 1)" aria-label="@T["Common.MoveItemDown", title]" title="@T["Common.MoveDown"]"
                                 @onclick="() => Context.ChangeAsync(s => s.Move(entry.Id, 1))">↓</button>
-                        <button type="button" aria-label="@($"Remove {title}")" title="Remove"
+                        <button type="button" aria-label="@T["Common.RemoveItem", title]" title="@T["Common.Remove"]"
                                 @onclick="() => Context.ChangeAsync(s => s.Remove(entry.Id))">✕</button>
                     </span>
                 }
@@ -36,12 +36,12 @@
                 @if (Context.CanWrite)
                 {
                     <label class="svc-field">
-                        <span>Theme</span>
-                        <ThemeSelect Themes="Context.References.Themes" Value="entry.ThemeId" None="Service default"
+                        <span>@T["Services.Theme"]</span>
+                        <ThemeSelect Themes="Context.References.Themes" Value="entry.ThemeId" None="@T["Services.ServiceDefault"]"
                                      ValueChanged="id => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { ThemeId = id }))" />
                     </label>
                     <label class="svc-field svc-grow">
-                        <span>Note for the operator</span>
+                        <span>@T["Services.OperatorNote"]</span>
                         <input @bind:get="entry.Note" @bind:event="oninput"
                                @bind:set="v => Context.ChangeAsync(s => s.Update(entry.Id, x => x with { Note = string.IsNullOrEmpty(v) ? null : v }), false)" />
                     </label>
@@ -49,18 +49,18 @@
                     {
                         <button type="button" aria-expanded="@(_editing == entry.Id ? "true" : "false")"
                                 @onclick="() => _editing = _editing == entry.Id ? null : entry.Id">
-                            @(_editing == entry.Id ? "Done" : "Edit text")
+                            @(_editing == entry.Id ? T["Services.Done"] : T["Services.EditText"])
                         </button>
                     }
                 }
                 else
                 {
                     <span class="svc-muted">
-                        Theme: @(entry.ThemeId is { } t ? Context.References.Themes.GetValueOrDefault(t)?.Theme.Name ?? "missing" : "service default")
+                        @T["Services.ThemeIs", entry.ThemeId is { } t ? Context.References.Themes.GetValueOrDefault(t)?.Theme.Name ?? T["Services.ThemeMissing"] : T["Services.ThemeDefault"]]
                     </span>
                     @if (entry.Note is not null)
                     {
-                        <span>Note: @entry.Note</span>
+                        <span>@T["Services.NoteIs", entry.Note]</span>
                     }
                 }
             </div>
@@ -79,10 +79,10 @@
 @if (Context.CanWrite)
 {
     <div class="svc-add">
-        <button type="button" @onclick="() => _adding = Adding.Song">+ Song</button>
-        <button type="button" @onclick="() => _adding = Adding.Reading">+ Reading</button>
-        <button type="button" @onclick="StartText">+ Text</button>
-        <button type="button" @onclick="() => _adding = Adding.Media">+ Media</button>
+        <button type="button" @onclick="() => _adding = Adding.Song">@T["Services.AddSongButton"]</button>
+        <button type="button" @onclick="() => _adding = Adding.Reading">@T["Services.AddReadingButton"]</button>
+        <button type="button" @onclick="StartText">@T["Services.AddTextButton"]</button>
+        <button type="button" @onclick="() => _adding = Adding.Media">@T["Services.AddMediaButton"]</button>
     </div>
 
     @switch (_adding)
@@ -91,16 +91,16 @@
             <SongPicker OnClose="Close" OnPick="AddSongAsync" />
             break;
         case Adding.Reading:
-            <Dialog Title="Add a reading" OnClose="Close">
+            <Dialog Title="@T["Services.AddReading"]" OnClose="Close">
                 <ReadingForm References="Context.References" OnAdd="AddAsync" />
             </Dialog>
             break;
         case Adding.Text:
-            <Dialog Title="Add text slides" OnClose="Close">
+            <Dialog Title="@T["Services.AddText"]" OnClose="Close">
                 <TextSlidesEditor @bind-Title="_title" Slides="_slides" OnSlides="v => _slides = v.Slides" />
                 <div class="svc-add">
                     <button type="button" class="primary" disabled="@(string.IsNullOrWhiteSpace(_title) && _slides.All(string.IsNullOrWhiteSpace))"
-                            @onclick="AddTextAsync">Add to the order</button>
+                            @onclick="AddTextAsync">@T["Services.AddToOrder"]</button>
                 </div>
             </Dialog>
             break;
@@ -122,7 +122,7 @@
     [CascadingParameter]
     public EditorContext Context { get; set; } = default!;
 
-    private static string KindName(ServiceEntryKind kind) => kind == ServiceEntryKind.Bible ? "Reading" : kind.ToString();
+    private string KindName(ServiceEntryKind kind) => T["Services.Kind." + kind];
 
     private async Task DropAsync(string target)
     {

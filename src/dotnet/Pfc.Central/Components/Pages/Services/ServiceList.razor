@@ -7,21 +7,21 @@
 @inject NavigationManager Navigation
 @inject IAuthorizationService Authorization
 
-<PageTitle>Services</PageTitle>
+<PageTitle>@T["Common.Nav.Services"]</PageTitle>
 <div class="svc" data-interactive="@(RendererInfo.IsInteractive ? "true" : null)">
-    <h1>Services</h1>
+    <h1>@T["Common.Nav.Services"]</h1>
 
     <AuthorizeView Policy="@Policies.ServicesWrite">
         <form class="svc-new" @onsubmit="CreateAsync" @onsubmit:preventDefault="true">
             <label class="svc-field svc-grow">
-                <span>Name of the new service</span>
+                <span>@T["Services.NewName"]</span>
                 <input @bind="_name" autocomplete="off" />
             </label>
             <label class="svc-field">
-                <span>Date</span>
+                <span>@T["Common.Date"]</span>
                 <input type="date" @bind="_date" />
             </label>
-            <button type="submit" class="primary">New service</button>
+            <button type="submit" class="primary">@T["Services.New"]</button>
         </form>
     </AuthorizeView>
     @if (_error is not null)
@@ -30,17 +30,17 @@
     }
 
     <label class="svc-field svc-search">
-        <span>Search by name</span>
+        <span>@T["Services.Search"]</span>
         <input type="search" @bind="_search" @bind:event="oninput" @bind:after="LoadAsync" autocomplete="off" />
     </label>
 
     @if (_rows is null)
     {
-        <p>Loading…</p>
+        <p>@T["Common.Loading"]</p>
     }
     else if (_rows.Count == 0)
     {
-        <p>@(_search.Length > 0 ? "No service matches." : "No services yet.")</p>
+        <p>@(_search.Length > 0 ? T["Services.NoMatch"] : T["Services.None"])</p>
     }
     else
     {
@@ -51,17 +51,17 @@
                 @foreach (Row row in rows)
                 {
                     <li @key="row.Item.Id">
-                        <span class="svc-date">@ServiceText.Date(row.Service.Date) @ServiceText.Time(row.Service.StartTime)</span>
+                        <span class="svc-date">@ServiceText.Date(row.Service.Date, T) @ServiceText.Time(row.Service.StartTime)</span>
                         <a class="svc-name" href="services/@row.Item.Id">@row.Service.Name</a>
-                        <span class="svc-badge svc-badge-@row.Service.Status.ToString().ToLowerInvariant()">@row.Service.Status</span>
-                        <span>@ServiceText.Plural(row.Service.Entries.Count, "item")</span>
-                        <span class="@(row.Warnings > 0 ? "svc-warn" : "svc-muted")">@ServiceText.Plural(row.Warnings, "warning")</span>
+                        <span class="svc-badge svc-badge-@row.Service.Status.ToString().ToLowerInvariant()">@T["Services.Status." + row.Service.Status]</span>
+                        <span>@T.Count("Common.Count.Item", row.Service.Entries.Count)</span>
+                        <span class="@(row.Warnings > 0 ? "svc-warn" : "svc-muted")">@T.Count("Common.Count.Warning", row.Warnings)</span>
                         <span class="svc-muted svc-changed">
-                            Changed by @row.Item.UpdatedBy, @row.Item.UpdatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC
+                            @T["Services.ChangedBy", row.Item.UpdatedBy, row.Item.UpdatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)]
                         </span>
                         <AuthorizeView Policy="@Policies.ServicesWrite">
-                            <button type="button" aria-label="@($"Duplicate {row.Service.Name} of {ServiceText.Date(row.Service.Date)}")"
-                                    @onclick="() => DuplicateAsync(row)">Duplicate</button>
+                            <button type="button" aria-label="@T["Services.DuplicateOf", row.Service.Name, ServiceText.Date(row.Service.Date, T)]"
+                                    @onclick="() => DuplicateAsync(row)">@T["Services.Duplicate"]</button>
                         </AuthorizeView>
                     </li>
                 }
@@ -112,7 +112,7 @@
 
         DateOnly today = Today;
         _rows = [.. services.Select(s => new Row(s.Item, s.Service,
-            ServiceChecker.Check(s.Service, references, today).Count(i => i.Severity != IssueSeverity.Info)))];
+            ServiceChecker.Check(s.Service, references, today, T).Count(i => i.Severity != IssueSeverity.Info)))];
     }
 
     private IEnumerable<(string, IReadOnlyList<Row>)> Groups()
@@ -122,12 +122,12 @@
         List<Row> past = [.. _rows!.Where(r => r.Service.Date < today).OrderByDescending(r => r.Service.Date).ThenByDescending(r => r.Service.StartTime)];
         if (upcoming.Count > 0)
         {
-            yield return ("Upcoming", upcoming);
+            yield return (T["Services.Upcoming"], upcoming);
         }
 
         if (past.Count > 0)
         {
-            yield return ("Past", past);
+            yield return (T["Services.Past"], past);
         }
     }
 
@@ -135,7 +135,7 @@
     {
         if (string.IsNullOrWhiteSpace(_name))
         {
-            _error = "Give the service a name.";
+            _error = T["Services.GiveName"];
             return;
         }
 
@@ -149,7 +149,7 @@
         AuthenticationState state = await Auth;
         if (!(await Authorization.AuthorizeAsync(state.User, Policies.ServicesWrite)).Succeeded)
         {
-            _error = "You may not change services.";
+            _error = T["Services.MayNotChange"];
             return;
         }
 

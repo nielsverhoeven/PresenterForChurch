@@ -47,7 +47,7 @@ Accounts
 - `form-action 'self'` also covers redirects after a form post: going to the provider is a link, or a page that navigates.
 
 Texts and language
-- Rule (of the library and service pages only those for themes follow it yet): no text for people in a `.razor` file or a refusal: every page has `T` (`UiText`, from `_Imports.razor`), `T["Area.Key", args]`;
+- Rule: no text for people in a `.razor` file or a refusal: every page has `T` (`UiText`, from `_Imports.razor`), `T["Area.Key", args]`;
   `T.Count("Area.Key", n)` picks `.One` or `.Many`. A new area is named in `UiStrings.Areas`. Tests check that all four
   languages have the same keys and placeholders. There is no `CultureInfo` here (invariant globalization).
 - A refusal is `CentralException.Refused(code, "Errors.Key", args)`: `Message` stays English for the log and the API, pages show `T.Of(ex)`.

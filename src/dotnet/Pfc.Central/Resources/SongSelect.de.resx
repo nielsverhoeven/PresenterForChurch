@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="SongSelect.AddAtOnce" xml:space="preserve"><value>Neue Lieder sofort in die Bibliothek aufnehmen (ein bereits vorhandenes Lied wartet auf Ihre Prüfung)</value></data>
+  <data name="SongSelect.Added" xml:space="preserve"><value>Hinzugefügt</value></data>
+  <data name="SongSelect.CannotWatch" xml:space="preserve"><value>Dieser Browser kann Downloads nicht selbst übernehmen (Chrome und Edge können es). Fügen Sie den Download oder den kopierten Text unten hinzu.</value></data>
+  <data name="SongSelect.Check" xml:space="preserve"><value>3. Prüfen und importieren</value></data>
+  <data name="SongSelect.ChooseFolder" xml:space="preserve"><value>Ordner für SongSelect-Downloads wählen</value></data>
+  <data name="SongSelect.Clear" xml:space="preserve"><value>Liste leeren</value></data>
+  <data name="SongSelect.Clipboard" xml:space="preserve"><value>Kopierten Liedtext aus der Zwischenablage einfügen</value></data>
+  <data name="SongSelect.Files" xml:space="preserve"><value>Heruntergeladene Dateien: auswählen oder hierher ziehen (höchstens {0} auf einmal)</value></data>
+  <data name="SongSelect.FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden. Wählen Sie einen anderen Ordner oder fügen Sie den Download selbst hinzu.</value></data>
+  <data name="SongSelect.FolderGone" xml:space="preserve"><value>Der Downloadordner kann nicht mehr gelesen werden. Wählen Sie ihn erneut.</value></data>
+  <data name="SongSelect.FolderHelp" xml:space="preserve"><value>Browser lassen eine Seite den Ordner „Downloads“ selbst nicht lesen. Legen Sie darin einen Ordner an (zum Beispiel „SongSelect“), wählen Sie ihn hier und speichern Sie die Downloads dort: Stellen Sie ihn als Downloadordner Ihres Browsers ein oder lassen Sie den Browser nach dem Speicherort fragen; er merkt sich den Ordner.</value></data>
+  <data name="SongSelect.Get" xml:space="preserve"><value>2. Das Lied hierher holen</value></data>
+  <data name="SongSelect.Import.Many" xml:space="preserve"><value>{0} Lieder importieren</value></data>
+  <data name="SongSelect.Import.One" xml:space="preserve"><value>{0} Lied importieren</value></data>
+  <data name="SongSelect.InLibrary" xml:space="preserve"><value>In der Bibliothek</value></data>
+  <data name="SongSelect.LeaveOut" xml:space="preserve"><value>Weglassen</value></data>
+  <data name="SongSelect.NewTab" xml:space="preserve"><value>oder in einem neuen Tab</value></data>
+  <data name="SongSelect.NoClipboard" xml:space="preserve"><value>Die Zwischenablage konnte nicht gelesen werden oder enthält keinen Text. Fügen Sie den Liedtext in das Feld unten ein.</value></data>
+  <data name="SongSelect.NoFolder" xml:space="preserve"><value>Es wurde kein Ordner gewählt. Den Ordner „Downloads“ selbst lehnen Browser ab: Wählen Sie einen Ordner darin.</value></data>
+  <data name="SongSelect.NoNumber" xml:space="preserve"><value>keine</value></data>
+  <data name="SongSelect.NoSong" xml:space="preserve"><value>{0}: Daraus konnte kein Lied gelesen werden. Laden Sie den Liedtext als Textdatei, .usr- oder ChordPro-Datei herunter.</value></data>
+  <data name="SongSelect.NotLyrics" xml:space="preserve"><value>{0}: keine Liedtextdatei (leer oder größer als {1}).</value></data>
+  <data name="SongSelect.OnlyFirst" xml:space="preserve"><value>Nur die ersten {0} der {1} Dateien wurden gelesen.</value></data>
+  <data name="SongSelect.Open" xml:space="preserve"><value>1. SongSelect öffnen</value></data>
+  <data name="SongSelect.OpenBeside" xml:space="preserve"><value>SongSelect neben dieser Seite öffnen</value></data>
+  <data name="SongSelect.OpenHelp" xml:space="preserve"><value>SongSelect lässt sich nicht innerhalb einer anderen Website anzeigen und öffnet sich daher in einem eigenen Fenster neben dieser Seite. Melden Sie sich dort mit Ihrem eigenen Konto an. Dieser Server nimmt selbst nie Verbindung mit SongSelect auf: Er liest nur die Dateien und Texte, die Sie hier übergeben.</value></data>
+  <data name="SongSelect.OrPaste" xml:space="preserve"><value>Oder fügen Sie den kopierten Liedtext hier ein</value></data>
+  <data name="SongSelect.PasteFirst" xml:space="preserve"><value>Fügen Sie zuerst den Liedtext ein.</value></data>
+  <data name="SongSelect.Pasted" xml:space="preserve"><value>Eingefügter Text</value></data>
+  <data name="SongSelect.ReadFailed" xml:space="preserve"><value>Eine Datei konnte nicht gelesen werden. Versuchen Sie es erneut.</value></data>
+  <data name="SongSelect.ReadText" xml:space="preserve"><value>Diesen Text lesen</value></data>
+  <data name="SongSelect.ReplaceHelp" xml:space="preserve"><value>Ein ersetztes Lied behält seinen Platz in Gottesdiensten, sein Liederbuch, seine Sprache und die Liedabläufe, die noch zum neuen Text passen.</value></data>
+  <data name="SongSelect.Replaces" xml:space="preserve"><value>Ersetzt den Text von</value></data>
+  <data name="SongSelect.StopWatching" xml:space="preserve"><value>Nicht mehr beobachten</value></data>
+  <data name="SongSelect.Summary" xml:space="preserve"><value>{0} hinzugefügt, {1} ersetzt, {2} bereits aktuell.</value></data>
+  <data name="SongSelect.SummaryFailed.Many" xml:space="preserve"><value>{0} konnten nicht importiert werden; siehe Liste.</value></data>
+  <data name="SongSelect.SummaryFailed.One" xml:space="preserve"><value>{0} konnte nicht importiert werden; siehe Liste.</value></data>
+  <data name="SongSelect.Text" xml:space="preserve"><value>Text</value></data>
+  <data name="SongSelect.TooMuch" xml:space="preserve"><value>Das ist zu viel Text für ein Lied.</value></data>
+  <data name="SongSelect.UpToDate" xml:space="preserve"><value>Bereits aktuell</value></data>
+  <data name="SongSelect.Updated" xml:space="preserve"><value>Text ersetzt</value></data>
+  <data name="SongSelect.WatchHelp" xml:space="preserve"><value>Bestimmen Sie einmal einen Ordner für Ihre SongSelect-Downloads. Danach wird jeder heruntergeladene Liedtext (Textdatei, .usr oder ChordPro) in diesem Ordner hier von selbst übernommen, ohne Hochladen.</value></data>
+  <data name="SongSelect.Watching" xml:space="preserve"><value>Der Ordner „{0}“ wird beobachtet.</value></data>
+  <data name="SongSelect.WatchingHelp" xml:space="preserve"><value>Laden Sie in SongSelect den Text eines Liedes herunter (Textdatei, .usr oder ChordPro) und speichern Sie ihn in diesem Ordner: Er erscheint unten von selbst. Lassen Sie diese Seite geöffnet. Nur Dateien mit einer CCLI-Liednummer werden übernommen.</value></data>
+  <data name="SongSelect.Yourself" xml:space="preserve"><value>Einen Download oder kopierten Text selbst hinzufügen</value></data>
+</root>

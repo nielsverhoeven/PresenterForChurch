@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using Pfc.Central.Contracts;
+using Pfc.Central.Resources;
 using Pfc.Central.Services;
 
 namespace Pfc.Central.Tests;
@@ -18,7 +19,7 @@ public sealed class MediaUploadTests
     public async Task A_picture_becomes_a_media_item_with_its_size_and_a_name_without_folders()
     {
         await using var server = new CentralFactory();
-        MediaUploadResult result = await server.Get<MediaUploadService>().AddAsync(new FakeFile("folder/sunrise.png", Png), "editor@example.org");
+        MediaUploadResult result = await server.Get<MediaUploadService>().AddAsync(new FakeFile("folder/sunrise.png", Png), "editor@example.org", new UiText());
 
         Assert.Null(result.Problem);
         Assert.Equal(("sunrise.png", "image"), (result.Name, result.MediaType));
@@ -34,10 +35,10 @@ public sealed class MediaUploadTests
         await using var server = new CentralFactory();
         MediaUploadService uploads = server.Get<MediaUploadService>();
         var file = new FakeFile("long.mp4", Png) { Size = uploads.MaxBytes + 1 };
-        MediaUploadResult result = await uploads.AddAsync(file, "editor@example.org");
+        MediaUploadResult result = await uploads.AddAsync(file, "editor@example.org", new UiText());
 
         Assert.Null(result.Id);
-        Assert.StartsWith("larger than", result.Problem, StringComparison.Ordinal);
+        Assert.StartsWith("The file is larger than", result.Problem, StringComparison.Ordinal);
         Assert.False(file.Opened);
     }
 
@@ -46,10 +47,10 @@ public sealed class MediaUploadTests
     {
         await using var server = new CentralFactory();
         MediaUploadResult result = await server.Get<MediaUploadService>()
-            .AddAsync(new FakeFile("a.png", Png) { Failure = new JSException("There is no file with this id.") }, "editor@example.org");
+            .AddAsync(new FakeFile("a.png", Png) { Failure = new JSException("There is no file with this id.") }, "editor@example.org", new UiText());
 
         Assert.Null(result.Id);
-        Assert.Equal("the upload did not finish.", result.Problem);
+        Assert.Equal("The upload did not finish.", result.Problem);
         Assert.Equal(0, (await server.Get<LibraryStore>().ListAsync(ItemKinds.Media)).Total);
     }
 
