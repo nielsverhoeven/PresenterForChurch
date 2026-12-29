@@ -37,7 +37,7 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
         }
 
         return count == 0
-            ? throw new CentralException(ErrorCodes.InvalidPayload, "The file contains no verses; it is not a Zefania XML Bible.")
+            ? throw CentralException.Refused(ErrorCodes.InvalidPayload, "Errors.NoVerses")
             : new BibleFileInfo(header.Title ?? header.Name, NormalizeLanguage(header.Language), header.Rights, count);
     }
 
@@ -76,7 +76,7 @@ public sealed class BibleFileReader(BlobStore blobs) : IDisposable
                 }
                 catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
                 {
-                    throw new CentralException(ErrorCodes.BlobMissing, "The Bible file is not on the server.");
+                    throw CentralException.Refused(ErrorCodes.BlobMissing, "Errors.BibleFileMissing");
                 }
 
                 books = verses.ToLookup(v => v.Book);

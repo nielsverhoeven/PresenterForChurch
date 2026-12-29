@@ -85,8 +85,8 @@ public sealed record EnrolRequest(string Code, string DeviceName, string? AppVer
 /// <summary>Answer of <c>POST /enrol</c>. The token is given once.</summary>
 public sealed record EnrolResponse(string DeviceId, string Token, string ServerId, string ServerName, bool CanWrite);
 
-/// <summary>Answer of <c>GET /info</c>.</summary>
-public sealed record ServerInfo(string ServerId, string ServerName, int Protocol, long LatestRevision, bool CanWrite, long MaxBlobBytes);
+/// <summary>Answer of <c>GET /info</c>. <see cref="Language"/> is the preferred language of the church (null from a server that has no such setting).</summary>
+public sealed record ServerInfo(string ServerId, string ServerName, int Protocol, long LatestRevision, bool CanWrite, long MaxBlobBytes, string? Language = null);
 
 /// <summary>A stored file: lower-case hexadecimal SHA-256, size in bytes and content type.</summary>
 public sealed record BlobRef(string Hash, long Size, string ContentType);

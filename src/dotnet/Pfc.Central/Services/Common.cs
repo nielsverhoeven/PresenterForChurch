@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Security.Cryptography;
 using System.Text;
+using Pfc.Central.Resources;
+using Pfc.Domain;
 
 namespace Pfc.Central.Services;
 
@@ -24,6 +26,17 @@ public sealed class CentralException : Exception
         : base(message, innerException) => Code = Contracts.ErrorCodes.BadRequest;
 
     public string Code { get; }
+
+    /// <summary>Key of the message in the text tables, for showing it in the language of the person; null when it has none.</summary>
+    public string? TextKey { get; private init; }
+
+    public IReadOnlyList<object?> TextArgumentList { get; private init; } = [];
+
+    internal object?[] TextArguments => [.. TextArgumentList];
+
+    /// <summary>A refusal with a text from the tables. <see cref="Exception.Message"/> is the English text (the sync API and the log).</summary>
+    public static CentralException Refused(string code, string textKey, params object?[] arguments) =>
+        new(code, UiStrings.Format(textKey, UiLanguages.Default, arguments)) { TextKey = textKey, TextArgumentList = arguments };
 }
 
 /// <summary>One page of a list and the number of entries in the whole list.</summary>

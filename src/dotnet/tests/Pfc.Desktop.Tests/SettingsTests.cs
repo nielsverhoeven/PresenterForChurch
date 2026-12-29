@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Text.RegularExpressions;
+using Pfc.Desktop.Hosting;
 using Pfc.Desktop.Resources;
 using Pfc.Desktop.Services;
 using Pfc.Desktop.ViewModels;
@@ -423,12 +424,38 @@ public partial class SettingsTests
     {
         await using TestEnv env = await TestEnv.CreateAsync(seed: false);
         var vm = new SettingsViewModel(env.Main, env.Picker);
-        Assert.Equal(UiLanguages.All.Select(l => l.Code), vm.LanguageOptions.Select(o => o.Value));
+        Assert.Equal([string.Empty, .. UiLanguages.All.Select(l => l.Code)], vm.LanguageOptions.Select(o => o.Value));
+        Assert.Equal(string.Empty, vm.Language.Value);
         vm.Language = vm.LanguageOptions.First(o => o.Value == "de");
         Assert.True(vm.NeedsRestart);
         Assert.Equal("de", env.Prefs.Language);
         Assert.Contains("{Binding ImportSchedules}", View(SettingsPage.Import), StringComparison.Ordinal);
         Assert.Contains("{Binding Language}", View(SettingsPage.General), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_an_own_choice_the_app_follows_the_preferred_language_of_the_church()
+    {
+        await using TestEnv env = await TestEnv.CreateAsync(seed: false);
+        var vm = new SettingsViewModel(env.Main, env.Picker);
+        Assert.False(vm.NeedsRestart);
+
+        // A sync brings the language; it applies at the next start.
+        env.Host.SyncHost.Set(new SyncStatus(Connected: true, PreferredLanguage: "nl"));
+        Assert.Equal("nl", env.Prefs.EffectiveLanguage);
+        Assert.True(vm.NeedsRestart);
+
+        // The own choice of this computer goes first, and taking it back follows the church again.
+        vm.Language = vm.LanguageOptions.First(o => o.Value == "en");
+        Assert.False(vm.NeedsRestart);
+        vm.Language = vm.LanguageOptions[0];
+        Assert.True(vm.NeedsRestart);
+
+        await env.Prefs.FlushAsync();
+        await env.Db.Settings.SetAsync(Pfc.Sync.SyncSettingKeys.Language, "nl");
+        var next = new UiPreferences(env.Db);
+        await next.LoadAsync();
+        Assert.Equal((string.Empty, "nl"), (next.Language, next.EffectiveLanguage));
     }
 
     [GeneratedRegex(@"<s:SettingRow\b[^>]*?\bTitle=""\{res:T ([A-Za-z0-9.]+)\}""")]

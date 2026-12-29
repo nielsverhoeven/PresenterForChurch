@@ -67,6 +67,9 @@ public sealed class User
     /// <summary>Whether the identity provider vouched for <see cref="Email"/>; null for an account it never signed in to.</summary>
     public bool? EmailVerified { get; set; }
 
+    /// <summary>The language this person chose; null to follow the preferred language of the church.</summary>
+    public string? Language { get; set; }
+
     public bool Disabled { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastSignInAt { get; set; }

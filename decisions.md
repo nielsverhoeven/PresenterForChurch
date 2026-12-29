@@ -115,3 +115,12 @@ web pages show blocks but do not edit them.
 Choices made while building, for Niels to review: an output shows whole clicks only (3 next to 2 shows 2); the default is
 "as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
 readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.
+
+## 2026-12-29 (language of the church)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Language per church | An administrator chooses only the **preferred language** of the church; it holds for the **web pages and the application**. **Every user can always choose another language** | `design/08-central-server.md`, "Language"; the web pages get English, Dutch, German and French, as the application has (D15) |
+
+Choices made while building, for Niels to review: the application shows a changed language at its next start; a computer that
+already had a language chosen keeps it; the sign-in page has a button per language.

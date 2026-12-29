@@ -63,7 +63,7 @@ are in `Pfc.Central.Contracts`. Every call except `enrol` carries `Authorization
 | Call | Does |
 |---|---|
 | `POST /enrol` `{code, deviceName, appVersion}` | Exchanges a single-use enrolment code (valid 15 minutes) for `{deviceId, token, serverId, serverName, canWrite}`. Rate-limited; a wrong code is `401 invalid_code` |
-| `GET /info` | `{serverId, serverName, protocol, latestRevision, canWrite, maxBlobBytes}` |
+| `GET /info` | `{serverId, serverName, protocol, latestRevision, canWrite, maxBlobBytes, language}`; `language` is the preferred language of the church (an older server leaves it out) |
 | `GET /changes?since=<cursor>&limit=<n>&kinds=song,theme` | Items with `revision > since`, ascending, at most `limit` (default 200, maximum 500): `{serverId, items[], nextCursor, hasMore, latestRevision}`. Each item is its **current** state, once |
 | `GET /blobs/{hash}` | The file; supports ranges and `ETag` |
 | `PUT /blobs/{hash}` (write) | Uploads a file; the server checks the hash and the size limit. `201`, or `200` when it was there already |
@@ -168,6 +168,19 @@ Status *Draft* keeps a service on the server; *Ready* sends it to the applicatio
 saves each change by itself and says so; two people editing the same service get the newest version with a notice
 instead of overwriting each other silently (the revision is checked on save).
 
+## Language
+
+An administrator sets the **preferred language of the church** (English, Dutch, German or French) at first setup or on
+the Settings page. It is only a default: every person can choose another one.
+
+- **Web pages.** The own choice under "My account" goes first, else the church's language. Before signing in, the choice
+  made with the buttons on the sign-in page goes first (a cookie). Someone who follows the church follows a later change too.
+- **Application.** The server gives the language with `info`; the application keeps it with the other sync settings. A
+  language chosen in the application's own settings goes first, else the church's language, else English. A change
+  shows at the next start of the application. After *Disconnect* the church's language no longer counts. A computer where a
+  language was chosen before this existed keeps it.
+- Error messages of the sync API stay in English; the phone app is not covered by this setting.
+
 ## Security
 
 - All traffic is HTTPS: TLS ends at the reverse proxy or at Azure; the server honours forwarded headers only when
@@ -192,7 +205,7 @@ instead of overwriting each other silently (the revision is checked on save).
   | Read the library and the services | yes | yes | yes | yes |
   | Change songs, Bibles, themes, media | | yes | | yes |
   | Create and change services | | | yes | yes |
-  | Devices, accounts, activity | | | | yes |
+  | Devices, accounts, activity, settings | | | | yes |
 
   An account without a role can sign in but sees only a page that says so. The last enabled admin cannot be removed,
   disabled or demoted; with an identity provider switched on, neither can the last one that has a password.

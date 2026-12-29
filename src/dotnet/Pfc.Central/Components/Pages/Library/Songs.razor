@@ -49,7 +49,7 @@
                 }
             </tbody>
         </table>
-        <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="song" PageChanged="PageAsync" />
+        <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Common.Count.Song" PageChanged="PageAsync" />
     }
 }
 else
@@ -408,7 +408,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problems = [ex.Message];
+            _problems = [T.Of(ex)];
         }
         finally
         {

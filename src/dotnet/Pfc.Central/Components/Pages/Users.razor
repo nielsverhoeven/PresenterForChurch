@@ -9,8 +9,8 @@
 @inject SessionRegistry Sessions
 @inject NavigationManager Navigation
 
-<PageTitle>Users</PageTitle>
-<h1>Users</h1>
+<PageTitle>@T["Common.Nav.Users"]</PageTitle>
+<h1>@T["Common.Nav.Users"]</h1>
 
 @if (_error is not null)
 {
@@ -22,56 +22,56 @@
 }
 @if (Options.Value.Oidc.Enabled && Options.Value.Oidc.SyncsRoles)
 {
-    <p>Roles of people who sign in through the identity provider are set by it: a change made here lasts until their next sign-in.</p>
+    <p>@T["Admin.Users.RolesByProvider"]</p>
 }
 
 @if (_users is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else
 {
-    <p><button type="button" @onclick="StartNew">New local account</button></p>
+    <p><button type="button" @onclick="StartNew">@T["Admin.Users.New"]</button></p>
 
     @if (_edit is not null)
     {
         <form class="card account-card" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-            <h2>@(_edit.Id is null ? "New account" : _edit.Email)</h2>
+            <h2>@(_edit.Id is null ? T["Admin.Users.NewTitle"] : _edit.Email)</h2>
             @if (_edit.Id is null)
             {
-                <label>E-mail <input type="email" autocomplete="off" @bind="_edit.Email" required /></label>
+                <label>@T["Common.Email"] <input type="email" autocomplete="off" @bind="_edit.Email" required /></label>
             }
-            <label>Name <input type="text" maxlength="100" autocomplete="off" @bind="_edit.Name" required /></label>
+            <label>@T["Common.Name"] <input type="text" maxlength="100" autocomplete="off" @bind="_edit.Name" required /></label>
             <fieldset>
-                <legend>Roles</legend>
+                <legend>@T["Common.Roles"]</legend>
                 @foreach (UserRoles role in RolePermissions.Roles)
                 {
                     <label class="check">
                         <input type="checkbox" checked="@_edit.Roles.HasFlag(role)" @onchange="e => Toggle(role, e)" />
-                        @RolePermissions.Label(role)
+                        @RolePermissions.Label(role, T)
                     </label>
                 }
             </fieldset>
             @if (_edit.Id is not null)
             {
-                <label class="check"><input type="checkbox" @bind="_edit.Disabled" /> Disabled</label>
+                <label class="check"><input type="checkbox" @bind="_edit.Disabled" /> @T["Admin.Users.Disabled"]</label>
             }
             @if (_edit.TakesPassword)
             {
-                <label>@(_edit.Id is null ? "Password" : "New password"), at least @UserService.MinPasswordLength characters@(_edit.Id is null ? "" : " (empty: unchanged)")
+                <label>@T[_edit.Id is null ? "Admin.Users.Password" : "Admin.Users.NewPassword", UserService.MinPasswordLength]
                     <input type="password" autocomplete="new-password" @bind="_edit.Password" />
                 </label>
             }
             <div class="actions">
-                <button type="submit" class="primary">Save</button>
-                <button type="button" @onclick="() => _edit = null">Cancel</button>
+                <button type="submit" class="primary">@T["Common.Save"]</button>
+                <button type="button" @onclick="() => _edit = null">@T["Common.Cancel"]</button>
             </div>
         </form>
     }
 
     <table>
         <thead>
-            <tr><th>Name</th><th>E-mail</th><th>Roles</th><th>Sign-in</th><th>State</th><th>Last sign-in (UTC)</th><th></th></tr>
+            <tr><th>@T["Common.Name"]</th><th>@T["Common.Email"]</th><th>@T["Common.Roles"]</th><th>@T["Admin.Users.Method"]</th><th>@T["Admin.Users.State"]</th><th>@T["Admin.Users.LastSignIn"]</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (UserInfo user in _users)
@@ -82,24 +82,24 @@ else
                         @user.Email
                         @if (user is { IsExternal: true, EmailVerified: false })
                         {
-                            <br /><span class="muted">address not verified by the provider</span>
+                            <br /><span class="muted">@T["Admin.Users.Unverified"]</span>
                         }
                     </td>
-                    <td>@RolePermissions.Describe(user.Roles)</td>
+                    <td>@RolePermissions.Describe(user.Roles, T)</td>
                     <td>@Method(user)</td>
-                    <td>@(user.Disabled ? "Disabled" : "Active")</td>
-                    <td>@(user.LastSignInAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "never")</td>
+                    <td>@(user.Disabled ? T["Admin.Users.Disabled"] : T["Common.Active"])</td>
+                    <td>@(user.LastSignInAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? T["Common.Never"])</td>
                     <td>
                         @if (_delete == user.Id)
                         {
-                            <span>Delete this account?</span>
-                            <button type="button" @onclick="() => DeleteAsync(user)">Yes, delete</button>
-                            <button type="button" @onclick="() => _delete = null">No</button>
+                            <span>@T["Admin.Users.DeleteQuestion"]</span>
+                            <button type="button" @onclick="() => DeleteAsync(user)">@T["Common.YesDelete"]</button>
+                            <button type="button" @onclick="() => _delete = null">@T["Common.No"]</button>
                         }
                         else
                         {
-                            <button type="button" @onclick="() => StartEdit(user)" aria-label="@($"Edit {user.Email}")">Edit</button>
-                            <button type="button" @onclick="() => _delete = user.Id" aria-label="@($"Delete {user.Email}")">Delete</button>
+                            <button type="button" @onclick="() => StartEdit(user)" aria-label="@T["Common.EditItem", user.Email]">@T["Common.Edit"]</button>
+                            <button type="button" @onclick="() => _delete = user.Id" aria-label="@T["Common.DeleteItem", user.Email]">@T["Common.Delete"]</button>
                         }
                     </td>
                 </tr>
@@ -120,11 +120,11 @@ else
 
     protected override async Task OnInitializedAsync() => _users = await Accounts.ListAsync();
 
-    private static string Method(UserInfo user) => (user.HasPassword, user.IsExternal) switch
+    private string Method(UserInfo user) => (user.HasPassword, user.IsExternal) switch
     {
-        (true, true) => "Password and identity provider",
-        (false, true) => "Identity provider",
-        _ => "Password",
+        (true, true) => T["Admin.Users.Method.Both"],
+        (false, true) => T["Admin.Users.Method.Provider"],
+        _ => T["Common.Password"],
     };
 
     private void StartNew()
@@ -160,15 +160,15 @@ else
         if (draft.Id is not { } id)
         {
             await Accounts.CreateAsync(draft.Email, draft.Name, draft.Password, draft.Roles, actor);
-            _notice = "The account is made.";
+            _notice = T["Admin.Users.Made"];
         }
         else
         {
             // Checked first, so that a refused password does not leave the rest half saved.
             if (draft.Password.Length is > 0 and < UserService.MinPasswordLength or > UserService.MaxPasswordLength)
             {
-                throw new CentralException(
-                    ErrorCodes.BadRequest, $"A password has at least {UserService.MinPasswordLength} and at most {UserService.MaxPasswordLength} characters.");
+                throw CentralException.Refused(
+                    ErrorCodes.BadRequest, "Errors.PasswordLength", UserService.MinPasswordLength, UserService.MaxPasswordLength);
             }
 
             await Accounts.UpdateAsync(id, draft.Name, draft.Roles, draft.Disabled, actor);
@@ -177,7 +177,7 @@ else
                 await Accounts.SetPasswordAsync(id, draft.Password, actor);
             }
 
-            _notice = "Saved.";
+            _notice = T["Common.Saved"];
         }
 
         _edit = null;
@@ -187,7 +187,7 @@ else
     {
         _delete = null;
         await Accounts.DeleteAsync(user.Id, actor);
-        _notice = "The account is deleted.";
+        _notice = T["Admin.Users.Deleted"];
         _edit = null;
     });
 
@@ -208,7 +208,7 @@ else
         }
         catch (CentralException ex)
         {
-            _error = ex.Message;
+            _error = T.Of(ex);
             _delete = null;
         }
 

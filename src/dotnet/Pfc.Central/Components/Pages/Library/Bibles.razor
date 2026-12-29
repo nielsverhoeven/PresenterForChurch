@@ -101,7 +101,7 @@ else
             }
         </tbody>
     </table>
-    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Bible" PageChanged="PageAsync" />
+    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Common.Count.Bible" PageChanged="PageAsync" />
 }
 
 @if (_deleting is not null)
@@ -218,7 +218,7 @@ else
         }
         catch (Exception ex) when (ex is CentralException or IOException)
         {
-            _problems = [ex is CentralException ? ex.Message : "The file could not be uploaded. Try again."];
+            _problems = [ex is CentralException refusal ? T.Of(refusal) : "The file could not be uploaded. Try again."];
             await DiscardUploadAsync();
         }
         finally
@@ -300,7 +300,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problems = [ex.Message];
+            _problems = [T.Of(ex)];
         }
         finally
         {

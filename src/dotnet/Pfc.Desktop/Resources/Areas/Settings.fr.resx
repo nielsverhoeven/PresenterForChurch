@@ -43,7 +43,8 @@
   <data name="Settings.Keywords.Import" xml:space="preserve"><value>importer, chants, cultes, déroulés, ancien système, Bible, Zefania, SongSelect</value></data>
   <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, licence, droits d’auteur, rapport d’utilisation, CSV</value></data>
   <data name="Settings.Keywords.Logs" xml:space="preserve"><value>journal, diagnostic, erreur, problème</value></data>
-  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>La langue de cette application. Elle change au prochain démarrage.</value></data>
+  <data name="Settings.Language.Preferred" xml:space="preserve"><value>Langue préférée de l’église</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>La langue de cette application. Sans choix ici, elle suit la langue préférée de l’église, définie par un administrateur sur le serveur central. Elle change au prochain démarrage.</value></data>
   <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>S’arrêter à la fin d’un élément</value></data>
   <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Suivant ne passe pas de lui-même à l’élément suivant du culte.</value></data>
   <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Comment une diapo succède à la précédente : immédiatement ou en fondu.</value></data>

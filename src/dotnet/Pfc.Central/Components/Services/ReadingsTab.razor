@@ -110,7 +110,7 @@
         }
         catch (CentralException ex)
         {
-            return new Passage(key, [], ex.Message);
+            return new Passage(key, [], T.Of(ex));
         }
     }
 

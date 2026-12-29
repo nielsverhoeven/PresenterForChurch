@@ -14,8 +14,10 @@ using Pfc.Central.Auth;
 using Pfc.Central.Components;
 using Pfc.Central.Contracts;
 using Pfc.Central.Persistence;
+using Pfc.Central.Resources;
 using Pfc.Central.Services;
 using Pfc.Central.Web;
+using Pfc.Domain;
 
 // "--healthcheck": ask the running server on this machine for /healthz and exit with 0 or 1 (the container health check;
 // the runtime image has no curl).
@@ -49,14 +51,17 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.OnRejected = async (rejected, cancellationToken) =>
     {
         HttpContext context = rejected.HttpContext;
-        const string Message = "Too many attempts. Wait a minute and try again.";
+        const string TextKey = "Account.TooMany";
         if (context.Request.Path.StartsWithSegments(SyncProtocol.BasePath))
         {
-            await ApiResults.Error(ErrorCodes.RateLimited, Message).ExecuteAsync(context);
+            await ApiResults.Error(ErrorCodes.RateLimited, UiStrings.Get(TextKey, UiLanguages.Default)).ExecuteAsync(context);
         }
         else
         {
-            await context.Response.WriteAsync(Message, cancellationToken);
+            // Before the person is known, so in the preferred language of the church.
+            string language = await context.RequestServices.GetRequiredService<LanguageService>().GetPreferredAsync(cancellationToken);
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            await context.Response.WriteAsync(UiStrings.Get(TextKey, language), cancellationToken);
         }
     };
     PerAddress(limiter, SyncApi.EnrolRateLimit);
@@ -96,6 +101,7 @@ app.UseRateLimiter();
 app.UseSmallAccountForms();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UsePageLanguage();
 app.UseAntiforgery();
 
 app.MapGet("/healthz", async (IDbContextFactory<CentralDbContext> contexts, CancellationToken cancellationToken) =>

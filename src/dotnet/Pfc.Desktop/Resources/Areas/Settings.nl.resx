@@ -43,7 +43,8 @@
   <data name="Settings.Keywords.Import" xml:space="preserve"><value>importeren, liederen, diensten, liturgieën, oude systeem, Bijbel, Zefania, SongSelect</value></data>
   <data name="Settings.Keywords.Ccli" xml:space="preserve"><value>CCLI, licentie, auteursrecht, gebruiksrapport, CSV</value></data>
   <data name="Settings.Keywords.Logs" xml:space="preserve"><value>log, diagnose, fout, probleem</value></data>
-  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>De taal van deze app. Die verandert als de app opnieuw start.</value></data>
+  <data name="Settings.Language.Preferred" xml:space="preserve"><value>Voorkeurstaal van de kerk</value></data>
+  <data name="Settings.Row.LanguageHelp" xml:space="preserve"><value>De taal van deze app. Zonder keuze hier volgt de app de voorkeurstaal van de kerk, die een beheerder op de centrale server instelt. De taal verandert als de app opnieuw start.</value></data>
   <data name="Settings.Row.StopAtEnd" xml:space="preserve"><value>Stoppen aan het einde van een onderdeel</value></data>
   <data name="Settings.Row.StopAtEndHelp" xml:space="preserve"><value>Volgende gaat niet vanzelf door naar het volgende onderdeel van de dienst.</value></data>
   <data name="Settings.Row.TransitionHelp" xml:space="preserve"><value>Hoe een dia op de vorige volgt: direct, of met een overvloeiing.</value></data>

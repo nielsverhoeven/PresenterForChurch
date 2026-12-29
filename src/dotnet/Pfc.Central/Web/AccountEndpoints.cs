@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
 using Pfc.Central.Auth;
+using Pfc.Central.Resources;
 using Pfc.Central.Services;
 
 namespace Pfc.Central.Web;
@@ -23,6 +24,8 @@ internal static partial class AccountEndpoints
         endpoints.MapPost("/account/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/setup", SetupAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         endpoints.MapPost("/account/password", ChangePasswordAsync).RequireAuthorization().RequireRateLimiting(SignInRateLimit);
+        endpoints.MapPost("/account/language", ChooseLanguageAsync).AllowAnonymous();
+        endpoints.MapPost("/settings/language", SetPreferredLanguageAsync).RequireAuthorization(Policies.ManageSettings);
         endpoints.MapPost("/logout", LogoutAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit);
         if (endpoints.ServiceProvider.GetRequiredService<IOptions<CentralOptions>>().Value.Oidc.Enabled)
         {
@@ -74,7 +77,8 @@ internal static partial class AccountEndpoints
         }
     }
 
-    private static async Task<IResult> SetupAsync(HttpContext context, IAntiforgery antiforgery, UserService users, TimeProvider time)
+    private static async Task<IResult> SetupAsync(
+        HttpContext context, IAntiforgery antiforgery, UserService users, LanguageService languages, UiText text, TimeProvider time)
     {
         IFormCollection? form = await ReadFormAsync(context, antiforgery);
         if (form is null)
@@ -91,13 +95,68 @@ internal static partial class AccountEndpoints
                 return Results.LocalRedirect("/setup?error=code");
             }
 
+            if (LanguageService.IsKnown(form["language"]))
+            {
+                await languages.SetPreferredAsync(form["language"].ToString(), user.Email, context.RequestAborted);
+            }
+
             await context.SignInAsync(Cookies, CentralClaims.PrincipalFor(user, time.GetUtcNow()));
             return Results.LocalRedirect("/");
         }
         catch (CentralException ex)
         {
-            return Results.LocalRedirect("/setup?error=input&message=" + Uri.EscapeDataString(ex.Message));
+            return Results.LocalRedirect("/setup?error=input&message=" + Uri.EscapeDataString(text.Of(ex)));
         }
+    }
+
+    /// <summary>The own language: on the account of a signed-in person, and in this browser for the pages before signing in.</summary>
+    private static async Task<IResult> ChooseLanguageAsync(HttpContext context, IAntiforgery antiforgery, UserService users)
+    {
+        IFormCollection? form = await ReadFormAsync(context, antiforgery);
+        bool signedIn = Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid id);
+        if (form is null)
+        {
+            return Results.LocalRedirect(signedIn ? "/account?error=expired" : "/login?error=expired");
+        }
+
+        // Anything else than a language means: follow the preferred language of the church.
+        string? language = LanguageService.IsKnown(form["language"]) ? form["language"].ToString() : null;
+        if (signedIn)
+        {
+            await users.SetLanguageAsync(id, language, context.RequestAborted);
+        }
+
+        var cookie = new CookieOptions
+        {
+            HttpOnly = true,
+            IsEssential = true,
+            SameSite = SameSiteMode.Lax,
+            Secure = context.Request.IsHttps,
+            MaxAge = TimeSpan.FromDays(365),
+        };
+        if (language is null)
+        {
+            context.Response.Cookies.Delete(LanguageService.CookieName, cookie);
+        }
+        else
+        {
+            context.Response.Cookies.Append(LanguageService.CookieName, language, cookie);
+        }
+
+        string returnUrl = form["returnUrl"].ToString();
+        return Results.LocalRedirect(IsLocal(returnUrl) ? returnUrl : "/");
+    }
+
+    private static async Task<IResult> SetPreferredLanguageAsync(HttpContext context, IAntiforgery antiforgery, LanguageService languages)
+    {
+        IFormCollection? form = await ReadFormAsync(context, antiforgery);
+        if (form is null || !LanguageService.IsKnown(form["language"]))
+        {
+            return Results.LocalRedirect("/settings?error=1");
+        }
+
+        await languages.SetPreferredAsync(form["language"].ToString(), context.User.Identity!.Name!, context.RequestAborted);
+        return Results.LocalRedirect("/settings?changed=1");
     }
 
     private static async Task<IResult> ChangePasswordAsync(HttpContext context, IAntiforgery antiforgery, UserService users, TimeProvider time)
@@ -137,7 +196,7 @@ internal static partial class AccountEndpoints
 
     private static async Task<IResult> LogoutAsync(
         HttpContext context, IAntiforgery antiforgery, IOptions<CentralOptions> options, ILogger<ExternalSignIn> logger,
-        SessionRegistry sessions)
+        SessionRegistry sessions, UiText text)
     {
         if (await ReadFormAsync(context, antiforgery) is null)
         {
@@ -168,12 +227,12 @@ internal static partial class AccountEndpoints
         // Also ends the circuits of other open tabs, at their next check.
         sessions.Revoke(context.User);
         await context.SignOutAsync(Cookies);
-        return toProvider ? ContinueByNavigation(context) : Results.LocalRedirect("/login");
+        return toProvider ? ContinueByNavigation(context, text) : Results.LocalRedirect("/login");
     }
 
     // The content security policy (form-action 'self') also covers redirects that follow a form post, so a browser would not go
     // from /logout to the provider by a 302. A page that navigates there is not a form submission.
-    private static IResult ContinueByNavigation(HttpContext context)
+    private static IResult ContinueByNavigation(HttpContext context, UiText text)
     {
         string location = context.Response.Headers.Location.ToString();
         if (context.Response.StatusCode != StatusCodes.Status302Found || location.Length == 0)
@@ -186,8 +245,8 @@ internal static partial class AccountEndpoints
         context.Response.StatusCode = StatusCodes.Status200OK;
         string url = HtmlEncoder.Default.Encode(location);
         return Results.Content(
-            $"<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url={url}\">"
-            + $"<title>Signing out</title></head><body><p><a href=\"{url}\">Continue signing out</a></p></body></html>",
+            $"<!DOCTYPE html><html lang=\"{text.Language}\"><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url={url}\">"
+            + $"<title>{HtmlEncoder.Default.Encode(text["Account.SigningOut"])}</title></head><body><p><a href=\"{url}\">{HtmlEncoder.Default.Encode(text["Account.ContinueSignOut"])}</a></p></body></html>",
             "text/html; charset=utf-8");
     }
 

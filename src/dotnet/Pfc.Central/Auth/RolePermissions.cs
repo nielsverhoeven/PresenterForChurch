@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using Pfc.Central.Persistence;
+using Pfc.Central.Resources;
 
 namespace Pfc.Central.Auth;
 
@@ -22,6 +23,7 @@ public static class RolePermissions
         [Policies.ManageDevices] = UserRoles.Admin,
         [Policies.ManageUsers] = UserRoles.Admin,
         [Policies.ViewAudit] = UserRoles.Admin,
+        [Policies.ManageSettings] = UserRoles.Admin,
     };
 
     /// <summary>True when one of <paramref name="roles"/> has the right.</summary>
@@ -31,17 +33,17 @@ public static class RolePermissions
     public static string[] Names(UserRoles roles) => [.. Roles.Where(role => roles.HasFlag(role)).Select(role => role.ToString())];
 
     /// <summary>For people: "Library editor, Service planner", or "No access".</summary>
-    public static string Describe(UserRoles roles) =>
-        roles == UserRoles.None ? "No access" : string.Join(", ", Roles.Where(role => roles.HasFlag(role)).Select(Label));
-
-    public static string Label(UserRoles role) => role switch
+    public static string Describe(UserRoles roles, UiText text)
     {
-        UserRoles.Viewer => "Viewer",
-        UserRoles.LibraryEditor => "Library editor",
-        UserRoles.ServicePlanner => "Service planner",
-        UserRoles.Admin => "Administrator",
-        _ => role.ToString(),
-    };
+        ArgumentNullException.ThrowIfNull(text);
+        return roles == UserRoles.None ? text["Common.Role.None"] : string.Join(", ", Roles.Where(role => roles.HasFlag(role)).Select(role => Label(role, text)));
+    }
+
+    public static string Label(UserRoles role, UiText text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text["Common.Role." + role];
+    }
 
     /// <summary>A role name (or several, separated by commas) from configuration. False for anything else, numbers included.</summary>
     public static bool TryParse(string? text, out UserRoles roles)

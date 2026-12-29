@@ -26,7 +26,8 @@ public sealed record CentralSyncState(
     bool SyncOnStart = true,
     bool PushChanges = false,
     SyncReport? LastReport = null,
-    DateTimeOffset? LastSyncAt = null);
+    DateTimeOffset? LastSyncAt = null,
+    string? PreferredLanguage = null);
 
 /// <summary>
 /// Library sync as the application offers it: connect, sync, settings. Runs in the background and never touches what is live
@@ -255,7 +256,7 @@ public sealed class CentralSync
         }
 
         CentralSyncPhase phase = !s.IsConnected ? CentralSyncPhase.NotConnected : busy ? CentralSyncPhase.Syncing : CentralSyncPhase.Connected;
-        Publish(new CentralSyncState(phase, s.ServerName, s.ServerUrl, s.CanWrite, s.SyncOnStart, s.PushChanges, s.LastReport, s.LastSyncAt));
+        Publish(new CentralSyncState(phase, s.ServerName, s.ServerUrl, s.CanWrite, s.SyncOnStart, s.PushChanges, s.LastReport, s.LastSyncAt, s.PreferredLanguage));
     }
 
     private void Publish(CentralSyncState state)

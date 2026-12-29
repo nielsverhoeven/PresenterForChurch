@@ -98,7 +98,7 @@ public sealed class PfcApplication : IAsyncDisposable
         PfcApplication? app = null;
         try
         {
-            AppText.SetLanguage(await db.Settings.GetAsync(AppSettings.Language, cancellationToken).ConfigureAwait(false));
+            AppText.SetLanguage(AppSettings.LanguageIn(await db.Settings.GetAllAsync(cancellationToken).ConfigureAwait(false)));
             AppOutputSettings settings = options.OutputSettings ?? await AppSettings.LoadOutputSettingsAsync(db, cancellationToken).ConfigureAwait(false);
             app = new PfcApplication(options, db, owns, settings);
             await app.StartPartsAsync(cancellationToken).ConfigureAwait(false);

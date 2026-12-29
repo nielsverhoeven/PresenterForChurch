@@ -8,21 +8,21 @@
 @inject NavigationManager Navigation
 @inject IOptions<CentralOptions> Options
 
-<PageTitle>Sign in</PageTitle>
-<h1>Sign in</h1>
+<PageTitle>@T["Account.SignIn"]</PageTitle>
+<h1>@T["Account.SignIn"]</h1>
 @if (Error is not null)
 {
     <p class="error" role="alert">
         @(Error switch
         {
-            "throttled" => "Too many attempts; try again in a moment.",
-            "expired" => "The page was open too long. Try again.",
-            "sso" => "Signing in through the identity provider did not work. Try again, or ask an administrator.",
-            "noemail" => "The identity provider gave no e-mail address for you, so there can be no account. Ask an administrator.",
-            "unverified" => "Your e-mail address is not verified at the identity provider. Ask an administrator.",
-            "disabled" => "Your account is disabled. Ask an administrator.",
-            "conflict" => "There is already an account with your e-mail address that cannot be linked automatically. Ask an administrator.",
-            _ => "Sign-in failed. Check the address and password, or try again later.",
+            "throttled" => T["Account.Error.Throttled"],
+            "expired" => T["Account.Error.Expired"],
+            "sso" => T["Account.Error.Provider"],
+            "noemail" => T["Account.Error.NoEmail"],
+            "unverified" => T["Account.Error.Unverified"],
+            "disabled" => T["Account.Error.Disabled"],
+            "conflict" => T["Account.Error.Conflict"],
+            _ => T["Account.Error.Failed"],
         })
     </p>
 }
@@ -38,17 +38,18 @@
         <input type="hidden" name="returnUrl" value="@ReturnUrl" />
         @if (!Oidc.LocalSignInOpen)
         {
-            <p>Password sign-in for administrators, for when the identity provider does not work.</p>
+            <p>@T["Account.BreakGlass"]</p>
         }
-        <label>E-mail <input type="email" name="email" autocomplete="username" required autofocus /></label>
-        <label>Password <input type="password" name="password" autocomplete="current-password" required /></label>
-        <button type="submit" class="@(Oidc.Enabled ? null : "primary")">Sign in</button>
+        <label>@T["Common.Email"] <input type="email" name="email" autocomplete="username" required autofocus /></label>
+        <label>@T["Common.Password"] <input type="password" name="password" autocomplete="current-password" required /></label>
+        <button type="submit" class="@(Oidc.Enabled ? null : "primary")">@T["Account.SignIn"]</button>
     </form>
 }
 @if (_needsAdmin)
 {
-    <p>There is no administrator yet. <a href="/setup" data-enhance-nav="false">First-time setup</a> with the code from the server log.</p>
+    <p>@T["Account.NoAdmin"] <a href="/setup" data-enhance-nav="false">@T["Account.Setup"]</a></p>
 }
+<LanguageButtons ReturnUrl="@(ReturnUrl is null ? "/login" : "/login?ReturnUrl=" + Uri.EscapeDataString(ReturnUrl))" />
 
 @code {
     private bool _needsAdmin;

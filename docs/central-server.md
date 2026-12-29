@@ -75,7 +75,7 @@ Environment variables (two underscores between the parts):
 | Read the library and the services | yes | yes | yes | yes |
 | Change songs, Bibles, themes, media | | yes | | yes |
 | Create and change services | | | yes | yes |
-| Devices, accounts, activity | | | | yes |
+| Devices, accounts, activity, settings | | | | yes |
 
 An account can have several roles. Admins manage accounts under **Users**; everyone changes their own password
 under **My account**. An account without a role sees only a page that says so. The last admin cannot be removed, and
@@ -90,6 +90,13 @@ and 12 without use).
 `Central__Bootstrap__AdminPassword` (at least 12 characters) and restart. The server creates that account, or enables
 it, gives it the `Admin` role and that password. Sign in (with local sign-in switched off: at `/login?local=1`, which
 needs `BreakGlassLocalAdmin`), then remove `Recover` and restart: as long as it is set, every start sets the password again.
+
+### Language
+
+Under **Settings** an admin chooses the preferred language of the church: English, Dutch, German or French. Everyone sees
+the pages in that language until they choose their own under **My account** (or, before signing in, with the buttons on the
+sign-in page). Connected computers use it after their next sync and a restart of the application, unless a language was
+chosen in the settings of the application itself. Choose "Preferred language of the church" there to follow the server again.
 
 ### Sign-in through an identity provider (OpenID Connect)
 

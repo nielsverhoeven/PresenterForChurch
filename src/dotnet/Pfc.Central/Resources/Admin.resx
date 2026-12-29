@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Admin.Action.completed_setup" xml:space="preserve"><value>completed setup</value></data>
+  <data name="Admin.Action.created" xml:space="preserve"><value>created</value></data>
+  <data name="Admin.Action.created_by_sign-in" xml:space="preserve"><value>created by sign-in</value></data>
+  <data name="Admin.Action.created_enrolment_code" xml:space="preserve"><value>created enrolment code</value></data>
+  <data name="Admin.Action.deleted" xml:space="preserve"><value>deleted</value></data>
+  <data name="Admin.Action.disabled" xml:space="preserve"><value>disabled</value></data>
+  <data name="Admin.Action.enrolled" xml:space="preserve"><value>enrolled</value></data>
+  <data name="Admin.Action.linked_to_the_identity_provider" xml:space="preserve"><value>linked to the identity provider</value></data>
+  <data name="Admin.Action.password_changed" xml:space="preserve"><value>password changed</value></data>
+  <data name="Admin.Action.password_set" xml:space="preserve"><value>password set</value></data>
+  <data name="Admin.Action.recovered" xml:space="preserve"><value>recovered</value></data>
+  <data name="Admin.Action.renamed" xml:space="preserve"><value>renamed</value></data>
+  <data name="Admin.Action.revoked" xml:space="preserve"><value>revoked</value></data>
+  <data name="Admin.Action.roles_set_by_the_identity_provider" xml:space="preserve"><value>roles set by the identity provider</value></data>
+  <data name="Admin.Action.sign-in_slowed_down" xml:space="preserve"><value>sign-in slowed down</value></data>
+  <data name="Admin.Action.signed_in" xml:space="preserve"><value>signed in</value></data>
+  <data name="Admin.Action.updated" xml:space="preserve"><value>updated</value></data>
+  <data name="Admin.Action.warning__kept_the_last_administrator_role" xml:space="preserve"><value>warning: kept the last administrator role</value></data>
+  <data name="Admin.ActionOnKind" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Admin.Devices.Access" xml:space="preserve"><value>Access</value></data>
+  <data name="Admin.Devices.CodeReadOnly" xml:space="preserve"><value>Enrolment code (read only), shown only now:</value></data>
+  <data name="Admin.Devices.CodeReadWrite" xml:space="preserve"><value>Enrolment code (read and write), shown only now:</value></data>
+  <data name="Admin.Devices.CodeUntil" xml:space="preserve"><value>It works once, until {0}.</value></data>
+  <data name="Admin.Devices.CodeWhere" xml:space="preserve"><value>In the application: Settings → Central library → enter this code and the server address</value></data>
+  <data name="Admin.Devices.CreateCode" xml:space="preserve"><value>Create enrolment code</value></data>
+  <data name="Admin.Devices.Enrol" xml:space="preserve"><value>Enrol a device</value></data>
+  <data name="Admin.Devices.Enrolled" xml:space="preserve"><value>Enrolled</value></data>
+  <data name="Admin.Devices.Help" xml:space="preserve"><value>A device is a computer running the application that synchronises with this server.</value></data>
+  <data name="Admin.Devices.HideCode" xml:space="preserve"><value>Hide the code</value></data>
+  <data name="Admin.Devices.LastSeen" xml:space="preserve"><value>Last seen</value></data>
+  <data name="Admin.Devices.NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="Admin.Devices.NoMatch" xml:space="preserve"><value>No device matches the search.</value></data>
+  <data name="Admin.Devices.None" xml:space="preserve"><value>No device is enrolled yet.</value></data>
+  <data name="Admin.Devices.ReadOnly" xml:space="preserve"><value>Read only</value></data>
+  <data name="Admin.Devices.ReadOnlyHelp" xml:space="preserve"><value>Read only: it receives the library and the services</value></data>
+  <data name="Admin.Devices.ReadWrite" xml:space="preserve"><value>Read and write</value></data>
+  <data name="Admin.Devices.ReadWriteHelp" xml:space="preserve"><value>Read and write: it may also send its own songs and themes</value></data>
+  <data name="Admin.Devices.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Admin.Devices.RenameItem" xml:space="preserve"><value>Rename {0}</value></data>
+  <data name="Admin.Devices.Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Admin.Devices.RevokeHelp" xml:space="preserve"><value>"{0}" can no longer synchronise. This cannot be undone; enrol it again to give it access.</value></data>
+  <data name="Admin.Devices.RevokeItem" xml:space="preserve"><value>Revoke {0}</value></data>
+  <data name="Admin.Devices.RevokeQuestion" xml:space="preserve"><value>Revoke this device?</value></data>
+  <data name="Admin.Devices.Revoked" xml:space="preserve"><value>Revoked {0}</value></data>
+  <data name="Admin.Devices.SaveName" xml:space="preserve"><value>Save name</value></data>
+  <data name="Admin.Devices.Search" xml:space="preserve"><value>Search devices by name</value></data>
+  <data name="Admin.Devices.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Admin.Devices.What" xml:space="preserve"><value>What may the device do?</value></data>
+  <data name="Admin.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Admin.Kind.bible" xml:space="preserve"><value>bible</value></data>
+  <data name="Admin.Kind.device" xml:space="preserve"><value>device</value></data>
+  <data name="Admin.Kind.media" xml:space="preserve"><value>media</value></data>
+  <data name="Admin.Kind.service" xml:space="preserve"><value>service</value></data>
+  <data name="Admin.Kind.settings" xml:space="preserve"><value>settings</value></data>
+  <data name="Admin.Kind.song" xml:space="preserve"><value>song</value></data>
+  <data name="Admin.Kind.theme" xml:space="preserve"><value>theme</value></data>
+  <data name="Admin.Kind.user" xml:space="preserve"><value>user</value></data>
+  <data name="Admin.LatestRevision" xml:space="preserve"><value>Latest revision</value></data>
+  <data name="Admin.NothingYet" xml:space="preserve"><value>Nothing yet.</value></data>
+  <data name="Admin.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Admin.PreferredLanguage" xml:space="preserve"><value>Preferred language of the church</value></data>
+  <data name="Admin.PreferredLanguageHelp" xml:space="preserve"><value>Everyone sees the pages in this language until they choose their own under My account. Connected computers use it after they synchronise and start again, unless a language was chosen on the computer itself.</value></data>
+  <data name="Admin.RecentActivity" xml:space="preserve"><value>Recent activity</value></data>
+  <data name="Admin.Users.DeleteQuestion" xml:space="preserve"><value>Delete this account?</value></data>
+  <data name="Admin.Users.Deleted" xml:space="preserve"><value>The account is deleted.</value></data>
+  <data name="Admin.Users.Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Admin.Users.LastSignIn" xml:space="preserve"><value>Last sign-in (UTC)</value></data>
+  <data name="Admin.Users.Made" xml:space="preserve"><value>The account is made.</value></data>
+  <data name="Admin.Users.Method" xml:space="preserve"><value>Sign-in</value></data>
+  <data name="Admin.Users.Method.Both" xml:space="preserve"><value>Password and identity provider</value></data>
+  <data name="Admin.Users.Method.Provider" xml:space="preserve"><value>Identity provider</value></data>
+  <data name="Admin.Users.New" xml:space="preserve"><value>New local account</value></data>
+  <data name="Admin.Users.NewPassword" xml:space="preserve"><value>New password, at least {0} characters (empty: unchanged)</value></data>
+  <data name="Admin.Users.NewTitle" xml:space="preserve"><value>New account</value></data>
+  <data name="Admin.Users.Password" xml:space="preserve"><value>Password, at least {0} characters</value></data>
+  <data name="Admin.Users.RolesByProvider" xml:space="preserve"><value>Roles of people who sign in through the identity provider are set by it: a change made here lasts until their next sign-in.</value></data>
+  <data name="Admin.Users.State" xml:space="preserve"><value>State</value></data>
+  <data name="Admin.Users.Unverified" xml:space="preserve"><value>address not verified by the provider</value></data>
+  <data name="Admin.What" xml:space="preserve"><value>What</value></data>
+  <data name="Admin.When" xml:space="preserve"><value>When</value></data>
+  <data name="Admin.WhenUtc" xml:space="preserve"><value>When (UTC)</value></data>
+  <data name="Admin.Who" xml:space="preserve"><value>Who</value></data>
+</root>

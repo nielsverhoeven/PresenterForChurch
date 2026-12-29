@@ -5,29 +5,29 @@
 @inject DeviceService DeviceStore
 @inject NavigationManager Navigation
 
-<PageTitle>Devices</PageTitle>
-<h1>Devices</h1>
+<PageTitle>@T["Common.Nav.Devices"]</PageTitle>
+<h1>@T["Common.Nav.Devices"]</h1>
 
-<p class="muted">A device is a computer running the application that synchronises with this server.</p>
+<p class="muted">@T["Admin.Devices.Help"]</p>
 
 <form class="block" @onsubmit="EnrolAsync" @onsubmit:preventDefault>
-    <h2>Enrol a device</h2>
+    <h2>@T["Admin.Devices.Enrol"]</h2>
     <fieldset class="plain">
-        <legend>What may the device do?</legend>
-        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> Read only: it receives the library and the services</label>
-        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> Read and write: it may also send its own songs and themes</label>
+        <legend>@T["Admin.Devices.What"]</legend>
+        <label class="check"><input type="radio" name="access" checked="@(!_canWriteChoice)" @onchange="() => _canWriteChoice = false" /> @T["Admin.Devices.ReadOnlyHelp"]</label>
+        <label class="check"><input type="radio" name="access" checked="@_canWriteChoice" @onchange="() => _canWriteChoice = true" /> @T["Admin.Devices.ReadWriteHelp"]</label>
     </fieldset>
     <div class="actions">
-        <button type="submit" class="primary">Create enrolment code</button>
+        <button type="submit" class="primary">@T["Admin.Devices.CreateCode"]</button>
     </div>
     @if (_code is not null)
     {
         <Notice Kind="success">
-            <p>Enrolment code (@(_code.CanWrite ? "read and write" : "read only")), shown only now:</p>
+            <p>@T[_code.CanWrite ? "Admin.Devices.CodeReadWrite" : "Admin.Devices.CodeReadOnly"]</p>
             <p class="code" id="enrolment-code">@_code.Code</p>
-            <p>It works once, until @Format.When(_code.ExpiresAt).</p>
-            <p>In the application: Settings → Central library → enter the server address <strong>@Navigation.BaseUri</strong> and this code.</p>
-            <button type="button" @onclick="() => _code = null">Hide the code</button>
+            <p>@T["Admin.Devices.CodeUntil", Format.When(_code.ExpiresAt)]</p>
+            <p>@T["Admin.Devices.CodeWhere"] <strong>@Navigation.BaseUri</strong></p>
+            <button type="button" @onclick="() => _code = null">@T["Admin.Devices.HideCode"]</button>
         </Notice>
     }
 </form>
@@ -37,54 +37,54 @@
     <Notice Kind="error">@_problem</Notice>
 }
 
-<SearchBox Label="Search devices by name" Value="@_search" ValueChanged="v => _search = v" />
+<SearchBox Label="@T["Admin.Devices.Search"]" Value="@_search" ValueChanged="v => _search = v" />
 <div class="actions">
-    <button type="button" @onclick="LoadAsync">Refresh list</button>
+    <button type="button" @onclick="LoadAsync">@T["Common.RefreshList"]</button>
 </div>
 
 @if (_devices is null)
 {
-    <p>Loading…</p>
+    <p>@T["Common.Loading"]</p>
 }
 else if (!Shown.Any())
 {
-    <p>@(_devices.Count == 0 ? "No device is enrolled yet." : "No device matches the search.")</p>
+    <p>@(_devices.Count == 0 ? T["Admin.Devices.None"] : T["Admin.Devices.NoMatch"])</p>
 }
 else
 {
     <table class="rows">
-        <thead><tr><th>Name</th><th>Access</th><th>Enrolled</th><th>Last seen</th><th>Version</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>@T["Common.Name"]</th><th>@T["Admin.Devices.Access"]</th><th>@T["Admin.Devices.Enrolled"]</th><th>@T["Admin.Devices.LastSeen"]</th><th>@T["Admin.Devices.Version"]</th><th>@T["Common.Status"]</th><th><span class="sr-only">@T["Common.Actions"]</span></th></tr></thead>
         <tbody>
             @foreach (DeviceInfo device in Shown)
             {
                 <tr @key="device.Id">
-                    <td data-label="Name">
+                    <td data-label="@T["Common.Name"]">
                         @if (_renaming == device.Id)
                         {
-                            <label>New name <input id="device-name" @bind="_name" maxlength="100" /></label>
+                            <label>@T["Admin.Devices.NewName"] <input id="device-name" @bind="_name" maxlength="100" /></label>
                         }
                         else
                         {
                             @device.Name
                         }
                     </td>
-                    <td data-label="Access">@(device.CanWrite ? "Read and write" : "Read only")</td>
-                    <td data-label="Enrolled">@Format.When(device.CreatedAt)</td>
-                    <td data-label="Last seen">@(device.LastSeenAt is { } seen ? Format.When(seen) : "never")</td>
-                    <td data-label="Version">@device.AppVersion</td>
-                    <td data-label="Status">@(device.RevokedAt is { } revoked ? "Revoked " + Format.When(revoked) : "Active")</td>
+                    <td data-label="@T["Admin.Devices.Access"]">@(device.CanWrite ? T["Admin.Devices.ReadWrite"] : T["Admin.Devices.ReadOnly"])</td>
+                    <td data-label="@T["Admin.Devices.Enrolled"]">@Format.When(device.CreatedAt)</td>
+                    <td data-label="@T["Admin.Devices.LastSeen"]">@(device.LastSeenAt is { } seen ? Format.When(seen) : T["Common.Never"])</td>
+                    <td data-label="@T["Admin.Devices.Version"]">@device.AppVersion</td>
+                    <td data-label="@T["Common.Status"]">@(device.RevokedAt is { } revoked ? T["Admin.Devices.Revoked", Format.When(revoked)] : T["Common.Active"])</td>
                     <td class="row-actions">
                         @if (_renaming == device.Id)
                         {
-                            <button type="button" class="primary" @onclick="() => RenameAsync(device)">Save name</button>
-                            <button type="button" @onclick="() => _renaming = null">Cancel</button>
+                            <button type="button" class="primary" @onclick="() => RenameAsync(device)">@T["Admin.Devices.SaveName"]</button>
+                            <button type="button" @onclick="() => _renaming = null">@T["Common.Cancel"]</button>
                         }
                         else
                         {
-                            <button type="button" aria-label="@("Rename " + device.Name)" @onclick="() => (_renaming, _name) = (device.Id, device.Name)">Rename</button>
+                            <button type="button" aria-label="@T["Admin.Devices.RenameItem", device.Name]" @onclick="() => (_renaming, _name) = (device.Id, device.Name)">@T["Admin.Devices.Rename"]</button>
                             @if (device.RevokedAt is null)
                             {
-                                <button type="button" class="danger" aria-label="@("Revoke " + device.Name)" @onclick="() => _revoking = device">Revoke</button>
+                                <button type="button" class="danger" aria-label="@T["Admin.Devices.RevokeItem", device.Name]" @onclick="() => _revoking = device">@T["Admin.Devices.Revoke"]</button>
                             }
                         }
                     </td>
@@ -96,8 +96,8 @@ else
 
 @if (_revoking is not null)
 {
-    <ConfirmDialog Title="Revoke this device?" ConfirmText="Revoke" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
-        <p>"@_revoking.Name" can no longer synchronise. This cannot be undone; enrol it again to give it access.</p>
+    <ConfirmDialog Title="@T["Admin.Devices.RevokeQuestion"]" ConfirmText="@T["Admin.Devices.Revoke"]" OnConfirm="RevokeAsync" OnCancel="() => _revoking = null">
+        <p>@T["Admin.Devices.RevokeHelp", _revoking.Name]</p>
     </ConfirmDialog>
 }
 
@@ -145,7 +145,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
 
         await LoadAsync();
@@ -167,7 +167,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
 
         await LoadAsync();

@@ -99,7 +99,7 @@ else
             </li>
         }
     </ul>
-    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="file" PageChanged="PageAsync" />
+    <Pager Page="_page" PageSize="PageSize" Total="_list.Total" Noun="Common.Count.File" PageChanged="PageAsync" />
 }
 
 @if (_deleting is not null)
@@ -254,7 +254,7 @@ else
         }
         catch (Exception ex) when (ex is CentralException or IOException)
         {
-            return ex is CentralException ? "not added. " + ex.Message : "not added, the upload failed.";
+            return ex is CentralException refusal ? "not added. " + T.Of(refusal) : "not added, the upload failed.";
         }
     }
 
@@ -299,7 +299,7 @@ else
         }
         catch (CentralException ex)
         {
-            _problem = ex.Message;
+            _problem = T.Of(ex);
         }
     }
 

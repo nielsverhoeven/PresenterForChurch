@@ -4,62 +4,84 @@
 @attribute [ExcludeFromInteractiveRouting]
 @using System.Security.Claims
 @inject UserService Users
+@inject LanguageService Languages
 
-<PageTitle>My account</PageTitle>
-<h1>My account</h1>
+<PageTitle>@T["Common.Nav.Account"]</PageTitle>
+<h1>@T["Common.Nav.Account"]</h1>
 
 @if (Changed == "1")
 {
-    <p role="status">Your password is changed. Other places where you were signed in have to sign in again.</p>
+    <p role="status">@T["Account.PasswordChanged"]</p>
+}
+@if (Changed == "language")
+{
+    <p role="status">@T["Account.LanguageChanged"]</p>
 }
 @if (Error is not null)
 {
     <p class="error" role="alert">
         @(Error switch
         {
-            "current" => "The current password is not right.",
-            "mismatch" => "The two new passwords are not the same.",
-            "length" => $"A password has at least {UserService.MinPasswordLength} and at most {UserService.MaxPasswordLength} characters.",
-            "throttled" => "Too many attempts; try again in a moment.",
-            _ => "The page was open too long. Try again.",
+            "current" => T["Account.Error.Current"],
+            "mismatch" => T["Account.Error.Mismatch"],
+            "length" => T["Errors.PasswordLength", UserService.MinPasswordLength, UserService.MaxPasswordLength],
+            "throttled" => T["Account.Error.Throttled"],
+            _ => T["Account.Error.Expired"],
         })
     </p>
 }
 @if (_user is not null)
 {
     <dl>
-        <dt>Name</dt>
+        <dt>@T["Common.Name"]</dt>
         <dd>@_user.DisplayName</dd>
-        <dt>E-mail</dt>
+        <dt>@T["Common.Email"]</dt>
         <dd>@_user.Email</dd>
-        <dt>Roles</dt>
-        <dd>@RolePermissions.Describe(_user.Roles)</dd>
+        <dt>@T["Common.Roles"]</dt>
+        <dd>@RolePermissions.Describe(_user.Roles, T)</dd>
     </dl>
+
+    <h2>@T["Account.Language"]</h2>
+    <form method="post" action="/account/language" class="card account-card">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="/account?changed=language" />
+        <label>@T["Account.LanguageOfPages"]
+            <select name="language">
+                <option value="" selected="@(_user.Language is null)">@T["Account.LanguageOfChurch", NativeName(_preferred)]</option>
+                @foreach (UiLanguage language in UiLanguages.All)
+                {
+                    <option value="@language.Code" lang="@language.Code" selected="@(language.Code == _user.Language)">@language.NativeName</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="primary">@T["Account.SaveLanguage"]</button>
+    </form>
 
     @if (_user.HasPassword)
     {
-        <h2>Change password</h2>
+        <h2>@T["Account.ChangePassword"]</h2>
         <form method="post" action="/account/password" class="card account-card">
             <AntiforgeryToken />
             <input type="hidden" name="email" value="@_user.Email" autocomplete="username" />
-            <label>Current password <input type="password" name="currentPassword" autocomplete="current-password" required /></label>
-            <label>New password (at least @UserService.MinPasswordLength characters)
+            <label>@T["Account.CurrentPassword"] <input type="password" name="currentPassword" autocomplete="current-password" required /></label>
+            <label>@T["Account.NewPasswordAtLeast", UserService.MinPasswordLength]
                 <input type="password" name="newPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
             </label>
-            <label>New password again
+            <label>@T["Account.NewPasswordAgain"]
                 <input type="password" name="repeatPassword" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
             </label>
-            <button type="submit" class="primary">Change password</button>
+            <button type="submit" class="primary">@T["Account.ChangePassword"]</button>
         </form>
     }
     else
     {
-        <p>You sign in through the identity provider; your password is managed there.</p>
+        <p>@T["Account.PasswordAtProvider"]</p>
     }
 }
 
 @code {
     private UserInfo? _user;
+    private string _preferred = UiLanguages.Default;
 
     [SupplyParameterFromQuery(Name = "error")]
     private string? Error { get; set; }
@@ -76,5 +98,9 @@
         {
             _user = await Users.GetAsync(id);
         }
+
+        _preferred = await Languages.GetPreferredAsync();
     }
+
+    private static string NativeName(string code) => UiLanguages.All.First(l => l.Code == code).NativeName;
 }

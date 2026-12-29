@@ -6,30 +6,39 @@
 @inject UserService Users
 @inject NavigationManager Navigation
 
-<PageTitle>First-time setup</PageTitle>
-<h1>First-time setup</h1>
-<p>Create the first administrator. The one-time setup code is in the log of the server.</p>
+<PageTitle>@T["Account.Setup"]</PageTitle>
+<h1>@T["Account.Setup"]</h1>
+<p>@T["Account.SetupHelp"]</p>
 @if (Error is not null)
 {
     <p class="error" role="alert">
         @(Error switch
         {
-            "code" => "The setup code is not right.",
-            "expired" => "The page was open too long. Try again.",
-            _ => Message ?? "Check what you entered.",
+            "code" => T["Account.Error.SetupCode"],
+            "expired" => T["Account.Error.Expired"],
+            _ => Message ?? T["Account.Error.Input"],
         })
     </p>
 }
 <form method="post" action="/account/setup" class="card">
     <AntiforgeryToken />
-    <label>Setup code <input type="text" name="code" autocomplete="off" autocapitalize="characters" required autofocus /></label>
-    <label>E-mail <input type="email" name="email" autocomplete="username" required /></label>
-    <label>Name <input type="text" name="displayName" autocomplete="name" maxlength="100" required /></label>
-    <label>Password (at least @UserService.MinPasswordLength characters)
+    <label>@T["Account.SetupCode"] <input type="text" name="code" autocomplete="off" autocapitalize="characters" required autofocus /></label>
+    <label>@T["Common.Email"] <input type="email" name="email" autocomplete="username" required /></label>
+    <label>@T["Common.Name"] <input type="text" name="displayName" autocomplete="name" maxlength="100" required /></label>
+    <label>@T["Account.PasswordAtLeast", UserService.MinPasswordLength]
         <input type="password" name="password" autocomplete="new-password" minlength="@UserService.MinPasswordLength" required />
     </label>
-    <button type="submit" class="primary">Create administrator</button>
+    <label>@T["Admin.PreferredLanguage"]
+        <select name="language">
+            @foreach (UiLanguage language in UiLanguages.All)
+            {
+                <option value="@language.Code" lang="@language.Code" selected="@(language.Code == T.Language)">@language.NativeName</option>
+            }
+        </select>
+    </label>
+    <button type="submit" class="primary">@T["Account.CreateAdmin"]</button>
 </form>
+<LanguageButtons ReturnUrl="/setup" />
 
 @code {
     [SupplyParameterFromQuery(Name = "error")]

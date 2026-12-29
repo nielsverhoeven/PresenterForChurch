@@ -13,5 +13,5 @@
     public RenderFragment? ChildContent { get; set; }
 
     // A word as well as a colour.
-    private string Label => Kind switch { "error" => "Problem", "warning" => "Attention", "success" => "Done", _ => "Note" };
+    private string Label => T[Kind switch { "error" => "Common.Notice.Error", "warning" => "Common.Notice.Warning", "success" => "Common.Notice.Success", _ => "Common.Notice.Info" }];
 }

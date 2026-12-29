@@ -14,18 +14,18 @@ public sealed class RoleTests
     private static readonly string[] Rights =
     [
         Policies.LibraryRead, Policies.LibraryWrite, Policies.ServicesWrite,
-        Policies.ManageDevices, Policies.ManageUsers, Policies.ViewAudit,
+        Policies.ManageDevices, Policies.ManageUsers, Policies.ViewAudit, Policies.ManageSettings,
     ];
 
     // The table of design/08: role, then whether it has each of the rights above.
     public static TheoryData<UserRoles, bool[]> Table => new()
     {
-        { UserRoles.None, [false, false, false, false, false, false] },
-        { UserRoles.Viewer, [true, false, false, false, false, false] },
-        { UserRoles.LibraryEditor, [true, true, false, false, false, false] },
-        { UserRoles.ServicePlanner, [true, false, true, false, false, false] },
-        { UserRoles.LibraryEditor | UserRoles.ServicePlanner, [true, true, true, false, false, false] },
-        { UserRoles.Admin, [true, true, true, true, true, true] },
+        { UserRoles.None, [false, false, false, false, false, false, false] },
+        { UserRoles.Viewer, [true, false, false, false, false, false, false] },
+        { UserRoles.LibraryEditor, [true, true, false, false, false, false, false] },
+        { UserRoles.ServicePlanner, [true, false, true, false, false, false, false] },
+        { UserRoles.LibraryEditor | UserRoles.ServicePlanner, [true, true, true, false, false, false, false] },
+        { UserRoles.Admin, [true, true, true, true, true, true, true] },
     };
 
     [Theory]

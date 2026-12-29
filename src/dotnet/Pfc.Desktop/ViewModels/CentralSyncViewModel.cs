@@ -48,6 +48,10 @@ public sealed partial class CentralSyncViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _errorText = string.Empty;
 
+    /// <summary>The preferred language of the church, as the server gave it; null when there is none.</summary>
+    [ObservableProperty]
+    private string? _preferredLanguage;
+
     /// <summary>Creates the view model and follows the host.</summary>
     public CentralSyncViewModel(ISyncHost host, IUiDispatcher ui)
     {
@@ -140,6 +144,7 @@ public sealed partial class CentralSyncViewModel : ObservableObject, IDisposable
             CanWrite = s.CanWrite;
             SyncOnStart = s.SyncOnStart;
             PushChanges = s.PushChanges;
+            PreferredLanguage = s.PreferredLanguage;
         }
         finally
         {

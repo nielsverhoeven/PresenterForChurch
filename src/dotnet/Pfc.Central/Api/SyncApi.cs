@@ -52,14 +52,15 @@ internal static partial class SyncApi
         }
     }
 
-    private static async Task<IResult> InfoAsync(HttpContext context, LibraryStore store, IOptions<CentralOptions> options) =>
+    private static async Task<IResult> InfoAsync(HttpContext context, LibraryStore store, LanguageService languages, IOptions<CentralOptions> options) =>
         ApiResults.Ok(new ServerInfo(
             await store.ServerIdAsync(context.RequestAborted),
             options.Value.ServerName,
             SyncProtocol.Version,
             await store.LatestRevisionAsync(context.RequestAborted),
             context.User.HasClaim(CentralClaims.CanWrite, "true"),
-            options.Value.MaxBlobBytes));
+            options.Value.MaxBlobBytes,
+            await languages.GetPreferredAsync(context.RequestAborted)));
 
     private static async Task<IResult> ChangesAsync(HttpContext context, LibraryStore store)
     {

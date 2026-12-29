@@ -1,7 +1,7 @@
 @* SPDX-License-Identifier: GPL-3.0-only *@
 @using Pfc.Central.Editing
 @using Pfc.Domain
-<div class="preview" style="@ThemePreviewStyle.Slide(Payload, BackgroundHash)" role="img" aria-label="@("Preview of the theme " + Payload.Theme.Name)">
+<div class="preview" style="@ThemePreviewStyle.Slide(Payload, BackgroundHash)" role="img" aria-label="@T["Common.ThemePreview", Payload.Theme.Name]">
     @if (Payload.Theme.Blocks is not null)
     {
         @foreach (SlideBlock item in ThemeLayout.Resolve(Payload.Theme, ThemePreviewStyle.Sample))

@@ -131,11 +131,14 @@ public sealed class AdminRecoveryTests
         await using (CentralDbContext db = await contexts.CreateDbContextAsync())
         {
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"EmailVerified\"");
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE users DROP COLUMN \"Language\"");
             await db.State.Where(s => s.Key == DatabaseInitializer.SchemaKey).ExecuteUpdateAsync(u => u.SetProperty(s => s.Value, "1"));
         }
 
         await server.Get<DatabaseInitializer>().InitializeAsync();
-        Assert.Null(Assert.Single(await server.Get<UserService>().ListAsync()).EmailVerified);
+        UserInfo user = Assert.Single(await server.Get<UserService>().ListAsync());
+        Assert.Null(user.EmailVerified);
+        Assert.Null(user.Language);
     }
 }
 
