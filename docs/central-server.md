@@ -177,6 +177,18 @@ its songbook, its language and the arrangements that still fit. The server itsel
 only reads files in the folder you picked and text you copied, in your own browser. Using the downloads is subject to
 your own SongSelect terms and licence. The desktop application reads the same files with the same code.
 
+## Download free Bibles
+
+On the Bibles page, **Download free Bibles** shows the same catalogue as the application: translations in the public
+domain or under a free Creative Commons licence ([the list](bible-downloads.md)). Tick what the church uses and press
+**Download**. The server fetches each file itself, compares size and SHA-256 with the catalogue and puts the translation
+in the library with its licence note; the computers get it at their next synchronisation. Keep the page open while it
+downloads: leaving it stops the rest, and what was added stays. A translation id that is in the library already is never
+overwritten.
+
+The server needs to reach `raw.githubusercontent.com` over HTTPS for this. The usual `HTTPS_PROXY` variable is honoured.
+Without that access everything else keeps working, and the page says that the server has no connection.
+
 ## Connect the application
 
 1. In the web pages: **Devices → Enrol a device**, choose whether that computer may send its own songs and themes,

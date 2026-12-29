@@ -6,7 +6,13 @@
 @inject BibleFileReader Reader
 
 <PageTitle>Bibles</PageTitle>
-<h1>Bibles</h1>
+<div class="page-head">
+    <h1>Bibles</h1>
+    @if (CanWrite)
+    {
+        <span class="tools"><a class="button primary" href="/bibles/download">Download free Bibles</a></span>
+    }
+</div>
 
 <Notice Kind="info">
     The church is responsible for the licence of every translation it puts here. Upload only translations you may use, and
@@ -276,7 +282,7 @@ else
         {
             string? hash = _editing?.BlobHash ?? _blobHash;
             UpsertResult? result = null;
-            _problems = await BibleCatalog.SaveAsync(Store, _form, _editing?.Id, async () => result = await Store.UpsertAsync(
+            _problems = await BibleIds.SaveAsync(Store, _form, _editing?.Id, async () => result = await Store.UpsertAsync(
                 ItemKinds.Bible, _editing?.Id,
                 new BiblePayload(_form.TranslationId.Trim(), _form.Name.Trim(), _form.Language.Trim(),
                     string.IsNullOrWhiteSpace(_form.LicenceNote) ? null : _form.LicenceNote.Trim(), _verses),

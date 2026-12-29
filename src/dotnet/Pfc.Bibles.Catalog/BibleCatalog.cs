@@ -197,7 +197,7 @@ public sealed class BibleCatalog
             throw Bad(e, "the URL must be https on an allowed host");
         }
 
-        if (e.Bytes <= 0 || e.Bytes > BibleDownloader.MaxFileBytes)
+        if (e.Bytes <= 0 || e.Bytes > BibleFileFetcher.MaxFileBytes)
         {
             throw Bad(e, "the size is missing or too large");
         }

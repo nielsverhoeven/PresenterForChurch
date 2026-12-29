@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Catalogue of freely usable Bible translations, checked download and file conversion; shared by the desktop application, the console tool and the central server</Description>
+    <!-- The types keep the namespace of the module they come from. -->
+    <RootNamespace>Pfc.Bibles</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="catalog.json" LogicalName="Pfc.Bibles.catalog.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="pfc-bibles" />
+    <InternalsVisibleTo Include="Pfc.Bibles.Tests" />
+  </ItemGroup>
+</Project>

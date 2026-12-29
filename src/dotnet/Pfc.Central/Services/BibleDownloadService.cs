@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using Pfc.Bibles;
+using Pfc.Central.Contracts;
+using Pfc.Domain;
+
+namespace Pfc.Central.Services;
+
+/// <summary>A translation of the catalogue and the Bible with that id in the central library, or null.</summary>
+public sealed record BibleDownloadStatus(BibleCatalogEntry Entry, LibraryEntry? Installed);
+
+/// <summary>
+/// Puts translations of the catalogue of <c>Pfc.Bibles.Catalog</c> into the central library. Catalogue, download, check and
+/// conversion are the code of the desktop application; here the result becomes a Zefania file, the one format that the
+/// computers get, so an uploaded and a downloaded Bible are the same to them.
+/// </summary>
+public sealed class BibleDownloadService(LibraryStore store, BlobStore blobs, BibleFileReader reader, ILogger<BibleDownloadService> logger) : IDisposable
+{
+    // One at a time: a translation is held in memory while it is converted.
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+    private readonly Lock _httpLock = new();
+    private HttpClient? _http;
+
+    /// <summary>The catalogue; tests put a synthetic one here.</summary>
+    public BibleCatalog Catalog { get; set; } = BibleCatalog.Default;
+
+    /// <summary>Makes the HTTP client for the downloads; tests put a fake server here.</summary>
+    public Func<HttpClient> HttpFactory { get; set; } = BibleFileFetcher.CreateHttpClient;
+
+    public void Dispose()
+    {
+        _http?.Dispose();
+        _oneAtATime.Dispose();
+    }
+
+    /// <summary>The catalogue with what is in the library. Touches no network.</summary>
+    public async Task<IReadOnlyList<BibleDownloadStatus>> GetStatusAsync(CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, LibraryEntry> byId = await InstalledAsync(cancellationToken);
+        return [.. Catalog.Translations.Select(e => new BibleDownloadStatus(e, byId.GetValueOrDefault(e.Id)))];
+    }
+
+    /// <summary>
+    /// Downloads one translation into the library. A Bible that is there under the same translation id stays as it is and is
+    /// returned.
+    /// </summary>
+    /// <exception cref="CentralException">The download, the check or the conversion failed; the library is unchanged.</exception>
+    public async Task<LibraryEntry> InstallAsync(BibleCatalogEntry entry, string actor, IProgress<BibleInstallProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        await _oneAtATime.WaitAsync(cancellationToken);
+        try
+        {
+            if ((await InstalledAsync(cancellationToken)).TryGetValue(entry.Id, out LibraryEntry? existing))
+            {
+                return existing;
+            }
+
+            var fetcher = new BibleFileFetcher(Http()) { TempDirectory = blobs.CreateTempFolder() };
+            return await fetcher.UseFileAsync(entry, (file, ct) => StoreAsync(entry, file, actor, ct), progress, cancellationToken: cancellationToken);
+        }
+        catch (BibleDownloadException ex)
+        {
+#pragma warning disable CA1848 // rare
+            logger.LogWarning(ex, "Downloading the Bible {Id} failed: {Reason}", entry.Id, ex.Error);
+#pragma warning restore CA1848
+            throw new CentralException(Explain(entry, ex), ex);
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+    }
+
+    // The person at the page often is not the one who runs the server: say which side the fault is on.
+    private static string Explain(BibleCatalogEntry entry, BibleDownloadException ex) => ex.Error is BibleDownloadError.Network
+        ? $"The server could not reach {entry.Url.Host}. Check that the server itself has access to the internet. ({ex.Detail})"
+        : ex.Message;
+
+    private async Task<LibraryEntry> StoreAsync(BibleCatalogEntry entry, string file, string actor, CancellationToken cancellationToken)
+    {
+        string zefania = file;
+        try
+        {
+            if (entry.Format != BibleFileFormat.Zefania)
+            {
+                zefania = file + ".xml";
+                await Task.Run(() => Convert(entry, file, zefania, cancellationToken), cancellationToken);
+            }
+
+            BlobSaveResult saved;
+            await using (var content = new FileStream(zefania, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
+            {
+                saved = await blobs.SaveAsync(content, null, "application/xml", blobs.MaxBytes, cancellationToken);
+            }
+
+            try
+            {
+                BibleFileInfo info;
+                await using (FileStream stored = blobs.OpenRead(saved.Blob.Hash))
+                {
+                    info = await reader.InspectAsync(stored, cancellationToken);
+                }
+
+                var payload = new BiblePayload(entry.Id, entry.Name, BaseLanguage(entry), entry.LicenceNote, info.VerseCount);
+                return (await store.UpsertAsync(ItemKinds.Bible, null, payload, saved.Blob.Hash, actor, cancellationToken: cancellationToken)).Item!;
+            }
+            catch when (saved.Created)
+            {
+                await blobs.DeleteIfUnreferencedAsync(saved.Blob.Hash, CancellationToken.None);
+                throw;
+            }
+        }
+        finally
+        {
+            if (zefania != file)
+            {
+                File.Delete(zefania);
+            }
+        }
+    }
+
+    private static void Convert(BibleCatalogEntry entry, string from, string to, CancellationToken cancellationToken)
+    {
+        using var source = new FileStream(from, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        using var target = new FileStream(to, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920);
+        var bible = new Bible(entry.Id, entry.Name, BaseLanguage(entry), entry.LicenceNote);
+        ZefaniaWriter.Write(target, bible, Bibles.BibleFileReader.Read(source, entry.Format), cancellationToken);
+    }
+
+    // The primary part of the tag, as the library of the application stores it ("pt-BR" becomes "pt").
+    private static string BaseLanguage(BibleCatalogEntry entry) => entry.Language.Split('-')[0];
+
+    private async Task<Dictionary<string, LibraryEntry>> InstalledAsync(CancellationToken cancellationToken)
+    {
+        PagedList<LibraryEntry> bibles = await store.ListAsync(ItemKinds.Bible, pageSize: int.MaxValue, cancellationToken: cancellationToken);
+        var byId = new Dictionary<string, LibraryEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (LibraryEntry item in bibles.Items)
+        {
+            if (item.Payload<BiblePayload>() is { } bible)
+            {
+                byId.TryAdd(bible.TranslationId.Trim(), item);
+            }
+        }
+
+        return byId;
+    }
+
+    private HttpClient Http()
+    {
+        lock (_httpLock)
+        {
+            return _http ??= HttpFactory();
+        }
+    }
+}

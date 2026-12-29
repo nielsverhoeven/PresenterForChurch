@@ -115,3 +115,9 @@ web pages show blocks but do not edit them.
 Choices made while building, for Niels to review: an output shows whole clicks only (3 next to 2 shows 2); the default is
 "as the theme", so nothing changes until a number is chosen; a change applies from the next click; only songs, not Bible
 readings and text items; the import keeps a labelled verse whole when the source has blank lines inside it.
+
+## 2026-12-29 (Bible download on the central server)
+
+| # | Decision | Choice | Consequence |
+|---|---|---|---|
+| D19 | Downloading Bibles | **The download of Bibles from the internet is available in the web pages as well as in the application** | Page `/bibles/download` on the central server; catalogue, download and conversion are shared code (`Pfc.Bibles.Catalog`) |

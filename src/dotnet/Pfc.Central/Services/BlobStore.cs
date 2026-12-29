@@ -32,6 +32,12 @@ public sealed class BlobStore
     /// <summary>The configured size limit of one file.</summary>
     public long MaxBytes { get; }
 
+    /// <summary>
+    /// The folder for files on their way into the store, made when it is missing. It is on the data volume (a container can be
+    /// read-only elsewhere) and the clean-up of unused files also empties it.
+    /// </summary>
+    public string CreateTempFolder() => Directory.CreateDirectory(Path.Combine(_root, "tmp")).FullName;
+
     /// <summary>True for 64 lower-case hexadecimal characters.</summary>
     public static bool IsHash(string? hash) => hash is { Length: 64 } && hash.All(char.IsAsciiHexDigitLower);
 
@@ -42,9 +48,7 @@ public sealed class BlobStore
     public async Task<BlobSaveResult> SaveAsync(Stream content, string? expectedHash, string contentType, long maxBytes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
-        string tempFolder = Path.Combine(_root, "tmp");
-        Directory.CreateDirectory(tempFolder);
-        string temp = Path.Combine(tempFolder, Guid.NewGuid().ToString("N"));
+        string temp = Path.Combine(CreateTempFolder(), Guid.NewGuid().ToString("N"));
         try
         {
             long size = 0;

@@ -543,3 +543,16 @@ iframe as an idea.
 - Open: songs that were imported before keep their pieces until they are imported again, which replaces the text and the
   arrangements in the library. The place of the text on the stream still comes from the theme. Not tried on Windows, with NDI
   or with a real phone.
+
+
+## 2026-12-29 (session 25: Bible download on the central server)
+
+- Ask from Niels: a tool that downloads Bibles straight from the internet, in the web pages and in the application. The
+  application had one since session 18; the central server had only the upload of a file.
+- Built: page **Bibles ▸ Download free Bibles** on the central server (search, choose several, progress, cancel, licence per
+  translation). What both need moved out of `Pfc.Bibles` into the shared project `Pfc.Bibles.Catalog`; the server stores
+  the result as a Zefania file, the one format of the sync protocol, so nothing changes for the computers.
+- Verified with the real files: all 41 translations through the route of the server and through the route of the
+  application give the same 1,144,820 verses, names and licence notes; unit tests including download, sync and import on a
+  computer; end-to-end test in the browser with two real downloads.
+- Open: a larger catalogue (the source has no French translation and one Dutch one).

@@ -20,6 +20,7 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Pfc.Bibles.Catalog\Pfc.Bibles.Catalog.csproj" />
     <ProjectReference Include="..\Pfc.Central.Contracts\Pfc.Central.Contracts.csproj" />
     <ProjectReference Include="..\Pfc.Domain\Pfc.Domain.csproj" />
     <ProjectReference Include="..\Pfc.Import.Songs\Pfc.Import.Songs.csproj" />

@@ -1,0 +1,276 @@
+@* SPDX-License-Identifier: GPL-3.0-only *@
+@page "/bibles/download"
+@attribute [Authorize(Policy = Policies.LibraryWrite)]
+@inherits LibraryPageBase
+@using Pfc.Bibles
+@inject BibleDownloadService Downloads
+
+<PageTitle>Download free Bibles</PageTitle>
+
+<p><a href="/bibles">← All Bibles</a></p>
+<h1>Download free Bibles</h1>
+<p>
+    These translations are in the public domain or under a Creative Commons licence that allows free use, also on a screen
+    and in a stream. The server fetches the files itself, checks them and puts them in the library; the computers get them
+    at their next synchronisation. Choose what the church uses rather than everything: each one is a few megabytes on
+    every computer.
+</p>
+<p class="muted">
+    Source: <a href="@Downloads.Catalog.Source.Url" target="_blank" rel="noopener noreferrer">@Downloads.Catalog.Source.Name</a>,
+    licences checked on @Downloads.Catalog.Source.LicencesCheckedOn. Other translations need a licence from the publisher:
+    upload the file you receive on the page <a href="/bibles">Bibles</a>.
+</p>
+
+@if (_rows.Count == 0)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <SearchBox Label="Search language, name or translation id" Value="@_search" ValueChanged="value => _search = value" />
+    <div class="download-bar">
+        <button type="button" class="primary" id="bibles-download" disabled="@(_busy || Chosen == 0)" @onclick="DownloadChosenAsync">
+            @(Chosen switch { 0 => "Download", 1 => "Download 1 translation", _ => $"Download {Chosen} translations" })
+        </button>
+        @if (_busy)
+        {
+            <button type="button" id="bibles-cancel" @onclick="Cancel">Cancel</button>
+            <span role="status">Keep this page open while it downloads.</span>
+        }
+        else
+        {
+            <span class="muted">@_rows.Count(r => r.Installed is not null) of @_rows.Count are in the library.</span>
+        }
+    </div>
+    @if (_summary is not null)
+    {
+        <Notice Kind="@(_failed ? "warning" : "success")">@_summary</Notice>
+    }
+
+    List<IGrouping<string, Row>> groups = [.. _rows.Where(Matches).GroupBy(r => r.Entry.LanguageName)];
+    @if (groups.Count == 0)
+    {
+        <p>No translation matches the search.</p>
+    }
+    else
+    {
+        <table class="rows catalogue" id="bibles-catalogue">
+            <thead><tr><th><span class="sr-only">Choose</span></th><th>Translation</th><th>Contains</th><th>Licence</th><th>State</th></tr></thead>
+            @foreach (IGrouping<string, Row> group in groups)
+            {
+                <tbody @key="group.Key">
+                    <tr class="group"><th colspan="5" scope="rowgroup">@group.Key</th></tr>
+                    @foreach (Row row in group)
+                    {
+                        <tr @key="row.Entry.Id">
+                            <td>
+                                @if (row.Installed is null)
+                                {
+                                    <input type="checkbox" aria-label="@("Choose " + row.Entry.Name)" disabled="@_busy" @bind="row.Chosen" />
+                                }
+                            </td>
+                            <td data-label="Translation">
+                                @row.Entry.Name <span class="muted">(@row.Entry.Id)</span>
+                                @if (!string.IsNullOrWhiteSpace(row.Entry.Note))
+                                {
+                                    <br /><span class="muted">@row.Entry.Note</span>
+                                }
+                            </td>
+                            <td data-label="Contains">@row.Entry.Scope<br /><span class="muted">@Format.Size(row.Entry.Bytes)</span></td>
+                            <td data-label="Licence">
+                                @if (row.Entry.LicenceUrl is { } licence)
+                                {
+                                    <a href="@licence" target="_blank" rel="noopener noreferrer">@row.Entry.Licence</a>
+                                }
+                                else
+                                {
+                                    @row.Entry.Licence
+                                }
+                                @if (!string.IsNullOrWhiteSpace(row.Entry.Attribution))
+                                {
+                                    <br /><span class="muted">@row.Entry.Attribution</span>
+                                }
+                            </td>
+                            <td data-label="State">
+                                @if (row.Installed is not null)
+                                {
+                                    <span class="badge">In the library</span>
+                                }
+                                else if (row.Error is not null)
+                                {
+                                    <span class="badge-bad">@row.Error</span>
+                                }
+                                else if (row.Percent is { } percent)
+                                {
+                                    <progress max="100" value="@percent" aria-label="@("Progress of " + row.Entry.Name)"></progress>
+                                    <br /><span class="muted">@row.Status</span>
+                                }
+                                else if (row.Status is not null)
+                                {
+                                    <span class="muted">@row.Status</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            }
+        </table>
+    }
+}
+
+@code {
+    private List<Row> _rows = [];
+    private string _search = string.Empty;
+    private string? _summary;
+    private bool _busy;
+    private bool _failed;
+    private CancellationTokenSource? _cancel;
+
+    private int Chosen => _rows.Count(r => r is { Chosen: true, Installed: null });
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    protected override Task OnLibraryChangedAsync(LibraryChangedEventArgs change) =>
+        change.Kind == ItemKinds.Bible ? LoadAsync() : Task.CompletedTask;
+
+    // Leaving the page stops the download that runs; what is in the library stays.
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _cancel?.Cancel();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private async Task LoadAsync()
+    {
+        IReadOnlyList<BibleDownloadStatus> status = await Downloads.GetStatusAsync();
+        if (_rows.Count == 0)
+        {
+            _rows = [.. status.Select(s => new Row(s.Entry))];
+        }
+
+        foreach ((Row row, BibleDownloadStatus s) in _rows.Zip(status))
+        {
+            row.Installed = s.Installed;
+        }
+    }
+
+    private bool Matches(Row row)
+    {
+        string wanted = _search.Trim();
+        return wanted.Length == 0 || new[] { row.Entry.LanguageName, row.Entry.Name, row.Entry.Id }
+            .Any(t => CultureInfo.InvariantCulture.CompareInfo.IndexOf(t, wanted, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+    }
+
+    private void Cancel() => _cancel?.Cancel();
+
+    private async Task DownloadChosenAsync()
+    {
+        if (_busy || await ActorForAsync(Policies.LibraryWrite) is null)
+        {
+            return;
+        }
+
+        List<Row> chosen = [.. _rows.Where(r => r is { Chosen: true, Installed: null })];
+        _busy = true;
+        (_summary, _failed) = (null, false);
+        foreach (Row row in chosen)
+        {
+            (row.Status, row.Error, row.Percent) = ("Waiting", null, null);
+        }
+
+        using var cancel = new CancellationTokenSource();
+        _cancel = cancel;
+        int added = 0, failed = 0;
+        try
+        {
+            foreach (Row row in chosen)
+            {
+                cancel.Token.ThrowIfCancellationRequested();
+
+                // Asked again for each one: a role can be taken away while a long list runs.
+                if (await ActorForAsync(Policies.LibraryWrite) is not { } actor)
+                {
+                    break;
+                }
+
+                try
+                {
+                    row.Installed = await Downloads.InstallAsync(row.Entry, actor, new RowProgress(this, row), cancel.Token);
+                    row.Chosen = false;
+                    added++;
+                }
+                catch (CentralException ex)
+                {
+                    row.Error = ex.Message;
+                    failed++;
+                }
+
+                StateHasChanged();
+            }
+
+            _summary = $"{Count(added)} added to the library." + (failed > 0 ? $" {Count(failed)} could not be downloaded; see the list." : string.Empty);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            _summary = $"Stopped. {Count(added)} added to the library.";
+        }
+        finally
+        {
+            _failed = failed > 0;
+            _cancel = null;
+            _busy = false;
+            foreach (Row row in chosen)
+            {
+                (row.Status, row.Percent) = (null, null);
+            }
+        }
+    }
+
+    private static string Count(int n) => n == 1 ? "1 translation" : $"{n} translations";
+
+    private void Show(Row row, BibleInstallProgress progress)
+    {
+        if (!_busy)
+        {
+            return;
+        }
+
+        (row.Percent, row.Status) = progress.Stage switch
+        {
+            BibleInstallStage.Downloading => ((int)Math.Clamp(100 * progress.BytesDone / Math.Max(1, progress.BytesTotal), 0, 100), "Downloading"),
+            BibleInstallStage.Verifying => (100, "Checking the file"),
+            BibleInstallStage.Importing => (100, "Putting it in the library"),
+            _ => (row.Percent, row.Status),
+        };
+        StateHasChanged();
+    }
+
+    /// <summary>Brings the progress, which is reported on other threads, to the page.</summary>
+    private sealed class RowProgress(BibleDownload page, Row row) : IProgress<BibleInstallProgress>
+    {
+        public void Report(BibleInstallProgress value) => _ = page.InvokeAsync(() => page.Show(row, value));
+    }
+
+    private sealed class Row(BibleCatalogEntry entry)
+    {
+        public BibleCatalogEntry Entry { get; } = entry;
+
+        public LibraryEntry? Installed { get; set; }
+
+        public bool Chosen { get; set; }
+
+        public string? Status { get; set; }
+
+        public string? Error { get; set; }
+
+        public int? Percent { get; set; }
+    }
+}
