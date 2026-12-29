@@ -88,18 +88,21 @@
             Draft.EndDrag(cancelled: false);
         }
 
-        ThemeBlock now = Draft.SelectedBlock ?? block;
-        return new { now.X, now.Y, now.Width, now.Height };
+        return Place(Draft.SelectedBlock ?? block);
     }
 
-    /// <summary>An arrow key.</summary>
+    private static object Place(ThemeBlock block) => new { block.X, block.Y, block.Width, block.Height };
+
+    /// <summary>An arrow key. Returns where the selected block is now.</summary>
     [JSInvokable]
-    public void Nudge(double dx, double dy)
+    public object? Nudge(double dx, double dy)
     {
         if (CanWrite)
         {
             Draft.Nudge(dx, dy);
         }
+
+        return Draft.SelectedBlock is { } block ? Place(block) : null;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

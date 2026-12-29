@@ -514,7 +514,7 @@ public sealed partial class ThemeDraft
     public double Padding { get => SelectedBlock?.Padding ?? 0; set => EditBlock(b => b with { Padding = Clamp(value, 0, 400, b.Padding) }); }
 
     /// <summary>Shadow behind the text.</summary>
-    public bool HasShadow { get => Style.Shadow is not null; set => EditStyle(s => s with { Shadow = value ? s.Shadow ?? new TextShadow(2, 2, 6, "#CC000000") : null }, null); }
+    public bool HasShadow { get => Style.Shadow is not null; set => Toggle(ThemeColor.Shadow, () => EditStyle(s => s with { Shadow = value ? s.Shadow ?? new TextShadow(2, 2, 6, "#CC000000") : null }, null)); }
 
     /// <summary>Distance of the shadow, to the right and down.</summary>
     public double ShadowDistance
@@ -534,17 +534,18 @@ public sealed partial class ThemeDraft
     public double OutlineWidth
     {
         get => Style.Outline?.Width ?? 0;
-        set => EditStyle(s => s with { Outline = value > 0 ? new TextOutline(Clamp(value, 0, 20, 0), s.Outline?.Color ?? "#000000") : null });
+        set => Toggle(ThemeColor.Outline, () => EditStyle(s => s with { Outline = value > 0 ? new TextOutline(Clamp(value, 0, 20, 0), s.Outline?.Color ?? "#000000") : null }, nameof(OutlineWidth)));
     }
 
     /// <summary>A colour behind the block.</summary>
-    public bool HasFill { get => SelectedBlock?.FillColor is not null; set => EditBlock(b => b with { FillColor = value ? b.FillColor ?? "#99000000" : null }, null); }
+    public bool HasFill { get => SelectedBlock?.FillColor is not null; set => Toggle(ThemeColor.Fill, () => EditBlock(b => b with { FillColor = value ? b.FillColor ?? "#99000000" : null }, null)); }
 
     /// <summary>Width of the border; 0 = none.</summary>
     public double BorderWidth
     {
         get => SelectedBlock?.BorderWidth ?? 0;
-        set => EditBlock(b => b with { BorderWidth = Clamp(value, 0, 100, b.BorderWidth), BorderColor = value > 0 ? b.BorderColor ?? "#FFFFFF" : b.BorderColor });
+        set => Toggle(ThemeColor.Border, () => EditBlock(
+            b => b with { BorderWidth = Clamp(value, 0, 100, b.BorderWidth), BorderColor = value > 0 ? b.BorderColor ?? "#FFFFFF" : b.BorderColor }, nameof(BorderWidth)));
     }
 
     /// <summary>Radius of the corners.</summary>
@@ -617,6 +618,25 @@ public sealed partial class ThemeDraft
         // A block that did not change reports nothing, but the text can have become valid.
         Changed?.Invoke();
     }
+
+    /// <summary>A change that can take the field of a colour away: what was typed there goes with it.</summary>
+    private void Toggle(ThemeColor which, Action change)
+    {
+        change();
+        if (!HasColor(which) && (_typed.Remove(which) | _invalid.Remove(which)))
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    private bool HasColor(ThemeColor which) => which switch
+    {
+        ThemeColor.Shadow => HasShadow,
+        ThemeColor.Outline => OutlineWidth > 0,
+        ThemeColor.Fill => HasFill,
+        ThemeColor.Border => BorderWidth > 0,
+        _ => true,
+    };
 
     private void ForgetTyped()
     {

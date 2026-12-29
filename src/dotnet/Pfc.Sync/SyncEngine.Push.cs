@@ -17,7 +17,7 @@ public sealed partial class SyncEngine
     private sealed record Outgoing(PushItem Item, SyncLink Link, string Name);
 
     /// <summary>A picture to send: the background of a theme, or that of one of its blocks.</summary>
-    private sealed record NewPicture(long ThemeId, string Name, string Path, string? BlockId = null);
+    private sealed record NewPicture(long ThemeId, string Name, string Path, string? BlockId = null, bool Quiet = false);
 
     private async Task PushAsync(ICentralApi api, ServerInfo info, Run run)
     {
@@ -59,7 +59,7 @@ public sealed partial class SyncEngine
                 {
                     list.AddRange(ThemeLayout.AllBlocks(theme)
                         .Where(b => b is { Content: ThemeBlockContent.Picture, MediaId: null, ImagePath: not null })
-                        .Select(b => new NewPicture(theme.Id, theme.Name, b.ImagePath!, b.Id)));
+                        .Select(b => new NewPicture(theme.Id, theme.Name, b.ImagePath!, b.Id, Quiet: !changed)));
                 }
             }
 
@@ -71,6 +71,12 @@ public sealed partial class SyncEngine
             var file = new FileInfo(picture.Path);
             if (!file.Exists || file.Length > info.MaxBlobBytes)
             {
+                // Said once, when the theme itself is sent.
+                if (picture.Quiet)
+                {
+                    continue;
+                }
+
                 string what = picture.BlockId is null ? "Its background picture" : "A picture in one of its blocks";
                 run.Skip(ItemKinds.Theme, picture.Name, what + (file.Exists ? " is too large for the server." : " does not exist."));
                 continue;
@@ -247,7 +253,7 @@ public sealed partial class SyncEngine
         int done = 0;
         foreach (Outgoing[] batch in outgoing.Chunk(SyncProtocol.MaxPushItems))
         {
-            PushResponse response = await api.PushAsync(new PushRequest(batch.Select(o => o.Item).ToList()), run.Token).ConfigureAwait(false);
+            PushResponse response = await api.PushAsync(new PushRequest(batch.Select(o => o.Item).ToList(), KnowsBlockPictures: true), run.Token).ConfigureAwait(false);
             var sent = batch.ToDictionary(o => o.Item.Id);
             foreach (PushResult result in response.Results)
             {
@@ -289,7 +295,20 @@ public sealed partial class SyncEngine
                 run.Skip(o.Link.Kind, o.Name, "The server did not accept it: " + (result.Message ?? result.Code ?? "no reason given"));
                 if (o.Link.Revision == Unconfirmed)
                 {
-                    await _db.Sync.DeleteAsync(o.Link.Kind, o.Link.LocalKey, run.Token).ConfigureAwait(false);
+                    await _db.Sync.TransactionAsync(s =>
+                    {
+                        s.DeleteLink(o.Link.Kind, o.Link.LocalKey);
+                        // The blocks keep their file and offer it again at the next sync.
+                        foreach (Theme theme in o.Link.Kind == ItemKinds.Media ? s.ListThemes() : [])
+                        {
+                            if (ThemeLayout.AllBlocks(theme).Any(b => b.MediaId == o.Link.CentralId))
+                            {
+                                s.SaveTheme(ThemeLayout.MapBlocks(theme, b => b.MediaId == o.Link.CentralId ? b with { MediaId = null } : b));
+                            }
+                        }
+
+                        return true;
+                    }, run.Token).ConfigureAwait(false);
                 }
 
                 break;

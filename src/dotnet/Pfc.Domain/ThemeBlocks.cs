@@ -350,9 +350,9 @@ public static class ThemeLayout
         return (theme.Blocks ?? []).Concat(theme.TitleBlocks ?? []);
     }
 
-    /// <summary>True when the blocks can be drawn: nothing missing and all numbers within bounds. For themes that come from outside.</summary>
+    /// <summary>True when the blocks can be drawn: nothing missing, every id once and all numbers within bounds. For themes that come from outside.</summary>
     public static bool AreValid(IReadOnlyList<ThemeBlock>? blocks) =>
-        blocks is null || (blocks.Count <= MaxBlocks && blocks.All(IsValid));
+        blocks is null || (blocks.Count <= MaxBlocks && blocks.All(IsValid) && blocks.DistinctBy(b => b.Id).Count() == blocks.Count);
 
     private static bool IsValid(ThemeBlock? b) =>
         b is { Id: not null } && Enum.IsDefined(b.Content) && Enum.IsDefined(b.VerticalAlignment) && Enum.IsDefined(b.PictureFit)

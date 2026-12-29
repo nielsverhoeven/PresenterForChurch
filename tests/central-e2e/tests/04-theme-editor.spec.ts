@@ -175,6 +175,46 @@ test('keys, the list of blocks and the properties', async ({ page }) => {
   await evidence(page, 'theme-editor');
 });
 
+test('typing in the name leaves the blocks alone, and a deleted row keeps the keys', async ({ page }) => {
+  await open(page, themeUrl);
+  await select(page, 'text', 900, 850);
+  await page.locator('#theme-name').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('xy');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#theme-name')).toHaveValue(theme);
+  await expect(page.locator('.theme-blocks li')).toHaveCount(5);
+
+  await name(page, 'Authors').click();
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.theme-blocks li')).toHaveCount(4);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.theme-blocks li')).toHaveCount(5);
+});
+
+test('drags that follow each other quickly over a slow connection add up', async ({ page }) => {
+  // Every message of the page to the server waits.
+  await page.routeWebSocket(/_blazor/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((message) => void setTimeout(() => server.send(message), 400));
+  });
+  await open(page, themeUrl);
+  await select(page, 'text', 900, 850);
+  await page.waitForTimeout(1000);
+  const start = await block(page, 'text');
+  await drag(page, [900, 850], [1000, 850], 'Alt');
+  await drag(page, [1000, 850], [1100, 850], 'Alt');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => Math.abs((await block(page, 'text')).x - start.x - 202)).toBeLessThan(5);
+  await page.waitForTimeout(1000);
+  const end = await block(page, 'text');
+  expect(Math.abs(end.x - start.x - 202)).toBeLessThan(5);
+  expect(await page.locator('.theme-frame').evaluate((e) => parseFloat((e as HTMLElement).style.left))).toBeCloseTo((end.x * 100) / 1920, 1);
+});
+
 test('a picture from Media in a block', async ({ page }) => {
   await ensureMedia(page);
   await open(page, themeUrl);

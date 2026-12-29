@@ -61,7 +61,13 @@ export function connect(stage, page, canWrite) {
     const away = new AbortController();
     let held = null;
 
-    const state = () => JSON.parse(canvas.dataset.state);
+    // Where a block was put while the page has not drawn that yet: the next drag starts there, also over a slow connection.
+    const ahead = new Map();
+    let underWay = 0;
+    const state = () => {
+        const { selected, blocks } = JSON.parse(canvas.dataset.state);
+        return { selected, blocks: blocks.map((b) => ({ ...b, ...ahead.get(b.id) })) };
+    };
     const scale = () => canvas.getBoundingClientRect().width / WIDTH;
     const pointOf = (event) => {
         const box = canvas.getBoundingClientRect();
@@ -70,6 +76,26 @@ export function connect(stage, page, canWrite) {
 
     // The page can be gone (the connection is lost) while a key or the end of a drag is on its way.
     const send = (method, ...args) => page.invokeMethodAsync(method, ...args).catch(() => null);
+
+    /** Sends a new place of a block and shows it until the page does; the page can correct it. */
+    async function place(id, rect, method, ...args) {
+        ahead.set(id, rect);
+        underWay++;
+        const now = await send(method, ...args);
+        underWay--;
+        if (ahead.get(id) !== rect) {
+            return;
+        }
+
+        if (now) {
+            ahead.set(id, now);
+            if (held?.id !== id) {
+                show(id, now);
+            }
+        } else {
+            ahead.delete(id);
+        }
+    }
 
     /** What is under a point: a handle of the selected block, else a block. Locked blocks come last, so that a locked panel does not cover the rest. */
     function hit(point, reach) {
@@ -122,7 +148,7 @@ export function connect(stage, page, canWrite) {
         guideY.style.top = cqw(y ?? 0);
     }
 
-    async function finish(cancelled) {
+    function finish(cancelled) {
         if (!held) {
             return;
         }
@@ -139,10 +165,7 @@ export function connect(stage, page, canWrite) {
             return;
         }
 
-        const now = await send('Move', id, rect.x, rect.y, rect.width, rect.height);
-        if (now && !held) {
-            show(id, now);
-        }
+        place(id, rect, 'Move', id, rect.x, rect.y, rect.width, rect.height);
     }
 
     stage.addEventListener('pointerdown', (event) => {
@@ -226,7 +249,13 @@ export function connect(stage, page, canWrite) {
         const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
         if (by) {
             event.preventDefault();
-            send('Nudge', by[0], by[1]);
+            const { selected, blocks } = state();
+            const block = blocks.find((b) => b.id === selected);
+            if (block && !block.locked) {
+                const rect = { x: block.x + by[0], y: block.y + by[1], width: block.width, height: block.height };
+                show(block.id, rect);
+                place(block.id, rect, 'Nudge', by[0], by[1]);
+            }
         }
     }, { signal: away.signal });
 
@@ -234,11 +263,18 @@ export function connect(stage, page, canWrite) {
     // Fonts and the width of the page change what fits.
     const resized = new ResizeObserver(() => fit(canvas));
     resized.observe(canvas);
+    const drawn = new MutationObserver(() => {
+        if (underWay === 0) {
+            ahead.clear();
+        }
+    });
+    drawn.observe(canvas, { attributeFilter: ['data-state'] });
     document.fonts?.ready.then(() => fit(canvas));
     return {
         dispose() {
             away.abort();
             resized.disconnect();
+            drawn.disconnect();
         },
     };
 }
@@ -265,12 +301,17 @@ export function shortcuts(editor, page) {
             command = event.shiftKey ? 'redo' : 'undo';
         } else if (control && !field && key === 'y') {
             command = 'redo';
-        } else if (event.target.closest?.('[data-block-keys]')) {
+        } else if (!field && event.target.closest?.('[data-block-keys]')) {
             command = control && key === 'd' ? 'duplicate' : !control && (key === 'delete' || key === 'backspace') ? 'delete' : null;
         }
 
         if (command) {
             event.preventDefault();
+            // The row in the list that has the focus can disappear, and the keys with it.
+            if (command !== 'save' && event.target.closest?.('.theme-blocks li')) {
+                editor.querySelector('.theme-canvas').focus({ preventScroll: true });
+            }
+
             page.invokeMethodAsync('ShortcutAsync', command).catch(() => null);
         }
     }, { signal: away.signal });

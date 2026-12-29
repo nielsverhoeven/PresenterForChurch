@@ -3,7 +3,7 @@
 @inject IJSRuntime JS
 
 <div class="theme-editor" @ref="_root">
-    <div class="theme-toolbar" data-block-keys>
+    <div class="theme-toolbar">
         <label class="stacked">@T("Themes.Name") <input id="theme-name" maxlength="@ThemeEditModel.MaxNameLength" disabled="@Disabled" @bind="Draft.Name" /></label>
         @if (CanWrite)
         {

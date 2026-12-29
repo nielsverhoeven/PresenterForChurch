@@ -191,4 +191,30 @@ public class ThemeDraftTests
             }
         }
     }
+
+    [Fact]
+    public void What_was_typed_in_a_colour_field_goes_with_the_field()
+    {
+        var draft = new ThemeDraft(ThemeTemplates.For(ThemeKind.Song)[0].Theme) { HasFill = true };
+        draft.SetColor(ThemeColor.Fill, "blue");
+        Assert.Single(draft.InvalidColors);
+        draft.HasFill = false;
+        Assert.Empty(draft.InvalidColors);
+
+        draft.HasFill = true;
+        draft.SetColor(ThemeColor.Fill, "#112233");
+        draft.HasFill = false;
+        draft.HasFill = true;
+        Assert.Equal(draft.ColorOf(ThemeColor.Fill), draft.ColorText(ThemeColor.Fill));
+        draft.SetColor(ThemeColor.Fill, "#112233");
+        Assert.Equal("#112233", draft.ColorOf(ThemeColor.Fill));
+    }
+
+    [Fact]
+    public void Two_blocks_with_one_id_are_no_layout()
+    {
+        ThemeBlock block = ThemeTemplates.NewBlock(ThemeBlockContent.Text);
+        Assert.True(ThemeLayout.AreValid([block]));
+        Assert.False(ThemeLayout.AreValid([block, block with { X = 5 }]));
+    }
 }

@@ -580,4 +580,8 @@ iframe as an idea.
   and pictures from Media in blocks. The sync takes pictures in blocks along, both ways. No change of the database.
 - Verified: all .NET tests, 110 shared cases for the arithmetic of a drag in C# and JavaScript, and end-to-end tests in Chromium
   on a laptop and a phone size.
-- Open: the deployed server must be updated; not tried on a real phone, in Safari or in Firefox.
+- Found by an independent review and fixed: Backspace in the name of the theme deleted a block; themes with a picture in a
+  block were doubled by a second computer with the same library, or became a local copy in an open editor; a picture that
+  the server refused once was never offered again; quick drags over a slow connection undid each other.
+- The server keeps the pictures in blocks when an older version of the application sends a theme without them.
+- Open: the deployed server must be updated, before the computers; not tried on a real phone, in Safari or in Firefox.
