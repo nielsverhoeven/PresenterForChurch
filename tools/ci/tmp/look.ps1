@@ -41,3 +41,10 @@ foreach ($k in 'old','new') {
   $sh.SendKeys('%n'); Start-Sleep 1; $sh.SendKeys('%n'); Start-Sleep 1; $sh.SendKeys('%i'); Start-Sleep 7; Shot "$k-wizard-3"
   Get-Process | Where-Object { $_.Name -like '*setup*' } | Stop-Process -Force
 }
+Remove-Item "$look\*setup.exe" -ErrorAction SilentlyContinue
+$enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+$par = New-Object Drawing.Imaging.EncoderParameters 1; $par.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality, [long]70)
+foreach ($f in Get-ChildItem "$look\*.png") {
+  if ($f.Name -match 'wizard|explorer\.png') { $i = [Drawing.Image]::FromFile($f.FullName); $j = "$($f.FullName).jpg"; $i.Save($j, $enc, $par); $i.Dispose(); $f = Get-Item $j }
+  "IMG $($f.Name) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName))
+}
