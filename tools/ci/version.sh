@@ -78,6 +78,8 @@ if [ -n "$notes" ]; then
     echo "- MCP server for AI assistants: \`docker pull $images/pfc-central-mcp:$version\` ([how to run it]($repo_url/blob/main/docs/mcp-server.md))"
     echo "- Without a registry: \`docker load -i <file>\` with a \`-docker-x64.tar.gz\` file from the list below."
     echo
+    echo "The Windows files are not signed yet: [Code signing policy]($repo_url/blob/main/docs/code-signing-policy.md)."
+    echo
     echo "Changes since ${last:-the start of the project}:"
     for group in "feat:Features" "fix:Fixes" "perf:Performance" "refactor:Refactoring" "docs:Documentation" "test:Tests" "build:Build" "ci:CI" "chore:Chores" "revert:Reverts"; do
       type="${group%%:*}"

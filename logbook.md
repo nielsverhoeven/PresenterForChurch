@@ -704,3 +704,13 @@ iframe as an idea.
   the threads that everything else needs. Each output now has a thread of its own, and a start signal that did arrive is no longer
   treated as missing. A new test with a full thread pool fails on the old code. That this was the whole cause is likely, not proven:
   the original failure does not occur on every run.
+
+## 2026-12-30 (session 36: code signing)
+
+- Ask from Niels: apply to the SignPath Foundation for free code signing (D26).
+- Checked against their conditions: the Windows package holds only open-source libraries, the .NET runtime and Microsoft's own files
+  that come with it; the NDI runtime is not in it. The installer has an uninstaller.
+- Built what the conditions ask of the repository: a code signing policy, a privacy policy, a mention on the release page, and the same product
+  name and version in the file properties of every binary (until now every library had its own name, and the engine had none).
+- Open: the application itself (Niels must accept the conditions), and signing in the `release` workflow once the
+  project is accepted. The conditions ask for a verifiable reputation, which a project of nine days can hardly show.

@@ -45,7 +45,7 @@ Third-party components that are used
 Rust (src/native, the engine pfc-engine)
   Direct dependencies: anyhow, chrono, clap, cosmic-text, image, memmap2, pbjson,
   pbjson-build, prost, prost-build, protox, serde, serde_json, softbuffer, tiny-skia,
-  winit, zeno. Together with their transitive dependencies they are licensed under
+  winit, winresource, zeno. Together with their transitive dependencies they are licensed under
   MIT, Apache-2.0, Zlib, BSD-2-Clause, BSD-3-Clause, ISC, Unicode-3.0, Unlicense or 0BSD
   (or a choice between these). `cargo deny check licenses` in src/native enforces that list.
 
