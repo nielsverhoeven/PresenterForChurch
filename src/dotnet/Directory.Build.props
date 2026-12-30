@@ -9,6 +9,8 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Product name in the file properties of every binary; code signing requires one name for all (docs/code-signing-policy.md). -->
+    <Product>Presenter for Church</Product>
     <!-- The repository uses SHA-256 object IDs, which the SDK's git reader (SourceLink) does not support. -->
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <EnableSourceLink>false</EnableSourceLink>

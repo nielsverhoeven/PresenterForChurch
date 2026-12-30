@@ -32,6 +32,8 @@ AppSupportURL=https://github.com/nielsverhoeven/PresenterForChurch/issues
 AppUpdatesURL=https://github.com/nielsverhoeven/PresenterForChurch/releases
 VersionInfoVersion={#FileVersion}
 VersionInfoProductVersion={#FileVersion}
+; The text form is the same in every binary of a build (code signing checks it).
+VersionInfoProductTextVersion={#AppVersion}
 VersionInfoTextVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
