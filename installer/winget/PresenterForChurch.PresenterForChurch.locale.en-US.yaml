@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+PackageIdentifier: PresenterForChurch.PresenterForChurch
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: Presenter for Church contributors
+PublisherUrl: https://github.com/nielsverhoeven/PresenterForChurch
+PublisherSupportUrl: https://github.com/nielsverhoeven/PresenterForChurch/issues
+PackageName: Presenter for Church
+PackageUrl: https://github.com/nielsverhoeven/PresenterForChurch
+License: GPL-3.0-only
+LicenseUrl: https://github.com/nielsverhoeven/PresenterForChurch/blob/main/LICENSE
+ShortDescription: Presentation software for churches, with NDI output and a remote app for phones.
+Description: >-
+  Presenter for Church shows songs, Bible texts, slides and pictures during a service. It has separate outputs for the
+  audience, the stream and the stage, each on a screen or over NDI, and can be operated from a phone.
+Moniker: presenterforchurch
+Tags:
+- bible
+- church
+- lyrics
+- ndi
+- presentation
+- worship
+ReleaseNotesUrl: https://github.com/nielsverhoeven/PresenterForChurch/releases/tag/v@VERSION@
+InstallationNotes: NDI output needs the free NDI runtime, which is not included. It comes with NDI Tools (https://ndi.video/tools/).
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

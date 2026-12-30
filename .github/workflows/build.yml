@@ -148,6 +148,15 @@ jobs:
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked
           cargo build --workspace --release --locked
+      # A runner has the Visual C++ runtime, a clean Windows PC does not, so no test here would notice it.
+      - name: The engine needs no Visual C++ runtime (Windows)
+        if: runner.os == 'Windows' && needs.detect.outputs.rust == 'true'
+        shell: bash
+        run: |
+          if grep -aqiE '(vcruntime|msvcp)[0-9_]+\.dll' src/native/target/release/pfc-engine.exe; then
+            echo "::error::pfc-engine.exe needs the Visual C++ runtime; see src/native/.cargo/config.toml"
+            exit 1
+          fi
       - name: .NET build and test
         if: needs.detect.outputs.dotnet == 'true'
         shell: bash

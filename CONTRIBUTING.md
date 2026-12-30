@@ -45,6 +45,8 @@ Commits inside a pull request may be written freely; only the title counts.
 - Pull requests build and test the code but do not package it. The zips and the installer (with its silent
   install/uninstall test) are built only by the release after a merge to `main`.
 - A **stable release** is published by running the `release` workflow by hand with `kind = stable`.
+- Every stable release also gets a tested WinGet manifest (`.github/workflows/winget.yml`). It is sent to Microsoft only when
+  the repository variable `WINGET_SUBMIT` is `on`: see `docs/winget.md`. Nightlies never go to WinGet.
 - Builds receive the version as `PFC_VERSION` (environment variable, Rust) and `-p:Version=...` (.NET).
 
 ## Build layout expected by CI

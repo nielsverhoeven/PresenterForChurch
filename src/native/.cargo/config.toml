@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Link the C runtime into the engine on Windows. Without this it needs VCRUNTIME140.dll, which a clean Windows does not
+# have: the engine would then only start on a PC where some other program installed the Visual C++ runtime.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -7,7 +7,8 @@
 #   the newest 10 nightlies are kept.
 # - The container images also go to the GitHub container registry, with the version as tag; the tag "nightly"
 #   is the newest nightly and "latest" the newest stable release.
-# - "Run workflow" with kind=stable publishes the stable release vX.Y.Z from main.
+# - "Run workflow" with kind=stable publishes the stable release vX.Y.Z from main. After that, winget.yml makes and tests
+#   its WinGet manifest, and submits it to Microsoft when the repository variable WINGET_SUBMIT is "on".
 name: release
 
 on:
@@ -183,3 +184,15 @@ jobs:
                   gh api -X DELETE "$versions/$id"
                 done
           done
+
+  # Called from here and not started by the release itself: a release made with the workflow token starts no other workflow.
+  winget:
+    name: winget
+    needs: [version, publish]
+    if: inputs.kind == 'stable'
+    uses: ./.github/workflows/winget.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      submit: ${{ vars.WINGET_SUBMIT == 'on' }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

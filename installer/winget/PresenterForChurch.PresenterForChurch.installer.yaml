@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+PackageIdentifier: PresenterForChurch.PresenterForChurch
+PackageVersion: "@VERSION@"
+Platform:
+- Windows.Desktop
+MinimumOSVersion: 10.0.17763.0
+InstallerType: inno
+# Only for all users: a per-user install cannot add the firewall rules that the remote app and NDI need, and WinGet would
+# choose it by default if it were listed.
+Scope: machine
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+InstallerSwitches:
+  Custom: /ALLUSERS
+UpgradeBehavior: install
+ElevationRequirement: elevatesSelf
+# The AppId of installer/windows/pfc.iss plus the suffix of Inno Setup.
+ProductCode: "{6F1C2B9E-4D7A-4E3B-9C55-2A8E0F3D1B47}_is1"
+ReleaseDate: "@DATE@"
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/nielsverhoeven/PresenterForChurch/releases/download/v@VERSION@/pfc-@VERSION@-windows-x64-setup.exe
+  InstallerSha256: "@SHA256@"
+ManifestType: installer
+ManifestVersion: 1.28.0
