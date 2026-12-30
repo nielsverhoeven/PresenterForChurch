@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+PackageIdentifier: PresenterForChurch.PresenterForChurch
+PackageVersion: "@VERSION@"
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

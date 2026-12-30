@@ -722,3 +722,12 @@ iframe as an idea.
   name and version in the file properties of every binary (until now every library had its own name, and the engine had none).
 - Open: the application itself (Niels must accept the conditions), and signing in the `release` workflow once the
   project is accepted. The conditions ask for a verifiable reputation, which a project of nine days can hardly show.
+
+## 2026-12-30 (session 37: WinGet prepared)
+
+- Ask from Niels: prepare what is needed for releases through WinGet (D25). Nothing has been submitted to Microsoft.
+- Built: the manifest (`installer/winget`), and the workflow `winget.yml` that fills it in for a stable release, validates it,
+  installs and uninstalls the application with WinGet, and submits it only when the repository variable `WINGET_SUBMIT` is `on`.
+- Found and fixed: `pfc-engine.exe` needed `VCRUNTIME140.dll`, which is not in our packages and not on a clean Windows. On such a PC the
+  engine would not start. The runtime is now linked into the engine, and the build checks it.
+- Open for Niels: approve the first stable release, create the token and switch the submission on (`docs/winget.md`).

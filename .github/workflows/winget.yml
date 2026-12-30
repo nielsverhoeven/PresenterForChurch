@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The WinGet package (docs/winget.md): fill in the manifest for a published release, check it, install and uninstall the
+# application with it, and only when asked send it to Microsoft as a pull request on microsoft/winget-pkgs.
+# - release.yml calls this after a stable release.
+# - By hand: "Run workflow" with a version; nothing is submitted unless "submit" is ticked.
+# - A pull request that changes the manifest tests it with the newest release and never submits.
+name: winget
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      submit:
+        type: boolean
+        default: false
+    secrets:
+      WINGET_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of a published release, without the v (for example 0.1.0)
+        type: string
+        required: true
+      submit:
+        description: Submit to Microsoft (stable versions only)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - installer/winget/**
+      - tools/ci/winget-manifest.sh
+      - .github/workflows/winget.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: winget-package
+    runs-on: windows-latest
+    timeout-minutes: 30
+    concurrency:
+      group: winget-${{ inputs.version || github.ref }}
+    env:
+      PACKAGE_ID: PresenterForChurch.PresenterForChurch
+    steps:
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - name: Which version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          SUBMIT: ${{ inputs.submit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERSION" ]; then
+            VERSION=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name')
+          fi
+          VERSION="${VERSION#v}"
+          if [ "$SUBMIT" = true ] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::only stable versions go to WinGet, not $VERSION"; exit 1
+          fi
+          echo "VERSION=$VERSION" | tee -a "$GITHUB_ENV"
+      - name: Fill in the manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq '.published_at[:10]')
+          bash tools/ci/winget-manifest.sh "$VERSION" manifest "$published"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winget-manifest
+          path: manifest
+          retention-days: 30
+      # The manifest uses schema 1.10, the newest one that the WinGet on this runner knows. A newer schema gives a warning here,
+      # and a warning counts as a failure.
+      - name: Validate the manifest
+        shell: pwsh
+        run: |
+          winget --version
+          winget validate --manifest manifest --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
+      # WinGet marks an installer of a local manifest as "from the internet". The installer is not signed, so SmartScreen then waits
+      # for a click that nobody gives here. The variable skips that check, on this machine only.
+      - name: Install and uninstall with WinGet
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          SEE_MASK_NOZONECHECKS: 1
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest manifest --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install: $LASTEXITCODE" }
+          $dir = "$env:ProgramFiles\Presenter for Church"
+          foreach ($f in 'pfc-desktop.exe', 'pfc-engine.exe', 'Pfc.NdiGateway.exe') {
+            if (-not (Test-Path "$dir\$f")) { throw "$f missing after install" }
+          }
+          # What WinGet compares later to find an upgrade.
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C2B9E-4D7A-4E3B-9C55-2A8E0F3D1B47}_is1'
+          $entry = Get-ItemProperty $key
+          $entry | Format-List DisplayName, DisplayVersion, Publisher
+          if ($entry.DisplayVersion -ne $env:VERSION) { throw "Windows lists version $($entry.DisplayVersion)" }
+          if ($entry.Publisher -ne 'Presenter for Church contributors') { throw "Windows lists publisher $($entry.Publisher)" }
+          if (-not (Get-NetFirewallRule -DisplayName 'Presenter for Church' -ErrorAction SilentlyContinue)) { throw 'firewall rules missing' }
+          winget uninstall --manifest manifest --silent --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget uninstall: $LASTEXITCODE" }
+          foreach ($i in 1..30) { if (Test-Path "$dir\pfc-desktop.exe") { Start-Sleep 1 } else { break } }
+          if (Test-Path "$dir\pfc-desktop.exe") { throw 'files left after uninstall' }
+      # Microsoft's own tool, pinned: it is given the token.
+      - name: Get wingetcreate
+        shell: bash
+        run: |
+          curl -sSfL --retry 5 -o wingetcreate.exe https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe
+          echo "63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413 *wingetcreate.exe" | sha256sum -c
+          ./wingetcreate.exe info
+      - name: Submit to Microsoft
+        if: inputs.submit
+        shell: pwsh
+        env:
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { throw 'the repository secret WINGET_TOKEN is not set, see docs/winget.md' }
+          $title = "$env:PACKAGE_ID version $env:VERSION"
+          # wingetcreate does not look for an earlier pull request, so a second run would open a second one.
+          $found = gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr in:title $env:PACKAGE_ID" -F per_page=100 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'could not look for an earlier pull request' }
+          $earlier = $found.items | Where-Object { $_.title -eq $title -and ($_.state -eq 'open' -or $_.pull_request.merged_at) }
+          if ($earlier) { Write-Output "::notice::already submitted: $($earlier[0].html_url)"; exit 0 }
+          # It can also report success when GitHub refused the pull request, so look for the address of the pull request.
+          .\wingetcreate.exe submit --no-open --prtitle $title manifest | Tee-Object -Variable output
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit: $LASTEXITCODE" }
+          if (-not ($output -match 'github\.com/microsoft/winget-pkgs/pull/\d+')) { throw 'wingetcreate opened no pull request' }
