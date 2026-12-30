@@ -50,7 +50,7 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
 SetupIconFile=..\..\src\dotnet\Pfc.Desktop\Assets\pfc.ico
-; The logo in the installer's own windows, in sizes for each display scaling. Made by design/brand/make-windows-images.py.
+; The logo in the installer's own windows, in sizes for each display scaling. Made by design/brand/make-installer-images.py.
 WizardImageFile=images\wizard-large-*.bmp
 WizardSmallImageFile=images\wizard-small-*.bmp
 UninstallDisplayIcon={app}\{#AppExe}
