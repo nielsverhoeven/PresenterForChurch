@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
 PackageIdentifier: PresenterForChurch.PresenterForChurch
 PackageVersion: "@VERSION@"
 PackageLocale: en-US
@@ -25,4 +25,4 @@ Tags:
 ReleaseNotesUrl: https://github.com/nielsverhoeven/PresenterForChurch/releases/tag/v@VERSION@
 InstallationNotes: NDI output needs the free NDI runtime, which is not included. It comes with NDI Tools (https://ndi.video/tools/).
 ManifestType: defaultLocale
-ManifestVersion: 1.28.0
+ManifestVersion: 1.10.0

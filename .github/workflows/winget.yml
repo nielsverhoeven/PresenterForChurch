@@ -42,6 +42,8 @@ jobs:
     name: winget-package
     runs-on: windows-latest
     timeout-minutes: 30
+    concurrency:
+      group: winget-${{ inputs.version || github.ref }}
     env:
       PACKAGE_ID: PresenterForChurch.PresenterForChurch
     steps:
@@ -71,12 +73,19 @@ jobs:
           echo "VERSION=$VERSION" | tee -a "$GITHUB_ENV"
       - name: Fill in the manifest
         shell: bash
-        run: bash tools/ci/winget-manifest.sh "$VERSION" manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" --jq '.published_at[:10]')
+          bash tools/ci/winget-manifest.sh "$VERSION" manifest "$published"
       - uses: actions/upload-artifact@v7
         with:
           name: winget-manifest
           path: manifest
           retention-days: 30
+      # The manifest uses schema 1.10, the newest one that the WinGet on this runner knows. A newer schema gives a warning here,
+      # and a warning counts as a failure.
       - name: Validate the manifest
         shell: pwsh
         run: |
@@ -116,7 +125,16 @@ jobs:
         shell: pwsh
         env:
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { throw 'the repository secret WINGET_TOKEN is not set, see docs/winget.md' }
-          .\wingetcreate.exe submit --no-open --prtitle "$env:PACKAGE_ID version $env:VERSION" manifest
+          $title = "$env:PACKAGE_ID version $env:VERSION"
+          # wingetcreate does not look for an earlier pull request, so a second run would open a second one.
+          $found = gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr in:title $env:PACKAGE_ID" -F per_page=100 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'could not look for an earlier pull request' }
+          $earlier = $found.items | Where-Object { $_.title -eq $title -and ($_.state -eq 'open' -or $_.pull_request.merged_at) }
+          if ($earlier) { Write-Output "::notice::already submitted: $($earlier[0].html_url)"; exit 0 }
+          # It can also report success when GitHub refused the pull request, so look for the address of the pull request.
+          .\wingetcreate.exe submit --no-open --prtitle $title manifest | Tee-Object -Variable output
           if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit: $LASTEXITCODE" }
+          if (-not ($output -match 'github\.com/microsoft/winget-pkgs/pull/\d+')) { throw 'wingetcreate opened no pull request' }
