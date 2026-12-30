@@ -37,8 +37,11 @@ Commits inside a pull request may be written freely; only the title counts.
 - The version is computed by `tools/ci/version.sh` from the commits since the last stable tag `vX.Y.Z`.
   Before the first stable tag the project works towards `0.1.0`.
 - Every merge to `main` publishes a **nightly pre-release** `vX.Y.Z-nightly.N` with the Windows installer
-  (`pfc-<version>-windows-x64-setup.exe`, Inno Setup, `installer/windows/pfc.iss`), the Windows and Linux zips and
-  the Android app. The newest 10 nightlies are kept.
+  (`pfc-<version>-windows-x64-setup.exe`, Inno Setup, `installer/windows/pfc.iss`), the Windows and Linux zips,
+  the Android app and the Docker images of the central server and its MCP server. The newest 10 nightlies are kept.
+- The two images also go to the container registry `ghcr.io/nielsverhoeven` (`pfc-central`, `pfc-central-mcp`), tagged with the
+  version and with `nightly` or `latest`. They are the images the end-to-end tests ran against, plus the licence texts and
+  labels (`tools/ci/package-central.sh`).
 - Pull requests build and test the code but do not package it. The zips and the installer (with its silent
   install/uninstall test) are built only by the release after a merge to `main`.
 - A **stable release** is published by running the `release` workflow by hand with `kind = stable`.

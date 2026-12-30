@@ -308,23 +308,11 @@ public sealed class NdiGatewayHost : IAsyncDisposable
                 Set(restarts == 0 ? GatewayState.Starting : GatewayState.Restarting, string.Empty);
                 var started = Stopwatch.StartNew();
                 int exitCode;
+                ChildLines? stdout = null;
+                ChildLines? stderr = null;
                 using var process = new Process { StartInfo = target.CreateStartInfo(Arguments(o), redirectStdin: true, redirectStdout: true) };
                 try
                 {
-                    process.OutputDataReceived += (_, e) =>
-                    {
-                        if (e.Data is { } line && line.StartsWith("PFC-STATUS ", StringComparison.Ordinal))
-                        {
-                            OnStatusLine(line);
-                        }
-                    };
-                    process.ErrorDataReceived += (_, e) =>
-                    {
-                        if (e.Data is not null)
-                        {
-                            o.Log?.Invoke($"[{_spec.Name}] {e.Data}");
-                        }
-                    };
                     if (!process.Start())
                     {
                         throw new InvalidOperationException("The gateway did not start.");
@@ -335,8 +323,14 @@ public sealed class NdiGatewayHost : IAsyncDisposable
                         _process = process;
                     }
 
-                    process.BeginOutputReadLine();
-                    process.BeginErrorReadLine();
+                    stdout = ChildLines.Start(process.StandardOutput, "gateway-status", line =>
+                    {
+                        if (line.StartsWith("PFC-STATUS ", StringComparison.Ordinal))
+                        {
+                            OnStatusLine(line);
+                        }
+                    });
+                    stderr = ChildLines.Start(process.StandardError, "gateway-log", line => o.Log?.Invoke($"[{_spec.Name}] {line}"));
                     try
                     {
                         await process.WaitForExitAsync(ct).ConfigureAwait(false);
@@ -347,7 +341,7 @@ public sealed class NdiGatewayHost : IAsyncDisposable
                         return;
                     }
 
-                    process.WaitForExit(); // flush the output handlers
+                    stdout.Finish(); // the last status line counts (RuntimeMissing, below)
                     exitCode = process.ExitCode;
                 }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -357,6 +351,8 @@ public sealed class NdiGatewayHost : IAsyncDisposable
                 }
                 finally
                 {
+                    stdout?.Finish();
+                    stderr?.Finish();
                     lock (_gate)
                     {
                         _process = null;

@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Releases.
 # - Every push to main (a merged pull request) publishes a nightly pre-release
-#   vX.Y.Z-nightly.N with the Windows and Linux binaries (and the Android app once it exists).
+#   vX.Y.Z-nightly.N with the Windows and Linux binaries, the Android app and the container images of the
+#   central server and its MCP server.
 #   X.Y.Z is the next version computed from the Conventional Commits since the last stable tag;
 #   the newest 10 nightlies are kept.
+# - The container images also go to the GitHub container registry, with the version as tag; the tag "nightly"
+#   is the newest nightly and "latest" the newest stable release.
 # - "Run workflow" with kind=stable publishes the stable release vX.Y.Z from main.
 name: release
 
@@ -86,10 +89,42 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
+      # Before the release is made, because its notes point to these images.
+      - name: Push the container images
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          MOVING_TAG: ${{ (inputs.kind || 'nightly') == 'nightly' && 'nightly' || 'latest' }}
+        run: |
+          set -euo pipefail
+          # A late re-run of an older release must not move "nightly" or "latest" back.
+          kind='-nightly\.'; [ "$MOVING_TAG" = nightly ] || kind='^v[0-9.]+$'
+          released=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          newest=$(printf '%s\nv%s\n' "$released" "$VERSION" | grep -E -- "$kind" | sort -V | tail -1)
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in pfc-central pfc-central-mcp; do
+            file=$(find artifacts -type f -name "$name-$VERSION-docker-x64.tar.gz" | head -1)
+            [ -n "$file" ] || { echo "container image $name missing"; exit 1; }
+            docker load -i "$file"
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$name"
+            docker push "$image:$VERSION"
+            if [ "$newest" = "v$VERSION" ]; then
+              docker tag "$image:$VERSION" "$image:$MOVING_TAG"
+              docker push "$image:$MOVING_TAG"
+            fi
+          done
+          docker logout ghcr.io
+          # The visibility of a package is a setting of its owner; without "public" nobody else can pull it.
+          for name in pfc-central pfc-central-mcp; do
+            docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$name:$VERSION" > /dev/null \
+              || echo "::warning::$name cannot be pulled without signing in: set the package to public in its settings on GitHub"
+          done
       - name: Create the GitHub release
         shell: bash
         env:
@@ -106,7 +141,7 @@ jobs:
           notes=$(find artifacts -type f -name notes.md | head -1)
           [ -n "$notes" ] || { echo "release notes missing"; exit 1; }
           # Only the packages: the build also leaves test reports and screenshots as artifacts.
-          mapfile -t files < <(find artifacts -type f \( -name 'pfc-*.zip' -o -name 'pfc-*.exe' -o -name 'pfc-*.apk' \) | sort)
+          mapfile -t files < <(find artifacts -type f \( -name 'pfc-*.zip' -o -name 'pfc-*.exe' -o -name 'pfc-*.apk' -o -name 'pfc-*-docker-x64.tar.gz' \) | sort)
           if [ "${#files[@]}" -gt 0 ]; then
             for f in "${files[@]}"; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done > SHA256SUMS.txt
             files+=(SHA256SUMS.txt)
@@ -127,3 +162,24 @@ jobs:
                 echo "deleting $tag"
                 gh release delete "$tag" --yes --cleanup-tag
               done
+      # The registry keeps every version otherwise. A failure here must not mark a published release as failed.
+      - name: Keep only the container images of the newest 10 nightlies
+        if: (inputs.kind || 'nightly') == 'nightly'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Only versions whose every tag is a numbered nightly: never a stable release, nor the image that is
+          # tagged "nightly" now (the tenth one that stays).
+          for name in pfc-central pfc-central-mcp; do
+            versions="users/$GITHUB_REPOSITORY_OWNER/packages/container/$name/versions"
+            gh api --paginate "$versions?per_page=100" --jq '.[]
+                | select((.metadata.container.tags | length) > 0 and all(.metadata.container.tags[]; test("-nightly\\.[0-9]+$")))
+                | [.created_at, .id, .metadata.container.tags[0]] | @tsv' \
+              | sort -r | tail -n +10 | while IFS=$'\t' read -r _ id tag; do
+                  echo "deleting $name:$tag"
+                  gh api -X DELETE "$versions/$id"
+                done
+          done

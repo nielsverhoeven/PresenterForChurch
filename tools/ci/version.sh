@@ -70,6 +70,14 @@ if [ -n "$notes" ]; then
       echo "Automatic pre-release built from \`main\`. Not for use during a service."
       echo
     fi
+    owner="${GITHUB_REPOSITORY_OWNER:-nielsverhoeven}"
+    images="ghcr.io/${owner,,}"
+    echo "**Server** (PfC Central, the shared library): ready-made Docker images, x64."
+    echo
+    echo "- Server: \`docker pull $images/pfc-central:$version\` ([how to run it]($repo_url/blob/main/docs/central-server.md))"
+    echo "- MCP server for AI assistants: \`docker pull $images/pfc-central-mcp:$version\` ([how to run it]($repo_url/blob/main/docs/mcp-server.md))"
+    echo "- Without a registry: \`docker load -i <file>\` with a \`-docker-x64.tar.gz\` file from the list below."
+    echo
     echo "Changes since ${last:-the start of the project}:"
     for group in "feat:Features" "fix:Fixes" "perf:Performance" "refactor:Refactoring" "docs:Documentation" "test:Tests" "build:Build" "ci:CI" "chore:Chores" "revert:Reverts"; do
       type="${group%%:*}"
