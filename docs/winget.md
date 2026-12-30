@@ -47,4 +47,8 @@ release fails; the release itself is already published by then. Set a new token 
 - **The version in the manifest and the version that Windows lists must be equal**, otherwise WinGet keeps offering an update. The
   same holds for the publisher name in `installer/windows/pfc.iss`. The workflow checks both.
 
+Our installer is not signed yet. Windows SmartScreen asks for confirmation when someone starts it by hand, and also when WinGet installs
+from a manifest on the PC itself. The test in the workflow therefore switches that check off. For a package from the public list, WinGet
+marks the installer as trusted, because Microsoft has already scanned it.
+
 An update closes the running application. Do not run `winget upgrade` during a service.

@@ -92,27 +92,17 @@ jobs:
           winget --version
           winget validate --manifest manifest --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
+      # WinGet marks an installer of a local manifest as "from the internet". The installer is not signed, so SmartScreen then waits
+      # for a click that nobody gives here. The variable skips that check, on this machine only.
       - name: Install and uninstall with WinGet
         shell: pwsh
+        timeout-minutes: 10
+        env:
+          SEE_MASK_NOZONECHECKS: 1
         run: |
           winget settings --enable LocalManifestFiles
-          # TEMPORARY: find out why the installation waits (with and without the zone check of Windows)
-          $wargs = 'install --manifest manifest --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --verbose-logs'
-          foreach ($noZone in $false, $true) {
-            if ($noZone) { $env:SEE_MASK_NOZONECHECKS = '1' }
-            $p = Start-Process winget $wargs -PassThru -NoNewWindow -RedirectStandardOutput "out-$noZone.txt"
-            $null = $p.Handle
-            $done = $p.WaitForExit(75000)
-            Write-Output "noZone=$noZone done=$done exit=$(if ($done) { $p.ExitCode })"
-            if ($done) { break }
-            Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt (Get-Date).AddMinutes(-3) } | Format-List ProcessId, ParentProcessId, Name, CommandLine
-            Get-Process | Where-Object MainWindowTitle | Format-Table Id, Name, MainWindowTitle
-            Get-ChildItem "$env:TEMP\WinGet" -Recurse -Filter *setup*.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Get-Content -Path $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }
-            Get-Process | Where-Object { $_.Name -like 'winget*' -or $_.Name -like '*pfc*' -or $_.Name -like '*setup*' } | Stop-Process -Force -ErrorAction SilentlyContinue
-            Start-Sleep 3
-          }
-          Get-ChildItem "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir" | Sort-Object LastWriteTime | Select-Object -Last 4 | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
-          if (-not $done) { throw 'winget install did not finish' }
+          winget install --manifest manifest --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install: $LASTEXITCODE" }
           $dir = "$env:ProgramFiles\Presenter for Church"
           foreach ($f in 'pfc-desktop.exe', 'pfc-engine.exe', 'Pfc.NdiGateway.exe') {
             if (-not (Test-Path "$dir\$f")) { throw "$f missing after install" }
