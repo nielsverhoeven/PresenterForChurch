@@ -705,6 +705,14 @@ iframe as an idea.
   treated as missing. A new test with a full thread pool fails on the old code. That this was the whole cause is likely, not proven:
   the original failure does not occur on every run.
 
+## 2026-12-30 (session 35: the logo in the installer)
+
+- Remark from Niels: the installation file has no logo yet.
+- Found: the file itself has had the icon since the logo was chosen, and Windows shows it. The windows of the installer still had the
+  standard pictures of Inno Setup (a box with a disc).
+- Built: the logo at the top right of every window and large in the last one.
+- Verified on a Windows runner with a small test installer, old and new next to each other: the file in Explorer, the first and the last window.
+
 ## 2026-12-30 (session 36: code signing)
 
 - Ask from Niels: apply to the SignPath Foundation for free code signing (D26).
