@@ -17,5 +17,6 @@ Derived files, to update together with the masters:
 
 - `src/dotnet/Pfc.Desktop/Assets/pfc.ico`: 16 to 32 px from `icon-small.svg`, 40 to 256 px from `icon.svg`. Used for
   the Windows executable, the app windows and the installer.
+- `installer/windows/images/`: the logo in the windows of the installer, made by `make-installer-images.py`.
 - `src/mobile/Pfc.Remote/Resources/AppIcon/` and `Splash/`: the same drawing as `icon.svg`, split into background and
   foreground. The build makes all Android and iOS sizes from it.

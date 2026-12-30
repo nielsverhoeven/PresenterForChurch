@@ -32,6 +32,8 @@ AppSupportURL=https://github.com/nielsverhoeven/PresenterForChurch/issues
 AppUpdatesURL=https://github.com/nielsverhoeven/PresenterForChurch/releases
 VersionInfoVersion={#FileVersion}
 VersionInfoProductVersion={#FileVersion}
+; The text form is the same in every binary of a build (code signing checks it).
+VersionInfoProductTextVersion={#AppVersion}
 VersionInfoTextVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
@@ -50,6 +52,9 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
 SetupIconFile=..\..\src\dotnet\Pfc.Desktop\Assets\pfc.ico
+; The logo in the installer's own windows, in sizes for each display scaling. Made by design/brand/make-installer-images.py.
+WizardImageFile=images\wizard-large-*.bmp
+WizardSmallImageFile=images\wizard-small-*.bmp
 UninstallDisplayIcon={app}\{#AppExe}
 ; Close a running app before files are replaced (upgrades). "force": pfc-desktop also runs without a window while an AI tool is
 ; open ("pfc-desktop mcp"); that one has no window to close. The application itself is still asked first.

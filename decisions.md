@@ -193,11 +193,17 @@ Choices made while building, for Niels to review: an output can also go both way
 monitor is chosen for it and NDI stays on by default, so nothing changes for an existing installation; a monitor shows one output; the
 stream on a screen is text on black.
 
-## 2026-12-30 (WinGet and code signing)
+## 2026-12-30 (WinGet)
 
 | # | Decision | Choice | Consequence |
 |---|---|---|---|
-| D25 | WinGet | **Apply to SignPath for code signing, and prepare what is needed for WinGet releases** | `docs/winget.md`, `installer/winget`, `winget.yml`; nothing goes to Microsoft before Niels switches it on |
+| D25 | WinGet | **Prepare what is needed for WinGet releases** | `docs/winget.md`, `installer/winget`, `winget.yml`; nothing goes to Microsoft before Niels switches it on |
 
 Choices made while building, for Niels to review: the package is called `PresenterForChurch.PresenterForChurch`; only stable versions;
 installation for all users only; NDI is mentioned but not installed.
+
+## 2026-12-30 (code signing)
+
+| Code | Subject | Decision | Consequence |
+|---|---|---|---|
+| D26 | Signing the Windows files | **Apply to the SignPath Foundation** (free for open source); Windows then shows *SignPath Foundation* as the publisher | `docs/code-signing-policy.md` and `docs/privacy.md`; until the project is accepted the files stay unsigned |

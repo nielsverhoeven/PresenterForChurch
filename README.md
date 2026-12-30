@@ -99,8 +99,8 @@ Every change on `main` is published as a nightly pre-release on the
 | `pfc-central-mcp-<version>-docker-x64.tar.gz` | The same for the MCP server, `ghcr.io/nielsverhoeven/pfc-central-mcp` ([how](docs/mcp-server.md)) |
 | `SHA256SUMS.txt` | Checksums of the files above |
 
-The packages of the application are self-contained (no .NET installation needed). The Windows installer is not code-signed yet, so
-Windows shows a warning before it runs. There is no build in the app stores; the iOS app is built from source with
+The packages of the application are self-contained (no .NET installation needed). The Windows installer is not code-signed yet
+([Code signing policy](#code-signing-policy)), so Windows shows a warning before it runs. There is no build in the app stores; the iOS app is built from source with
 Xcode.
 
 For NDI output, install the free [NDI Tools](https://ndi.video/tools/): the NDI runtime is not part of Presenter for
@@ -162,6 +162,7 @@ them does not take the show down.
 | `docs/central-server.md`, `deploy/central/` | The central library server: running it, settings, sign-in, sync |
 | `docs/api.md`, `docs/mcp-server.md` | The library API of the central server, and the MCP server for AI assistants |
 | `docs/ai-tools.md` | Operating the desktop application with Claude and other AI tools |
+| `docs/code-signing-policy.md`, `docs/privacy.md` | Who may sign a release and what is signed; what the application sends over the network |
 | `docs/bible-downloads.md` | Free Bible translations that PfC can download, with the licence of each |
 | `design/` | Product and UX design and build specs per building block |
 | `requirements.md` | Requirements R0–R13 that everything is tested against |
@@ -191,6 +192,18 @@ it, you can make a donation:
 [![Donate via PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/nielsverhoeven93)
 
 A donation is a gift: it does not buy support, features or a different licence.
+
+## Code signing policy
+
+The Windows files are not signed yet. The project is applying to the SignPath Foundation, which signs open-source software; once it is
+accepted, this applies: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [nielsverhoeven](https://github.com/nielsverhoeven)
+- Approvers: [nielsverhoeven](https://github.com/nielsverhoeven)
+- Privacy policy: [`docs/privacy.md`](docs/privacy.md). There is no telemetry, and the project receives no data from the application.
+
+What gets signed, and how a release is approved: [`docs/code-signing-policy.md`](docs/code-signing-policy.md).
 
 ## Licence
 

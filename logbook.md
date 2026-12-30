@@ -705,7 +705,25 @@ iframe as an idea.
   treated as missing. A new test with a full thread pool fails on the old code. That this was the whole cause is likely, not proven:
   the original failure does not occur on every run.
 
-## 2026-12-30 (session 35: WinGet prepared)
+## 2026-12-30 (session 35: the logo in the installer)
+
+- Remark from Niels: the installation file has no logo yet.
+- Found: the file itself has had the icon since the logo was chosen, and Windows shows it. The windows of the installer still had the
+  standard pictures of Inno Setup (a box with a disc).
+- Built: the logo at the top right of every window and large in the last one.
+- Verified on a Windows runner with a small test installer, old and new next to each other: the file in Explorer, the first and the last window.
+
+## 2026-12-30 (session 36: code signing)
+
+- Ask from Niels: apply to the SignPath Foundation for free code signing (D26).
+- Checked against their conditions: the Windows package holds only open-source libraries, the .NET runtime and Microsoft's own files
+  that come with it; the NDI runtime is not in it. The installer has an uninstaller.
+- Built what the conditions ask of the repository: a code signing policy, a privacy policy, a mention on the release page, and the same product
+  name and version in the file properties of every binary (until now every library had its own name, and the engine had none).
+- Open: the application itself (Niels must accept the conditions), and signing in the `release` workflow once the
+  project is accepted. The conditions ask for a verifiable reputation, which a project of nine days can hardly show.
+
+## 2026-12-30 (session 37: WinGet prepared)
 
 - Ask from Niels: prepare what is needed for releases through WinGet (D25). Nothing has been submitted to Microsoft.
 - Built: the manifest (`installer/winget`), and the workflow `winget.yml` that fills it in for a stable release, validates it,

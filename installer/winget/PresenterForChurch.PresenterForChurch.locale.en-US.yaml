@@ -6,6 +6,7 @@ PackageLocale: en-US
 Publisher: Presenter for Church contributors
 PublisherUrl: https://github.com/nielsverhoeven/PresenterForChurch
 PublisherSupportUrl: https://github.com/nielsverhoeven/PresenterForChurch/issues
+PrivacyUrl: https://github.com/nielsverhoeven/PresenterForChurch/blob/main/docs/privacy.md
 PackageName: Presenter for Church
 PackageUrl: https://github.com/nielsverhoeven/PresenterForChurch
 License: GPL-3.0-only
